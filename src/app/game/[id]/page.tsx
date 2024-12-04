@@ -7,7 +7,7 @@ export default async function Game({ params }: { params: Promise<{ id: string }>
     const session = await auth();
     const id = parseInt((await params).id);
     
-    if(id == null) return GameNotFound();
+    if(Number.isNaN(id)) return GameNotFound();
 
     const game = await api.game.get({ gameId: id });
 

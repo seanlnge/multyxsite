@@ -7,7 +7,7 @@ import {
     publicProcedure
 } from "~/server/api/trpc";
 
-import { games } from "~/server/db/schema";
+import { games, users } from "~/server/db/schema";
 
 export const gameRouter = createTRPCRouter({
     get: publicProcedure
@@ -30,6 +30,18 @@ export const gameRouter = createTRPCRouter({
             });
 
             return newGames ?? [];
+        }),
+
+    getFromUser: publicProcedure
+        .input(z.object({ userId: z.string(), quantity: z.number().min(1).max(10).default(5) }))
+        .query(async ({ ctx, input }) => {
+            const usersGames = await ctx.db.query.games.findMany({
+                orderBy: [desc(games.createdAt)],
+                where: eq(users.id, input.userId),
+                limit: input.quantity
+            });
+
+            return usersGames ?? [];
         }),
     
     create: protectedProcedure
