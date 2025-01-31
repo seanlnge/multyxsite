@@ -1,18 +1,24 @@
 import { auth } from "~/server/auth";
 import { api, HydrateClient } from '~/trpc/server';
-import GameNotFound from "~/app/game/notfound/page";
 import NavigationBar from "~/app/_components/navigation";
+import Error404 from '~/app/_pages/404';
 
 export default async function Game({ params }: { params: Promise<{ id: string }> }) {
     const session = await auth();
     const id = parseInt((await params).id);
     
-    if(Number.isNaN(id)) return GameNotFound();
+    if(Number.isNaN(id)) return Error404({
+        message: "Unfortunately, this game not found",
+        redirect: '/games'
+    });
 
     const game = await api.game.get({ gameId: id });
 
-    if(game == null) return GameNotFound();
-
+    if(game == null) return Error404({
+        message: "Unfortunately, this game not found",
+        redirect: '/games'
+    });
+    
     return (
         <HydrateClient>
             <main>

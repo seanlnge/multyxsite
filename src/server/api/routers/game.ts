@@ -51,7 +51,7 @@ export const gameRouter = createTRPCRouter({
 
             await ctx.db.insert(games).values({
                 name: input.name,
-                createdById: user.id,
+                createdById: user.id
             });
         })
 })

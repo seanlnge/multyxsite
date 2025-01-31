@@ -1,6 +1,7 @@
 import { gameRouter } from "~/server/api/routers/game";
 import { createCallerFactory, createTRPCRouter } from "~/server/api/trpc";
 import { profileRouter } from "./routers/profile";
+import { deployRouter } from "./routers/deploy";
 
 /**
  * This is the primary router for your server.
@@ -10,6 +11,7 @@ import { profileRouter } from "./routers/profile";
 export const appRouter = createTRPCRouter({
     game: gameRouter,
     profile: profileRouter,
+    deploy: deployRouter
 });
 
 // export type definition of API
