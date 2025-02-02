@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import Button from '../_components/button';
+import Button from '../components/button';
 
 export default function Error404({ message, redirect: toreturn }: { message: string, redirect: string }) {
     return (

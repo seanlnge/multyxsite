@@ -1,4 +1,4 @@
-import NavigationBar from "~/app/_components/navigation";
+import NavigationBar from "@/components/navigation";
 import { auth } from "~/server/auth";
 
 export default async function Home() {

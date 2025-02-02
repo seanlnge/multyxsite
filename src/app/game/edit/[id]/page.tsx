@@ -1,7 +1,7 @@
 import { auth } from "~/server/auth";
 import { api, HydrateClient } from '~/trpc/server';
-import NavigationBar from "~/app/_components/navigation";
-import Error404 from '~/app/_pages/404';
+import NavigationBar from "@/components/navigation";
+import Error404 from '@/pages/404';
 
 export default async function Game({ params }: { params: Promise<{ id: string }> }) {
     const session = await auth();

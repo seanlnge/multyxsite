@@ -1,17 +1,14 @@
 import { auth } from "~/server/auth";
 import { api } from "~/trpc/server";
 import { redirect } from "next/navigation";
-import { signOut } from "next-auth/react";
+import { UserSetupFlow } from "./signup";
 
-export default async function UserSetupFlow() {
+export default async function () {
     const session = await auth();
-    if(!session?.user) return redirect("/signup");
+    if(!session?.user) return redirect("/login");
 
     const user = await api.profile.get({ userId: session?.user.id });
     if(user?.setupComplete) return redirect("/profile");
 
-    if(!user) {
-        await signOut();
-        return redirect("/signup");
-    }
+    return <UserSetupFlow />
 }
