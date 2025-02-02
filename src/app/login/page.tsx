@@ -7,7 +7,5 @@ export default async function () {
 
     if(session?.user) return redirect("/profile");
 
-    return (
-        <LoginBox />
-    );
+    return (<LoginBox />);
 }
