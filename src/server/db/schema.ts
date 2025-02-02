@@ -24,7 +24,6 @@ export const games = createTable(
     {
         id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
         name: varchar("name", { length: 256 }),
-        public: boolean("public"),
         createdById: varchar("created_by", { length: 255 }).notNull().references(() => users.id),
         createdAt: timestamp("created_at", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`).notNull(),
         updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()),
@@ -38,14 +37,19 @@ export const games = createTable(
 export const deployments = createTable(
     "deployment",
     {
+        instanceId: varchar("instance_id", { length: 256 }).notNull(),
         gameId: integer("game_id").references(() => games.id),
         createdById: varchar("created_by", { length: 255 }).notNull().references(() => users.id),
+
         publicIp: varchar("public_ip", { length: 256 }),
-        deployTime: timestamp("start_time", { mode: "date" }).default(sql`CURRENT_TIMESTAMP`),
         running: boolean("running").notNull(),
+        public: boolean("public"),
+
         instanceType: varchar("instanceType", { length: 256 }).notNull(),
         s3Bucket: varchar("s3bucket", { length: 256 }).notNull(),
         s3Key: varchar("s3key", { length: 256 }).notNull(),
+
+        deployTime: timestamp("start_time", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`),
         createdAt: timestamp("created_at", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`).notNull(),
         updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()),
     }
@@ -55,8 +59,9 @@ export const users = createTable("user", {
     id: varchar("id", { length: 255 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
     name: varchar("name", { length: 255 }),
     email: varchar("email", { length: 255 }).notNull().unique(),
-    emailVerified: timestamp("email_verified", { mode: "date", withTimezone: true }).default(sql`CURRENT_TIMESTAMP`),
+    emailVerified: timestamp("email_verified", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`),
     image: varchar("image", { length: 255 }),
+    setupComplete: boolean("setup").default(false)
 });
 
 export const accounts = createTable(
@@ -104,8 +109,9 @@ export const verificationTokens = createTable(
     })
 );
 
-
-export const usersRelations = relations(users, ({ many }) => ({ accounts: many(accounts) }));
+export const usersRelations = relations(users, ({ many }) => ({
+    accounts: many(accounts)
+}));
 
 export const accountsRelations = relations(accounts, ({ one }) => ({
     user: one(users, { fields: [accounts.userId], references: [users.id] }),

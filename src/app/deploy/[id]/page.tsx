@@ -1,6 +1,3 @@
-import * as aws from "@pulumi/aws";
-import * as pulumi from "@pulumi/pulumi";
-
 import { auth } from "~/server/auth";
 import { api, HydrateClient } from '~/trpc/server';
 import NavigationBar from "~/app/_components/navigation";
