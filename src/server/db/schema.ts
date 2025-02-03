@@ -61,6 +61,7 @@ export const users = createTable("user", {
     email: varchar("email", { length: 255 }).notNull().unique(),
     emailVerified: timestamp("email_verified", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`),
     image: varchar("image", { length: 255 }),
+    displayName: varchar("display_name", { length: 255 }),
     setupComplete: boolean("setup").default(false)
 });
 

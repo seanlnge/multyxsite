@@ -1,0 +1,1 @@
+ALTER TABLE "multyxsite_user" ADD COLUMN "display_name" varchar(255);

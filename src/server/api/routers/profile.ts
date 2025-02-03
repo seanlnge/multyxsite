@@ -2,7 +2,6 @@ import { z } from "zod";
 import { createTRPCRouter, protectedProcedure, publicProcedure } from "../trpc";
 import { eq } from "drizzle-orm";
 import { users } from "~/server/db/schema";
-import { TRPCError } from "@trpc/server";
 
 export const profileRouter = createTRPCRouter({
     get: publicProcedure
@@ -14,10 +13,10 @@ export const profileRouter = createTRPCRouter({
 
             return user ?? null;
         }),
-    setUsername: publicProcedure
+    setUsername: protectedProcedure
         .input(z.object({ username: z.string() }))
         .mutation(async ({ ctx, input }) => {
-            if(!ctx.session) return new TRPCError({ code: "BAD_REQUEST", message: "Invalid context session" });
+            if(input.username.length > 255) return null;
 
             await ctx.db.update(users)
                 .set({ name: input.username })

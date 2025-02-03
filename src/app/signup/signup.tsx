@@ -1,24 +1,37 @@
 "use client";
 
 import React, { useState } from 'react';
-//import { api } from '~/trpc/server';
+import { api } from '~/trpc/react';
 import { Card, CardContent, CardHeader } from '@/components/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Spinner } from '@/components/ui/spinner';
+import Link from 'next/link';
 
 export function UserSetupFlow() {
     const [step, setStep] = useState(1);
     const [username, setUsername] = useState("");
     const [loaded, setLoaded] = useState(true);
 
+    const { mutate: mutateUsername } = api.profile.setUsername.useMutation({
+        onSuccess: () => {
+            setStep(prev => prev + 1);
+            setLoaded(true);
+        },
+        onError: () => {
+            setLoaded(true);
+        }
+    });
+
     const nextStep = () => {
-        /* if(step == 2) {
+        if(step == 2) {
             setLoaded(false);
-            api.profile.setUsername({ username }).then(() => setLoaded(true));
-        } */
-        setStep(prev => prev + 1);
+            mutateUsername({ username });
+        } else {
+            setStep(prev => prev + 1);
+        }
     }
-    const prevStep = () => setStep(prev => prev - 1);
+    const prevStep = () => setStep(prev => Math.min(0, prev - 1));
 
     return (<div className="flex justify-center items-center min-h-screen">
         <Card className="w-full max-w-xl p-6">
@@ -31,12 +44,13 @@ export function UserSetupFlow() {
                 </h1>
             </CardHeader>
             <CardContent>
-                {step === 1 && (
+                { !loaded && (<Spinner />)}
+                {step === 1 && loaded && (
                     <div>
                         <p>We are excited to have you on board! Let's get started.</p>
                     </div>
                 )}
-                {step === 2 && (
+                {step === 2 && loaded && (
                     <div>
                         <p>What would you like to be called?</p>
                         <Input
@@ -44,16 +58,17 @@ export function UserSetupFlow() {
                             name="usename"
                             placeholder="Display Name"
                             value={username}
+                            max={255}
                             onChange={e => setUsername(e.target.value)}
                         />
                     </div>
                 )}
-                {step === 3 && (
+                {step === 3 && loaded && (
                     <div>
                         <p>Learn how to upload and manage your multiplayer games.</p>
                     </div>
                 )}
-                {step === 4 && (
+                {step === 4 && loaded && (
                     <div>
                         <p>You are all set! Head over to your dashboard to start exploring.</p>
                     </div>
@@ -66,7 +81,9 @@ export function UserSetupFlow() {
                 {step < 4 ? (
                     <Button onClick={nextStep}>Next</Button>
                 ) : (
-                    <Button ref="/dashboard">Go to Dashboard</Button>
+                    <Button>
+                        <Link href="/profile">Go to Dashboard</Link>
+                    </Button>
                 )}
             </div>
         </Card>
