@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 
 import {
     createTRPCRouter,
@@ -7,7 +7,8 @@ import {
     publicProcedure
 } from "~/server/api/trpc";
 
-import { games, users } from "~/server/db/schema";
+import { games } from "~/server/db/schema";
+import { TRPCError } from "@trpc/server";
 
 export const gameRouter = createTRPCRouter({
     get: publicProcedure
@@ -37,7 +38,7 @@ export const gameRouter = createTRPCRouter({
         .query(async ({ ctx, input }) => {
             const usersGames = await ctx.db.query.games.findMany({
                 orderBy: [desc(games.createdAt)],
-                where: eq(users.id, input.userId),
+                where: eq(games.createdById, input.userId),
                 limit: input.quantity
             });
 
@@ -49,9 +50,22 @@ export const gameRouter = createTRPCRouter({
         .mutation(async ({ ctx, input }) => {
             const user = ctx.session.user;
 
-            await ctx.db.insert(games).values({
+            const exists = await ctx.db.query.games.findFirst({
+                where: and(
+                    eq(games.createdById, user.id),
+                    eq(games.name, input.name)
+                )
+            });
+            if(exists) return {
+                id: null,
+                message: "You already have a game with this name"
+            };
+
+            const inserted = await ctx.db.insert(games).values({
                 name: input.name,
                 createdById: user.id
-            });
+            }).returning({ id: games.id });
+
+            return { id: inserted[0]?.id, message: null };
         })
 })

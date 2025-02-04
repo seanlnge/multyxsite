@@ -1,12 +1,14 @@
-import { redirect } from 'next/navigation';
-import Button from '../components/button';
+import { Button } from '@/components/ui/button';
+import Link from 'next/link';
 
-export default function Error404({ message, redirect: toreturn }: { message: string, redirect: string }) {
+export default function Error404({ message, redirect }: { message: string, redirect: string } = { message: "Page not found", redirect: "/" }) {
     return (
         <div>
             <h1>404 Error</h1>
             <h3>{message}</h3>
-            <Button text="Return to site" callback={() => redirect(toreturn) } ></Button>
+            <Button>
+                <Link href={ redirect }>Back to Home?</Link>
+            </Button>
         </div>
     );
 }

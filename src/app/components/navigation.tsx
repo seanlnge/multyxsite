@@ -17,8 +17,9 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
   } from "@/components/ui/dropdown-menu"
+import { signOut } from "next-auth/react";
 
-export default function Navbar(user?: Session['user']) {
+export default function Navbar({ user } : { user ?: Session['user'] }) {
     const [open, setOpen] = useState(false);
 
     return (<nav className="bg-white shadow-md p-4 flex justify-between items-center">
@@ -26,15 +27,14 @@ export default function Navbar(user?: Session['user']) {
         
         {user ? (
             <div className={`hidden md:flex gap-6 ml-auto mr-8`}>
+                <a href="/games" className="hover:text-blue-500">Your Games</a>
+                <a href="/game/new" className="hover:text-blue-500">New Game</a>
+            </div>
+        ): (
+            <div className={`hidden md:flex gap-8`}>
                 <a href="#" className="hover:text-blue-500">About</a>
                 <a href="#" className="hover:text-blue-500">Docs</a>
                 <a href="#" className="hover:text-blue-500">Github</a>
-            </div>
-        ): (
-            <div className={`hidden md:flex gap-6`}>
-                <a href="#" className="hover:text-blue-500"></a>
-                <a href="/games" className="hover:text-blue-500">Your Games</a>
-                <a href="/game/new" className="hover:text-blue-500">New Game</a>
             </div>
         )}
         
@@ -58,14 +58,17 @@ export default function Navbar(user?: Session['user']) {
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem>
-                            <Button variant="destructive">
-                                <Link href="/signout">Sign Out</Link>
-                            </Button>
+                            <Button
+                                variant="destructive"
+                                onClick={async () => await signOut({ redirectTo: "/" })}
+                            >Sign Out</Button>
                         </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
             ) : (
-                <Button variant="outline">Sign In</Button>
+                <Button variant="outline">
+                    <Link href="/login">Sign In</Link>
+                </Button>
             )}
         </div>
         

@@ -1,6 +1,7 @@
 import { auth } from "~/server/auth";
 import { api } from "~/trpc/server";
 import { redirect } from "next/navigation";
+import Navbar from "../components/navigation";
 
 export default async function Profile() {
     const session = await auth();
@@ -13,9 +14,10 @@ export default async function Profile() {
 
     return (
         <main>
+            <Navbar user={session.user} />
             <div>
                 <div>
-                    <h1>Hello, {user.name}</h1>
+                    <h1>Hello, {user.displayName}</h1>
                 </div>
                 <div className="flex flex-col">
                     {games.map(game => (

@@ -6,7 +6,7 @@ export default async function Home() {
 
     return (
         <main>
-            <NavigationBar signedIn={!!session?.user} />
+            <NavigationBar user={session?.user} />
             <div>
 
             </div>

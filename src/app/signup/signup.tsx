@@ -24,7 +24,7 @@ export function UserSetupFlow() {
     });
 
     const nextStep = () => {
-        if(step == 2) {
+        if(step == 3) {
             setLoaded(false);
             mutateUsername({ username });
         } else {
@@ -39,7 +39,7 @@ export function UserSetupFlow() {
                 <h1 className="text-xl font-bold">
                     {step === 1 && 'Welcome to Multyx!'}
                     {step === 2 && 'Set Up Your Profile'}
-                    {step === 3 && 'Game Upload Tutorial'}
+                    {step === 3 && 'Pick Your Display Name'}
                     {step === 4 && 'Setup Complete!'}
                 </h1>
             </CardHeader>
@@ -52,6 +52,11 @@ export function UserSetupFlow() {
                 )}
                 {step === 2 && loaded && (
                     <div>
+                        <p>Learn how to upload and manage your multiplayer games.</p>
+                    </div>
+                )}
+                {step === 3 && loaded && (
+                    <div>
                         <p>What would you like to be called?</p>
                         <Input
                             type="text"
@@ -61,11 +66,6 @@ export function UserSetupFlow() {
                             max={255}
                             onChange={e => setUsername(e.target.value)}
                         />
-                    </div>
-                )}
-                {step === 3 && loaded && (
-                    <div>
-                        <p>Learn how to upload and manage your multiplayer games.</p>
                     </div>
                 )}
                 {step === 4 && loaded && (

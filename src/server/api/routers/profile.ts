@@ -19,7 +19,10 @@ export const profileRouter = createTRPCRouter({
             if(input.username.length > 255) return null;
 
             await ctx.db.update(users)
-                .set({ name: input.username })
+                .set({
+                    displayName: input.username,
+                    setupComplete: true
+                })
                 .where(eq(users.id, ctx.session.user.id));
         })
 });
