@@ -8,7 +8,6 @@ import {
 } from "~/server/api/trpc";
 
 import { games } from "~/server/db/schema";
-import { TRPCError } from "@trpc/server";
 
 export const gameRouter = createTRPCRouter({
     get: publicProcedure
@@ -58,7 +57,7 @@ export const gameRouter = createTRPCRouter({
             });
             if(exists) return {
                 id: null,
-                message: "You already have a game with this name"
+                error: "You already have a game with this name"
             };
 
             const inserted = await ctx.db.insert(games).values({
@@ -66,6 +65,6 @@ export const gameRouter = createTRPCRouter({
                 createdById: user.id
             }).returning({ id: games.id });
 
-            return { id: inserted[0]?.id, message: null };
+            return { id: inserted[0]?.id, error: null };
         })
 })

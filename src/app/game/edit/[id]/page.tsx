@@ -2,6 +2,10 @@ import { auth } from "~/server/auth";
 import { api } from '~/trpc/server';
 import Error404 from '@/pages/404';
 import { redirect } from "next/navigation";
+import Navigation from "~/app/components/navigation";
+import { CodeEditor } from "./editor";
+import { EditFooter } from "./footer";
+import Error500 from "~/app/pages/500";
 
 export default async function({ params }: { params: Promise<{ id: string }> }) {
     const session = await auth();
@@ -12,18 +16,29 @@ export default async function({ params }: { params: Promise<{ id: string }> }) {
         message: "Unfortunately, your game was not found",
         redirect: '/profile/games'
     });
-
+    
     const game = await api.game.get({ gameId: id });
-
-    if(game == null) return Error404({
+    if(game == null || game.createdById !== session.user.id) return Error404({
         message: "Unfortunately, your game was not found",
         redirect: '/profile/games'
     });
-    
-    return (<main>
-        <div>
-            <h1>{game.name}</h1>
-            <p>{game.createdAt.toDateString()}</p>
-        </div>
-    </main>);
+
+    let workspace = await api.workspace.get({ gameId: id });    
+    if(workspace == null) {
+        const response = await api.workspace.create({ gameId: id });
+        if(!response || response.error || !response.workspace) return Error500({
+            message: response?.error ?? "Could not create workspace",
+            redirect: '/profile/games'
+        });
+        
+        workspace = response.workspace;
+    }
+
+    return (
+        <main>
+            <Navigation user={session.user} />
+            <CodeEditor workspace={workspace} user={session.user} />
+            <EditFooter user={session.user} game={game} />
+        </main>
+    );
 }

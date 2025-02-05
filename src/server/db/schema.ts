@@ -3,6 +3,7 @@ import {
     boolean,
     index,
     integer,
+    json,
     pgTableCreator,
     primaryKey,
     text,
@@ -10,6 +11,7 @@ import {
     varchar,
 } from "drizzle-orm/pg-core";
 import { type AdapterAccount } from "next-auth/adapters";
+import { FolderStructure } from "../workspace";
 
 /**
  * This is an example of how to use the multi-project schema feature of Drizzle ORM. Use the same
@@ -27,6 +29,7 @@ export const games = createTable(
         createdById: varchar("created_by", { length: 255 }).notNull().references(() => users.id),
         createdAt: timestamp("created_at", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`).notNull(),
         updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()),
+        githubRepo: varchar("github_repo", { length: 1024 })
     },
     (example) => ({
         createdByIdIdx: index("created_by_idx").on(example.createdById),
@@ -34,10 +37,20 @@ export const games = createTable(
     })
 );
 
+export const workspaces = createTable(
+    "workspace",
+    {
+        gameId: integer("game_id").references(() => games.id).notNull().primaryKey(),
+        createdById: varchar("created_by", { length: 255 }).notNull().references(() => users.id),
+        serverFiles: json("server_files").$type<FolderStructure>().notNull(),
+        clientFiles: json("client_files").$type<FolderStructure>().notNull(),
+    }
+);
+
 export const deployments = createTable(
     "deployment",
     {
-        instanceId: varchar("instance_id", { length: 256 }).notNull(),
+        instanceId: varchar("instance_id", { length: 256 }).notNull().primaryKey(),
         gameId: integer("game_id").references(() => games.id),
         createdById: varchar("created_by", { length: 255 }).notNull().references(() => users.id),
 
@@ -121,3 +134,7 @@ export const accountsRelations = relations(accounts, ({ one }) => ({
 export const sessionsRelations = relations(sessions, ({ one }) => ({
     user: one(users, { fields: [sessions.userId], references: [users.id] }),
 }));
+
+export type User = typeof users.$inferSelect;
+export type Game = typeof games.$inferSelect;
+export type Workspace = typeof workspaces.$inferSelect;

@@ -9,16 +9,7 @@ import { Input } from "~/app/components/ui/input";
 import { Button } from "~/app/components/ui/button";
 import { useToast } from "@/components/hooks/use-toast";
 import { Loader2 } from "lucide-react";
-
-import {
-    AlertDialog,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogAction,
-    AlertDialogContent,
-    AlertDialogTitle,
-    AlertDialogDescription
-} from "~/app/components/ui/alert-dialog";
+import { ToastAction } from "~/app/components/ui/toast";
 
 
 export function NewGameFlow() {
@@ -36,8 +27,10 @@ export function NewGameFlow() {
 
             if(!id) return toast({
                 title: "Uh oh!",
-                description: response?.message ?? "Unknown error occured, please try again",
-                variant: "destructive"
+                description: response?.error ?? "Unknown error occured, please try again",
+                variant: "destructive",
+                
+                action: <ToastAction altText="okay">Okay</ToastAction>
             });
 
             router.push("/game/edit/" + id);
@@ -49,7 +42,8 @@ export function NewGameFlow() {
             return toast({
                 title: "Uh oh!",
                 description: response?.message ?? "Unknown error occured, please try again",
-                variant: "destructive"
+                variant: "destructive",
+                action: <ToastAction altText="okay">Okay</ToastAction>
             });
         }
     });
@@ -58,13 +52,15 @@ export function NewGameFlow() {
         if(gname == "") return toast({
             title: "Uh oh!",
             description: "Your game must have a name",
-            variant: "destructive"
+            variant: "destructive",
+            action: <ToastAction altText="okay">Okay</ToastAction>
         });
-        
+
         if(gname.length > 255) return toast({
             title: "Uh oh!",
             description: "Your game name cannot be that long",
-            variant: "destructive"
+            variant: "destructive",
+            action: <ToastAction altText="okay">Okay</ToastAction>
         });
 
         mutateUsername({ name: gname });
@@ -86,9 +82,6 @@ export function NewGameFlow() {
                         max={255}
                         onChange={e => setGname(e.target.value)}
                     />
-                </div>
-                <div className="m-6">
-                    Import from GitHub?
                 </div>
             </CardContent>
             

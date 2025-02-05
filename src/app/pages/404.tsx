@@ -7,7 +7,7 @@ export default function Error404({ message, redirect }: { message: string, redir
             <h1>404 Error</h1>
             <h3>{message}</h3>
             <Button>
-                <Link href={ redirect }>Back to Home?</Link>
+                <Link href={ redirect }>Back to Multyx?</Link>
             </Button>
         </div>
     );
