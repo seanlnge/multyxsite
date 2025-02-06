@@ -1,4 +1,5 @@
 import { BasicClient, BasicServer } from "./templates/basic";
+import { ShooterClient, ShooterServer } from "./templates/shooter";
 import { StoreChanges } from "./diff";
 
 export type Template = "shooter";
@@ -18,14 +19,14 @@ function GetFromGithub(owner: string, repo: string, branch: string) {
 
 function GetClientFiles(template?: Template) {
     switch(template) {
-        case "shooter": return BasicClient;
+        case "shooter": return ShooterClient;
         default: return BasicClient;
     }
 }
 
 function GetServerFiles(template?: Template) {
     switch(template) {
-        case "shooter": return BasicServer;
+        case "shooter": return ShooterServer;
         default: return BasicServer;
     }
 }

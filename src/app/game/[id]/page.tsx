@@ -22,7 +22,7 @@ export default async function Game({ params }: { params: Promise<{ id: string }>
     return (
         <HydrateClient>
             <main>
-                <NavigationBar signedIn={!!session?.user} />
+                <NavigationBar user={session?.user} />
                 <div>
                     <h1>{game.name}</h1>
                     <p>{game.createdAt.toDateString()}</p>

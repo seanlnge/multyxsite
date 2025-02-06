@@ -71,9 +71,8 @@ export const workspaceRouter = createTRPCRouter({
         .input(z.object({
             gameId: z.number(),
             githubRepo: z.object({
-                owner: z.string(),
-                repo: z.string(),
-                branch: z.string().default("main")
+                clientRepo: z.string(),
+                serverRepo: z.string()
             }).optional(),
             template: z.string().optional()
         }))

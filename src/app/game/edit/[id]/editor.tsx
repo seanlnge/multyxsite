@@ -9,7 +9,8 @@ import {
     ArrowDownToLine,
     EllipsisVertical,
     Loader2,
-    FolderOpen
+    FolderOpen,
+    Braces
 } from "lucide-react";
 
 import {
@@ -63,6 +64,7 @@ const FileIcon = (props: { fileName: string, className?: string }) => {
     if(extension == 'css') return <Css3Plain className={props.className} />
     if(extension == 'html') return <Html5Plain className={props.className} />
     if(extension == 'ts') return <TypescriptPlain className={props.className} />
+    if(extension == 'json') return <Braces className={props.className} />
     return <FileText className={props.className} />
 };
 function FileNode({ node, path, setFile, renameItem, deleteItem  }: {
@@ -322,9 +324,7 @@ export function CodeEditor(props: { workspace: Workspace, user: Session['user'] 
         }
         
         // Force change
-        else {
-            forceDirectoryReload(Math.random());
-        }
+        forceDirectoryReload(Math.random());
     }
 
     const renameItem = (path: string[], newName: string) => {

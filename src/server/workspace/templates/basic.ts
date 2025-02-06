@@ -10,6 +10,8 @@ const BasicClientHTML = `<DOCTYPE! html>
     </head>
     <body>
         <canvas id="canvas"></canvas>
+        
+        <script src="https://cdn.jsdelivr.net/npm/multyx-client@0.1.0/multyx.js"></script>
         <script src="script.js"></script>
     </body>
 </html>`;

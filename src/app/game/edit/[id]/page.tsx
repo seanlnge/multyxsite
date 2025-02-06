@@ -23,15 +23,12 @@ export default async function({ params }: { params: Promise<{ id: string }> }) {
         redirect: '/profile/games'
     });
 
-    let workspace = await api.workspace.get({ gameId: id });    
+    let workspace = await api.workspace.get({ gameId: id });
     if(workspace == null) {
-        const response = await api.workspace.create({ gameId: id });
-        if(!response || response.error || !response.workspace) return Error500({
-            message: response?.error ?? "Could not create workspace",
+        return Error500({
+            message: "Could not load workspace, please try again later.",
             redirect: '/profile/games'
         });
-        
-        workspace = response.workspace;
     }
 
     return (
