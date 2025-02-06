@@ -1,9 +1,17 @@
 "use client";
 
-import { Folder, FileText } from "lucide-react";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Button } from "@/components/ui/button";
-import { Tabs, TabsList, TabsTrigger } from "~/app/components/ui/tabs";
+import {
+    Folder,
+    FileText,
+    FilePlus2,
+    FolderPlus,
+    Save,
+    ArrowDownToLine,
+    EllipsisVertical,
+    Loader2,
+    Slash,
+    FolderOpen
+} from "lucide-react";
 
 import {
     JavascriptOriginal,
@@ -12,23 +20,54 @@ import {
     Css3Plain,
 } from 'devicons-react';
 
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Separator } from "@/components/ui/separator";
+import { useToast } from "@/components/hooks/use-toast";
+import { ToastAction } from "@/components/ui/toast";
+
+import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+    PopoverClose
+} from "@/components/ui/popover";
+
+import {
+    DropdownMenu,
+    DropdownMenuTrigger,
+    DropdownMenuSeparator,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel
+} from "@/components/ui/dropdown-menu";
+
 import type { Workspace } from "~/server/db/schema";
 import type { Session } from "next-auth";
 import type { FileStructure, FolderStructure } from "~/server/workspace";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { api } from "~/trpc/react"; 
 import Editor from '@monaco-editor/react';
+import { diffFolderStructures } from "./changes";
+import { Input } from "~/app/components/ui/input";
+import { DirectoryBreadcrumb } from "./directory";
 
-const FileIcon = (props: { fileName: string, className: string }) => {
+const FileIcon = (props: { fileName: string, className?: string }) => {
     const extension = props.fileName.split(".").slice(-1)[0];
-    
+
     if(extension == 'js') return <JavascriptOriginal className={props.className} />
     if(extension == 'css') return <Css3Plain className={props.className} />
     if(extension == 'html') return <Html5Plain className={props.className} />
     if(extension == 'ts') return <TypescriptPlain className={props.className} />
     return <FileText className={props.className} />
 };
-function FileNode({ node, path, setFile }: { node: FileStructure | FolderStructure, path: string[], setFile: ReturnType<typeof useState<string[]>>[1] }) {
+function FileNode({ node, path, setFile }: {
+    node: FileStructure | FolderStructure,
+    path: string[],
+    setFile: ReturnType<typeof useState<string[]>>[1]
+}) {
     const [open, setOpen] = useState(false);
     const folder = "children" in node;
 
@@ -36,17 +75,33 @@ function FileNode({ node, path, setFile }: { node: FileStructure | FolderStructu
         <div className="pl-2">
         <Button
             variant="ghost"
-            className="flex items-center w-full justify-start text-left gap-2"
+            className="flex items-center w-full justify-between text-left gap-2"
             onClick={() => {
                 if(folder) return setOpen(!open);
                 return setFile([...path, node.name]);
             }}
         >
             {folder
-                ? <Folder className="w-4 h-4" />
+                ? open ? <FolderOpen className="w-4 h-4" /> : <Folder className="w-4 h-4" />
                 : <FileIcon fileName={node.name} className="w-4 h-4" />
             }
-            {node.name}
+            <span className="flex-1">{node.name}</span>
+            
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
+                    <EllipsisVertical color="#ccc" onClick={e => e.stopPropagation()}/>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-36">
+                    <DropdownMenuLabel>{node.name}</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem>
+                        Rename
+                    </DropdownMenuItem>
+                    <DropdownMenuItem className="text-red-500">
+                        Delete
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
         </Button>
         {open && folder && (
             <div className="pl-4">
@@ -67,14 +122,65 @@ function FileNode({ node, path, setFile }: { node: FileStructure | FolderStructu
 export function CodeEditor(props: { workspace: Workspace, user: Session['user'] }) {
     const [space, setSpace] = useState("server");
     const [openFile, setOpenFile] = useState<string[]>();
+    const [saving, setSaving] = useState(false);
+    const [fileName, setFileName] = useState("");
+    const [folders, setFolders] = useState<string[]>([]);
+
+    const { toast } = useToast();
 
     const workspace = props.workspace;
+    let previousClientFiles = JSON.parse(JSON.stringify(workspace.clientFiles));
+    let previousServerFiles = JSON.parse(JSON.stringify(workspace.serverFiles));
+
+    const openFirstFile = (folder: FolderStructure, path: string[] = []) => {
+        const next: FolderStructure[] = [];
+        for(const child of folder.children) {
+            if("content" in child) {
+                setOpenFile([...path, child.name]);
+                setFolders(path);
+                return true;
+            }
+            next.push(child);
+        }
+
+        for(const folder of next) {
+            if(openFirstFile(folder, [...path, folder.name])) return true;
+        }
+
+        return false;
+    };
+    
+    useEffect(() => {
+        openFirstFile(workspace.serverFiles);
+    }, []);
+
+    const { mutate: saveCode } = api.workspace.save.useMutation({
+        onSuccess: () => {
+            setSaving(false);
+            previousClientFiles = JSON.parse(JSON.stringify(workspace.clientFiles));
+            previousServerFiles = JSON.parse(JSON.stringify(workspace.serverFiles));
+            toast({
+                className: "bg-green-200",
+                title: "Saved!",
+                description: "Your code was successfully saved",
+            });
+        },
+        onError: () => {
+            setSaving(false);
+            toast({
+                title: "Uh oh!",
+                description: "Could not save your code. Please try again",
+                action: <ToastAction altText="okay">Okay</ToastAction>,
+                variant: "destructive"
+            });
+        }
+    });
 
     const currentFileContents = (file: string[] | undefined) => {
         if(!file) return "";
 
         let route: FileStructure | FolderStructure = space == 'server' ? workspace.serverFiles : workspace.clientFiles;
-        for(const property of file.slice(1)) {
+        for(const property of file) {
             if("content" in route) return route.content;
 
             const nextLayer: FileStructure | FolderStructure | undefined = route.children.find(x => x.name == property);
@@ -100,7 +206,7 @@ export function CodeEditor(props: { workspace: Workspace, user: Session['user'] 
         if(!openFile) return "";
 
         let route: FileStructure | FolderStructure = space == 'server' ? workspace.serverFiles : workspace.clientFiles;
-        for(const property of openFile.slice(1)) {
+        for(const property of openFile) {
             if("content" in route) return route.content;
 
             const nextLayer: FileStructure | FolderStructure | undefined = route.children.find(x => x.name == property);
@@ -112,21 +218,159 @@ export function CodeEditor(props: { workspace: Workspace, user: Session['user'] 
         route["content"] = value ?? "";
     }
 
+    const save = () => {
+        const clientChanges = diffFolderStructures(previousClientFiles, workspace.clientFiles);
+        const serverChanges = diffFolderStructures(previousServerFiles, workspace.serverFiles);
+
+        setSaving(true);
+        saveCode({ gameId: workspace.gameId, clientChanges, serverChanges });
+    }
+
+    const createNewFile = () => {
+        if(!folders) return "";
+
+        let route: FileStructure | FolderStructure = space == 'server' ? workspace.serverFiles : workspace.clientFiles;
+        const newFile: string[] = [];
+
+        for(const property of folders) {
+            const nextLayer: FileStructure | FolderStructure | undefined = route.children.find(x => x.name == property);
+            if(!nextLayer) return;
+            if("content" in nextLayer) break;
+            route = nextLayer;
+            newFile.push(route.name);
+        }
+
+        route.children.push({
+            name: fileName,
+            content: ""
+        });
+
+        setOpenFile([...newFile, fileName]);
+        setFileName("");
+    }
+    
+    const createNewFolder = () => {
+        if(!folders) return;
+
+        let route: FileStructure | FolderStructure = space == 'server' ? workspace.serverFiles : workspace.clientFiles;
+        const newFile: string[] = [];
+
+        for(const property of folders) {
+            const nextLayer: FileStructure | FolderStructure | undefined = route.children.find(x => x.name == property);
+            if(!nextLayer) return;
+            if("content" in nextLayer) break;
+            route = nextLayer;
+            newFile.push(route.name);
+        }
+
+        route.children.push({
+            name: fileName,
+            children: []
+        });
+
+        setFolders([...newFile, fileName]);
+        setFileName("");
+    }
+
+    
+    const getChildFolders = (folderPath: string[]) => {
+        if(!folderPath) return [];
+
+        let route: FileStructure | FolderStructure = space == 'server' ? workspace.serverFiles : workspace.clientFiles;
+        const newFile: string[] = [];
+
+        for(const property of folderPath) {
+            const nextLayer: FileStructure | FolderStructure | undefined = route.children.find(x => x.name == property);
+            if(!nextLayer) return [];
+            if("content" in nextLayer) break;
+            route = nextLayer;
+            newFile.push(route.name);
+        }
+
+        return route.children.filter(x => "children" in x);
+    }
+
     return (<main className="flex flex-row">
         <aside className="w-64 h-[calc(100vh-56px)] p-4 border-r-2 border-slate-300">
-            <Tabs defaultValue="server" className="w-full mb-4">
+            <div className="w-full flex flex-row justify-around align-middle">
+                <Button variant="ghost" onClick={() => {}}>
+                    <ArrowDownToLine />
+                </Button>
+                <Button variant="ghost" onClick={save}>
+                    { saving ? <Loader2 className="animate-spin" /> : <Save /> }
+                </Button>
+                
+                <Popover>
+                    <PopoverTrigger asChild>
+                        <Button variant="ghost"><FilePlus2 /></Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-44 flex flex-col items-center gap-2">
+                        <h4 className="font-bold">New File</h4>
+                        <Separator className="my-2" />
+
+                        <p className="text-sm text-muted-foreground w-full text-center">Creating file in</p>
+                        <DirectoryBreadcrumb
+                            folders={folders}
+                            setFolders={setFolders}
+                            getChildFolders={getChildFolders}
+                        />
+
+                        <Input
+                            className="col-span-2 h-8 w-full"
+                            value={fileName}
+                            onChange={(e) => setFileName(e.target.value)}
+                            placeholder="file_name.ts"
+                        />
+                        <PopoverClose className="w-full rounded-md bg-slate-800 text-white py-1 flex flex-row gap-2 items-center justify-center" onClick={createNewFile}>
+                            Create
+                            <FileIcon className="w-4 h-4" fileName={fileName}/>
+                        </PopoverClose>
+                    </PopoverContent>
+                </Popover>
+
+                <Popover>
+                    <PopoverTrigger asChild>
+                        <Button variant="ghost"><FolderPlus /></Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-44 flex flex-col items-center gap-2">
+                        <h4 className="font-bold">New Folder</h4>
+                        <Separator className="my-2" />
+
+                        <p className="text-sm text-muted-foreground w-full text-center">Creating folder in</p>
+                        <DirectoryBreadcrumb
+                            folders={folders}
+                            setFolders={setFolders}
+                            getChildFolders={getChildFolders}
+                        />
+
+                        <Input
+                            className="col-span-2 h-8 w-full"
+                            value={fileName}
+                            onChange={(e) => setFileName(e.target.value)}
+                            placeholder="folder_name"
+                        />
+                        <PopoverClose className="w-full rounded-md bg-slate-800 text-white py-1 flex flex-row gap-2 items-center justify-center" onClick={createNewFolder}>
+                            Create
+                            <Folder className="w-4 h-4" />
+                        </PopoverClose>
+                    </PopoverContent>
+                </Popover>
+            </div>
+            <Separator className="mt-2 mb-4" />
+            <Tabs defaultValue="server" className="w-full">
                 <TabsList className="grid w-full grid-cols-2">
-                    <TabsTrigger value="server" onClick={() => { setSpace("server"); setOpenFile(undefined) } }>Server</TabsTrigger>
-                    <TabsTrigger value="client" onClick={() => { setSpace("client"); setOpenFile(undefined) } }>Client</TabsTrigger>
+                    <TabsTrigger value="server" onClick={() => { setSpace("server"); openFirstFile(workspace.serverFiles) } }>Server</TabsTrigger>
+                    <TabsTrigger value="client" onClick={() => { setSpace("client"); openFirstFile(workspace.clientFiles) } }>Client</TabsTrigger>
                 </TabsList>
             </Tabs>
+            <Separator className="mt-4 mb-2" />
             <ScrollArea className="h-full">
                 {
                     space == 'server'
                         ? workspace.serverFiles.children.map((item, i) =>
-                            <FileNode key={i} path={["server"]} setFile={setOpenFile} node={item} />)
+                            <FileNode key={i} path={[]} setFile={setOpenFile} node={item} />)
                         : workspace.clientFiles.children.map((item, i) =>
-                            <FileNode key={i} path={["client"]} setFile={setOpenFile} node={item} />)
+                            <FileNode key={i} path={[]} setFile={setOpenFile} node={item} />)
                 }
             </ScrollArea>
         </aside>

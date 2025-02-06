@@ -7,7 +7,7 @@ import {
     publicProcedure,
 } from "~/server/api/trpc";
 
-import { games, deployments } from "~/server/db/schema";
+import { games, deployments, workspaces } from "~/server/db/schema";
 
 export const deployRouter = createTRPCRouter({
     getDeployment: publicProcedure
@@ -20,7 +20,6 @@ export const deployRouter = createTRPCRouter({
 
             return {
                 ip: deployment.publicIp,
-                code: deployment.s3Bucket
             };
         }),
         
@@ -41,12 +40,17 @@ export const deployRouter = createTRPCRouter({
             });
             if(isDeployed) return null;
 
-            const instanceType = "t3.micro";
-            const s3Bucket = "";
-            const s3Key = "";
+            const workspace = await ctx.db.query.workspaces.findFirst({
+                where: eq(workspaces.gameId, input.gameId)
+            });
+            if(!workspace) return null;
 
-            // Deploy game and save in database
-            const instance = await ctx.aws.deploy(instanceType, s3Bucket, s3Key);
+            // Store game in S3 bucket
+            const bucket = await ctx.aws.s3.store(game.id, workspace.serverFiles, workspace.clientFiles);
+
+            // Deploy game in EC2 instance
+            const instanceType = "t3.micro";
+            const instance = await ctx.aws.ec2.deploy(instanceType, bucket.bucket, bucket.key);
             if(!instance) return null;
 
             const deployment = await ctx.db.insert(deployments).values({
@@ -56,8 +60,6 @@ export const deployRouter = createTRPCRouter({
                 createdById: ctx.session.user.id,
                 instanceType: "t3.micro",
                 running: true,
-                s3Bucket: s3Bucket,
-                s3Key: s3Key
             }).returning();
 
             return deployment;
@@ -73,7 +75,7 @@ export const deployRouter = createTRPCRouter({
             if(!deployment || deployment.createdById !== ctx.session.user.id || !deployment.running) return null;
 
             // Stop deployment
-            await ctx.aws.terminate(deployment.instanceId);
+            await ctx.aws.ec2.terminate(deployment.instanceId);
             await ctx.db.update(deployments).set({ running: false }).where(eq(deployments.instanceId, deployment.instanceId));
         }),
 
@@ -87,7 +89,7 @@ export const deployRouter = createTRPCRouter({
             if(!deployment || deployment.createdById !== ctx.session.user.id || deployment.running) return null;
 
             // Start deployment
-            await ctx.aws.start(deployment.instanceId);
+            await ctx.aws.ec2.start(deployment.instanceId);
             await ctx.db.update(deployments).set({ running: true }).where(eq(deployments.instanceId, deployment.instanceId));
         }),
 
@@ -101,7 +103,7 @@ export const deployRouter = createTRPCRouter({
             if(!deployment || deployment.createdById !== ctx.session.user.id) return null;
 
             // Stop deployment and delete in database
-            if(deployment.running) await ctx.aws.undeploy(deployment.instanceId);
+            if(deployment.running) await ctx.aws.ec2.undeploy(deployment.instanceId);
 
             await ctx.db.delete(deployments).where(eq(deployments.gameId, input.gameId));
         })

@@ -3,7 +3,7 @@ import {
     boolean,
     index,
     integer,
-    json,
+    jsonb,
     pgTableCreator,
     primaryKey,
     text,
@@ -42,8 +42,8 @@ export const workspaces = createTable(
     {
         gameId: integer("game_id").references(() => games.id).notNull().primaryKey(),
         createdById: varchar("created_by", { length: 255 }).notNull().references(() => users.id),
-        serverFiles: json("server_files").$type<FolderStructure>().notNull(),
-        clientFiles: json("client_files").$type<FolderStructure>().notNull(),
+        serverFiles: jsonb("server_files").$type<FolderStructure>().notNull(),
+        clientFiles: jsonb("client_files").$type<FolderStructure>().notNull(),
     }
 );
 
@@ -59,8 +59,6 @@ export const deployments = createTable(
         public: boolean("public"),
 
         instanceType: varchar("instanceType", { length: 256 }).notNull(),
-        s3Bucket: varchar("s3bucket", { length: 256 }).notNull(),
-        s3Key: varchar("s3key", { length: 256 }).notNull(),
 
         deployTime: timestamp("start_time", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`),
         createdAt: timestamp("created_at", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`).notNull(),
