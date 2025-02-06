@@ -22,10 +22,10 @@ export function NewGameFlow() {
     const [githubClient, setGithubClient] = useState("");
     const [githubServer, setGithubServer]= useState("");
 
-    const [loaded, setLoaded] = useState(true);
+    const [loadingStatus, setLoadingStatus] = useState("");
 
     const { mutate: createGame } = api.game.create.useMutation({
-        onMutate: () => setLoaded(false),
+        onMutate: () => setLoadingStatus("Creating your game..."),
 
         onSuccess: (response) => {
             const id = response?.id;
@@ -47,11 +47,12 @@ export function NewGameFlow() {
                 } : undefined
             };
 
+            setLoadingStatus("Creating your workspace...");
             createWorkspace(workspaceConfig);
         },
 
         onError: (response) => {
-            setLoaded(true);
+            setLoadingStatus("");
 
             return toast({
                 title: "Uh oh!",
@@ -69,8 +70,9 @@ export function NewGameFlow() {
                 description: "Unknown error occured, please try again",
                 variant: "destructive",
                 action: <ToastAction altText="okay">Okay</ToastAction>
-            })
+            });
 
+            setLoadingStatus("Complete! Sending you to the workspace...");
             router.push("/game/edit/" + response?.workspace?.gameId);
         }
     })
@@ -147,11 +149,12 @@ export function NewGameFlow() {
                 </div>
             </CardContent>
             
-            <div className="flex justify-between mt-4">
-                <Button onClick={create} disabled={!loaded}>
-                    { !loaded && <Loader2 className="animate-spin" /> }
+            <div className="flex flex-row justify-start items-center gap-4 mt-4">
+                <Button onClick={create} disabled={loadingStatus != ""}>
+                    { loadingStatus != "" && <Loader2 className="animate-spin" /> }
                     Create
                 </Button>
+                {loadingStatus && <p>{loadingStatus}</p>}
             </div>
         </Card>
     </main>);

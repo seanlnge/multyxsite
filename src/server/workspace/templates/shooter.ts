@@ -144,7 +144,7 @@ const ServerTS = `import {
     MultyxTeam,
     Events,
     Input
-} from '../../server/dist/src';
+} from 'Multyx';
 
 const multyx = new MultyxServer({ tps: 20 }, () => console.log("Multyx Server Started"));
 
@@ -264,11 +264,30 @@ const ServerTSConfig = `{
         "allowJs": true,
         "baseUrl": "./",
         "esModuleInterop": true,
-        "strict": true,
+        "strict": true
     },
     "tsc-alias": {
         "verbose": false,
-        "resolveFullPaths": true,
+        "resolveFullPaths": true
+    }
+}`;
+
+const ServerPackageJSON = `{
+    "name": "shooter",
+    "version": "1.0.0",
+    "scripts": {
+        "install": "npm install",
+        "build": "tsc && node index.js"
+    },
+    "author": "",
+    "license": "ISC",
+    "description": "",
+    "dependencies": {
+        "multyx": "^0.2.0",
+        "ts-alias": "^0.0.7"
+    },
+    "devDependencies": {
+        "tsc-alias": "^1.8.10"
     }
 }`;
 
@@ -280,5 +299,8 @@ export const ShooterServer = JSON.stringify({
     }, {
         name: "tsconfig.json",
         content: ServerTSConfig
+    }, {
+        name: "package.json",
+        content: ServerPackageJSON
     }]
 });

@@ -2,6 +2,7 @@ import { auth } from "~/server/auth";
 import { api, HydrateClient } from '~/trpc/server';
 import NavigationBar from "~/app/components/navigation";
 import Error404 from '~/app/pages/404';
+import { DeployFlow } from "./deploy";
 
 export default async function Game({ params }: { params: Promise<{ id: string }> }) {
     const session = await auth();
@@ -19,15 +20,8 @@ export default async function Game({ params }: { params: Promise<{ id: string }>
         redirect: '/games'
     });
     
-    return (
-        <HydrateClient>
-            <main>
-                <NavigationBar user={session?.user} />
-                <div>
-                    <h1>{game.name}</h1>
-                    <p>{game.createdAt.toDateString()}</p>
-                </div>
-            </main>
-        </HydrateClient>
-    );
+    return (<main>
+        <NavigationBar user={session?.user} />
+        <DeployFlow game={game} />
+    </main>);
 }
