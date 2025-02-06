@@ -73,51 +73,56 @@ function FileNode({ node, path, setFile }: {
 
     return (
         <div className="pl-2">
-        <Button
-            variant="ghost"
-            className="flex items-center w-full justify-between text-left gap-2"
-            onClick={() => {
-                if(folder) return setOpen(!open);
-                return setFile([...path, node.name]);
-            }}
-        >
-            {folder
-                ? open ? <FolderOpen className="w-4 h-4" /> : <Folder className="w-4 h-4" />
-                : <FileIcon fileName={node.name} className="w-4 h-4" />
-            }
-            <span className="flex-1">{node.name}</span>
-            
-            <DropdownMenu>
-                <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                    <EllipsisVertical color="#ccc" onClick={e => e.stopPropagation()}/>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-36">
-                    <DropdownMenuLabel>{node.name}</DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem>
-                        Rename
-                    </DropdownMenuItem>
-                    <DropdownMenuItem className="text-red-500">
-                        Delete
-                    </DropdownMenuItem>
-                </DropdownMenuContent>
-            </DropdownMenu>
-        </Button>
-        {open && folder && (
-            <div className="pl-4">
-                {node.children.map((child, index: number) => (
-                    <FileNode
-                        key={index}
-                        node={child}
-                        path={[...path, node.name]}
-                        setFile={setFile}
-                    />
-                ))}
+            <div className="flex items-center">
+                <Button
+                    variant="ghost"
+                    className="flex items-center w-full justify-between text-left gap-2 flex-1"
+                    onClick={() => {
+                        if(folder) return setOpen(!open);
+                        return setFile([...path, node.name]);
+                    }}
+                >
+                    {folder
+                        ? open ? <FolderOpen className="w-4 h-4" /> : <Folder className="w-4 h-4" />
+                        : <FileIcon fileName={node.name} className="w-4 h-4" />
+                    }
+                    <span className="flex-1">{node.name}</span>
+                </Button>
+                
+                <DropdownMenu>
+                        <DropdownMenuTrigger asChild className="w-4">
+                            <EllipsisVertical color="#ccc"/>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent className="w-36">
+                            <DropdownMenuLabel>{node.name}</DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem>
+                                Rename
+                            </DropdownMenuItem>
+                            <DropdownMenuItem className="text-red-500">
+                                Delete
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                </DropdownMenu>
             </div>
-        )}
+            {open && folder && (
+                <div className="pl-4">
+                    {node.children.map((child, index: number) => (
+                        <FileNode
+                            key={index}
+                            node={child}
+                            path={[...path, node.name]}
+                            setFile={setFile}
+                        />
+                    ))}
+                </div>
+            )}
         </div>
     );
 }
+
+let previousClientFiles: Workspace['clientFiles'];
+let previousServerFiles: Workspace['serverFiles'];
 
 export function CodeEditor(props: { workspace: Workspace, user: Session['user'] }) {
     const [space, setSpace] = useState("server");
@@ -129,8 +134,6 @@ export function CodeEditor(props: { workspace: Workspace, user: Session['user'] 
     const { toast } = useToast();
 
     const workspace = props.workspace;
-    let previousClientFiles = JSON.parse(JSON.stringify(workspace.clientFiles));
-    let previousServerFiles = JSON.parse(JSON.stringify(workspace.serverFiles));
 
     const openFirstFile = (folder: FolderStructure, path: string[] = []) => {
         const next: FolderStructure[] = [];
@@ -151,6 +154,8 @@ export function CodeEditor(props: { workspace: Workspace, user: Session['user'] 
     };
     
     useEffect(() => {
+        previousClientFiles = JSON.parse(JSON.stringify(workspace.clientFiles));
+        previousServerFiles = JSON.parse(JSON.stringify(workspace.serverFiles));
         openFirstFile(workspace.serverFiles);
     }, []);
 
@@ -219,6 +224,9 @@ export function CodeEditor(props: { workspace: Workspace, user: Session['user'] 
     }
 
     const save = () => {
+        console.log(previousClientFiles, previousServerFiles);
+        if(!previousClientFiles || !previousServerFiles) return;
+
         const clientChanges = diffFolderStructures(previousClientFiles, workspace.clientFiles);
         const serverChanges = diffFolderStructures(previousServerFiles, workspace.serverFiles);
 

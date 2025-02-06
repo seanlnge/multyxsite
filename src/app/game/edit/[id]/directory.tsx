@@ -24,7 +24,7 @@ export function DirectoryBreadcrumb({ folders, setFolders, getChildFolders }: {
     return (
         <Breadcrumb>
             <ScrollArea className="w-36 h-10">
-                <BreadcrumbList className="text-accent-foreground text-sm font-medium flex-nowrap text-nowrap">
+                <BreadcrumbList className="text-accent-foreground text-sm font-medium flex-nowrap text-nowrap gap-1 justify-center sm:gap-1">
                     {folders.map((folder, i) => [
                         <BreadcrumbSeparator key={2*i}>/</BreadcrumbSeparator>,
                         <BreadcrumbItem key={2*i+1}>
