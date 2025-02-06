@@ -9,7 +9,6 @@ import {
     ArrowDownToLine,
     EllipsisVertical,
     Loader2,
-    Slash,
     FolderOpen
 } from "lucide-react";
 
@@ -40,7 +39,10 @@ import {
     DropdownMenuSeparator,
     DropdownMenuContent,
     DropdownMenuItem,
-    DropdownMenuLabel
+    DropdownMenuLabel,
+    DropdownMenuSub,
+    DropdownMenuSubTrigger, 
+    DropdownMenuSubContent,
 } from "@/components/ui/dropdown-menu";
 
 import type { Workspace } from "~/server/db/schema";
@@ -63,12 +65,15 @@ const FileIcon = (props: { fileName: string, className?: string }) => {
     if(extension == 'ts') return <TypescriptPlain className={props.className} />
     return <FileText className={props.className} />
 };
-function FileNode({ node, path, setFile }: {
+function FileNode({ node, path, setFile, renameItem, deleteItem  }: {
     node: FileStructure | FolderStructure,
     path: string[],
-    setFile: ReturnType<typeof useState<string[]>>[1]
+    setFile: ReturnType<typeof useState<string[]>>[1],
+    renameItem: (path: string[], name: string) => void,
+    deleteItem: (path: string[]) => void
 }) {
     const [open, setOpen] = useState(false);
+    const [rename, setRename] = useState("");
     const folder = "children" in node;
 
     return (
@@ -90,19 +95,32 @@ function FileNode({ node, path, setFile }: {
                 </Button>
                 
                 <DropdownMenu>
-                        <DropdownMenuTrigger asChild className="w-4">
-                            <EllipsisVertical color="#ccc"/>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent className="w-36">
-                            <DropdownMenuLabel>{node.name}</DropdownMenuLabel>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem>
+                    <DropdownMenuTrigger asChild className="w-4">
+                        <EllipsisVertical color="#ccc"/>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className="w-36">
+                        <DropdownMenuLabel>{node.name}</DropdownMenuLabel>
+                        <DropdownMenuSeparator />  
+                        <DropdownMenuSub>
+                            <DropdownMenuSubTrigger>
                                 Rename
-                            </DropdownMenuItem>
-                            <DropdownMenuItem className="text-red-500">
-                                Delete
-                            </DropdownMenuItem>
-                        </DropdownMenuContent>
+                            </DropdownMenuSubTrigger>
+                            <DropdownMenuSubContent className="w-64 flex flex-row items-center justify-around p-4 gap-2">
+                                <Input
+                                    id="width"
+                                    value={rename}
+                                    onChange={e => setRename(e.target.value)}
+                                    className="col-span-2 h-8 flex-1"
+                                />
+                                <DropdownMenuItem asChild>
+                                    <Button onClick={() => renameItem([...path, node.name], rename)}>Rename</Button>
+                                </DropdownMenuItem>
+                            </DropdownMenuSubContent>
+                        </DropdownMenuSub>
+                        <DropdownMenuItem onClick={() => deleteItem([...path, node.name])} className="text-red-500">
+                            Delete
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
                 </DropdownMenu>
             </div>
             {open && folder && (
@@ -113,6 +131,8 @@ function FileNode({ node, path, setFile }: {
                             node={child}
                             path={[...path, node.name]}
                             setFile={setFile}
+                            deleteItem={deleteItem}
+                            renameItem={renameItem}
                         />
                     ))}
                 </div>
@@ -130,6 +150,7 @@ export function CodeEditor(props: { workspace: Workspace, user: Session['user'] 
     const [saving, setSaving] = useState(false);
     const [fileName, setFileName] = useState("");
     const [folders, setFolders] = useState<string[]>([]);
+    const [directoryReloader, forceDirectoryReload] = useState(3);
 
     const { toast } = useToast();
 
@@ -280,6 +301,55 @@ export function CodeEditor(props: { workspace: Workspace, user: Session['user'] 
         setFileName("");
     }
 
+    const deleteItem = (path: string[]) => {
+        let route: FileStructure | FolderStructure = space == 'server' ? workspace.serverFiles : workspace.clientFiles;
+        const newFile: string[] = [];
+
+        for(const property of (path.slice(0, -1) ?? [])) {
+            const nextLayer: FileStructure | FolderStructure | undefined = route.children.find(x => x.name == property);
+            if(!nextLayer) return;
+            if("content" in nextLayer) break;
+            route = nextLayer;
+            newFile.push(route.name);
+        }
+
+        const index = route.children.findIndex(file => file.name == path.slice(-1)[0]);
+        route.children.splice(index, 1);
+
+        // If deleting file we are currently editing, open random file
+        if(openFile?.length == path.length && openFile?.every((x, i) => path[i] == x)) {
+            openFirstFile(space == 'server' ? workspace.serverFiles : workspace.clientFiles);
+        }
+        
+        // Force change
+        else {
+            forceDirectoryReload(Math.random());
+        }
+    }
+
+    const renameItem = (path: string[], newName: string) => {
+        let route: FileStructure | FolderStructure = space == 'server' ? workspace.serverFiles : workspace.clientFiles;
+        const newFile: string[] = [];
+
+        for(const property of (path.slice(0, -1) ?? [])) {
+            const nextLayer: FileStructure | FolderStructure | undefined = route.children.find(x => x.name == property);
+            if(!nextLayer) return;
+            if("content" in nextLayer) break;
+            route = nextLayer;
+            newFile.push(route.name);
+        }
+
+        const item = route.children.find(file => file.name == path.slice(-1)[0]);
+        if(!item) return;
+        
+        item.name = newName;
+        if(path.length == openFile?.length && path.every((prop, i) => prop == openFile?.[i])) {
+            openFile[openFile.length-1] = newName;
+        }
+
+        // Make sidebar relaod
+        forceDirectoryReload(Math.random());
+    }
     
     const getChildFolders = (folderPath: string[]) => {
         if(!folderPath) return [];
@@ -374,11 +444,11 @@ export function CodeEditor(props: { workspace: Workspace, user: Session['user'] 
             <Separator className="mt-4 mb-2" />
             <ScrollArea className="h-full">
                 {
-                    space == 'server'
+                    space == 'server' && directoryReloader
                         ? workspace.serverFiles.children.map((item, i) =>
-                            <FileNode key={i} path={[]} setFile={setOpenFile} node={item} />)
+                            <FileNode key={i} path={[]} setFile={setOpenFile} node={item} renameItem={renameItem} deleteItem={deleteItem} />)
                         : workspace.clientFiles.children.map((item, i) =>
-                            <FileNode key={i} path={[]} setFile={setOpenFile} node={item} />)
+                            <FileNode key={i} path={[]} setFile={setOpenFile} node={item} renameItem={renameItem} deleteItem={deleteItem} />)
                 }
             </ScrollArea>
         </aside>
