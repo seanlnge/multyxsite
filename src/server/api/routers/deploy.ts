@@ -51,11 +51,11 @@ export const deployRouter = createTRPCRouter({
             if(!workspace) return null;
 
             const config: DeploymentConfiguration = {
-                buildImage: "node:18-alpine",
                 clientFiles: workspace.clientFiles,
                 serverFiles: workspace.serverFiles,
                 gameId: game.id,
                 runCommand: input.runCommand,
+                technology: input.technology,
                 openPort: 8080,
                 region: "us-east-2",
             }
