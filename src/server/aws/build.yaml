@@ -1,0 +1,29 @@
+version: 0.2
+
+phases:
+  install:
+    runtime-versions:
+      docker: 18
+    commands:
+      - echo "Downloading files from S3..."
+      - aws s3 cp s3://$S3_BUCKET/$GAME_ID . --recursive
+  pre_build:
+    commands:
+      - echo "Logging in to Amazon ECR..."
+      - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $REPOSITORY_URI
+      - IMAGE_TAG=$(date +%Y%m%d%H%M%S)
+      - echo "Using image tag: $IMAGE_TAG"
+  build:
+    commands:
+      - echo "Building the Docker image..."
+      # Assuming your Dockerfile is in the extracted directory, adjust the context as needed.
+      - docker build -t $REPOSITORY_URI:$IMAGE_TAG my-app
+  post_build:
+    commands:
+      - echo "Pushing the Docker image to ECR..."
+      - docker push $REPOSITORY_URI:$IMAGE_TAG
+      - echo "Build completed on $(date)"
+artifacts:
+  files:
+    - '**/*'
+  discard-paths: yes

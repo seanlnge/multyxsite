@@ -1,6 +1,6 @@
 import {
     PutObjectCommand,
-    S3Client
+    S3Client,
 } from "@aws-sdk/client-s3";
 
 import { env } from "~/env";
@@ -16,21 +16,29 @@ const s3Client = new S3Client({
     }
 });
 
-async function zipFolderStructure(files: FolderStructure) {
-    return "zip file";
-}
-
 export async function StoreServerFiles(gameId: number, serverFiles: FolderStructure) {
-    const fileContent = await zipFolderStructure(serverFiles);
+    const commands: PutObjectCommand[] = [];
 
-    const putObjectCommand = new PutObjectCommand({
-        Bucket: env.S3_BUCKET,
-        Key: gameId + '/server.zip',
-        Body: fileContent,
-        ContentType: 'application/zip',
-    });
+    function recurse(folder: FolderStructure, path: string[] = []) {
+        for(const child of folder.children) {
+            const childPath = [...path, child.name];
 
-    await s3Client.send(putObjectCommand);
+            if("children" in child) {
+                recurse(child, childPath);
+                continue;
+            }
 
+            const s3Key = gameId + '/' + childPath.join('/');
+            commands.push(new PutObjectCommand({
+                Bucket: env.S3_BUCKET,
+                Key: s3Key,
+                Body: child.content,
+                ContentType: 'application/zip',
+            }));
+        }
+    }
+    recurse(serverFiles);
+
+    await Promise.all(commands.map(command => s3Client.send(command)));
     return gameId + '/server.zip';
 }
