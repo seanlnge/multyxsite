@@ -20,7 +20,11 @@ export function DeployFlow(props: { game: Game }) {
         <div>
             <h1>{game.name}</h1>
             <p>{game.createdAt.toDateString()}</p>
-            <Button onClick={() => createDeployment({ gameId: game.id })}>Create</Button>
+            <Button onClick={() => createDeployment({
+                gameId: game.id,
+                runCommand: "npm run build",
+                technology: "typescript"
+            })}>Create</Button>
         </div>
     </main>); 
 }

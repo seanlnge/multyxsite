@@ -18,7 +18,7 @@ export const env = createEnv({
         AWS_ACCESS_KEY: z.string(),
         AWS_SECRET_KEY: z.string(),
         S3_BUCKET: z.string(),
-        AWS_IAM_ROLE_ID: z.string(),
+        AWS_CODEBUILD_ROLE_ID: z.string(),
     },
 
     client: {},
@@ -34,7 +34,7 @@ export const env = createEnv({
         AWS_ACCESS_KEY: process.env.AWS_ACCESS_KEY,
         AWS_SECRET_KEY: process.env.AWS_SECRET_KEY,
         S3_BUCKET: process.env.S3_BUCKET,
-        AWS_IAM_ROLE_ID: process.env.AWS_IAM_ROLE_ID,
+        AWS_CODEBUILD_ROLE_ID: process.env.AWS_CODEBUILD_ROLE_ID,
     },
 
     skipValidation: !!process.env.SKIP_ENV_VALIDATION,

@@ -8,6 +8,7 @@ import {
 } from "~/server/api/trpc";
 
 import { games, deployments, workspaces } from "~/server/db/schema";
+import { DeploymentConfiguration } from "~/server/aws";
 
 export const deployRouter = createTRPCRouter({
     getDeployment: publicProcedure
@@ -24,7 +25,11 @@ export const deployRouter = createTRPCRouter({
         }),
         
     deploy: protectedProcedure
-        .input(z.object({ gameId: z.number() }))
+        .input(z.object({
+            gameId: z.number(),
+            technology: z.enum(["javascript", "typescript"]),
+            runCommand: z.string()
+        }))
         .mutation(async ({ ctx, input }) => {
             // Ensure game exists and is made by session user
             const game = await ctx.db.query.games.findFirst({
@@ -45,8 +50,21 @@ export const deployRouter = createTRPCRouter({
             });
             if(!workspace) return null;
 
+            const config: DeploymentConfiguration = {
+                buildImage: "node:18-alpine",
+                clientFiles: workspace.clientFiles,
+                serverFiles: workspace.serverFiles,
+                gameId: game.id,
+                runCommand: input.runCommand,
+                openPort: 8080,
+                region: "us-east-2",
+            }
+
             // Store game in S3 bucket
-            await ctx.aws.s3.StoreServerFiles(game.id, workspace.serverFiles);
+            await ctx.aws.s3.StoreServerFiles(config);
+
+            // Create docker image and push to ecr
+            await ctx.aws.codebuild.BuildDockerImage(config);
 
             /* // Deploy game in EC2 instance
             const instance = {

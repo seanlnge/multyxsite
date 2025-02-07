@@ -4,10 +4,12 @@ import {
 } from "@aws-sdk/client-s3";
 
 import { env } from "~/env";
+import JSZip from "jszip";
 
 import { FolderStructure } from "../workspace";
+import { DeploymentConfiguration, GenerateBuildspec, GenerateDockerImage } from ".";
 
-// Initialize AWS clients
+// Initialize AWS client
 const s3Client = new S3Client({
     region: "us-east-2",
     credentials: {
@@ -15,10 +17,10 @@ const s3Client = new S3Client({
         secretAccessKey: env.AWS_SECRET_KEY
     }
 });
+export async function StoreServerFiles(config: DeploymentConfiguration) {
+    const zip = new JSZip();
 
-export async function StoreServerFiles(gameId: number, serverFiles: FolderStructure) {
-    const commands: PutObjectCommand[] = [];
-
+    // Loop through all files in folder and add put command to list
     function recurse(folder: FolderStructure, path: string[] = []) {
         for(const child of folder.children) {
             const childPath = [...path, child.name];
@@ -28,17 +30,22 @@ export async function StoreServerFiles(gameId: number, serverFiles: FolderStruct
                 continue;
             }
 
-            const s3Key = gameId + '/' + childPath.join('/');
-            commands.push(new PutObjectCommand({
-                Bucket: env.S3_BUCKET,
-                Key: s3Key,
-                Body: child.content,
-                ContentType: 'application/zip',
-            }));
+            zip.file(childPath.join('/'), child.content);
         }
     }
-    recurse(serverFiles);
+    recurse(config.serverFiles);
 
-    await Promise.all(commands.map(command => s3Client.send(command)));
-    return gameId + '/server.zip';
+    // Push dockerfile and buildspec to s3 so codebuild can create image to push to ecr
+    const buildImage = "node:18-alpine";
+
+    zip.file('buildspec.yml', GenerateBuildspec(config));
+    zip.file('dockerfile', GenerateDockerImage(config));
+    
+    const file = await zip.generateAsync({ type: 'nodebuffer' });
+    
+    return await s3Client.send(new PutObjectCommand({
+        Bucket: env.S3_BUCKET,
+        Key: config.gameId + '/build.zip',
+        Body: file
+    }));
 }
