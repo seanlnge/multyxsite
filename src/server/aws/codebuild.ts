@@ -1,4 +1,5 @@
 import {
+    BatchGetBuildsCommand,
     CodeBuildClient,
     StartBuildCommand,
     StartBuildCommandInput
@@ -17,7 +18,6 @@ const codebuildClient = new CodeBuildClient({
 });
 
 export async function BuildDockerImage(config: DeploymentConfiguration) {
-    
     // Parameters for starting the build
     const params: StartBuildCommandInput = {
         projectName: "multyxcodebuild1",
@@ -28,4 +28,13 @@ export async function BuildDockerImage(config: DeploymentConfiguration) {
   
     const command = new StartBuildCommand(params);
     return await codebuildClient.send(command);
+}
+
+export async function CheckBuildStatus(buildId: string) {
+    const command = new BatchGetBuildsCommand({
+        ids: [buildId],
+    });
+  
+    const response = await codebuildClient.send(command);
+    return response.builds?.[0]?.buildStatus;
 }

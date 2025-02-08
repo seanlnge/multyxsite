@@ -1,5 +1,6 @@
 import type { FolderStructure } from "../workspace";
-import { BuildDockerImage } from "./codebuild";
+import { BuildDockerImage, CheckBuildStatus } from "./codebuild";
+import { DeployECSTask } from "./ecs";
 import { StoreServerFiles } from "./s3";
 
 export type DeploymentConfiguration = {
@@ -17,6 +18,10 @@ export const aws = {
         StoreServerFiles
     },
     codebuild: {
-        BuildDockerImage
+        BuildDockerImage,
+        CheckBuildStatus,
+    },
+    ecs: {
+        DeployECSTask
     }
 };

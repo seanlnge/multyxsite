@@ -9,6 +9,11 @@ import {
 
 import { games, deployments, workspaces } from "~/server/db/schema";
 import { DeploymentConfiguration } from "~/server/aws";
+import { TRPCClientError } from "@trpc/client";
+import { TRPCError } from "@trpc/server";
+import { CheckBuildStatus } from "~/server/aws/codebuild";
+import { CheckDeployStatus, DeployECSTask } from "~/server/aws/ecs";
+import { db } from "~/server/db";
 
 export const deployRouter = createTRPCRouter({
     getDeployment: publicProcedure
@@ -19,8 +24,58 @@ export const deployRouter = createTRPCRouter({
             });
             if(!deployment) return null;
 
+            if(deployment.status == "building") {
+                const status = await CheckBuildStatus(deployment.buildId);
+
+                if(status == "SUCCEEDED") {
+                    const taskArn = await DeployECSTask(deployment.gameId, deployment.region);
+                    if(!taskArn) {
+                        throw new TRPCError({
+                            code: "INTERNAL_SERVER_ERROR",
+                            message: "Could not deploy your game. No deployment ARN"
+                        });
+                    }
+
+                    await db.update(deployments).set({
+                        status: "deploying",
+                        deploymentArn: taskArn
+                    }).where(eq(deployments.gameId, deployment.gameId));
+
+                    return {
+                        status: "deploying",
+                        players: 0,
+                        ip: undefined
+                    };
+                }
+            } else if(deployment.status == "deploying") {
+                if(!deployment.deploymentArn) throw new TRPCError({
+                    code: "INTERNAL_SERVER_ERROR",
+                    message: "Could not deploy your game. No deployment ARN"
+                });
+
+                const deployStatus = await CheckDeployStatus(deployment.deploymentArn);
+
+                if(deployStatus.status == "succeeded") {
+                    await db.update(deployments).set({
+                        status: "running",
+                        ipAddress: deployStatus.ip,
+                        deployTime: new Date(),
+                    }).where(
+                        eq(deployments.gameId, deployment.gameId)
+                    );
+
+                    return {
+                        status: "running",
+                        players: 0,
+                        ip: deployStatus.ip
+                    };
+                }
+            }
+
             return {
-                ip: deployment.publicIp,
+                status: deployment.status,
+                players: deployment.players,
+                ip: deployment.ipAddress,
             };
         }),
         
@@ -39,11 +94,16 @@ export const deployRouter = createTRPCRouter({
             if(!game) return null;
             if(game.createdById !== ctx.session.user.id) return null;
 
-            // Ensure game has not previously been deployed
-            const isDeployed = await ctx.db.query.deployments.findFirst({
+            const deployment = await ctx.db.query.deployments.findFirst({
                 where: eq(deployments.gameId, input.gameId)
             });
-            if(isDeployed) return null;
+
+            if(deployment && Date.now() - deployment?.createdAt.getTime() < 10000) {
+                throw new TRPCError({
+                    code: "TOO_MANY_REQUESTS",
+                    message: "Please wait at least 10 seconds to redeploy your game"
+                });
+            };
 
             const workspace = await ctx.db.query.workspaces.findFirst({
                 where: eq(workspaces.gameId, input.gameId)
@@ -64,24 +124,21 @@ export const deployRouter = createTRPCRouter({
             await ctx.aws.s3.StoreServerFiles(config);
 
             // Create docker image and push to ecr
-            await ctx.aws.codebuild.BuildDockerImage(config);
+            const id = (await ctx.aws.codebuild.BuildDockerImage(config)).build?.id;
+            if(!id) {
+                throw new TRPCError({
+                    code: "INTERNAL_SERVER_ERROR",
+                    message: "Could not build your project"
+                });
+            }
 
-            /* // Deploy game in EC2 instance
-            const instance = {
-                publicIp: '0.0.0.0',
-                instanceId: ''
-            };
-
-            const deployment = await ctx.db.insert(deployments).values({
-                gameId: input.gameId,
-                publicIp: instance.publicIp,
-                instanceId: instance.instanceId,
+            await ctx.db.insert(deployments).values({
                 createdById: ctx.session.user.id,
-                instanceType: "t3.micro",
-                running: true,
-            }).returning();
-
-            return deployment; */
+                buildId: id,
+                gameId: game.id,
+                region: config.region,
+                status: "building",
+            });
         }),
 
     terminate: protectedProcedure
@@ -91,11 +148,11 @@ export const deployRouter = createTRPCRouter({
             const deployment = await ctx.db.query.deployments.findFirst({
                 where: eq(deployments.gameId, input.gameId)
             });
-            if(!deployment || deployment.createdById !== ctx.session.user.id || !deployment.running) return null;
+            if(!deployment || deployment.createdById !== ctx.session.user.id || deployment.status == "stopped") return null;
 
             // Stop deployment
             //await ctx.aws.ec2.terminate(deployment.instanceId);
-            await ctx.db.update(deployments).set({ running: false }).where(eq(deployments.instanceId, deployment.instanceId));
+            await ctx.db.update(deployments).set({ status: "stopped" }).where(eq(deployments.gameId, deployment.gameId));
         }),
 
     start: protectedProcedure
@@ -105,11 +162,11 @@ export const deployRouter = createTRPCRouter({
             const deployment = await ctx.db.query.deployments.findFirst({
                 where: eq(deployments.gameId, input.gameId)
             });
-            if(!deployment || deployment.createdById !== ctx.session.user.id || deployment.running) return null;
+            if(!deployment || deployment.createdById !== ctx.session.user.id || deployment.status == "running") return null;
 
             // Start deployment
             //await ctx.aws.ec2.start(deployment.instanceId);
-            await ctx.db.update(deployments).set({ running: true }).where(eq(deployments.instanceId, deployment.instanceId));
+            await ctx.db.update(deployments).set({ status: "running" }).where(eq(deployments.gameId, deployment.gameId));
         }),
 
     undeploy: protectedProcedure

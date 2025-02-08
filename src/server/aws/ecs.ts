@@ -1,4 +1,5 @@
 import {
+    DescribeTasksCommand,
     ECSClient,
     LogDriver,
     NetworkMode,
@@ -10,8 +11,6 @@ import {
 
 import { env } from "~/env";
 
-const ECS_CLUSTER = 'my-ecs-cluster';
-
 const ecsClient = new ECSClient({
     region: "us-east-2",
     credentials: {
@@ -20,31 +19,63 @@ const ecsClient = new ECSClient({
     }
 });
 
-//executionRoleArn: `arn:aws:iam::${env.AWS_IAM_ROLE_ID}:role/<YOUR_ECS_EXECUTION_ROLE>`,
-        
-async function DeployECSTask(gameId: number) {
-    const ContainerImage = "";
+export async function CheckDeployStatus(deploymentArn: string) {
+    const describeTasksCommand = new DescribeTasksCommand({
+        cluster: "multyxcluster",
+        tasks: [deploymentArn],
+    });
+
+    const response = await ecsClient.send(describeTasksCommand);
+    if(!response.tasks?.[0]) return { status: "creating" };
+
+    if(response.tasks[0].lastStatus == "PENDING"
+    || response.tasks[0].lastStatus == "PROVISIONING") return { status: "pending" };
+
+    const eniAttachment = response.tasks[0].attachments?.find(
+        (attachment) => attachment.type === "ElasticNetworkInterface"
+    );
+    if(!eniAttachment) return { status: "failed", reason: "Could not find a network interface in deployment" };
+
+    const publicIpDetail = eniAttachment.details?.find(
+        (detail) => detail.name === "publicIPv4Address"
+    );
+    if(!publicIpDetail) return { status: "failed", reason: "No public IP assigned to deployment" };
+
+    return { status: "success", ip: publicIpDetail.value };
+}
+
+export async function DeployECSTask(gameId: number, region: string) {
+    const GameDockerImage = `${env.AWS_CODEBUILD_ROLE_ID}.dkr.ecr.${region}.amazonaws.com/multyxecr:build-${gameId}`;
+
+    const Subnets: string[] = [
+        "subnet-04929c62a6ee471e8",
+        "subnet-0429b834b47b0b233",
+        "subnet-07201eb450b062419"
+    ];
+
+    const SecurityGroups: string[] = [
+        "sg-0ab57577399d3ddd5"
+    ];
+
+    const ExecutionRoleArn = `arn:aws:iam::${env.AWS_CODEBUILD_ROLE_ID}:role/ecsTaskExecutionRole`;
 
     const taskDefinitionParams: RegisterTaskDefinitionCommandInput = {
         family: `game-server-${gameId}`,
         requiresCompatibilities: ['FARGATE'],
         cpu: '512',
         memory: '1024',
+        executionRoleArn: ExecutionRoleArn,
         networkMode: NetworkMode.AWSVPC,
         containerDefinitions: [
             {
                 name: 'game-server',
-                image: ContainerImage,
+                image: GameDockerImage,
                 essential: true,
-                environment: [
-                    { name: 'S3_BUCKET', value: env.S3_BUCKET },
-                    { name: 'S3_KEY', value: gameId + '/server.zip' },
-                ],
                 logConfiguration: {
                     logDriver: LogDriver.AWSLOGS,
                     options: {
                         'awslogs-group': '/ecs/game-server',
-                        'awslogs-region': "us-east-2",
+                        'awslogs-region': region,
                         'awslogs-stream-prefix': gameId.toString(),
                     },
                 },
@@ -57,20 +88,20 @@ async function DeployECSTask(gameId: number) {
     const taskDefinitionArn = taskDefinitionResponse.taskDefinition?.taskDefinitionArn;
 
     const runTaskParams: RunTaskCommandInput = {
-        cluster: ECS_CLUSTER,
+        cluster: "multyxcluster",
         launchType: 'FARGATE',
         taskDefinition: taskDefinitionArn,
         count: 1,
         networkConfiguration: {
             awsvpcConfiguration: {
-            subnets: ['subnet-xxxxxxx'],
-            securityGroups: ['sg-xxxxxxx'],
-            assignPublicIp: 'ENABLED',
+                subnets: Subnets,
+                securityGroups: SecurityGroups,
+                assignPublicIp: 'ENABLED',
             },
         },
     };
 
     const runTaskCommand = new RunTaskCommand(runTaskParams);
     const runTaskResponse = await ecsClient.send(runTaskCommand);
-    console.log('ECS RunTask response:', runTaskResponse);
+    return runTaskResponse.tasks?.[0]?.taskArn;
 }

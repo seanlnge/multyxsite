@@ -4,6 +4,7 @@ import {
     index,
     integer,
     jsonb,
+    pgEnum,
     pgTableCreator,
     primaryKey,
     text,
@@ -26,7 +27,7 @@ export const games = createTable(
     {
         id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
         name: varchar("name", { length: 256 }),
-        createdById: varchar("created_by", { length: 255 }).notNull().references(() => users.id),
+        createdById: varchar("created_by", { length: 256 }).notNull().references(() => users.id),
         createdAt: timestamp("created_at", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`).notNull(),
         updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()),
         githubRepo: varchar("github_repo", { length: 1024 })
@@ -41,25 +42,24 @@ export const workspaces = createTable(
     "workspace",
     {
         gameId: integer("game_id").references(() => games.id).notNull().primaryKey(),
-        createdById: varchar("created_by", { length: 255 }).notNull().references(() => users.id),
+        createdById: varchar("created_by", { length: 256 }).notNull().references(() => users.id),
         serverFiles: jsonb("server_files").$type<FolderStructure>().notNull(),
         clientFiles: jsonb("client_files").$type<FolderStructure>().notNull(),
     }
 );
 
+const deploymentStatus = pgEnum("status", ["building", "deploying", "running", "stopped"]);
 export const deployments = createTable(
     "deployment",
     {
-        instanceId: varchar("instance_id", { length: 256 }).notNull().primaryKey(),
-        gameId: integer("game_id").references(() => games.id),
-        createdById: varchar("created_by", { length: 255 }).notNull().references(() => users.id),
-
-        publicIp: varchar("public_ip", { length: 256 }),
-        running: boolean("running").notNull(),
-        public: boolean("public"),
-
-        instanceType: varchar("instanceType", { length: 256 }).notNull(),
-
+        gameId: integer("game_id").references(() => games.id).primaryKey(),
+        createdById: varchar("created_by", { length: 256 }).notNull().references(() => users.id),
+        status: deploymentStatus("status").notNull(),
+        players: integer("players").default(0).notNull(),
+        ipAddress: varchar("ip_address", { length: 128 }),
+        buildId: varchar("build_id", { length: 256 }).notNull(),
+        region: varchar("region", { length: 32 }).notNull(),
+        deploymentArn: varchar("deployment_arn", { length: 512 }),
         deployTime: timestamp("start_time", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`),
         createdAt: timestamp("created_at", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`).notNull(),
         updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()),
@@ -67,29 +67,29 @@ export const deployments = createTable(
 );
 
 export const users = createTable("user", {
-    id: varchar("id", { length: 255 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
-    name: varchar("name", { length: 255 }),
-    email: varchar("email", { length: 255 }).notNull().unique(),
+    id: varchar("id", { length: 256 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    name: varchar("name", { length: 256 }),
+    email: varchar("email", { length: 256 }).notNull().unique(),
     emailVerified: timestamp("email_verified", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`),
-    image: varchar("image", { length: 255 }),
-    displayName: varchar("display_name", { length: 255 }),
+    image: varchar("image", { length: 256 }),
+    displayName: varchar("display_name", { length: 256 }),
     setupComplete: boolean("setup").default(false)
 });
 
 export const accounts = createTable(
     "account",
     {
-        userId: varchar("user_id", { length: 255 }).notNull().references(() => users.id),
-        type: varchar("type", { length: 255 }).$type<AdapterAccount["type"]>().notNull(),
-        provider: varchar("provider", { length: 255 }).notNull(),
-        providerAccountId: varchar("provider_account_id", { length: 255 }).notNull(),
+        userId: varchar("user_id", { length: 256 }).notNull().references(() => users.id),
+        type: varchar("type", { length: 256 }).$type<AdapterAccount["type"]>().notNull(),
+        provider: varchar("provider", { length: 256 }).notNull(),
+        providerAccountId: varchar("provider_account_id", { length: 256 }).notNull(),
         refresh_token: text("refresh_token"),
         access_token: text("access_token"),
         expires_at: integer("expires_at"),
-        token_type: varchar("token_type", { length: 255 }),
-        scope: varchar("scope", { length: 255 }),
+        token_type: varchar("token_type", { length: 256 }),
+        scope: varchar("scope", { length: 256 }),
         id_token: text("id_token"),
-        session_state: varchar("session_state", { length: 255 }),
+        session_state: varchar("session_state", { length: 256 }),
     },
     (account) => ({
         compoundKey: primaryKey({ columns: [account.provider, account.providerAccountId] }),
@@ -100,8 +100,8 @@ export const accounts = createTable(
 export const sessions = createTable(
     "session",
     {
-        sessionToken: varchar("session_token", { length: 255 }).notNull().primaryKey(),
-        userId: varchar("user_id", { length: 255 }).notNull().references(() => users.id),
+        sessionToken: varchar("session_token", { length: 256 }).notNull().primaryKey(),
+        userId: varchar("user_id", { length: 256 }).notNull().references(() => users.id),
         expires: timestamp("expires", { mode: "date", withTimezone: true }).notNull(),
     },
     (session) => ({
@@ -112,8 +112,8 @@ export const sessions = createTable(
 export const verificationTokens = createTable(
     "verification_token",
     {
-        identifier: varchar("identifier", { length: 255 }).notNull(),
-        token: varchar("token", { length: 255 }).notNull(),
+        identifier: varchar("identifier", { length: 256 }).notNull(),
+        token: varchar("token", { length: 256 }).notNull(),
         expires: timestamp("expires", { mode: "date", withTimezone: true }).notNull(),
     },
     (vt) => ({
