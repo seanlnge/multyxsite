@@ -276,7 +276,6 @@ const ServerPackageJSON = `{
     "name": "shooter",
     "version": "1.0.0",
     "scripts": {
-        "install": "npm install",
         "build": "tsc && node index.js"
     },
     "author": "",

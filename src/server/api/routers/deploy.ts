@@ -16,7 +16,7 @@ import { CheckDeployStatus, DeployECSTask } from "~/server/aws/ecs";
 import { db } from "~/server/db";
 
 export const deployRouter = createTRPCRouter({
-    getDeployment: publicProcedure
+    get: publicProcedure
         .input(z.object({ gameId: z.number() }))
         .mutation(async ({ ctx, input }) => {
             const deployment = await ctx.db.query.deployments.findFirst({
@@ -139,6 +139,8 @@ export const deployRouter = createTRPCRouter({
                 region: config.region,
                 status: "building",
             });
+
+            return { status: "building" };
         }),
 
     terminate: protectedProcedure

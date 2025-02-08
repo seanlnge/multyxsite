@@ -50,6 +50,20 @@
       "when": 1738910073259,
       "tag": "0006_outgoing_flatman",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1739031946053,
+      "tag": "0007_sloppy_hannibal_king",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1739032037509,
+      "tag": "0008_even_the_leader",
+      "breakpoints": true
     }
   ]
 }

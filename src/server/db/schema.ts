@@ -48,7 +48,7 @@ export const workspaces = createTable(
     }
 );
 
-const deploymentStatus = pgEnum("status", ["building", "deploying", "running", "stopped"]);
+export const deploymentStatus = pgEnum("status", ["building", "deploying", "running", "stopped"]);
 export const deployments = createTable(
     "deployment",
     {
