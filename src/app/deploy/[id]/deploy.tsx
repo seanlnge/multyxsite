@@ -43,7 +43,7 @@ function GenerateDockerfile(runCommand: string, technology: string, port: number
             "node:18-alpine",
 
             // Create package.json if it doesn't already exist, and install packages
-            "if [ ! -f package.json ]; then npm init -y; fi",
+            "([ -f package.json ] || npm init -y) && npm install",
             "npm install --production",
         ];
 

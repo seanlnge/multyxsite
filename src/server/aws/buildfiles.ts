@@ -55,11 +55,11 @@ export async function GenerateDockerImage(config: DeploymentConfiguration) {
             "package*.json tsconfig.json",
             "node:18-alpine",
 
-            // Download ts, create package.json, create tsconfig.json, and install packages
+            // Download tsc, create tsconfig.json, create package.json, and install packages
             "npm install typescript -g",
-            "([ -f package.json ] || npm init -y)",
-            "([ -f tsconfig.json ] || tsc --init)",
-            "npm install"
+            "if [ ! -f tsconfig.json ]; then tsc --init; fi",
+            "if [ ! -f package.json ]; then npm init -y; fi",
+            "npm install --production",
         ];
 
         // Should never get here
