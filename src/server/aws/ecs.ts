@@ -57,7 +57,7 @@ export async function DeployECSTask(gameId: number, region: string) {
         "sg-0ab57577399d3ddd5"
     ];
 
-    const ExecutionRoleArn = `arn:aws:iam::${env.AWS_CODEBUILD_ROLE_ID}:role/ecsTaskExecutionRole`;
+    const ExecutionRoleArn = `arn:aws:iam::${env.AWS_CODEBUILD_ROLE_ID}:role/multyxecs`;
 
     const taskDefinitionParams: RegisterTaskDefinitionCommandInput = {
         family: `game-server-${gameId}`,

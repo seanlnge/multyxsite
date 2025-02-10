@@ -1,8 +1,9 @@
 "use client";
 
 import { ChevronRight, ChevronsLeftRight, Cpu, Dice5, Earth } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useToast } from "~/app/components/hooks/use-toast";
+import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from "~/app/components/ui/alert-dialog";
 import { Button } from "~/app/components/ui/button";
 import { Input } from "~/app/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "~/app/components/ui/select";
@@ -77,6 +78,7 @@ export function DeployFlow(props: { game: Game, workspace: Workspace }) {
     const { mutate: createDeployment } = api.deploy.deploy.useMutation({
         onSuccess: (response) => {
             if(!response) {
+                setStatus("");
                 return toast({
                     title: "Uh oh!",
                     description: "There was an issue trying to deploy your game! Please try again",
@@ -86,12 +88,37 @@ export function DeployFlow(props: { game: Game, workspace: Workspace }) {
 
             setStatus(response.status);
         },
-        onError: () => {
-
+        onError: (error) => {
+            setStatus("");
+            return toast({
+                title: "Uh oh!",
+                description: error.message,
+                variant: "destructive"
+            });
         }
     });
 
-    function startDeployment() {
+    const { data } = api.deploy.check.useQuery(
+        { gameId: game.id },
+        {
+            enabled: !!status && status !== "running",
+            refetchInterval: 3000,
+        }
+    );
+    useEffect(() => {
+        if(data?.status == "failed") {
+            setStatus("");
+            toast({
+                title: "Uh oh!",
+                description: "There was an issue trying to deploy your game! Please try again",
+                variant: "destructive"
+            });
+        } else if(data?.status) {
+            setStatus(data.status);
+        }
+    }, [data]);
+
+    async function startDeployment() {
         if(technology !== "javascript" && technology !== "typescript") {
             throw new Error("how tf your technology not in the list");
         }
@@ -101,9 +128,26 @@ export function DeployFlow(props: { game: Game, workspace: Workspace }) {
             technology,
             runCommand
         });
+
+        setStatus("creating");
     }
 
     return (<main className="w-full h-[calc(100svh-56px)] flex flex-row">
+        { status && <AlertDialog defaultOpen>
+            <AlertDialogContent className="p-6">
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Deploying...</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        {
+                            status == "creating" ? "Sending your game to our servers" :
+                            status == "building" ? "Building your project and storing your game files" :
+                            status == "deploying" ? "Spinning up your game on our servers" :
+                            status == "running" ? 'Completed! Sending you to game homepage' : "uh oh"
+                        }
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+            </AlertDialogContent>
+        </AlertDialog>}
         <div className="flex-1 h-full p-6 flex flex-col justify-between border-r-2 border-accent-foreground">
             <div className="flex flex-row justify-between">
                 <h1 className="flex flex-row gap-2"><Dice5 />{game.name}</h1>
@@ -162,12 +206,12 @@ export function DeployFlow(props: { game: Game, workspace: Workspace }) {
                 </div>
             </div>
 
-            <Button onClick={startDeployment}>Create</Button>
+            <Button onClick={startDeployment} disabled={!!status}>Create</Button>
         </div>
         <div className="flex-1 flex flex-col justify-between h-full p-12 bg-sidebar-foreground font-mono text-primary-foreground">
             <div>
-                {GenerateDockerfile(runCommand, technology, openPort).split('\n').map(line => 
-                    <h2><span className="text-purple-500">{line.split(' ')[0]}</span> {line.split(' ').slice(1).join(' ')}</h2>
+                {GenerateDockerfile(runCommand, technology, openPort).split('\n').map((line, i) => 
+                    <h2 key={i}><span className="text-purple-500">{line.split(' ')[0]}</span> {line.split(' ').slice(1).join(' ')}</h2>
                 )}
             </div>
             <div className="flex flex-row gap-2 items-center">

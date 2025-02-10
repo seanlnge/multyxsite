@@ -18,7 +18,23 @@ import { db } from "~/server/db";
 export const deployRouter = createTRPCRouter({
     get: publicProcedure
         .input(z.object({ gameId: z.number() }))
-        .mutation(async ({ ctx, input }) => {
+        .query(async ({ ctx, input }) => {
+            const deployment = await ctx.db.query.deployments.findFirst({
+                where: eq(deployments.gameId, input.gameId)
+            });
+            if(!deployment) return null;
+
+            return {
+                status: deployment.status,
+                players: deployment.players,
+                ip: deployment.ipAddress,
+            };
+        }),
+    
+    // Check state of deployment and move to next step if current step completes
+    check: protectedProcedure
+        .input(z.object({ gameId: z.number() }))
+        .query(async ({ ctx, input }) => {
             const deployment = await ctx.db.query.deployments.findFirst({
                 where: eq(deployments.gameId, input.gameId)
             });
@@ -54,7 +70,7 @@ export const deployRouter = createTRPCRouter({
                 });
 
                 const deployStatus = await CheckDeployStatus(deployment.deploymentArn);
-
+                
                 if(deployStatus.status == "succeeded") {
                     await db.update(deployments).set({
                         status: "running",
@@ -69,6 +85,14 @@ export const deployRouter = createTRPCRouter({
                         players: 0,
                         ip: deployStatus.ip
                     };
+                } else if(deployStatus.status == "failed") {
+                    await db.update(deployments).set({
+                        status: "stopped",
+                    }).where(
+                        eq(deployments.gameId, deployment.gameId)
+                    );
+
+                    return { status: "failed" };
                 }
             }
 
@@ -79,6 +103,7 @@ export const deployRouter = createTRPCRouter({
             };
         }),
         
+    // Initialize the deployment stage
     deploy: protectedProcedure
         .input(z.object({
             gameId: z.number(),
@@ -103,7 +128,7 @@ export const deployRouter = createTRPCRouter({
                     code: "TOO_MANY_REQUESTS",
                     message: "Please wait at least 10 seconds to redeploy your game"
                 });
-            };
+            }
 
             const workspace = await ctx.db.query.workspaces.findFirst({
                 where: eq(workspaces.gameId, input.gameId)
@@ -132,13 +157,23 @@ export const deployRouter = createTRPCRouter({
                 });
             }
 
-            await ctx.db.insert(deployments).values({
-                createdById: ctx.session.user.id,
-                buildId: id,
-                gameId: game.id,
-                region: config.region,
-                status: "building",
-            });
+            if(deployment) {
+                await ctx.db.update(deployments).set({
+                    buildId: id,
+                    region: config.region,
+                    status: "building"
+                }).where(
+                    eq(deployments.gameId, deployment.gameId)
+                );
+            } else {
+                await ctx.db.insert(deployments).values({
+                    createdById: ctx.session.user.id,
+                    buildId: id,
+                    gameId: game.id,
+                    region: config.region,
+                    status: "building",
+                });
+            }
 
             return { status: "building" };
         }),
