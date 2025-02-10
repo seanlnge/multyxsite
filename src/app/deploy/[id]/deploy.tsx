@@ -10,18 +10,25 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { Game, Workspace } from "~/server/db/schema";
 import { api } from "~/trpc/react";
 
-const DOCKERFILE = `FROM $BUILD_IMAGE
+const DOCKERFILE = `# Use light-weight language runtime for base image
+FROM $BUILD_IMAGE
 
+# Set the working directory
 WORKDIR /app
 
-COPY $CONFIG_FILE_PATTERN ./
+# Copy all the configuration files to container
+COPY $CONFIG_FILE_PATTERN .
 
-RUN $PRE_RUN_COMMAND
+# Configure container installations before running
+RUN $PRE_RUN_COMMANDS
 
+# Copy the rest of the files to the container
 COPY . .
 
+# Open the port to let users connect to server
 EXPOSE $OPEN_PORT
 
+# Run the code
 CMD [$RUN_COMMANDS]`;
 
 function GenerateDockerfile(runCommand: string, technology: string, port: number) {
@@ -36,18 +43,19 @@ function GenerateDockerfile(runCommand: string, technology: string, port: number
             "node:18-alpine",
 
             // Create package.json if it doesn't already exist, and install packages
-            "([ -f package.json ] || npm init -y) && npm install"
+            "if [ ! -f package.json ]; then npm init -y; fi",
+            "npm install --production",
         ];
 
         if(technology == "typescript") return [
             "package*.json tsconfig.json",
             "node:18-alpine",
 
-            // Download ts, create package.json, create tsconfig.json, and install packages
+            // Download tsc, create tsconfig.json, create package.json, and install packages
             "npm install typescript -g",
-            "([ -f package.json ] || npm init -y)",
-            "([ -f tsconfig.json ] || tsc --init)",
-            "npm install"
+            "if [ ! -f tsconfig.json ]; then tsc --init; fi",
+            "if [ ! -f package.json ]; then npm init -y; fi",
+            "npm install --production",
         ];
 
         // Should never get here
@@ -56,7 +64,7 @@ function GenerateDockerfile(runCommand: string, technology: string, port: number
 
     return DOCKERFILE
         .replaceAll("$BUILD_IMAGE", buildImage)
-        .replaceAll("$PRE_RUN_COMMAND", preRunCommands.join(" && "))
+        .replaceAll("$PRE_RUN_COMMANDS", preRunCommands.join("\nRUN "))
         .replaceAll("$CONFIG_FILE_PATTERN", configFilePattern)
         .replaceAll("$OPEN_PORT", port.toString())
         .replaceAll("$RUN_COMMANDS", runCommandStr);
@@ -102,7 +110,7 @@ export function DeployFlow(props: { game: Game, workspace: Workspace }) {
         { gameId: game.id },
         {
             enabled: !!status && status !== "running",
-            refetchInterval: 3000,
+            refetchInterval: 8000,
         }
     );
     useEffect(() => {
@@ -139,6 +147,7 @@ export function DeployFlow(props: { game: Game, workspace: Workspace }) {
                     <AlertDialogTitle>Deploying...</AlertDialogTitle>
                     <AlertDialogDescription>
                         {
+                            status == "stopped" ? "Pulling old deployment from database" :
                             status == "creating" ? "Sending your game to our servers" :
                             status == "building" ? "Building your project and storing your game files" :
                             status == "deploying" ? "Spinning up your game on our servers" :
@@ -210,8 +219,12 @@ export function DeployFlow(props: { game: Game, workspace: Workspace }) {
         </div>
         <div className="flex-1 flex flex-col justify-between h-full p-12 bg-sidebar-foreground font-mono text-primary-foreground">
             <div>
-                {GenerateDockerfile(runCommand, technology, openPort).split('\n').map((line, i) => 
-                    <h2 key={i}><span className="text-purple-500">{line.split(' ')[0]}</span> {line.split(' ').slice(1).join(' ')}</h2>
+                {GenerateDockerfile(runCommand, technology, openPort).split('\n').map((line, i) =>
+                    line[0] == "#" ? <h2 key={i} className="text-slate-400">{line}</h2> :
+                    line.length == 0 ? <br /> : <h2 key={i}>
+                        <span className="text-purple-500">{line.split(' ')[0]}</span>
+                        {' ' + line.split(' ').slice(1).join(' ')}
+                    </h2>
                 )}
             </div>
             <div className="flex flex-row gap-2 items-center">

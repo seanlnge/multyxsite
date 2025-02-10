@@ -10,6 +10,7 @@ import {
 } from '@aws-sdk/client-ecs';
 
 import { env } from "~/env";
+import { GetPublicIP } from './ec2';
 
 const ecsClient = new ECSClient({
     region: "us-east-2",
@@ -19,7 +20,7 @@ const ecsClient = new ECSClient({
     }
 });
 
-export async function CheckDeployStatus(deploymentArn: string) {
+export async function CheckDeployStatus(deploymentArn: string): Promise<{ status: string, ip?: string, reason?: string }> {
     const describeTasksCommand = new DescribeTasksCommand({
         cluster: "multyxcluster",
         tasks: [deploymentArn],
@@ -35,13 +36,13 @@ export async function CheckDeployStatus(deploymentArn: string) {
         (attachment) => attachment.type === "ElasticNetworkInterface"
     );
     if(!eniAttachment) return { status: "failed", reason: "Could not find a network interface in deployment" };
-
-    const publicIpDetail = eniAttachment.details?.find(
-        (detail) => detail.name === "publicIPv4Address"
+    
+    const eniId = eniAttachment.details?.find(
+        (detail) => detail.name === "networkInterfaceId"
     );
-    if(!publicIpDetail) return { status: "failed", reason: "No public IP assigned to deployment" };
+    if(!eniId?.value) return { status: "failed", reason: "No network interface assigned to deployment" };
 
-    return { status: "success", ip: publicIpDetail.value };
+    return await GetPublicIP(eniId.value);
 }
 
 export async function DeployECSTask(gameId: number, region: string) {
