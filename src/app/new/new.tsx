@@ -73,7 +73,7 @@ export function NewGameFlow() {
             });
 
             setLoadingStatus("Complete! Sending you to the workspace...");
-            router.push("/game/edit/" + response?.workspace?.gameId);
+            router.push("/edit/" + response?.workspace?.gameId);
         }
     })
 

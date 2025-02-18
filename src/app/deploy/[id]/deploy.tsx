@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronRight, ChevronsLeftRight, Cpu, Dice5, Earth } from "lucide-react";
+import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 import { useToast } from "~/app/components/hooks/use-toast";
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from "~/app/components/ui/alert-dialog";
@@ -67,6 +68,7 @@ function GenerateDockerfile(runCommand: string, technology: string) {
 export function DeployFlow(props: { game: Game, workspace: Workspace }) {
     const game = props.game;
     const { toast } = useToast();
+    const router = useRouter();
 
     const defaultTech = "javascript";
     const defaultRunCommand = "npm run build";
@@ -105,6 +107,7 @@ export function DeployFlow(props: { game: Game, workspace: Workspace }) {
             refetchInterval: 8000,
         }
     );
+
     useEffect(() => {
         if(data?.status == "failed") {
             setStatus("");
@@ -115,6 +118,9 @@ export function DeployFlow(props: { game: Game, workspace: Workspace }) {
             });
         } else if(data?.status) {
             setStatus(data.status);
+            if(data.status == "running") {
+                router.push("/game/" + game.id);   
+            }
         }
     }, [data]);
 
