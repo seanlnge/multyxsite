@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { eq } from "drizzle-orm";
+import { TRPCError } from "@trpc/server";
 
 import {
     createTRPCRouter,
@@ -8,11 +9,7 @@ import {
 } from "~/server/api/trpc";
 
 import { games, deployments, workspaces } from "~/server/db/schema";
-import { DeploymentConfiguration } from "~/server/aws";
-import { TRPCClientError } from "@trpc/client";
-import { TRPCError } from "@trpc/server";
-import { CheckBuildStatus } from "~/server/aws/codebuild";
-import { CheckDeployStatus, DeployECSTask } from "~/server/aws/ecs";
+import { aws, DeploymentConfiguration } from "~/server/aws";
 import { db } from "~/server/db";
 
 export const deployRouter = createTRPCRouter({
@@ -41,10 +38,10 @@ export const deployRouter = createTRPCRouter({
             if(!deployment) return null;
 
             if(deployment.status == "building") {
-                const status = await CheckBuildStatus(deployment.buildId);
+                const status = await aws.codebuild.CheckBuildStatus(deployment.buildId);
 
                 if(status == "SUCCEEDED") {
-                    const taskArn = await DeployECSTask(deployment.gameId, deployment.region);
+                    const taskArn = await aws.ecs.DeployECSTask(deployment.gameId, deployment.region);
                     if(!taskArn) {
                         throw new TRPCError({
                             code: "INTERNAL_SERVER_ERROR",
@@ -63,15 +60,27 @@ export const deployRouter = createTRPCRouter({
                         ip: undefined
                     };
                 }
+
+                return {
+                    status: "building",
+                    players: 0,
+                    ip: undefined
+                }
             } else if(deployment.status == "deploying") {
                 if(!deployment.deploymentArn) throw new TRPCError({
                     code: "INTERNAL_SERVER_ERROR",
                     message: "Could not deploy your game. No deployment ARN"
                 });
 
-                const deployStatus = await CheckDeployStatus(deployment.deploymentArn);
+                const deployStatus = await aws.ecs.CheckDeployStatus(deployment.deploymentArn);
                 
                 if(deployStatus.status == "succeeded") {
+                    if(!deployStatus.ip) throw new TRPCError({
+                        code: "INTERNAL_SERVER_ERROR",
+                        message: "Could not resolve public IP address"
+                    });
+                    await aws.redis.CacheRunningIp(deployment.gameId, deployStatus.ip);
+
                     await db.update(deployments).set({
                         status: "running",
                         ipAddress: deployStatus.ip,
@@ -141,7 +150,6 @@ export const deployRouter = createTRPCRouter({
                 gameId: game.id,
                 runCommand: input.runCommand,
                 technology: input.technology,
-                openPort: 8080,
                 region: "us-east-2",
             }
 

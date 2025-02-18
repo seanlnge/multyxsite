@@ -80,6 +80,11 @@ export async function DeployECSTask(gameId: number, region: string) {
                         'awslogs-stream-prefix': gameId.toString(),
                     },
                 },
+                portMappings: [{
+                    containerPort: 8443,
+                    hostPort: 8443,
+                    protocol: "tcp",
+                }]
             },
         ],
     };

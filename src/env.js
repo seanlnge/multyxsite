@@ -19,6 +19,10 @@ export const env = createEnv({
         AWS_SECRET_KEY: z.string(),
         S3_BUCKET: z.string(),
         AWS_CODEBUILD_ROLE_ID: z.string(),
+        REDIS_HOST: z.string(),
+        REDIS_PORT: z.string(),
+        REDIS_USERNAME: z.string(),
+        REDIS_PASSWORD: z.string(),
     },
 
     client: {},
@@ -35,6 +39,10 @@ export const env = createEnv({
         AWS_SECRET_KEY: process.env.AWS_SECRET_KEY,
         S3_BUCKET: process.env.S3_BUCKET,
         AWS_CODEBUILD_ROLE_ID: process.env.AWS_CODEBUILD_ROLE_ID,
+        REDIS_HOST: process.env.REDIS_HOST,
+        REDIS_PORT: process.env.REDIS_PORT,
+        REDIS_USERNAME: process.env.REDIS_USERNAME,
+        REDIS_PASSWORD: process.env.REDIS_PASSWORD,
     },
 
     skipValidation: !!process.env.SKIP_ENV_VALIDATION,

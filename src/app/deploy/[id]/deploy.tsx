@@ -16,57 +16,51 @@ FROM $BUILD_IMAGE
 # Set the working directory
 WORKDIR /app
 
-# Copy all the configuration files to container
-COPY $CONFIG_FILE_PATTERN .
+# Copy all files into container
+COPY . .
 
 # Configure container installations before running
 RUN $PRE_RUN_COMMANDS
 
-# Copy the rest of the files to the container
-COPY . .
-
 # Open the port to let users connect to server
-EXPOSE $OPEN_PORT
+EXPOSE 8443
 
 # Run the code
 CMD [$RUN_COMMANDS]`;
 
-function GenerateDockerfile(runCommand: string, technology: string, port: number) {
+function GenerateDockerfile(runCommand: string, technology: string) {
     const runCommandStr = runCommand
         .split(" ")
         .map(part => `"${part}"`)
         .join(", ");
 
-    const [configFilePattern, buildImage, ...preRunCommands] = (() => {
+    const [buildImage, ...preRunCommands] = (() => {
         if(technology == "javascript") return [
-            "package*.json",
             "node:18-alpine",
 
             // Create package.json if it doesn't already exist, and install packages
-            "([ -f package.json ] || npm init -y) && npm install",
+            "[ -f package.json ] || npm init -y",
             "npm install --production",
         ];
 
         if(technology == "typescript") return [
-            "package*.json tsconfig.json",
             "node:18-alpine",
 
             // Download tsc, create tsconfig.json, create package.json, and install packages
             "npm install typescript -g",
             "if [ ! -f tsconfig.json ]; then tsc --init; fi",
             "if [ ! -f package.json ]; then npm init -y; fi",
-            "npm install --production",
+            "npm install --omit=dev",
+            "tsc"
         ];
 
         // Should never get here
-        return [".", "node:18-alpine", "echo fuck"];
+        return ["node:18-alpine", "echo fuck"];
     })();
 
     return DOCKERFILE
         .replaceAll("$BUILD_IMAGE", buildImage)
         .replaceAll("$PRE_RUN_COMMANDS", preRunCommands.join("\nRUN "))
-        .replaceAll("$CONFIG_FILE_PATTERN", configFilePattern)
-        .replaceAll("$OPEN_PORT", port.toString())
         .replaceAll("$RUN_COMMANDS", runCommandStr);
 }
 
@@ -76,12 +70,10 @@ export function DeployFlow(props: { game: Game, workspace: Workspace }) {
 
     const defaultTech = "javascript";
     const defaultRunCommand = "npm run build";
-    const defaultPort = 8080;
 
     const [status, setStatus] = useState("");
     const [technology, setTechnology] = useState(defaultTech)
     const [runCommand, setRunCommand] = useState(defaultRunCommand);
-    const [openPort, setOpenPort] = useState(defaultPort);
 
     const { mutate: createDeployment } = api.deploy.deploy.useMutation({
         onSuccess: (response) => {
@@ -190,13 +182,6 @@ export function DeployFlow(props: { game: Game, workspace: Workspace }) {
                     </div>
                 </div>
                 <div className="">
-                    <h3>What Port Should Clients Connect To?</h3>
-                    <div className="mt-2 flex flex-row gap-2 items-center">
-                        <ChevronsLeftRight className="w-4 h-4" />
-                        <Input defaultValue={defaultPort} onChange={e => setOpenPort(parseInt(e.target.value))} placeholder="8080" />
-                    </div>
-                </div>
-                <div className="">
                     <h3>What Region To Deploy Game In?</h3>
                     <div className="mt-2 flex flex-row gap-2 items-center">
                         <Earth className="w-4 h-4" />
@@ -219,9 +204,9 @@ export function DeployFlow(props: { game: Game, workspace: Workspace }) {
         </div>
         <div className="flex-1 flex flex-col justify-between h-full p-12 bg-sidebar-foreground font-mono text-primary-foreground">
             <div>
-                {GenerateDockerfile(runCommand, technology, openPort).split('\n').map((line, i) =>
+                {GenerateDockerfile(runCommand, technology).split('\n').map((line, i) =>
                     line[0] == "#" ? <h2 key={i} className="text-slate-400">{line}</h2> :
-                    line.length == 0 ? <br /> : <h2 key={i}>
+                    line.length == 0 ? <br key={i} /> : <h2 key={i}>
                         <span className="text-purple-500">{line.split(' ')[0]}</span>
                         {' ' + line.split(' ').slice(1).join(' ')}
                     </h2>

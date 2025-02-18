@@ -282,7 +282,7 @@ const ServerPackageJSON = `{
     "license": "ISC",
     "description": "",
     "dependencies": {
-        "multyx": "^0.2.0",
+        "multyx": "^0.2.3",
         "ts-alias": "^0.0.7"
     },
     "devDependencies": {

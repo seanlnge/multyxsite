@@ -5,13 +5,13 @@ const DOCKERFILE = `FROM $BUILD_IMAGE
 
 WORKDIR /app
 
+COPY . .
+
 COPY $CONFIG_FILE_PATTERN ./
 
 RUN $PRE_RUN_COMMANDS
 
-COPY . .
-
-EXPOSE $OPEN_PORT
+EXPOSE 8443
 
 CMD [$RUN_COMMANDS]`;
 
@@ -70,7 +70,6 @@ export async function GenerateDockerImage(config: DeploymentConfiguration) {
         .replaceAll("$BUILD_IMAGE", buildImage)
         .replaceAll("$PRE_RUN_COMMANDS", preRunCommands.join("\nRUN "))
         .replaceAll("$CONFIG_FILE_PATTERN", configFilePattern)
-        .replaceAll("$OPEN_PORT", config.openPort.toString())
         .replaceAll("$RUN_COMMANDS", runCommandStr);
 }
 

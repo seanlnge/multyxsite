@@ -11,7 +11,7 @@ const BasicClientHTML = `<DOCTYPE! html>
     <body>
         <canvas id="canvas"></canvas>
         
-        <script src="https://cdn.jsdelivr.net/npm/multyx-client@0.1.0/multyx.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/multyx-client@0.1.1/multyx.js"></script>
         <script src="script.js"></script>
     </body>
 </html>`;
@@ -67,10 +67,27 @@ multyx.on(Multyx.Event.Connection, client => {
     });
 });`;
 
+const BasicServerJSON = `{
+    "name": "basic",
+    "version": "1.0.0",
+    "scripts": {
+        "build": "node index.js"
+    },
+    "author": "",
+    "license": "ISC",
+    "description": "",
+    "dependencies": {
+        "multyx": "^0.2.3"
+    }
+}`;
+
 export const BasicServer = JSON.stringify({
     name: "server",
     children: [{
         name: "index.js",
         content: BasicServerJS
+    }, {
+        name: "package.json",
+        content: BasicServerJSON
     }]
 });

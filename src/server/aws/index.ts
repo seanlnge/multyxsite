@@ -1,12 +1,12 @@
 import type { FolderStructure } from "../workspace";
 import { BuildDockerImage, CheckBuildStatus } from "./codebuild";
-import { DeployECSTask } from "./ecs";
+import { DeployECSTask, CheckDeployStatus } from "./ecs";
 import { StoreServerFiles } from "./s3";
+import { CacheRunningIp } from "./redis";
 
 export type DeploymentConfiguration = {
     gameId: number;
     region: string;
-    openPort: number;
     technology: "javascript" | "typescript";
     runCommand: string;
     serverFiles: FolderStructure;
@@ -22,6 +22,10 @@ export const aws = {
         CheckBuildStatus,
     },
     ecs: {
-        DeployECSTask
+        DeployECSTask,
+        CheckDeployStatus
+    },
+    redis: {
+        CacheRunningIp
     }
 };
