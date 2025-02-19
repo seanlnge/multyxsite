@@ -23,6 +23,7 @@ export const env = createEnv({
         REDIS_PORT: z.string(),
         REDIS_USERNAME: z.string(),
         REDIS_PASSWORD: z.string(),
+        STEP_FUNCTION_ARN: z.string()
     },
 
     client: {},
@@ -43,6 +44,7 @@ export const env = createEnv({
         REDIS_PORT: process.env.REDIS_PORT,
         REDIS_USERNAME: process.env.REDIS_USERNAME,
         REDIS_PASSWORD: process.env.REDIS_PASSWORD,
+        STEP_FUNCTION_ARN: process.env.STEP_FUNCTION_ARN,
     },
 
     skipValidation: !!process.env.SKIP_ENV_VALIDATION,

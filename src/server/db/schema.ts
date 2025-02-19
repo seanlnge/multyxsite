@@ -48,7 +48,7 @@ export const workspaces = createTable(
     }
 );
 
-export const deploymentStatus = pgEnum("status", ["building", "deploying", "running", "stopped"]);
+export const deploymentStatus = pgEnum("status", ["building", "running", "stopped"]);
 export const deployments = createTable(
     "deployment",
     {
@@ -56,10 +56,7 @@ export const deployments = createTable(
         createdById: varchar("created_by", { length: 256 }).notNull().references(() => users.id),
         status: deploymentStatus("status").notNull(),
         players: integer("players").default(0).notNull(),
-        ipAddress: varchar("ip_address", { length: 128 }),
-        buildId: varchar("build_id", { length: 256 }).notNull(),
         region: varchar("region", { length: 32 }).notNull(),
-        deploymentArn: varchar("deployment_arn", { length: 512 }),
         deployTime: timestamp("start_time", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`),
         createdAt: timestamp("created_at", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`).notNull(),
         updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()),

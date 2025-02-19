@@ -13,7 +13,6 @@ import { ZodError } from "zod";
 
 import { auth } from "~/server/auth";
 import { db } from "~/server/db";
-import { aws } from "~/server/aws";
 
 /**
  * 1. CONTEXT
@@ -32,7 +31,6 @@ export const createTRPCContext = async (opts: { headers: Headers }) => {
 
     return {
         db,
-        aws,
         session,
         ...opts,
     };

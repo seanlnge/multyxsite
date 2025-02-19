@@ -43,7 +43,7 @@ export async function StoreServerFiles(config: DeploymentConfiguration) {
     
     const file = await zip.generateAsync({ type: 'nodebuffer' });
     
-    return await s3Client.send(new PutObjectCommand({
+    await s3Client.send(new PutObjectCommand({
         Bucket: env.S3_BUCKET,
         Key: config.gameId + '/build.zip',
         Body: file

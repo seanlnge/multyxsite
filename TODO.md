@@ -6,6 +6,8 @@
 
 create github application and get programmatic pulls working
 
+create game watcher to close old games and undeployed games
+
 ## Priority 2
 
 add multyx definitions to monaco
