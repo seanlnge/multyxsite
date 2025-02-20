@@ -1,69 +1,15 @@
 "use client";
 
-import { ChevronRight, ChevronsLeftRight, Cpu, Dice5, Earth } from "lucide-react";
-import { useRouter } from "next/router";
-import { useEffect, useState } from "react";
+import { ChevronsLeftRight, Cpu, Dice5, Earth } from "lucide-react";
+import { useState } from "react";
 import { useToast } from "~/app/components/hooks/use-toast";
-import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from "~/app/components/ui/alert-dialog";
 import { Button } from "~/app/components/ui/button";
 import { Input } from "~/app/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "~/app/components/ui/select";
 import { Game, Workspace } from "~/server/db/schema";
 import { api } from "~/trpc/react";
-
-const DOCKERFILE = `# Use light-weight language runtime for base image
-FROM $BUILD_IMAGE
-
-# Set the working directory
-WORKDIR /app
-
-# Copy all files into container
-COPY . .
-
-# Configure container installations before running
-RUN $PRE_RUN_COMMANDS
-
-# Open the port to let users connect to server
-EXPOSE 8443
-
-# Run the code
-CMD [$RUN_COMMANDS]`;
-
-function GenerateDockerfile(runCommand: string, technology: string) {
-    const runCommandStr = runCommand
-        .split(" ")
-        .map(part => `"${part}"`)
-        .join(", ");
-
-    const [buildImage, ...preRunCommands] = (() => {
-        if(technology == "javascript") return [
-            "node:18-alpine",
-
-            // Create package.json if it doesn't already exist, and install packages
-            "[ -f package.json ] || npm init -y",
-            "npm install --production",
-        ];
-
-        if(technology == "typescript") return [
-            "node:18-alpine",
-
-            // Download tsc, create tsconfig.json, create package.json, and install packages
-            "npm install typescript -g",
-            "if [ ! -f tsconfig.json ]; then tsc --init; fi",
-            "if [ ! -f package.json ]; then npm init -y; fi",
-            "npm install --omit=dev",
-            "tsc"
-        ];
-
-        // Should never get here
-        return ["node:18-alpine", "echo fuck"];
-    })();
-
-    return DOCKERFILE
-        .replaceAll("$BUILD_IMAGE", buildImage)
-        .replaceAll("$PRE_RUN_COMMANDS", preRunCommands.join("\nRUN "))
-        .replaceAll("$RUN_COMMANDS", runCommandStr);
-}
+import { GenerateDockerfile } from "./writefile";
+import { useRouter } from "next/navigation";
 
 export function DeployFlow(props: { game: Game, workspace: Workspace }) {
     const game = props.game;
@@ -73,14 +19,12 @@ export function DeployFlow(props: { game: Game, workspace: Workspace }) {
     const defaultTech = "javascript";
     const defaultRunCommand = "npm run build";
 
-    const [status, setStatus] = useState("");
     const [technology, setTechnology] = useState(defaultTech)
     const [runCommand, setRunCommand] = useState(defaultRunCommand);
 
-    const { mutate: createDeployment } = api.deploy.deploy.useMutation({
+    const { mutate: createDeployment, isPending } = api.deploy.deploy.useMutation({
         onSuccess: (response) => {
             if(!response) {
-                setStatus("");
                 return toast({
                     title: "Uh oh!",
                     description: "There was an issue trying to deploy your game! Please try again",
@@ -88,10 +32,9 @@ export function DeployFlow(props: { game: Game, workspace: Workspace }) {
                 });
             }
 
-            setStatus(response.status);
+            router.push("/game/" + game.id);
         },
         onError: (error) => {
-            setStatus("");
             return toast({
                 title: "Uh oh!",
                 description: error.message,
@@ -99,30 +42,6 @@ export function DeployFlow(props: { game: Game, workspace: Workspace }) {
             });
         }
     });
-
-    const { data } = api.deploy.check.useQuery(
-        { gameId: game.id },
-        {
-            enabled: !!status && status !== "running",
-            refetchInterval: 8000,
-        }
-    );
-
-    useEffect(() => {
-        if(data?.status == "failed") {
-            setStatus("");
-            toast({
-                title: "Uh oh!",
-                description: "There was an issue trying to deploy your game! Please try again",
-                variant: "destructive"
-            });
-        } else if(data?.status) {
-            setStatus(data.status);
-            if(data.status == "running") {
-                router.push("/game/" + game.id);   
-            }
-        }
-    }, [data]);
 
     async function startDeployment() {
         if(technology !== "javascript" && technology !== "typescript") {
@@ -134,27 +53,9 @@ export function DeployFlow(props: { game: Game, workspace: Workspace }) {
             technology,
             runCommand
         });
-
-        setStatus("creating");
     }
 
     return (<main className="w-full h-[calc(100svh-56px)] flex flex-row">
-        { status && <AlertDialog defaultOpen>
-            <AlertDialogContent className="p-6">
-                <AlertDialogHeader>
-                    <AlertDialogTitle>Deploying...</AlertDialogTitle>
-                    <AlertDialogDescription>
-                        {
-                            status == "stopped" ? "Pulling old deployment from database" :
-                            status == "creating" ? "Sending your game to our servers" :
-                            status == "building" ? "Building your project and storing your game files" :
-                            status == "deploying" ? "Spinning up your game on our servers" :
-                            status == "running" ? 'Completed! Sending you to game homepage' : "uh oh"
-                        }
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
-            </AlertDialogContent>
-        </AlertDialog>}
         <div className="flex-1 h-full p-6 flex flex-col justify-between border-r-2 border-accent-foreground">
             <div className="flex flex-row justify-between">
                 <h1 className="flex flex-row gap-2"><Dice5 />{game.name}</h1>
@@ -206,7 +107,7 @@ export function DeployFlow(props: { game: Game, workspace: Workspace }) {
                 </div>
             </div>
 
-            <Button onClick={startDeployment} disabled={!!status}>Create</Button>
+            <Button onClick={startDeployment} disabled={isPending}>Create</Button>
         </div>
         <div className="flex-1 flex flex-col justify-between h-full p-12 bg-sidebar-foreground font-mono text-primary-foreground">
             <div>
@@ -217,9 +118,6 @@ export function DeployFlow(props: { game: Game, workspace: Workspace }) {
                         {' ' + line.split(' ').slice(1).join(' ')}
                     </h2>
                 )}
-            </div>
-            <div className="flex flex-row gap-2 items-center">
-                <ChevronRight className="w-4 h-4" /> ...
             </div>
         </div>
     </main>); 

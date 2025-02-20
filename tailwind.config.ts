@@ -67,7 +67,29 @@ export default {
     				'accent-foreground': 'hsl(var(--sidebar-accent-foreground))',
     				border: 'hsl(var(--sidebar-border))',
     				ring: 'hsl(var(--sidebar-ring))'
-    			}
+    			},
+				m: {
+					primary: {
+						DEFAULT: 'var(--m-primary)',
+						light: 'var(--m-primary-light)',
+						ultralight: 'var(--m-primary-ultralight)',
+						dark: 'var(--m-primary-dark)'
+					},
+					accent: {
+						DEFAULT: 'var(--m-accent)',
+						light: 'var(--m-accent-light)',
+						dark: 'var(--m-accent-dark)'
+					},
+					white: {
+						DEFAULT: 'var(--m-white)'
+					},
+					grey: {
+						DEFAULT: 'var(--m-grey)'
+					},
+					black: {
+						DEFAULT: 'var(--m-black)'
+					}
+				}
     		}
     	}
     },

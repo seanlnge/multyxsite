@@ -27,6 +27,7 @@ export const games = createTable(
     {
         id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
         name: varchar("name", { length: 256 }),
+        description: varchar("description", { length: 4096 }).$default(() => "My Multyx game"),
         createdById: varchar("created_by", { length: 256 }).notNull().references(() => users.id),
         createdAt: timestamp("created_at", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`).notNull(),
         updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()),

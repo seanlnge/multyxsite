@@ -9,7 +9,6 @@ import type { Game } from "~/server/db/schema";
 export function EditFooter(props: { game: Game, user: Session['user']}) {
     const router = useRouter();
     const game = props.game;
-    const user = props.user;
 
     return (
         <footer className="fixed border-t-2 border-slate-300 bottom-0 w-full p-4 bg-white flex justify-between items-center text-sm h-20">

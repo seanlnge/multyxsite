@@ -77,5 +77,5 @@ export async function GenerateBuildspec(config: DeploymentConfiguration) {
     return BUILDSPEC
         .replaceAll("$BUILD_NAME", "build-" + config.gameId)
         .replaceAll("$AWS_DEFAULT_REGION", config.region)
-        .replaceAll("$AWS_ACCOUNT_ID", env.AWS_CODEBUILD_ROLE_ID);
+        .replaceAll("$AWS_ACCOUNT_ID", "152767833004");
 }

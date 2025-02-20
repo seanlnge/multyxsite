@@ -25,29 +25,31 @@ export function SignedInNavigation(props: { user: Session['user'] }) {
     const user = props.user;
     const router = useRouter();
 
-    return (<nav className="relative bg-white shadow-md p-4 flex justify-between items-center text-sm h-14 !z-50">
+    return (<nav className="relative bg-m-black text-m-white shadow-md p-4 flex justify-between items-center border-b-2 border-m-primary-dark">
         <Button variant="ghost" onClick={() => router.push("/")}>
             <CircleSlash2 /><span className="text-xl font-bold"> Multyx</span>
         </Button>
 
         <div className="gap-6 mr-auto">
-            <Button variant="link">
+            <Button variant="link" className="text-m-white">
                 <Link href="/documentation">Documentation</Link>
             </Button>
-            <Button variant="link">
+            <Button variant="link" className="text-m-white">
                 <Link href="/documentation">Explore</Link>
             </Button>
-            <Button variant="link">
+            <Button variant="link" className="text-m-white">
                 <Link href="/documentation">Github</Link>
             </Button>
         </div>
 
         <div className="hidden md:flex gap-6 ml-auto mr-8">
-            <Button variant="link" size="icon">
-                <Link href="/games"><Dice5 /></Link>
-            </Button>
-            <Button variant="link" size="icon">
-                <Link href="/game/new"><Grid2X2Plus /></Link>
+            <Link href="/games">
+                <Button variant="link" size="icon" className="text-m-white">
+                    <Dice5 />
+                </Button>
+            </Link>
+            <Button variant="link" size="icon" className="text-m-white">
+                <Link href="/new"><Grid2X2Plus /></Link>
             </Button>
         </div>
         
@@ -83,21 +85,36 @@ export function SignedInNavigation(props: { user: Session['user'] }) {
 
 export function SignedOutNavigation() {
     const [open, setOpen] = useState(false);
+    const router = useRouter();
     
-    return (
-        <nav className="bg-white shadow-md p-4 flex justify-between items-center">
-        <div className="text-xl font-bold">Multyx</div>
-        
-        
-            <div className={`hidden md:flex gap-8`}>
-                <a href="#" className="hover:text-blue-500">About</a>
-                <a href="#" className="hover:text-blue-500">Docs</a>
-                <a href="#" className="hover:text-blue-500">Github</a>
-            </div>
-        <div className="hidden md:block">
-            <Button variant="outline">
-                <Link href="/login">Sign In</Link>
+    return (<nav className="bg-m-black text-m-white shadow-md p-4 flex justify-between items-center border-b-2 border-m-primary-dark">
+        <Button variant="ghost" onClick={() => router.push("/")}>
+            <CircleSlash2 /><span className="text-xl font-bold"> Multyx</span>
+        </Button>
+
+        <div className="gap-6 mr-auto">
+            <Button variant="link" className="text-m-white">
+                <Link href="/documentation">Documentation</Link>
             </Button>
+            <Button variant="link" className="text-m-white">
+                <Link href="/explore">Explore</Link>
+            </Button>
+            <Button variant="link" className="text-m-white">
+                <Link href="https://github.com/seanlnge/multyx">Github</Link>
+            </Button>
+        </div>
+
+        <div className="hidden md:flex gap-3">
+            <Link href="/login" className="text-m-white">
+                <Button className="text-m-black bg-m-accent-light hover:bg-m-accent-dark w-24">
+                    Sign In
+                </Button>
+            </Link>
+            <Link href="/signup" className="text-m-white">
+                <Button className="text-m-black bg-m-accent hover:bg-m-accent-dark w-24">
+                    Sign Up
+                </Button>
+            </Link>
         </div>
         
         <div className="md:hidden">
@@ -118,8 +135,7 @@ export function SignedOutNavigation() {
             </SheetContent>
             </Sheet>
         </div>
-    </nav>
-    )
+    </nav>);
 }
 
 export default function Navigation(props: { user ?: Session['user'] }) {

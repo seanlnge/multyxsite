@@ -20,7 +20,8 @@ export function NewGameFlow() {
     const [gname, setGname] = useState("");
     const [template, setTemplate] = useState("");
     const [githubClient, setGithubClient] = useState("");
-    const [githubServer, setGithubServer]= useState("");
+    const [githubServer, setGithubServer] = useState("");
+    const [description, setDescription] = useState("");
 
     const [loadingStatus, setLoadingStatus] = useState("");
 
@@ -108,8 +109,20 @@ export function NewGameFlow() {
                         name="gamename"
                         placeholder="Game Name"
                         value={gname}
-                        max={255}
+                        max={256}
                         onChange={e => setGname(e.target.value)}
+                    />
+                </div>
+
+                <div>
+                    <p>What does your game do?</p>
+                    <Input
+                        type="text"
+                        name="gamedesc"
+                        placeholder="Description"
+                        value={description}
+                        max={4096}
+                        onChange={e => setDescription(e.target.value)}
                     />
                 </div>
 
