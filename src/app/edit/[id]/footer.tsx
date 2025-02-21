@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "~/app/components/ui/button";
 import type { Game } from "~/server/db/schema";
 
-export function EditFooter(props: { game: Game, user: Session['user']}) {
+export function EditFooter(props: { game: Game }) {
     const router = useRouter();
     const game = props.game;
 

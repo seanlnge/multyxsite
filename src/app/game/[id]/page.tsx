@@ -2,7 +2,7 @@ import { auth } from "~/server/auth";
 import { api } from '~/trpc/server';
 import NavigationBar from "~/app/components/navigation";
 import Error404 from '~/app/pages/404';
-import { Spinner } from "~/app/components/ui/spinner";
+import GamePage from "./game";
 
 export default async function Game({ params }: { params: Promise<{ id: string }> }) {
     const session = await auth();
@@ -13,21 +13,15 @@ export default async function Game({ params }: { params: Promise<{ id: string }>
         redirect: '/games'
     });
 
-    const game = await api.game.get({ gameId: id });
-
+    const game = await api.game.get({ gameId: id, creator: true });
     if(game == null) return Error404({
         message: "Unfortunately, this game not found",
         redirect: '/games'
     });
-    
+
     return (<main>
         <NavigationBar user={session?.user} />
-        {game == null ? <Spinner /> : <div className="flex flex-col">
-            <div className="flex flex-row justify-start">
-                <h1>{game.name}</h1>
-                <p>{game.description}</p>
-            </div>
-
-        </div>}
+        <div className="size-[72px]"></div>
+        <GamePage game={game} />
     </main>);
 }

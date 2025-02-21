@@ -7,7 +7,7 @@ export default async function () {
     const session = await auth();
     if(!session?.user) return redirect("/login");
 
-    const user = await api.profile.get({ userId: session?.user.id });
+    const user = await api.profile.getById({ userId: session?.user.id });
     if(user?.setupComplete) return redirect("/profile");
 
     return <UserSetupFlow />

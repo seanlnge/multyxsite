@@ -8,12 +8,12 @@ import {
     publicProcedure,
 } from "~/server/api/trpc";
 
-import { games, deployments, workspaces } from "~/server/db/schema";
+import { games, deployments, workspaces, users } from "~/server/db/schema";
 import { aws, DeploymentConfiguration } from "~/server/aws";
 import { CheckDeployFlowStatus } from "~/server/aws/sfn";
 
 export const deployRouter = createTRPCRouter({
-    get: publicProcedure
+    check: publicProcedure
         .input(z.object({ gameId: z.number() }))
         .query(async ({ ctx, input }) => {
             const deployment = await ctx.db.query.deployments.findFirst({
@@ -52,6 +52,14 @@ export const deployRouter = createTRPCRouter({
                 players: deployment.players,
             };
         }),
+    
+    getFromUser: publicProcedure
+        .input(z.object({ userId: z.string() }))
+        .query(async ({ ctx, input }) =>
+            await ctx.db.query.deployments.findMany({
+                where: eq(deployments.createdById, input.userId)
+            })
+        ),
         
     // Initialize the deployment stage
     deploy: protectedProcedure

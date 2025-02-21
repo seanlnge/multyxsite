@@ -1,9 +1,13 @@
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
-import { type DefaultSession, type NextAuthConfig } from "next-auth";
+import { getTableColumns } from "drizzle-orm";
+import type { DefaultSession, NextAuthConfig } from "next-auth";
+import type { Adapter, AdapterUser } from "next-auth/adapters";
 import GitHub from "next-auth/providers/github";
 import Google from "next-auth/providers/google";
+import { DefaultPostgresSchema } from "node_modules/@auth/drizzle-adapter/lib/pg";
 
 import { db } from "~/server/db";
+
 import {
     accounts,
     sessions,
@@ -25,6 +29,29 @@ declare module "next-auth" {
     }
 }
 
+// Create custom adapter to allow display name to auto-populate with user name
+export function CustomDrizzleAdapter(dbref: typeof db, schema: DefaultPostgresSchema): Adapter {
+    const adapter = DrizzleAdapter(dbref, schema);
+  
+    return {
+        ...adapter,
+
+        // @ts-ignore
+        async createUser(user: AdapterUser) {
+            const inserted = await dbref.insert(schema.usersTable).values({
+                id: user.id,
+                name: user.name,
+                email: user.email,
+                emailVerified: user.emailVerified,
+                image: user.image,
+                displayName: user.name
+            }).returning();
+
+            return inserted[0];
+        },
+    };
+}
+
 /**
  * Options for NextAuth.js used to configure adapters, providers, callbacks, etc.
  *
@@ -41,7 +68,7 @@ export const authConfig = {
             clientSecret: process.env.GITHUB_SECRET,
         })
     ],
-    adapter: DrizzleAdapter(db, {
+    adapter: CustomDrizzleAdapter(db, {
         usersTable: users,
         accountsTable: accounts,
         sessionsTable: sessions,
@@ -52,7 +79,7 @@ export const authConfig = {
             ...session,
             user: {
                 ...session.user,
-                id: user.id,
+                id: user.id
             },
         }),
     },

@@ -46,8 +46,7 @@ import {
     DropdownMenuSubContent,
 } from "@/components/ui/dropdown-menu";
 
-import type { Workspace } from "~/server/db/schema";
-import type { Session } from "next-auth";
+import type { Game, Workspace } from "~/server/db/schema";
 import type { FileStructure, FolderStructure } from "~/server/workspace";
 
 import { useEffect, useState } from "react";
@@ -56,6 +55,7 @@ import Editor from '@monaco-editor/react';
 import { diffFolderStructures } from "./changes";
 import { Input } from "~/app/components/ui/input";
 import { DirectoryBreadcrumb } from "./directory";
+import Error500 from "~/app/pages/500";
 
 const FileIcon = (props: { fileName: string, className?: string }) => {
     const extension = props.fileName.split(".").slice(-1)[0];
@@ -146,7 +146,7 @@ function FileNode({ node, path, setFile, renameItem, deleteItem  }: {
 let previousClientFiles: Workspace['clientFiles'];
 let previousServerFiles: Workspace['serverFiles'];
 
-export function CodeEditor(props: { workspace: Workspace, user: Session['user'] }) {
+export function CodeEditor(props: { game: Game }) {
     const [space, setSpace] = useState("server");
     const [openFile, setOpenFile] = useState<string[]>();
     const [saving, setSaving] = useState(false);
@@ -156,7 +156,11 @@ export function CodeEditor(props: { workspace: Workspace, user: Session['user'] 
 
     const { toast } = useToast();
 
-    const workspace = props.workspace;
+    const workspace = props.game.workspace;
+    if(!workspace) return Error500({
+        message: "Could not load workspace",
+        redirect: "/profile"
+    });
 
     const openFirstFile = (folder: FolderStructure, path: string[] = []) => {
         const next: FolderStructure[] = [];

@@ -93,7 +93,7 @@ export function NewGameFlow() {
             action: <ToastAction altText="okay">Okay</ToastAction>
         });
 
-        createGame({ name: gname });
+        createGame({ name: gname, description });
     }
 
     return (<main className="flex justify-center items-center h-[calc(100vh-56px)]">
