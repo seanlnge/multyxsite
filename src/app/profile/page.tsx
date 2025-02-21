@@ -1,7 +1,9 @@
 import { auth } from "~/server/auth";
 import { api } from "~/trpc/server";
 import { redirect } from "next/navigation";
-import Navbar from "../components/navigation";
+import NavigationBar from "../components/navigation";
+import Footer from "../components/footer";
+import ProfilePage from './profile';
 
 export default async function Profile() {
     const session = await auth();
@@ -12,22 +14,10 @@ export default async function Profile() {
 
     const games = await api.game.getFromUser({ userId: session.user.id });
 
-    return (
-        <main>
-            <Navbar user={session.user} />
-            <div>
-                <div>
-                    <h1>Hello, {user.displayName}</h1>
-                </div>
-                <div className="flex flex-col">
-                    {games.map(game => (
-                        <div>
-                            <h3>{game.name}</h3>
-                            <p>Last Updated: {game.updatedAt?.toDateString()}</p>
-                        </div>
-                    ))}
-                </div>
-            </div>
-        </main>
-    );
+    return <main>
+        <NavigationBar user={session.user} />
+        <div className="size-[72px]"></div>
+        <ProfilePage user={user} games={games} />
+        <Footer user={session.user} />
+    </main>;
 }

@@ -1,13 +1,16 @@
 import NavigationBar from "@/components/navigation";
-import { Code, Code2, Rocket } from "lucide-react";
+import { Code, Code2, Compass, Rocket } from "lucide-react";
 import { auth } from "~/server/auth";
 import { Button } from "./components/ui/button";
 import Link from "next/link";
+import Footer from "./components/footer";
+import Image from "next/image";
 
 export default async function Home() {
     const session = await auth();
     return (<main>
         <NavigationBar user={session?.user} />
+        <div className="size-16"></div>
         <div>
             <div className="bg-[url(/hero_bg.png)] p-24 h-[85vh] flex flex-row gap-6 items-center border-m-primary-light">
                 <div className="flex-1 pr-24 flex flex-col gap-8">
@@ -50,18 +53,39 @@ export default async function Home() {
                 </div>
             </div>
         </div>
-        <div className="flex flex-col items-center gap-20">
-            <div className="w-full text-center pt-32">
+        <div className="flex flex-col items-center gap-20 py-32">
+            <div className="w-full text-center">
                 <h1 className="text-m-black text-4xl font-bold tracking-wide">What is Multyx?</h1>
             </div>
             <div className="grid grid-cols-2 gap-8 w-[800px] items-center">
                 <span className="">Fully fledged framework, simplifying the creation of multiplayer browser games by addressing shared state, server communication, and input handling.</span>
                 <div className="flex flex-row gap-4 justify-center"><Code2 /><Rocket /></div>
                 <div className="flex flex-row gap-4 justify-center"><Code2 /><Rocket /></div>
-                <span>Multiplayer browser game hosting service, letting you code and put your games online with minimal hassle.</span>
-                <span>Does another thing</span>
+                <span>Hosting service for your multiplayer browser games, letting you code, configure, and deploy your games online with minimal hassle.</span>
+                <span>Beginner friendly and oriented for the best developer experience, whilst still being a powerful and versatile tool for multiplayer browser games.</span>
                 <div className="flex flex-row gap-4 justify-center"><Code2 /><Rocket /></div>
             </div>
         </div>
+        <div className="flex flex-row bg-m-primary-ultralight p-32 w-full">
+            <div className="flex-1 flex flex-col gap-4">
+                <h1 className="text-m-primary-dark text-4xl font-bold">Host Browser Games With Ease</h1>
+                <p className="text-m-black">Multyx hosting service takes on the difficulties of multiplayer game deployment, letting you deploy browser multiplayer for up to 6 players for free.</p>
+            </div>
+            <div className="flex-1 flex flex-col gap-4 items-center justify-center">
+                <Link href="/new"><Button className="bg-m-primary w-72">Deploy a Game <Rocket /></Button></Link>
+                <Link href="/new"><Button className="bg-m-primary-light w-72">Explore Games <Compass /></Button></Link>
+            </div>
+        </div>
+        <div className="flex flex-row bg-m-primary-blueshift w-full p-8 items-center">
+            <div className="flex-1 flex justify-start items-center">
+                <img className="w-[40vw]" src={"/servercode.png"} alt="Typescript server code" draggable="false" />
+            </div>
+            <div className="flex-1 flex flex-col text-center justify-center items-center gap-16">
+                <h1 className="text-m-accent-light text-4xl font-bold">Handle Client From Server</h1>
+                <p className="text-m-white w-[500px]">The Multyx framework allows you to handle client input, events, and state from the server, ultimately leading to a more secure and easier to develop game.</p>
+                <Link href="/docs"><Button className="bg-m-accent w-72 text-m-black text-md hover:bg-m-accent-dark">Check the Documentation</Button></Link>
+            </div>
+        </div>
+        <Footer user={session?.user} />
     </main>);
 }

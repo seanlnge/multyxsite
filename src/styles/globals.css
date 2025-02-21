@@ -46,8 +46,10 @@
     --m-accent-light: #FFB8AD;
     --m-accent-dark: #FF4E33;
     --m-white: #F7F7F2;
+    --m-white-hover: #F0F0ED;
     --m-grey: #5E6767;
     --m-black: #081917;
+    --m-primary-blueshift: #011627;
   }
   .dark {
     --background: 222.2 84% 4.9%;

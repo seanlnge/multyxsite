@@ -4,7 +4,7 @@ import { useState } from "react";
 import { api } from "~/trpc/react";
 import { useRouter } from "next/navigation";
 
-import { Card, CardContent, CardHeader } from "~/app/components/card";
+import { Card, CardContent, CardHeader } from "~/app/components/ui/card";
 import { Input } from "~/app/components/ui/input";
 import { Button } from "~/app/components/ui/button";
 import { useToast } from "@/components/hooks/use-toast";

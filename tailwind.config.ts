@@ -73,7 +73,8 @@ export default {
 						DEFAULT: 'var(--m-primary)',
 						light: 'var(--m-primary-light)',
 						ultralight: 'var(--m-primary-ultralight)',
-						dark: 'var(--m-primary-dark)'
+						dark: 'var(--m-primary-dark)',
+						blueshift: 'var(--m-primary-blueshift)',
 					},
 					accent: {
 						DEFAULT: 'var(--m-accent)',
@@ -81,7 +82,8 @@ export default {
 						dark: 'var(--m-accent-dark)'
 					},
 					white: {
-						DEFAULT: 'var(--m-white)'
+						DEFAULT: 'var(--m-white)',
+						hover: 'var(--m-white-hover)'
 					},
 					grey: {
 						DEFAULT: 'var(--m-grey)'

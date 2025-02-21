@@ -25,7 +25,7 @@ export function SignedInNavigation(props: { user: Session['user'] }) {
     const user = props.user;
     const router = useRouter();
 
-    return (<nav className="relative bg-m-black text-m-white shadow-md p-4 flex justify-between items-center border-b-2 border-m-primary-dark">
+    return (<nav className="fixed w-full bg-m-black text-m-white shadow-md p-4 flex justify-between items-center border-b-2 border-m-primary-dark">
         <Button variant="ghost" onClick={() => router.push("/")}>
             <CircleSlash2 /><span className="text-xl font-bold"> Multyx</span>
         </Button>
@@ -56,7 +56,7 @@ export function SignedInNavigation(props: { user: Session['user'] }) {
         <div className="hidden md:block">
             <DropdownMenu>
                 <DropdownMenuTrigger>
-                    <Avatar>
+                    <Avatar className="size-8">
                         <AvatarImage src={user.image!} />
                         <AvatarFallback>You</AvatarFallback>
                     </Avatar>
@@ -87,7 +87,7 @@ export function SignedOutNavigation() {
     const [open, setOpen] = useState(false);
     const router = useRouter();
     
-    return (<nav className="bg-m-black text-m-white shadow-md p-4 flex justify-between items-center border-b-2 border-m-primary-dark">
+    return (<nav className="fixed w-full bg-m-black text-m-white shadow-md p-4 flex justify-between items-center border-b-2 border-m-primary-dark">
         <Button variant="ghost" onClick={() => router.push("/")}>
             <CircleSlash2 /><span className="text-xl font-bold"> Multyx</span>
         </Button>

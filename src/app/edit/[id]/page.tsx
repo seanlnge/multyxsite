@@ -34,6 +34,7 @@ export default async function({ params }: { params: Promise<{ id: string }> }) {
     return (
         <main className="overflow-hidden">
             <Navigation user={session.user} />
+            <div className="size-16"></div>
             <CodeEditor workspace={workspace} user={session.user} />
             <EditFooter user={session.user} game={game} />
         </main>

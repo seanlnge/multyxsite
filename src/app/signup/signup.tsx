@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { api } from '~/trpc/react';
-import { Card, CardContent, CardHeader } from '@/components/card';
+import { Card, CardContent, CardHeader } from '~/app/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';

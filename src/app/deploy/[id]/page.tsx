@@ -27,6 +27,7 @@ export default async function Game({ params }: { params: Promise<{ id: string }>
     
     return (<main>
         <NavigationBar user={session?.user} />
+        <div className="size-[72px]"></div>
         <DeployFlow game={game} workspace={workspace} />
     </main>);
 }

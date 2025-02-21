@@ -8,11 +8,14 @@ const client = createClient({
         host: env.REDIS_HOST,
         port: parseInt(env.REDIS_PORT)
     }
-});
+}).on('error', err => console.log('Redis Client Error', err));
 
-client.on('error', err => console.log('Redis Client Error', err));
-client.connect();
+async function ConnectRedis() {
+    if(client.isReady) return;
+    await client.connect();
+}
 
 export async function CacheRunningIp(gameId: number, ipAddress: string) {
+    await ConnectRedis();
     await client.set(gameId.toString(), ipAddress);
 }
