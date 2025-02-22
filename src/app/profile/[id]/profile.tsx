@@ -1,10 +1,15 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { Game, User } from "~/server/db/schema";
+import Error500 from "~/app/pages/500";
+import type { User } from "~/server/db/schema";
 
-export default function ProfilePage({ profile, games }: { profile: User, games: Game[] }) {
+export default function ProfilePage({ profile }: { profile: User }) {
+    if(!profile.games) return Error500({
+        message: "Could not load this profile's games",
+        redirect: "/profile"
+    });
+
     const router = useRouter();
 
     return <>
@@ -15,7 +20,7 @@ export default function ProfilePage({ profile, games }: { profile: User, games: 
         </div>
         <div className="h-full p-32 bg-m-white flex flex-col">
             <h1 className="text-m-black text-4xl font-bold pb-8">Games</h1>
-            {games.map((game, i) => (
+            {profile.games.map((game, i) => (
                 <div
                     key={i}
                     className="flex flex-row gap-6 h-32 justify-between items-center hover:bg-m-white-hover p-10"

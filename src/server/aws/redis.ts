@@ -19,3 +19,8 @@ export async function CacheRunningIp(gameId: number, ipAddress: string) {
     await ConnectRedis();
     await client.set(gameId.toString(), ipAddress);
 }
+
+export async function GetRunningIp(gameId: number) {
+    await ConnectRedis();
+    return await client.get(gameId.toString());
+}

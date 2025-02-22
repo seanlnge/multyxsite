@@ -1,0 +1,43 @@
+"use client";
+
+import { CircleCheck, CircleX, Code2, Rocket } from "lucide-react";
+import { Game } from "~/server/db/schema";
+import { Spinner } from "../components/ui/spinner";
+import { Button } from "../components/ui/button";
+import Link from "next/link";
+import { DateToString, TimeToString } from "~/lib/utils";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { api } from "~/trpc/react";
+
+export default function GameBox({ game }: { game: Game }) {
+    const router = useRouter();
+
+    const { data: response } = api.deploy.check.useQuery({
+        gameId: game.id
+    }, {
+        enabled: !!game.deployment,
+        refetchInterval: 3000
+    });
+
+    return <div className="flex flex-row gap-6 h-32 justify-between items-center hover:bg-m-white-hover p-10">
+        <div className="flex-1 flex flex-col gap-4" onClick={() => router.push("/game/" + game.id)}>
+            <h1 className="text-m-primary-dark text-2xl font-medium flex flex-row gap-4 items-center">{game.name}{
+                response ?
+                    response.status == "building" ? <Spinner className="text-[#00f]" /> :
+                    response.status == "running" ? <CircleCheck className="text-[#0f0]" /> :
+                    <CircleX className="text-[#f00]" />
+                : <></>
+            }</h1>
+            <p className="text-m-black">{game.description?.slice(0, 150) + ((game.description?.length ?? 0) > 150 ? '...' : '')}</p>
+        </div>
+        <div className="flex flex-col gap-4" onClick={() => router.push("/game/" + game.id)}>
+            <p>Updated: <span className="text-m-primary font-medium">{TimeToString(game.updatedAt)}</span></p>
+            <p>Created: <span className="text-m-primary font-medium">{DateToString(game.createdAt)}</span></p>
+        </div>
+        <div className="flex-row">
+            <div className="px-12 py-2"><Link href={"/edit/" + game.id}><Button className="bg-m-accent-dark hover:bg-m-accent w-48">Edit <Code2 /></Button></Link></div>
+            <div className="px-12 py-2"><Link href={"/deploy/" + game.id}><Button className="bg-m-primary hover:bg-m-primary-light w-48">Deploy <Rocket /></Button></Link></div>
+        </div>
+    </div>;
+}

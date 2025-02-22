@@ -1,28 +1,42 @@
 import { z } from "zod";
 import { createTRPCRouter, protectedProcedure, publicProcedure } from "../trpc";
 import { eq } from "drizzle-orm";
-import { users } from "~/server/db/schema";
+import { User, users } from "~/server/db/schema";
 import { TRPCError } from "@trpc/server";
 
 export const profileRouter = createTRPCRouter({
     getByName: publicProcedure
-        .input(z.object({ displayName: z.string() }))
+        .input(z.object({
+            displayName: z.string(),
+            games: z.boolean().default(false),
+            deployments: z.boolean().default(false),
+        }))
         .query(async ({ ctx, input }) => {
-            const user = await ctx.db.query.users.findFirst({
-                where: eq(users.displayName, input.displayName)
-            });
+            const config = {
+                where: eq(users.displayName, input.displayName),
+                with: {} as Record<string, any>
+            };
+            if(input.games) config.with.games = true;
+            if(input.deployments) config.with.games = { with: { deployment: true } };
 
-            return user ?? null;
+            return await ctx.db.query.users.findFirst(config) as User;
         }),
 
     getById: publicProcedure
-        .input(z.object({ userId: z.string() }))
+        .input(z.object({
+            userId: z.string(),
+            games: z.boolean().default(false),
+            deployments: z.boolean().default(false)
+        }))
         .query(async ({ ctx, input }) => {
-            const user = await ctx.db.query.users.findFirst({
-                where: eq(users.id, input.userId)
-            });
+            const config = {
+                where: eq(users.id, input.userId),
+                with: {} as Record<string, any>
+            };
+            if(input.games) config.with.games = true;
+            if(input.deployments) config.with.games = { with: { deployment: true } };
 
-            return user ?? null;
+            return await ctx.db.query.users.findFirst(config) as User;
         }),
 
     setUsername: protectedProcedure

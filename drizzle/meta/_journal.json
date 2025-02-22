@@ -85,6 +85,20 @@
       "when": 1740123806259,
       "tag": "0011_stormy_surge",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1740179284258,
+      "tag": "0012_careless_slayback",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1740179317024,
+      "tag": "0013_free_guardian",
+      "breakpoints": true
     }
   ]
 }

@@ -59,10 +59,11 @@ export const users = createTable("user", {
     id: varchar("id", { length: 256 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
     name: varchar("name", { length: 256 }).notNull(),
     email: varchar("email", { length: 256 }).notNull().unique(),
-    emailVerified: timestamp("email_verified", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`),
+    emailVerified: timestamp("email_verified", { withTimezone: true }).defaultNow(),
     image: varchar("image", { length: 256 }),
     displayName: varchar("display_name", { length: 256 }).notNull().unique().$defaultFn(() => crypto.randomUUID()),
     setupComplete: boolean("setup").default(false),
+    joinDate: timestamp("join_date", { withTimezone: true }).defaultNow().notNull()
 }, (example) => ({
     displayNameIndex: index("display_name_index").on(example.displayName)
 }));

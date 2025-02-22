@@ -9,21 +9,15 @@ export default async function Profile({ params }: { params: Promise<{ id: string
     const session = await auth();
     const displayName = decodeURIComponent((await params).id);
 
-    const profile = await api.profile.getByName({ displayName });
+    const profile = await api.profile.getByName({ displayName, games: true, deployments: true });
     if(profile == null) return Error404({
         message: "Unfortunately, this user was not found",
         redirect: '/profile'
-    });
-
-    const games = await api.game.getFromUser({ userId: profile.id });
-    if(games == null) return Error500({
-        message: "Unfortunately, we could not load this user's games",
-        redirect: "/profile"
     });
     
     return (<main>
         <NavigationBar user={session?.user} />
         <div className="size-[72px]"></div>
-        <ProfilePage profile={profile} games={games} />
+        <ProfilePage profile={profile} />
     </main>);
 }

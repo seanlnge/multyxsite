@@ -8,7 +8,7 @@ import {
     publicProcedure,
 } from "~/server/api/trpc";
 
-import { games, deployments, workspaces, users } from "~/server/db/schema";
+import { games, deployments, workspaces } from "~/server/db/schema";
 import { aws, DeploymentConfiguration } from "~/server/aws";
 import { CheckDeployFlowStatus } from "~/server/aws/sfn";
 

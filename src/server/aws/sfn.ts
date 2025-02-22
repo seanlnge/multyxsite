@@ -1,6 +1,7 @@
 import { DescribeExecutionCommand, SFNClient, StartExecutionCommand } from "@aws-sdk/client-sfn";
 import { env } from "~/env";
 import type { DeploymentConfiguration } from ".";
+import { GetRunningIp } from "./redis";
 
 const stepFunctionClient = new SFNClient({
     region: "us-east-2",
@@ -30,11 +31,13 @@ export async function StartDeployFlow(config: DeploymentConfiguration) {
 }
 
 export async function CheckDeployFlowStatus(gameId: number) {
+    const running = await GetRunningIp(gameId);
+    if(running) return "RUNNING";
+    
     const executionArn = ExecutionArnMap.get(gameId);
     if(!executionArn) return "FAILED";
 
     const command = new DescribeExecutionCommand({ executionArn });
     const response = await stepFunctionClient.send(command);
-    
     return response.status;
 }
