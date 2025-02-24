@@ -122,6 +122,9 @@ function applyCreation(root: FolderStructure, change: Change): void {
         return;
     }
     if (change.content !== undefined) {
+        // Do not let user create buildspec or dockerfile
+        if(parent === root && (targetName == "buildspec.yml" || targetName == "Dockerfile")) return;
+
         // Create a file.
         parent.children.push({ name: targetName, content: change.content });
     } else {

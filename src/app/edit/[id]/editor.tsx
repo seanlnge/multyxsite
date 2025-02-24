@@ -281,6 +281,15 @@ export function CodeEditor(props: { game: Game }) {
             newFile.push(route.name);
         }
 
+        if(route === workspace.serverFiles && (fileName == "buildspec.yml" || fileName == "Dockerfile")) {
+            toast({
+                title: "Uh oh!",
+                description: "Cannot create a file with that name!",
+                variant: "destructive"
+            });
+            return;
+        }
+
         route.children.push({
             name: fileName,
             content: ""
