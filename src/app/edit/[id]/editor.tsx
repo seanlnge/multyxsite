@@ -56,6 +56,7 @@ import { diffFolderStructures } from "./changes";
 import { Input } from "~/app/components/ui/input";
 import { DirectoryBreadcrumb } from "./directory";
 import Error500 from "~/app/pages/500";
+import { MultyxTypeDeclaration } from "./multyx";
 
 const FileIcon = (props: { fileName: string, className?: string }) => {
     const extension = props.fileName.split(".").slice(-1)[0];
@@ -161,6 +162,11 @@ export function CodeEditor(props: { game: Game }) {
         message: "Could not load workspace",
         redirect: "/profile"
     });
+
+    // Add multyx autofill and type definitions into editor
+    const addMultyxLibs = (_: any, monaco: any) => {
+        monaco.languages.typescript.typescriptDefaults.addExtraLib(MultyxTypeDeclaration, 'inmemory://model/multyx.d.ts');
+    }
 
     const openFirstFile = (folder: FolderStructure, path: string[] = []) => {
         const next: FolderStructure[] = [];
@@ -457,7 +463,13 @@ export function CodeEditor(props: { game: Game }) {
             </ScrollArea>
         </aside>
         <div className="h-full flex-1 p-4">
-            { !!openFile && <Editor onChange={codeChanged} className="shadow-transparent h-[calc(100vh-168px)] !z-0" language={currentFileLanguage(openFile)} value={currentFileContents(openFile)} /> }
+            { !!openFile && <Editor
+                onChange={codeChanged}
+                className="shadow-transparent h-[calc(100vh-168px)] !z-0"
+                language={currentFileLanguage(openFile)}
+                value={currentFileContents(openFile)}
+                onMount={addMultyxLibs}
+            /> }
             { !!openFile || <p>No file open!</p> }
         </div>
     </main>);
