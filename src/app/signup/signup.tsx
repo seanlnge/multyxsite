@@ -10,7 +10,7 @@ import Link from 'next/link';
 
 export function UserSetupFlow() {
     const [step, setStep] = useState(1);
-    const [username, setUsername] = useState("");
+    const [displayName, setDisplayName] = useState("");
     const [loaded, setLoaded] = useState(true);
 
     const { mutate: mutateUsername } = api.profile.setUsername.useMutation({
@@ -26,7 +26,7 @@ export function UserSetupFlow() {
     const nextStep = () => {
         if(step == 3) {
             setLoaded(false);
-            mutateUsername({ username });
+            mutateUsername({ displayName });
         } else {
             setStep(prev => prev + 1);
         }
@@ -62,9 +62,9 @@ export function UserSetupFlow() {
                             type="text"
                             name="usename"
                             placeholder="Display Name"
-                            value={username}
-                            max={255}
-                            onChange={e => setUsername(e.target.value)}
+                            value={displayName}
+                            max={256}
+                            onChange={e => setDisplayName(e.target.value)}
                         />
                     </div>
                 )}

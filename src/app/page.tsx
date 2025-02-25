@@ -30,7 +30,7 @@ export default async function Home() {
                     </div>
                 </div>
                 <div className="flex-1 pl-24 flex justify-center items-center">
-                    <div className="bg-m-primary-dark rounded-lg p-8 w-[440px] h-[380px] font-mono text-white">
+                    <div className="bg-m-primary-ultradark rounded-lg p-8 w-[440px] h-[380px] font-mono text-white">
                         <pre className="text-sm">
                             <span style={{color: "#cdcd00"}}>import</span> <span style={{color: "#cccccc"}}>Multyx</span> <span style={{color: "#cccccc"}}>from</span> <span style={{color: "#cd0000"}}>&quot;multyx&quot;</span><span style={{color: "#cccccc"}}>;</span>
                             <br />

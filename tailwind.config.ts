@@ -74,6 +74,7 @@ export default {
 						light: 'var(--m-primary-light)',
 						ultralight: 'var(--m-primary-ultralight)',
 						dark: 'var(--m-primary-dark)',
+						ultradark: 'var(--m-primary-ultradark)',
 						blueshift: 'var(--m-primary-blueshift)',
 					},
 					accent: {

@@ -27,7 +27,7 @@ export function SignedInNavigation(props: { user: Session['user'] }) {
 
     return (<nav className="fixed w-full bg-m-black text-m-white shadow-md p-4 flex justify-between items-center border-b-2 border-m-primary-dark">
         <Button variant="ghost" onClick={() => router.push("/")}>
-            <CircleSlash2 /><span className="text-xl font-bold"> Multyx</span>
+            <CircleSlash2 /><span className="text-xl font-bold"> Multyx<span className="text-m-accent">Create</span></span>
         </Button>
 
         <div className="gap-6 mr-auto">

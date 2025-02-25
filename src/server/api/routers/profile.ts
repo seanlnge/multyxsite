@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { createTRPCRouter, protectedProcedure, publicProcedure } from "../trpc";
 import { eq } from "drizzle-orm";
-import { User, users } from "~/server/db/schema";
+import { Creator, creators } from "~/server/db/schema";
 import { TRPCError } from "@trpc/server";
 
 export const profileRouter = createTRPCRouter({
@@ -13,13 +13,13 @@ export const profileRouter = createTRPCRouter({
         }))
         .query(async ({ ctx, input }) => {
             const config = {
-                where: eq(users.displayName, input.displayName),
+                where: eq(creators.displayName, input.displayName),
                 with: {} as Record<string, any>
             };
             if(input.games) config.with.games = true;
             if(input.deployments) config.with.games = { with: { deployment: true } };
 
-            return await ctx.db.query.users.findFirst(config) as User;
+            return await ctx.db.query.creators.findFirst(config) as Creator;
         }),
 
     getById: publicProcedure
@@ -30,31 +30,31 @@ export const profileRouter = createTRPCRouter({
         }))
         .query(async ({ ctx, input }) => {
             const config = {
-                where: eq(users.id, input.userId),
+                where: eq(creators.id, input.userId),
                 with: {} as Record<string, any>
             };
             if(input.games) config.with.games = true;
             if(input.deployments) config.with.games = { with: { deployment: true } };
 
-            return await ctx.db.query.users.findFirst(config) as User;
+            return await ctx.db.query.creators.findFirst(config) as Creator;
         }),
 
     setUsername: protectedProcedure
         .input(z.object({ displayName: z.string().max(256) }))
         .mutation(async ({ ctx, input }) => {
-            const nameExists = await ctx.db.query.users.findFirst({
-                where: eq(users.displayName, input.displayName)
+            const nameExists = await ctx.db.query.creators.findFirst({
+                where: eq(creators.displayName, input.displayName)
             });
             if(nameExists) throw new TRPCError({
                 code: "BAD_REQUEST",
                 message: "Display name already exists"
             });
 
-            await ctx.db.update(users)
+            await ctx.db.update(creators)
                 .set({
                     displayName: input.displayName,
                     setupComplete: true
                 })
-                .where(eq(users.id, ctx.session.user.id));
+                .where(eq(creators.id, ctx.session.user.id));
         })
 });

@@ -11,7 +11,7 @@ export default function Footer(props: { user?: Session['user'] }) {
 
     return <div className="p-16 flex flex-row items-center justify-center h-72 bg-m-black text-m-white gap-6">
         <div className='flex flex-col w-[calc(40vw-32px)] h-full'>
-            <div className="flex flex-row gap-2 items-center"><CircleSlash2 className="size-4" /><span className="text-xl font-bold"> Multyx</span></div>
+            <div className="flex flex-row gap-2 items-center"><CircleSlash2 className="size-4" /><span className="text-xl font-bold"> Multyx<span className="text-m-accent">Create</span></span></div>
             <p className="text-sm font-light pr-16 pt-4">Framework and hosting service designed to simplify the creation of multiplayer browser games, along with handling deployments and configuration with minimal hassle.</p>
             <p className="mt-auto text-sm font-extralight">Copyright 2025 Multyx</p>
         </div>

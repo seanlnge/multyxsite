@@ -1,1 +1,0 @@
-ALTER TABLE "multyxsite_user" ADD COLUMN "name" varchar(256) NOT NULL;

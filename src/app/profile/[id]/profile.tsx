@@ -2,9 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import Error500 from "~/app/pages/500";
-import type { User } from "~/server/db/schema";
+import type { Creator } from "~/server/db/schema";
 
-export default function ProfilePage({ profile }: { profile: User }) {
+export default function ProfilePage({ profile }: { profile: Creator }) {
     if(!profile.games) return Error500({
         message: "Could not load this profile's games",
         redirect: "/profile"

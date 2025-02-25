@@ -1,1 +1,0 @@
-ALTER TABLE "multyxsite_user" ALTER COLUMN "join_date" SET NOT NULL;

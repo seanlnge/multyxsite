@@ -1,6 +1,6 @@
 "use client";
 
-import type { Game, User } from "~/server/db/schema";
+import type { Game, Creator } from "~/server/db/schema";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "~/app/components/ui/button";

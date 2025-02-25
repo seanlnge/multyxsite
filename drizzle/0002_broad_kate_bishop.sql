@@ -1,1 +1,0 @@
-ALTER TABLE "multyxsite_user" ADD COLUMN "setup" boolean DEFAULT false;

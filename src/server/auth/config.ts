@@ -9,10 +9,10 @@ import { DefaultPostgresSchema } from "node_modules/@auth/drizzle-adapter/lib/pg
 import { db } from "~/server/db";
 
 import {
-    accounts,
-    sessions,
-    users,
-    verificationTokens,
+    creatorAccounts,
+    creatorSessions,
+    creators,
+    creatorVerificationTokens,
 } from "~/server/db/schema";
 
 /**
@@ -69,10 +69,10 @@ export const authConfig = {
         })
     ],
     adapter: CustomDrizzleAdapter(db, {
-        usersTable: users,
-        accountsTable: accounts,
-        sessionsTable: sessions,
-        verificationTokensTable: verificationTokens,
+        usersTable: creators,
+        accountsTable: creatorAccounts,
+        sessionsTable: creatorSessions,
+        verificationTokensTable: creatorVerificationTokens,
     }),
     callbacks: {
         session: ({ session, user }) => ({

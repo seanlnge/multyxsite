@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { User } from "~/server/db/schema";
+import type { Creator } from "~/server/db/schema";
 import { Button } from "../components/ui/button";
 import { Circle, CircleCheck, CircleX, Code2, Gamepad, Rocket } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -12,7 +12,7 @@ import { useState } from "react";
 import GameBox from "./game";
 import { DateToString } from "~/lib/utils";
 
-export default function ProfilePage({ user }: { user: User }) {
+export default function ProfilePage({ user }: { user: Creator }) {
     if(!user.games) return Error500({
         message: "Could not load your games",
         redirect: "/"

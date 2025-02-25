@@ -38,16 +38,17 @@
     --sidebar-border: 220 13% 91%;
     --sidebar-ring: 217.2 91.2% 59.8%;
 
-    --m-primary: #2E294E;
-    --m-primary-light: #42386B;
-    --m-primary-ultralight: #E3D7FF;
-    --m-primary-dark: #2b2445;
-    --m-accent: #FF7E6B;
-    --m-accent-light: #FFB8AD;
-    --m-accent-dark: #FF4E33;
+    --m-primary: #8125D4;
+    --m-primary-light: #9E52E0;
+    --m-primary-ultralight: #B174E7;
+    --m-primary-dark: #601C9C;
+    --m-primary-ultradark: #4B1579;
+    --m-accent: #4BEB78;
+    --m-accent-light: #7EF19F;
+    --m-accent-dark: #519872;
     --m-white: #F7F7F2;
     --m-white-hover: #F0F0ED;
-    --m-grey: #5E6767;
+    --m-grey: #C2B2B4;
     --m-black: #081917;
     --m-primary-blueshift: #011627;
   }
