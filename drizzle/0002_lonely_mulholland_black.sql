@@ -1,0 +1,1 @@
+ALTER TABLE "multyxsite_deployment" ALTER COLUMN "client_file_nonce" SET DATA TYPE varchar(64);

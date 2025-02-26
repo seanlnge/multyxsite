@@ -155,6 +155,7 @@ export const deployments = createTable("deployment", {
     deployTime: timestamp("start_time", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`),
     createdAt: timestamp("created_at", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()),
+    clientFileNonce: varchar("client_file_nonce", { length: 64 }).notNull(),
 });
 
 /* All relations between games */

@@ -50,8 +50,20 @@ export async function StoreServerFiles(config: DeploymentConfiguration) {
     }));
 }
 
+const ExtensionToContentType = {
+    "html": "text/html",
+    "css": "text/css",
+    "js": "text/javascript",
+    "json": "application/json",
+    "png": "image/png",
+    "jpg": "image/jpeg",
+    "jpeg": "image/jpeg",
+    "webp": "image/webp"
+};
+
 export async function StoreClientFiles(config: DeploymentConfiguration) {
     const files: PutObjectCommand[] = [];
+    const nonce = (Math.floor(Math.random() * 16 ** 8)).toString(16);
 
     // Loop through all files in folder and add put command to list
     function recurse(folder: FolderStructure, path: string[] = []) {
@@ -63,14 +75,20 @@ export async function StoreClientFiles(config: DeploymentConfiguration) {
                 continue;
             }
 
+            const extension = childPath.slice(-1)[0]?.split('.').slice(-1)[0];
+            const contentType = ExtensionToContentType[extension as keyof typeof ExtensionToContentType] ?? "application/octet-stream";
+
             files.push(new PutObjectCommand({
                 Bucket: env.S3_BUCKET,
-                Key: `client/${config.gameId}/${childPath.join('/')}`,
-                Body: child.content
+                Key: `client/${config.gameId}_${nonce}/${childPath.join('/')}`,
+                Body: child.content,
+                ContentType: contentType,
+                ContentDisposition: "inline"
             }));
         }
     }
     recurse(config.clientFiles);
 
     await Promise.all(files.map(cmd => s3Client.send(cmd)));
+    return nonce;
 }

@@ -7,6 +7,8 @@ import { redirect } from "next/navigation";
 
 export default async function Game({ params }: { params: Promise<{ id: string }> }) {
     const session = await auth();
+    if(!session) return redirect("/login");
+    
     const id = parseInt((await params).id);
     
     if(Number.isNaN(id)) return Error404({

@@ -123,12 +123,12 @@ export const deployRouter = createTRPCRouter({
             });
 
             // Store client files in S3 bucket
-            await aws.s3.StoreClientFiles(config);
-
+            const nonce = await aws.s3.StoreClientFiles(config);
             if(deployment) {
                 await ctx.db.update(deployments).set({
                     region: config.region,
-                    status: "building"
+                    status: "building",
+                    clientFileNonce: nonce
                 }).where(
                     eq(deployments.gameId, deployment.gameId)
                 );
@@ -137,7 +137,8 @@ export const deployRouter = createTRPCRouter({
                     createdById: ctx.session.user.id,
                     gameId: game.id,
                     region: config.region,
-                    status: "building"
+                    status: "building",
+                    clientFileNonce: nonce
                 });
             }
 

@@ -1,0 +1,1 @@
+ALTER TABLE "multyxsite_deployment" ADD COLUMN "client_file_nonce" varchar(8) NOT NULL;
