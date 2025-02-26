@@ -22,7 +22,7 @@ const s3Client = new S3Client({
 export async function StoreServerFiles(config: DeploymentConfiguration) {
     const zip = new JSZip();
 
-    // Loop through all files in folder and add put command to list
+    // Loop through all files in folder and add file to zip
     function recurse(folder: FolderStructure, path: string[] = []) {
         for(const child of folder.children) {
             const childPath = [...path, child.name];
@@ -48,4 +48,29 @@ export async function StoreServerFiles(config: DeploymentConfiguration) {
         Key: config.gameId + '/build.zip',
         Body: file
     }));
+}
+
+export async function StoreClientFiles(config: DeploymentConfiguration) {
+    const files: PutObjectCommand[] = [];
+
+    // Loop through all files in folder and add put command to list
+    function recurse(folder: FolderStructure, path: string[] = []) {
+        for(const child of folder.children) {
+            const childPath = [...path, child.name];
+
+            if("children" in child) {
+                recurse(child, childPath);
+                continue;
+            }
+
+            files.push(new PutObjectCommand({
+                Bucket: env.S3_BUCKET,
+                Key: `client/${config.gameId}/${childPath.join('/')}`,
+                Body: child.content
+            }));
+        }
+    }
+    recurse(config.clientFiles);
+
+    await Promise.all(files.map(cmd => s3Client.send(cmd)));
 }

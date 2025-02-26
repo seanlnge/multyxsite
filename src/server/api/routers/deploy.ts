@@ -112,7 +112,7 @@ export const deployRouter = createTRPCRouter({
                 region: "us-east-2",
             }
 
-            // Store game in S3 bucket
+            // Store game server in S3 bucket
             await aws.s3.StoreServerFiles(config);
 
             // Start StepFunctions flow to deploy
@@ -121,6 +121,9 @@ export const deployRouter = createTRPCRouter({
                 code: "INTERNAL_SERVER_ERROR",
                 message: "Deploy flow did not start correctly"
             });
+
+            // Store client files in S3 bucket
+            await aws.s3.StoreClientFiles(config);
 
             if(deployment) {
                 await ctx.db.update(deployments).set({

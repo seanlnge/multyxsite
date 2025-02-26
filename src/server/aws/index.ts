@@ -1,5 +1,5 @@
 import type { FolderStructure } from "../workspace";
-import { StoreServerFiles } from "./s3";
+import { StoreClientFiles, StoreServerFiles } from "./s3";
 import { CacheRunningIp } from "./redis";
 import { CheckDeployFlowStatus, StartDeployFlow } from "./sfn";
 
@@ -14,7 +14,8 @@ export type DeploymentConfiguration = {
 
 export const aws = {
     s3: {
-        StoreServerFiles
+        StoreServerFiles,
+        StoreClientFiles
     },
     sfn: {
         StartDeployFlow,
