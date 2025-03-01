@@ -41,11 +41,15 @@
     --m-primary: #8125D4;
     --m-primary-light: #9E52E0;
     --m-primary-ultralight: #B174E7;
+    --m-primary-white: #e8cdff;
     --m-primary-dark: #601C9C;
     --m-primary-ultradark: #4B1579;
+    --m-primary-black: #180728;
     --m-accent: #4BEB78;
     --m-accent-light: #7EF19F;
+    --m-accent-ultralight: #b3ffc8;
     --m-accent-dark: #519872;
+    --m-accent-ultradark: #193e2a;
     --m-white: #F7F7F2;
     --m-white-hover: #F0F0ED;
     --m-grey: #C2B2B4;

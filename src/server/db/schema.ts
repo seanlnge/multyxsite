@@ -86,7 +86,8 @@ export const creators = createTable("creator", {
     image: varchar("image", { length: 256 }),
     displayName: varchar("display_name", { length: 256 }).notNull().unique().$defaultFn(() => crypto.randomUUID()),
     setupComplete: boolean("setup").default(false),
-    joinDate: timestamp("join_date", { withTimezone: true }).defaultNow().notNull()
+    joinDate: timestamp("join_date", { withTimezone: true }).defaultNow().notNull(),
+    deployTokens: integer("deploy_tokens").default(0).notNull()
 }, (example) => ({
     displayNameIndex: index("creator_display_name_index").on(example.displayName)
 }));
@@ -145,6 +146,7 @@ export const workspaces = createTable("workspace", {
 });
 
 export const deploymentStatus = pgEnum("status", ["building", "running", "stopped"]);
+export const deploymentVCPU = pgEnum("vcpu", ["256", "512", "1024", "2048", "4096"]);
 
 export const deployments = createTable("deployment", {
     spaceId: integer("space_id").references(() => spaces.id).primaryKey(),
@@ -156,6 +158,8 @@ export const deployments = createTable("deployment", {
     createdAt: timestamp("created_at", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()),
     clientFileNonce: varchar("client_file_nonce", { length: 64 }).notNull(),
+    vCPU: deploymentVCPU("vcpu").notNull(),
+    gbRAM: varchar("gbram", { length: 16 }).notNull()
 });
 
 /* All relations between spaces */
@@ -195,3 +199,4 @@ export type Creator = Merge<typeof creators.$inferSelect & { spaces?: Space[] }>
 export type Space = Merge<typeof spaces.$inferSelect & { deployment?: Deployment, workspace?: Workspace, creator?: Creator }>;
 export type Workspace = Merge<typeof workspaces.$inferSelect & { space?: Space }>;
 export type Deployment = Merge<typeof deployments.$inferSelect & { space?: Space }>;
+export const VCPUOptions = deploymentVCPU.enumValues;

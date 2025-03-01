@@ -2,6 +2,7 @@ import type { FolderStructure } from "../workspace";
 import { DeleteClientFiles, DeleteServerFiles, StoreClientFiles, StoreServerFiles } from "./s3";
 import { GetRunningSpaceData } from "./redis";
 import { CheckDeployFlowStatus, StartDeployFlow, StartUndeployFlow } from "./sfn";
+import type { VCPUOptions } from "../db/schema";
 
 export type DeploymentConfiguration = {
     spaceId: number;
@@ -10,6 +11,8 @@ export type DeploymentConfiguration = {
     runCommand: string;
     serverFiles: FolderStructure;
     clientFiles: FolderStructure;
+    vCPU: typeof VCPUOptions[number];
+    gbRAM: string;
 };
 
 export const aws = {

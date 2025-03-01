@@ -20,8 +20,10 @@ export async function StartDeployFlow(config: DeploymentConfiguration) {
     const sfnInput = {
         spaceId: config.spaceId,
         pollTime: 6,
-        region: config.region
-    }
+        region: config.region,
+        vCPU: config.vCPU,
+        gbRAM: config.gbRAM
+    };
 
     const exec = await stepFunctionClient.send(new StartExecutionCommand({
         stateMachineArn: env.DEPLOY_SFN_ARN,

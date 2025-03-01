@@ -1,65 +1,44 @@
 "use client";
 
-import { ChevronsLeftRight, Cpu, Dice5, Earth } from "lucide-react";
+import { Calendar, CalendarDays, ChevronLeft, ChevronLeftSquare, ChevronRight, ChevronRightSquare, ChevronsLeftRight, Clock, Cpu, Dice5, Earth, Sun } from "lucide-react";
 import { useState } from "react";
 import { useToast } from "~/app/components/hooks/use-toast";
 import { Button } from "~/app/components/ui/button";
 import { Input } from "~/app/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "~/app/components/ui/select";
-import { Space, Workspace } from "~/server/db/schema";
+import { Creator, Space, Workspace } from "~/server/db/schema";
 import { api } from "~/trpc/react";
 import { GenerateDockerfile } from "./writefile";
 import { useRouter } from "next/navigation";
+import type { DeploymentConfiguration } from "~/server/aws";
+import { ScrollArea } from "~/app/components/ui/scroll-area";
+import { Separator } from "~/app/components/ui/separator";
+import Link from "next/link";
+import { Switch } from "~/app/components/ui/switch";
 
-export function DeployFlow(props: { space: Space, workspace: Workspace }) {
-    const space = props.space;
-    const { toast } = useToast();
-    const router = useRouter();
+type ClientDeployConfig = Omit<DeploymentConfiguration, "clientFiles" | "serverFiles">
 
-    const defaultTech = "javascript";
-    const defaultRunCommand = "npm run build";
+function BuildSettings({ space, config }: { space: Space, config: ClientDeployConfig }) {
+    const [technology, setTechnology] = useState(config.technology);
+    const [runCommand, setRunCommand] = useState(config.runCommand);
 
-    const [technology, setTechnology] = useState(defaultTech)
-    const [runCommand, setRunCommand] = useState(defaultRunCommand);
-
-    const { mutate: createDeployment, isPending } = api.deploy.deploy.useMutation({
-        onSuccess: (response) => {
-            router.push("/space/" + space.id);
-        },
-        onError: (error) => {
-            return toast({
-                title: "Uh oh!",
-                description: error.message,
-                variant: "destructive"
-            });
-        }
-    });
-
-    async function startDeployment() {
-        if(technology !== "javascript" && technology !== "typescript") {
-            throw new Error("how tf your technology not in the list");
-        }
-
-        createDeployment({
-            spaceId: space.id,
-            technology,
-            runCommand
-        });
-    }
-
-    return (<main className="w-full h-[calc(100svh-56px)] flex flex-row">
-        <div className="flex-1 h-full p-6 flex flex-col justify-between border-r-2 border-accent-foreground">
+    return (<main className="w-full h-full flex flex-row">
+        <ScrollArea className="flex-1 h-full p-6 flex flex-col justify-between">
             <div className="flex flex-row justify-between">
                 <h1 className="flex flex-row gap-2"><Dice5 />{space.name}</h1>
+                <h1 className="font-semibold text-lg">Build Options</h1>
                 <p>{space.createdAt.toDateString()}</p>
             </div>
 
             <div className="flex flex-col gap-6 p-12">
-                <div className="">
+                <div>
                     <h3>What Technology Are You Using?</h3>
                     <div className="mt-2 flex flex-row gap-2 items-center">
                         <Cpu className="w-4 h-4" />
-                        <Select defaultValue={defaultTech} onValueChange={value => setTechnology(value)}>
+                        <Select
+                            defaultValue={config.technology}
+                            onValueChange={value => setTechnology(value as DeploymentConfiguration['technology'])}
+                        >
                             <SelectTrigger className="w-full">
                                 <SelectValue placeholder="Select a technology" />
                             </SelectTrigger>
@@ -73,14 +52,14 @@ export function DeployFlow(props: { space: Space, workspace: Workspace }) {
                         </Select>
                     </div>
                 </div>
-                <div className="">
+                <div>
                     <h3>What Command Runs Your Code?</h3>
                     <div className="mt-2 flex flex-row gap-2 items-center">
                         <ChevronsLeftRight className="w-4 h-4" />
-                        <Input defaultValue={defaultRunCommand} onChange={e => setRunCommand(e.target.value)} placeholder="npm run build" />
+                        <Input defaultValue={config.runCommand} onChange={e => setRunCommand(e.target.value)} placeholder="npm run build" />
                     </div>
                 </div>
-                <div className="">
+                <div>
                     <h3>What Region To Deploy Space In?</h3>
                     <div className="mt-2 flex flex-row gap-2 items-center">
                         <Earth className="w-4 h-4" />
@@ -98,19 +77,306 @@ export function DeployFlow(props: { space: Space, workspace: Workspace }) {
                     </div>
                 </div>
             </div>
-
-            <Button onClick={startDeployment} disabled={isPending}>Create</Button>
-        </div>
-        <div className="flex-1 flex flex-col justify-between h-full p-12 bg-sidebar-foreground font-mono text-primary-foreground">
+        </ScrollArea>
+        <ScrollArea className="flex flex-col justify-between h-full p-12 bg-m-white-hover font-mono text-m-black">
             <div>
                 {GenerateDockerfile(runCommand, technology).split('\n').map((line, i) =>
-                    line[0] == "#" ? <h2 key={i} className="text-slate-400">{line}</h2> :
+                    line[0] == "#" ? <h2 key={i} className="text-slate-500">{line}</h2> :
                     line.length == 0 ? <br key={i} /> : <h2 key={i}>
                         <span className="text-purple-500">{line.split(' ')[0]}</span>
                         {' ' + line.split(' ').slice(1).join(' ')}
                     </h2>
                 )}
             </div>
+        </ScrollArea>
+    </main>);
+}
+
+function DeploymentSettings({ space, config, creator }: { space: Space, config: ClientDeployConfig, creator: Creator }) {
+    /**
+     * Calculate the number of tokens per hour the deployment will cost
+     * @param vcpuStr vCPU number (256, 512, etc)
+     * @param mbramStr Megabytes of RAM (512, 1024, etc)
+     * @returns 
+     */
+    const calculateTokensPerHour = (vcpuStr: string, mbramStr: string) => {
+        const vcpuTPH = parseInt(vcpuStr) / 1024 * 3.279724529;
+        const gbramTPH = parseInt(mbramStr) / 1024 * 0.3601377355;
+        return Math.round(vcpuTPH + gbramTPH);
+    }
+
+    const [vCPU, setVCPU] = useState(config.vCPU);
+    const [gbRAM, setGBRAM] = useState(config.gbRAM);
+    const [tokensPerHour, setTokensPerHour] = useState(calculateTokensPerHour(vCPU, gbRAM));
+    const [terminationTime, setTerminationTime] = useState("15");
+    const [loggedIn, setLoggedIn] = useState(false);
+
+    /* Deal with template machine options */
+    const MachineTemplates = {
+        "demo": ["256", "512"],
+        "basic": ["512", "1024"],
+        "lightweight": ["1024", "2048"],
+        "standard": ["1024", "4096"],
+        "large": ["2048", "4096"],
+        "heavyweight": ["2048", "8192"],
+        "ultraheavy": ["2048", "16384"]
+    };
+
+    function setMachineOptions(machineOption: keyof typeof MachineTemplates | "custom") {
+        if(machineOption == "custom") return setCustomMachine(true);
+        setCustomMachine(false);
+
+        const [templateVCPU, templateGBRAM] = MachineTemplates[machineOption] as [typeof vCPU, typeof gbRAM];
+        setVCPU(templateVCPU);
+        setGBRAM(templateGBRAM);
+        setTokensPerHour(calculateTokensPerHour(templateVCPU, templateGBRAM));
+        config.vCPU = templateVCPU;
+        config.gbRAM = templateGBRAM;
+    }
+
+    
+    /* Deal with custom machine options */
+    const [customMachine, setCustomMachine] = useState(false);
+
+    const CustomVCPUtoGBRAM = {
+        "0.25": ["0.5", "1", "2"],
+        "0.5": ["1", "2", "3", "4"],
+        "1": ["2", "3", "4", "5", "6", "7", "8"],
+        "2": Array(13).fill(0).map((_, i) => (4+i).toString()),
+        "4": Array(23).fill(0).map((_, i) => (8+i).toString())
+    }
+    const [customVCPU, setCustomVCPU] = useState("1" as keyof typeof CustomVCPUtoGBRAM);
+    const [customGBRAM, setCustomGBRAM] = useState("4" as typeof CustomVCPUtoGBRAM[keyof typeof CustomVCPUtoGBRAM][number]);
+
+    function setCustomMachineOptions(chosenVCPU: string, chosenGBRAM: string) {
+        // Custom vCPU was just set, set custom gbRAM
+        if(chosenGBRAM == customGBRAM) {
+            setCustomVCPU(chosenVCPU as keyof typeof CustomVCPUtoGBRAM);
+            chosenGBRAM = CustomVCPUtoGBRAM[chosenVCPU as keyof typeof CustomVCPUtoGBRAM][0]!;;
+        }
+        
+        setCustomGBRAM(chosenGBRAM);
+
+        const vcpuStr = (parseFloat(chosenVCPU) * 1024).toString() as typeof vCPU;
+        const gbramStr = (parseFloat(chosenGBRAM) * 1024).toString() as typeof gbRAM;
+        setVCPU(vcpuStr);
+        setGBRAM(gbramStr);
+        setTokensPerHour(calculateTokensPerHour(vcpuStr, gbramStr));
+        config.vCPU = vcpuStr;
+        config.gbRAM = gbramStr;
+    }
+
+    return (<main className="w-full h-full flex flex-row">
+        <ScrollArea className="flex-1 h-full p-6 flex flex-col justify-between">
+            <div className="flex flex-row justify-between">
+                <h1 className="flex flex-row gap-2"><Dice5 />{space.name}</h1>
+                <h1 className="font-semibold text-lg">Machine Options</h1>
+                <p>{space.createdAt.toDateString()}</p>
+            </div>
+
+            <div className="flex flex-col gap-6 p-14">
+                <div>
+                    <h3>What Machine Would You Like?</h3>
+                    <div className="mt-2 flex flex-row gap-2 items-center">
+                        <Cpu className="w-4 h-4" />
+                        <Select
+                            defaultValue={"demo"}
+                            onValueChange={setMachineOptions}
+                        >
+                            <SelectTrigger className="w-full">
+                                <SelectValue placeholder="Select a machine template" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectLabel>Machine Templates</SelectLabel>
+                                    <SelectItem value="demo">Demo <span className="text-m-grey">0.25 vCPUs + 0.5 GBs RAM</span></SelectItem>
+                                    <SelectItem value="basic">Basic <span className="text-m-grey">0.5 vCPUs + 1 GB RAM</span></SelectItem>
+                                    <Separator />
+                                    <SelectItem value="lightweight">Lightweight <span className="text-m-grey">1 vCPU + 2 GBs RAM</span></SelectItem>
+                                    <SelectItem value="standard">Standard <span className="text-m-grey">1 vCPU + 4 GBs RAM</span></SelectItem>
+                                    <SelectItem value="large">Large <span className="text-m-grey">2 vCPUs + 4 GBs RAM</span></SelectItem>
+                                    <Separator />
+                                    <SelectItem value="heavyweight">Heavyweight <span className="text-m-grey">2 vCPUs + 8 GBs RAM</span></SelectItem>
+                                    <SelectItem value="ultraheavy">Ultraheavy <span className="text-m-grey">2 vCPUs + 16 GBs RAM</span></SelectItem>
+                                    <Separator />
+                                    <SelectItem value="custom">Custom</SelectItem>
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    { customMachine && <div className="flex flex-col gap-4 py-6">
+                        <div className="flex flex-row gap-4 items-center">
+                            <h3 className="text-nowrap">Number of vCPUs</h3>
+                            <Select
+                                defaultValue="1"
+                                value={customVCPU}
+                                onValueChange={value => {
+                                    setCustomMachineOptions(value, customGBRAM);
+                                }}
+                            >
+                                <SelectTrigger className="w-full">
+                                    <SelectValue placeholder="Select a number of vCPUs" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        <SelectLabel>vCPUs</SelectLabel>
+                                        <SelectItem value="0.25">0.25 vCPUs</SelectItem>
+                                        <SelectItem value="0.5">0.5 vCPUs</SelectItem>
+                                        <SelectItem value="1">1 vCPU</SelectItem>
+                                        <SelectItem value="2">2 vCPUs</SelectItem>
+                                        <SelectItem value="4">4 vCPUs</SelectItem>
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                        <div className="flex flex-row gap-4 items-center">
+                            <h3 className="text-nowrap">Amount of RAM</h3>
+                            <Select
+                                defaultValue={CustomVCPUtoGBRAM[customVCPU][0]}
+                                value={customGBRAM}
+                                onValueChange={value => {
+                                    setCustomMachineOptions(customVCPU, value);
+                                }}
+                            >
+                                <SelectTrigger className="w-full">
+                                    <SelectValue placeholder="Select an amount of RAM" />
+                                </SelectTrigger>
+                                <SelectContent className="max-h-48">
+                                    <SelectGroup>
+                                        <SelectLabel>GBs RAM</SelectLabel>
+                                        {
+                                            CustomVCPUtoGBRAM[customVCPU].map((gbs, i) =>
+                                                <SelectItem value={gbs} key={i}>
+                                                    {gbs} GB{gbs != "1" && "s"} RAM
+                                                </SelectItem>
+                                            )
+                                        }
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div> }
+                </div>
+
+                <div>
+                    <h3>When Should Multyx Terminate This Space?</h3>
+                    <div className="mt-2 flex flex-row gap-2 items-center">
+                        <Clock className="size-4" />
+                        <Select
+                            defaultValue={"60"}
+                            onValueChange={setTerminationTime}
+                        >
+                            <SelectTrigger className="w-full">
+                                <SelectValue placeholder="Select a time until termination" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectGroup>
+                                    <SelectLabel>Termination Time</SelectLabel>
+                                    <SelectItem value="15">15 Minutes of Inactivity</SelectItem>
+                                    <SelectItem value="60">1 Hour of Inactivity</SelectItem>
+                                    <SelectItem value="180">3 Hours of Inactivity</SelectItem>
+                                    <SelectItem value="1440">1 Day of Inactivity</SelectItem>
+                                    <Separator />
+                                    <SelectItem value="never">Always On <span className="text-m-grey px-2">Space will not shut down</span></SelectItem>
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                </div>
+
+                <div className="flex flex-row gap-4 items-center">
+                    <h3>Players Must Be Logged In To Multyx?</h3>
+                    <Switch onCheckedChange={setLoggedIn} />
+                </div>
+            </div>
+        </ScrollArea>
+        <ScrollArea className="p-20 h-full bg-m-white-hover">
+            <div className="flex flex-col justify-center gap-12">
+                <div>
+                    <h3 className="font-semibold">Your Deploy Tokens</h3>
+                    <div className="flex flex-row mt-2">
+                        <p className="w-72">You have <span className="font-semibold text-m-primary-dark">{creator.deployTokens}</span> tokens</p>
+                        <Link href="/tokens" className="font-semibold text-m-primary-dark hover:underline underline-offset-4 hover:text-m-primary-ultradark transition-colors">Get More</Link>
+                    </div>
+                </div>
+                <div>
+                    <h3 className="font-semibold">Costs of Deployment</h3>
+                    <div className="flex flex-col gap-6 mt-2">
+                        <div className="flex flex-row">
+                            <div className="flex flex-row gap-2 items-center w-72">
+                                <Clock className="size-4" />
+                                <p>Cost Per Hour</p>
+                            </div>
+                            <p className="font-semibold text-m-primary-dark">{tokensPerHour} token{tokensPerHour != 1 && "s"}</p>
+                        </div>
+                        
+                        <div className="flex flex-row">
+                            <div className="flex flex-row gap-2 items-center w-72">
+                                <Sun className="size-4" />
+                                <p>Cost Per Day</p>
+                            </div>
+                            <p className="font-semibold text-m-primary-dark">{tokensPerHour*24} tokens</p>
+                        </div>
+
+                        <div className="flex flex-row">
+                            <div className="flex flex-row gap-2 items-center w-72">
+                                <CalendarDays className="size-4" />
+                                <p>Cost Per Month</p>
+                            </div>
+                            <p className="font-semibold text-m-primary-dark">{Math.round(tokensPerHour*24*365/12)} tokens</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </ScrollArea>
+    </main>);
+}
+
+function FinalSettings({ space, config }: { space: Space, config: ClientDeployConfig }) {
+    const { toast } = useToast();
+    const router = useRouter();
+    const { mutate: createDeployment, isPending } = api.deploy.deploy.useMutation({
+        onSuccess: () => {
+            router.push("/space/" + space.id);
+        },
+        onError: (error) => {
+            return toast({
+                title: "Uh oh!",
+                description: error.message,
+                variant: "destructive"
+            });
+        }
+    });
+
+    return (<main>
+        <Button onClick={() => createDeployment(config)} disabled={isPending}>DEPLOY!!!</Button>
+    </main>)
+}
+
+export default function DeployFlow({ space, workspace, creator }: { space: Space, workspace: Workspace, creator: Creator }) {
+    const [page, setPage] = useState(0);
+
+    const deployConfig: ClientDeployConfig = {
+        spaceId: space.id,
+        technology: "javascript",
+        runCommand: "npm run build",
+        vCPU: "256",
+        gbRAM: "512",
+        region: "us-east-2",
+    };
+
+    return (<main className="flex flex-col h-[calc(100svh-72px)]">
+        <div className="flex-1">
+            { page == 0 && <BuildSettings space={space} config={deployConfig} /> }
+            { page == 1 && <DeploymentSettings space={space} config={deployConfig} creator={creator} /> }
+            { page == 2 && <FinalSettings space={space} config={deployConfig} /> }
         </div>
-    </main>); 
+        <div className="h-20 flex flex-row items-center px-8 py-4 bg-m-accent-ultralight text-m-black">
+            <p className="mr-auto text-lg font-medium">Deploying <span className="text-m-primary-dark">{space.name}</span></p>
+            <div className="ml-auto flex flex-row gap-6">
+                <Button variant="ghost" onClick={() => setPage(Math.max(0, page-1))} disabled={page == 0}><ChevronLeft className="size-8" /></Button>
+                <Button variant="ghost" onClick={() => setPage(Math.min(2, page+1))} disabled={page == 2}><ChevronRight className="size-8" /></Button>
+            </div>
+        </div>
+    </main>)
 }

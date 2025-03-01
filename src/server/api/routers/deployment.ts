@@ -8,7 +8,7 @@ import {
     publicProcedure,
 } from "~/server/api/trpc";
 
-import { spaces, deployments, workspaces } from "~/server/db/schema";
+import { spaces, deployments, workspaces, VCPUOptions } from "~/server/db/schema";
 import { aws, DeploymentConfiguration } from "~/server/aws";
 import { CheckDeployFlowStatus } from "~/server/aws/sfn";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
@@ -70,7 +70,9 @@ export const deployRouter = createTRPCRouter({
         .input(z.object({
             spaceId: z.number(),
             technology: z.enum(["javascript", "typescript"]),
-            runCommand: z.string()
+            runCommand: z.string(),
+            vCPU: z.enum(VCPUOptions),
+            gbRAM: z.string()
         }))
         .mutation(async ({ ctx, input }) => {
             // Ensure space exists and is made by session user
@@ -109,6 +111,24 @@ export const deployRouter = createTRPCRouter({
             });
             if(!workspace) return null;
 
+            const gbRAMInvalid = (start: number, end: number, find: string) => {
+                return Array(end-start+1).fill(0).map((_, i) =>
+                    ((i+start)*1024).toString()
+                ).includes(find);
+            };
+
+            // Ensure vCPUs and GBs RAM valid parameters for ECS Fargate task
+            if((input.vCPU == "256" && input.gbRAM != "512" && input.gbRAM != "1024" && input.gbRAM != "2048")
+            || (input.vCPU == "512" && gbRAMInvalid(1, 4, input.gbRAM))
+            || (input.vCPU == "1024" && gbRAMInvalid(2, 8, input.gbRAM))
+            || (input.vCPU == "2048" && gbRAMInvalid(4, 16, input.gbRAM))
+            || (input.vCPU == "4096" && gbRAMInvalid(8, 30, input.gbRAM))) {
+                throw new TRPCError({
+                    code: "BAD_REQUEST",
+                    message: "Invalid machine options for vCPUs and GBs RAM"
+                });
+            }
+
             const config: DeploymentConfiguration = {
                 clientFiles: workspace.clientFiles,
                 serverFiles: workspace.serverFiles,
@@ -116,6 +136,8 @@ export const deployRouter = createTRPCRouter({
                 runCommand: input.runCommand,
                 technology: input.technology,
                 region: "us-east-2",
+                gbRAM: input.gbRAM,
+                vCPU: input.vCPU,
             }
 
             // Store space server in S3 bucket
@@ -130,7 +152,7 @@ export const deployRouter = createTRPCRouter({
                 code: "INTERNAL_SERVER_ERROR",
                 message: "Deploy flow did not start correctly"
             });
-            
+
             if(deployment) {
                 await ctx.db.update(deployments).set({
                     region: config.region,
@@ -145,7 +167,9 @@ export const deployRouter = createTRPCRouter({
                     spaceId: space.id,
                     region: config.region,
                     status: "building",
-                    clientFileNonce: nonce
+                    clientFileNonce: nonce,
+                    vCPU: "256",
+                    gbRAM: "512",
                 });
             }
         }),

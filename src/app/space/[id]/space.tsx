@@ -21,12 +21,7 @@ import {
 import { Separator } from "~/app/components/ui/separator";
 
 export default function({ space, options }: { space: Space, options: boolean }) {
-    if(!space.deployment) return Error500({
-        message: "Could not load space deployment",
-        redirect: "/profile"
-    });
-
-    const [spaceStatus, setSpaceStatus] = useState(space.deployment.status);
+    const [spaceStatus, setSpaceStatus] = useState(space.deployment?.status);
     const { mutate: terminate } = api.deploy.terminate.useMutation({
         onSuccess: () => {
             setSpaceStatus("stopped");
@@ -42,7 +37,7 @@ export default function({ space, options }: { space: Space, options: boolean }) 
     
     return <>
         <div className="bg-[url(/hero_bg.png)] h-[60vh] flex flex-col w-full">
-            { options && <div className="p-4 ml-auto">
+            { options && space.deployment && <div className="p-4 ml-auto">
                 <Dialog>
                     <DialogTrigger asChild>
                         <Settings className="text-m-white hover:cursor-pointer hover:text-m-accent-light" />
@@ -90,12 +85,12 @@ export default function({ space, options }: { space: Space, options: boolean }) 
             { deployment ?
                 <div className="p-4 flex flex-row gap-4 ml-auto mt-auto text-m-white text-sm">
                     <p>Deployed at {TimeToString(deployment.deployTime!)}</p>
-                    <p>1 vCPU</p>
-                    <p>4 GB RAM</p>
+                    <p>{parseInt(deployment.vCPU) / 1024} vCPUs</p>
+                    <p>{parseInt(deployment.gbRAM) / 1024} GBs RAM</p>
                 </div>
             :
                 <div className="p-4 flex flex-row gap-4 ml-auto mt-auto text-m-white text-sm">
-                    <p>Created at {TimeToString(space.createdAt)}</p>
+                    <p>Created {TimeToString(space.createdAt)}</p>
                     <p>Last updated at {TimeToString(space.updatedAt)}</p>
                 </div>
             }

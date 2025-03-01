@@ -9,7 +9,7 @@ import { Book, CircleSlash2, Gamepad, GitBranch, Key, LogIn, LogOut, Mail, Paper
 export default function Footer(props: { user?: Session['user'] }) {
     const router = useRouter();
 
-    return <div className="p-16 flex flex-row items-center justify-center h-72 bg-m-black text-m-white gap-6">
+    return <div className="p-16 flex flex-row items-center justify-center h-72 bg-m-black text-m-white gap-6 !z-50">
         <div className='flex flex-col w-[calc(40vw-32px)] h-full'>
             <div className="flex flex-row gap-2 items-center"><CircleSlash2 className="size-4" /><span className="text-xl font-bold"> Multyx<span className="text-m-accent">Create</span></span></div>
             <p className="text-sm font-light pr-16 pt-4">Framework and hosting service designed to simplify the creation of multiplayer browser spaces, along with handling deployments and configuration with minimal hassle.</p>
