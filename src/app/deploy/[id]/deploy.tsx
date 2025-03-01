@@ -1,7 +1,7 @@
 "use client";
 
 import { Calendar, CalendarDays, ChevronLeft, ChevronLeftSquare, ChevronRight, ChevronRightSquare, ChevronsLeftRight, Clock, Cpu, Dice5, Earth, Sun } from "lucide-react";
-import { useState } from "react";
+import { Dispatch, SetStateAction, useState } from "react";
 import { useToast } from "~/app/components/hooks/use-toast";
 import { Button } from "~/app/components/ui/button";
 import { Input } from "~/app/components/ui/input";
@@ -18,12 +18,13 @@ import { Switch } from "~/app/components/ui/switch";
 
 type ClientDeployConfig = Omit<DeploymentConfiguration, "clientFiles" | "serverFiles">
 
-function BuildSettings({ space, config }: { space: Space, config: ClientDeployConfig }) {
-    const [technology, setTechnology] = useState(config.technology);
-    const [runCommand, setRunCommand] = useState(config.runCommand);
-
+function BuildSettings({ space, config, setConfig }: {
+    space: Space,
+    config: ClientDeployConfig,
+    setConfig: Dispatch<SetStateAction<ClientDeployConfig>>
+}) {
     return (<main className="w-full h-full flex flex-row">
-        <ScrollArea className="flex-1 h-full p-6 flex flex-col justify-between">
+        <ScrollArea className="flex-1 h-[calc(100svh-152px)] p-6 flex flex-col justify-between">
             <div className="flex flex-row justify-between">
                 <h1 className="flex flex-row gap-2"><Dice5 />{space.name}</h1>
                 <h1 className="font-semibold text-lg">Build Options</h1>
@@ -37,7 +38,10 @@ function BuildSettings({ space, config }: { space: Space, config: ClientDeployCo
                         <Cpu className="w-4 h-4" />
                         <Select
                             defaultValue={config.technology}
-                            onValueChange={value => setTechnology(value as DeploymentConfiguration['technology'])}
+                            onValueChange={value => setConfig({
+                                ...config,
+                                technology: value as typeof config.technology
+                            })}
                         >
                             <SelectTrigger className="w-full">
                                 <SelectValue placeholder="Select a technology" />
@@ -56,14 +60,20 @@ function BuildSettings({ space, config }: { space: Space, config: ClientDeployCo
                     <h3>What Command Runs Your Code?</h3>
                     <div className="mt-2 flex flex-row gap-2 items-center">
                         <ChevronsLeftRight className="w-4 h-4" />
-                        <Input defaultValue={config.runCommand} onChange={e => setRunCommand(e.target.value)} placeholder="npm run build" />
+                        <Input defaultValue={config.runCommand} onChange={e => setConfig({
+                            ...config,
+                            runCommand: e.target.value
+                        })} placeholder="npm run build" />
                     </div>
                 </div>
                 <div>
                     <h3>What Region To Deploy Space In?</h3>
                     <div className="mt-2 flex flex-row gap-2 items-center">
                         <Earth className="w-4 h-4" />
-                        <Select defaultValue="us-east-2" onValueChange={() => {}}>
+                        <Select defaultValue="us-east-2" onValueChange={value => {
+                            config.region = value;
+                            setConfig(config);
+                        }}>
                             <SelectTrigger className="w-full">
                                 <SelectValue placeholder="Select a region" />
                             </SelectTrigger>
@@ -78,9 +88,9 @@ function BuildSettings({ space, config }: { space: Space, config: ClientDeployCo
                 </div>
             </div>
         </ScrollArea>
-        <ScrollArea className="flex flex-col justify-between h-full p-12 bg-m-white-hover font-mono text-m-black">
+        <ScrollArea className="flex flex-col justify-between h-[calc(100svh-152px)] p-12 bg-m-white-hover font-mono text-m-black">
             <div>
-                {GenerateDockerfile(runCommand, technology).split('\n').map((line, i) =>
+                {GenerateDockerfile(config.runCommand, config.technology).split('\n').map((line, i) =>
                     line[0] == "#" ? <h2 key={i} className="text-slate-500">{line}</h2> :
                     line.length == 0 ? <br key={i} /> : <h2 key={i}>
                         <span className="text-purple-500">{line.split(' ')[0]}</span>
@@ -92,22 +102,22 @@ function BuildSettings({ space, config }: { space: Space, config: ClientDeployCo
     </main>);
 }
 
-function DeploymentSettings({ space, config, creator }: { space: Space, config: ClientDeployConfig, creator: Creator }) {
+function DeploymentSettings({ space, config, setConfig, creator }: {
+    space: Space,
+    config: ClientDeployConfig,
+    setConfig: Dispatch<SetStateAction<ClientDeployConfig>>,
+    creator: Creator
+}) {
     /**
      * Calculate the number of tokens per hour the deployment will cost
-     * @param vcpuStr vCPU number (256, 512, etc)
-     * @param mbramStr Megabytes of RAM (512, 1024, etc)
-     * @returns 
      */
-    const calculateTokensPerHour = (vcpuStr: string, mbramStr: string) => {
-        const vcpuTPH = parseInt(vcpuStr) / 1024 * 3.279724529;
-        const gbramTPH = parseInt(mbramStr) / 1024 * 0.3601377355;
+    const calculateTokensPerHour = () => {
+        const vcpuTPH = parseInt(config.vCPU) / 1024 * 3.279724529;
+        const gbramTPH = parseInt(config.gbRAM) / 1024 * 0.3601377355;
         return Math.round(vcpuTPH + gbramTPH);
     }
 
-    const [vCPU, setVCPU] = useState(config.vCPU);
-    const [gbRAM, setGBRAM] = useState(config.gbRAM);
-    const [tokensPerHour, setTokensPerHour] = useState(calculateTokensPerHour(vCPU, gbRAM));
+    const [tokensPerHour, setTokensPerHour] = useState(calculateTokensPerHour());
     const [terminationTime, setTerminationTime] = useState("15");
     const [loggedIn, setLoggedIn] = useState(false);
 
@@ -126,12 +136,13 @@ function DeploymentSettings({ space, config, creator }: { space: Space, config: 
         if(machineOption == "custom") return setCustomMachine(true);
         setCustomMachine(false);
 
-        const [templateVCPU, templateGBRAM] = MachineTemplates[machineOption] as [typeof vCPU, typeof gbRAM];
-        setVCPU(templateVCPU);
-        setGBRAM(templateGBRAM);
-        setTokensPerHour(calculateTokensPerHour(templateVCPU, templateGBRAM));
-        config.vCPU = templateVCPU;
-        config.gbRAM = templateGBRAM;
+        const [templateVCPU, templateGBRAM] = MachineTemplates[machineOption];
+        setConfig({
+            ...config,
+            vCPU: templateVCPU as typeof config.vCPU,
+            gbRAM: templateGBRAM as typeof config.gbRAM
+        });
+        setTokensPerHour(calculateTokensPerHour());
     }
 
     
@@ -154,16 +165,16 @@ function DeploymentSettings({ space, config, creator }: { space: Space, config: 
             setCustomVCPU(chosenVCPU as keyof typeof CustomVCPUtoGBRAM);
             chosenGBRAM = CustomVCPUtoGBRAM[chosenVCPU as keyof typeof CustomVCPUtoGBRAM][0]!;;
         }
-        
         setCustomGBRAM(chosenGBRAM);
 
-        const vcpuStr = (parseFloat(chosenVCPU) * 1024).toString() as typeof vCPU;
-        const gbramStr = (parseFloat(chosenGBRAM) * 1024).toString() as typeof gbRAM;
-        setVCPU(vcpuStr);
-        setGBRAM(gbramStr);
-        setTokensPerHour(calculateTokensPerHour(vcpuStr, gbramStr));
-        config.vCPU = vcpuStr;
-        config.gbRAM = gbramStr;
+        const vcpuStr = (parseFloat(chosenVCPU) * 1024).toString();
+        const gbramStr = (parseInt(chosenGBRAM) * 1024).toString();
+        setConfig({
+            ...config,
+            vCPU: vcpuStr as typeof config.vCPU,
+            gbRAM: gbramStr as typeof config.gbRAM
+        });
+        setTokensPerHour(calculateTokensPerHour());
     }
 
     return (<main className="w-full h-full flex flex-row">
@@ -356,19 +367,19 @@ function FinalSettings({ space, config }: { space: Space, config: ClientDeployCo
 export default function DeployFlow({ space, workspace, creator }: { space: Space, workspace: Workspace, creator: Creator }) {
     const [page, setPage] = useState(0);
 
-    const deployConfig: ClientDeployConfig = {
+    const [deployConfig, setDeployConfig] = useState({
         spaceId: space.id,
         technology: "javascript",
         runCommand: "npm run build",
         vCPU: "256",
         gbRAM: "512",
         region: "us-east-2",
-    };
+    } as ClientDeployConfig);
 
     return (<main className="flex flex-col h-[calc(100svh-72px)]">
         <div className="flex-1">
-            { page == 0 && <BuildSettings space={space} config={deployConfig} /> }
-            { page == 1 && <DeploymentSettings space={space} config={deployConfig} creator={creator} /> }
+            { page == 0 && <BuildSettings space={space} config={deployConfig} setConfig={setDeployConfig} /> }
+            { page == 1 && <DeploymentSettings space={space} config={deployConfig} setConfig={setDeployConfig} creator={creator} /> }
             { page == 2 && <FinalSettings space={space} config={deployConfig} /> }
         </div>
         <div className="h-20 flex flex-row items-center px-8 py-4 bg-m-accent-ultralight text-m-black">

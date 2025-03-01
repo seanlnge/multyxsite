@@ -36,6 +36,13 @@
       "when": 1740800447651,
       "tag": "0004_acoustic_inhumans",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1740811469857,
+      "tag": "0005_material_boomer",
+      "breakpoints": true
     }
   ]
 }

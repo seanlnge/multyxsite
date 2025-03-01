@@ -30,14 +30,14 @@ async function GetDeployment(db: PostgresJsDatabase<typeof import("c:/Users/sean
         const status = await CheckDeployFlowStatus(deployment.spaceId);
 
         // Task failed, update db and return error
-        if(!status || status == "FAILED") {
+        if(!status || status == "FAILED" || status == "ABORTED" || status == "TIMED_OUT") {
             await db.update(deployments).set({
                 status: "stopped",
             }).where(eq(deployments.spaceId, deployment.spaceId));
         }
 
         // Task succeeded
-        else if(status == "RUNNING") {
+        else if(status == "SUCCEEDED") {
             await db.update(deployments).set({
                 status: "running",
                 deployTime: new Date(),
@@ -112,7 +112,7 @@ export const deployRouter = createTRPCRouter({
             if(!workspace) return null;
 
             const gbRAMInvalid = (start: number, end: number, find: string) => {
-                return Array(end-start+1).fill(0).map((_, i) =>
+                return !Array(end-start+1).fill(0).map((_, i) =>
                     ((i+start)*1024).toString()
                 ).includes(find);
             };
@@ -168,8 +168,8 @@ export const deployRouter = createTRPCRouter({
                     region: config.region,
                     status: "building",
                     clientFileNonce: nonce,
-                    vCPU: "256",
-                    gbRAM: "512",
+                    vCPU: input.vCPU,
+                    gbRAM: input.gbRAM,
                 });
             }
         }),
