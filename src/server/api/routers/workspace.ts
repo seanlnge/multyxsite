@@ -6,18 +6,18 @@ import {
     protectedProcedure
 } from "~/server/api/trpc";
 
-import { games, workspaces } from "~/server/db/schema";
+import { spaces, Workspace, workspaces } from "~/server/db/schema";
 import { TRPCError } from "@trpc/server";
 import { GetClientFiles, GetServerFiles, StoreChanges, type Template } from "~/server/workspace";
 
 export const workspaceRouter = createTRPCRouter({
     get: protectedProcedure
-        .input(z.object({ gameId: z.number() }))
+        .input(z.object({ spaceId: z.number() }))
         .query(async ({ ctx, input }) => {
-            if(!Number.isInteger(input.gameId)) return null;
+            if(!Number.isInteger(input.spaceId)) return null;
 
             const workspace = await ctx.db.query.workspaces.findFirst({
-                where: eq(workspaces.gameId, input.gameId)
+                where: eq(workspaces.spaceId, input.spaceId)
             });
 
             if(workspace?.createdById !== ctx.session.user.id) return null;
@@ -27,7 +27,7 @@ export const workspaceRouter = createTRPCRouter({
 
     save: protectedProcedure
         .input(z.object({
-            gameId: z.number(),
+            spaceId: z.number(),
             clientChanges: z.array(z.object({
                 path: z.array(z.string()),
                 content: z.string().optional(),
@@ -44,13 +44,13 @@ export const workspaceRouter = createTRPCRouter({
             
             const workspace = await ctx.db.query.workspaces.findFirst({
                 where: and(
-                    eq(workspaces.gameId, input.gameId),
+                    eq(workspaces.spaceId, input.spaceId),
                     eq(workspaces.createdById, user.id)
                 )
             });
             if(!workspace) throw new TRPCError({
                 code: "BAD_REQUEST",
-                message: "Workspace does not exist in your games"
+                message: "Workspace does not exist in your spaces"
             });
 
             StoreChanges(input.serverChanges, workspace.serverFiles);
@@ -61,7 +61,7 @@ export const workspaceRouter = createTRPCRouter({
                 clientFiles: workspace.clientFiles
             }).where(
                 and(
-                    eq(workspaces.gameId, input.gameId),
+                    eq(workspaces.spaceId, input.spaceId),
                     eq(workspaces.createdById, user.id)
                 )
             );
@@ -69,7 +69,7 @@ export const workspaceRouter = createTRPCRouter({
     
     create: protectedProcedure
         .input(z.object({
-            gameId: z.number(),
+            spaceId: z.number(),
             githubRepo: z.object({
                 clientRepo: z.string(),
                 serverRepo: z.string()
@@ -80,22 +80,22 @@ export const workspaceRouter = createTRPCRouter({
             const user = ctx.session.user;
 
             const exists = await ctx.db.query.workspaces.findFirst({
-                where: eq(workspaces.gameId, input.gameId)
+                where: eq(workspaces.spaceId, input.spaceId)
             });
             if(exists) throw new TRPCError({
                 code: "INTERNAL_SERVER_ERROR",
-                message: "Workspace already created for game"
+                message: "Workspace already created for space"
             });
 
-            const gameExists = await ctx.db.query.games.findFirst({
+            const spaceExists = await ctx.db.query.spaces.findFirst({
                 where: and(
-                    eq(games.id, input.gameId),
-                    eq(games.createdById, user.id)
+                    eq(spaces.id, input.spaceId),
+                    eq(spaces.createdById, user.id)
                 )
             });
-            if(!gameExists) throw new TRPCError({
+            if(!spaceExists) throw new TRPCError({
                 code: "BAD_REQUEST",
-                message: "Game does not exist in your games"
+                message: "space does not exist in your spaces"
             });
 
             if(input.githubRepo) {
@@ -105,11 +105,11 @@ export const workspaceRouter = createTRPCRouter({
                 const serverFiles = GetServerFiles(input.template as Template);
 
                 const workspace = await ctx.db.insert(workspaces).values({
-                    gameId: input.gameId,
+                    spaceId: input.spaceId,
                     createdById: user.id,
                     clientFiles: clientFiles,
                     serverFiles: serverFiles
-                }).returning();
+                } as any).returning();
 
                 return { workspace: workspace[0], error: null };         
             }

@@ -1,10 +1,10 @@
 import type { FolderStructure } from "../workspace";
-import { StoreClientFiles, StoreServerFiles } from "./s3";
-import { CacheRunningIp } from "./redis";
-import { CheckDeployFlowStatus, StartDeployFlow } from "./sfn";
+import { DeleteClientFiles, DeleteServerFiles, StoreClientFiles, StoreServerFiles } from "./s3";
+import { GetRunningSpaceData } from "./redis";
+import { CheckDeployFlowStatus, StartDeployFlow, StartUndeployFlow } from "./sfn";
 
 export type DeploymentConfiguration = {
-    gameId: number;
+    spaceId: number;
     region: string;
     technology: "javascript" | "typescript";
     runCommand: string;
@@ -15,13 +15,16 @@ export type DeploymentConfiguration = {
 export const aws = {
     s3: {
         StoreServerFiles,
-        StoreClientFiles
+        StoreClientFiles,
+        DeleteServerFiles,
+        DeleteClientFiles
     },
     sfn: {
         StartDeployFlow,
+        StartUndeployFlow,
         CheckDeployFlowStatus
     },
     redis: {
-        CacheRunningIp
+        GetRunningSpaceData
     }
 };

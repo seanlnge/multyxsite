@@ -14,10 +14,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~
 import { Separator } from "~/app/components/ui/separator";
 
 
-export function NewGameFlow() {
+export default function() {
     const router = useRouter();
     const { toast } = useToast();
-    const [gname, setGname] = useState("");
+    const [spaceName, setSpaceName] = useState("");
     const [template, setTemplate] = useState("");
     const [githubClient, setGithubClient] = useState("");
     const [githubServer, setGithubServer] = useState("");
@@ -25,8 +25,8 @@ export function NewGameFlow() {
 
     const [loadingStatus, setLoadingStatus] = useState("");
 
-    const { mutate: createGame } = api.game.create.useMutation({
-        onMutate: () => setLoadingStatus("Creating your game..."),
+    const { mutate: createSpace } = api.space.create.useMutation({
+        onMutate: () => setLoadingStatus("Creating your space..."),
 
         onSuccess: (response) => {
             const id = response?.id;
@@ -40,7 +40,7 @@ export function NewGameFlow() {
             });
 
             const workspaceConfig = {
-                gameId: id,
+                spaceId: id,
                 template: template == 'github' ? undefined : template,
                 githubRepo: template == 'github' ? {
                     clientRepo: githubClient,
@@ -66,7 +66,7 @@ export function NewGameFlow() {
 
     const { mutate: createWorkspace } = api.workspace.create.useMutation({
         onSuccess: (response) => {
-            if(!response?.workspace?.gameId) return toast({
+            if(!response?.workspace?.spaceId) return toast({
                 title: "Uh oh!",
                 description: "Unknown error occured, please try again",
                 variant: "destructive",
@@ -74,51 +74,51 @@ export function NewGameFlow() {
             });
 
             setLoadingStatus("Complete! Sending you to the workspace...");
-            router.push("/edit/" + response?.workspace?.gameId);
+            router.push("/edit/" + response?.workspace?.spaceId);
         }
     })
 
     const create = () => {
-        if(gname == "") return toast({
+        if(spaceName == "") return toast({
             title: "Uh oh!",
-            description: "Your game must have a name",
+            description: "Your space must have a name",
             variant: "destructive",
             action: <ToastAction altText="okay">Okay</ToastAction>
         });
 
-        if(gname.length > 255) return toast({
+        if(spaceName.length > 255) return toast({
             title: "Uh oh!",
-            description: "Your game name cannot be that long",
+            description: "Your space name cannot be that long",
             variant: "destructive",
             action: <ToastAction altText="okay">Okay</ToastAction>
         });
 
-        createGame({ name: gname, description });
+        createSpace({ name: spaceName, description });
     }
 
     return (<main className="flex justify-center items-center h-[calc(100vh-56px)]">
         <Card className="w-full max-w-xl p-6">
             <CardHeader>
-                <h1 className="text-xl font-bold">New Game</h1>
+                <h1 className="text-xl font-bold">New Space</h1>
             </CardHeader>
             <CardContent className="flex flex-col gap-6">
                 <div>
-                    <p>What should we call your game?</p>
+                    <p>What should we call your space?</p>
                     <Input
                         type="text"
-                        name="gamename"
-                        placeholder="Game Name"
-                        value={gname}
+                        name="spacename"
+                        placeholder="Space Name"
+                        value={spaceName}
                         max={256}
-                        onChange={e => setGname(e.target.value)}
+                        onChange={e => setSpaceName(e.target.value)}
                     />
                 </div>
 
                 <div>
-                    <p>What does your game do?</p>
+                    <p>What does your space do?</p>
                     <Input
                         type="text"
-                        name="gamedesc"
+                        name="spacedesc"
                         placeholder="Description"
                         value={description}
                         max={4096}

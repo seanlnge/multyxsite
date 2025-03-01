@@ -6,13 +6,13 @@ import { useToast } from "~/app/components/hooks/use-toast";
 import { Button } from "~/app/components/ui/button";
 import { Input } from "~/app/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "~/app/components/ui/select";
-import { Game, Workspace } from "~/server/db/schema";
+import { Space, Workspace } from "~/server/db/schema";
 import { api } from "~/trpc/react";
 import { GenerateDockerfile } from "./writefile";
 import { useRouter } from "next/navigation";
 
-export function DeployFlow(props: { game: Game, workspace: Workspace }) {
-    const game = props.game;
+export function DeployFlow(props: { space: Space, workspace: Workspace }) {
+    const space = props.space;
     const { toast } = useToast();
     const router = useRouter();
 
@@ -24,15 +24,7 @@ export function DeployFlow(props: { game: Game, workspace: Workspace }) {
 
     const { mutate: createDeployment, isPending } = api.deploy.deploy.useMutation({
         onSuccess: (response) => {
-            if(!response) {
-                return toast({
-                    title: "Uh oh!",
-                    description: "There was an issue trying to deploy your game! Please try again",
-                    variant: "destructive"
-                });
-            }
-
-            router.push("/game/" + game.id);
+            router.push("/space/" + space.id);
         },
         onError: (error) => {
             return toast({
@@ -49,7 +41,7 @@ export function DeployFlow(props: { game: Game, workspace: Workspace }) {
         }
 
         createDeployment({
-            gameId: game.id,
+            spaceId: space.id,
             technology,
             runCommand
         });
@@ -58,8 +50,8 @@ export function DeployFlow(props: { game: Game, workspace: Workspace }) {
     return (<main className="w-full h-[calc(100svh-56px)] flex flex-row">
         <div className="flex-1 h-full p-6 flex flex-col justify-between border-r-2 border-accent-foreground">
             <div className="flex flex-row justify-between">
-                <h1 className="flex flex-row gap-2"><Dice5 />{game.name}</h1>
-                <p>{game.createdAt.toDateString()}</p>
+                <h1 className="flex flex-row gap-2"><Dice5 />{space.name}</h1>
+                <p>{space.createdAt.toDateString()}</p>
             </div>
 
             <div className="flex flex-col gap-6 p-12">
@@ -89,7 +81,7 @@ export function DeployFlow(props: { game: Game, workspace: Workspace }) {
                     </div>
                 </div>
                 <div className="">
-                    <h3>What Region To Deploy Game In?</h3>
+                    <h3>What Region To Deploy Space In?</h3>
                     <div className="mt-2 flex flex-row gap-2 items-center">
                         <Earth className="w-4 h-4" />
                         <Select defaultValue="us-east-2" onValueChange={() => {}}>

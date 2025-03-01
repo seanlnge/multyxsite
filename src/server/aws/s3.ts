@@ -1,4 +1,7 @@
 import {
+    DeleteObjectCommand,
+    DeleteObjectsCommand,
+    ListObjectsV2Command,
     PutObjectCommand,
     S3Client,
 } from "@aws-sdk/client-s3";
@@ -45,7 +48,7 @@ export async function StoreServerFiles(config: DeploymentConfiguration) {
     
     await s3Client.send(new PutObjectCommand({
         Bucket: env.S3_BUCKET,
-        Key: config.gameId + '/build.zip',
+        Key: config.spaceId + '/build.zip',
         Body: file
     }));
 }
@@ -63,6 +66,8 @@ const ExtensionToContentType = {
 
 export async function StoreClientFiles(config: DeploymentConfiguration) {
     const files: PutObjectCommand[] = [];
+
+    // Use a nonce to counter CDN caching
     const nonce = (Math.floor(Math.random() * 16 ** 8)).toString(16);
 
     // Loop through all files in folder and add put command to list
@@ -80,10 +85,10 @@ export async function StoreClientFiles(config: DeploymentConfiguration) {
 
             files.push(new PutObjectCommand({
                 Bucket: env.S3_BUCKET,
-                Key: `client/${config.gameId}_${nonce}/${childPath.join('/')}`,
+                Key: `client/${config.spaceId}_${nonce}/${childPath.join('/')}`,
                 Body: child.content,
                 ContentType: contentType,
-                ContentDisposition: "inline"
+                ContentDisposition: "inline" // let it display on client page instead of download
             }));
         }
     }
@@ -91,4 +96,27 @@ export async function StoreClientFiles(config: DeploymentConfiguration) {
 
     await Promise.all(files.map(cmd => s3Client.send(cmd)));
     return nonce;
+}
+
+export async function DeleteServerFiles(spaceId: number) {
+    await s3Client.send(new DeleteObjectCommand({
+        Bucket: env.S3_BUCKET,
+        Key: spaceId + "/build.zip"
+    }));
+}
+
+export async function DeleteClientFiles(spaceId: number, nonce: string) {
+    const objects = await s3Client.send(new ListObjectsV2Command({
+        Bucket: env.S3_BUCKET,
+        Prefix: `client/${spaceId}_${nonce}/`
+    }));
+
+    await s3Client.send(new DeleteObjectsCommand({
+        Bucket: env.S3_BUCKET,
+        Delete: {
+            Objects: objects.Contents?.map(obj => ({
+                Key: obj.Key
+            }))
+        }
+    }))
 }

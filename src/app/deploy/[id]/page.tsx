@@ -5,31 +5,31 @@ import Error404 from '~/app/pages/404';
 import { DeployFlow } from "./deploy";
 import { redirect } from "next/navigation";
 
-export default async function Game({ params }: { params: Promise<{ id: string }> }) {
+export default async function space({ params }: { params: Promise<{ id: string }> }) {
     const session = await auth();
     if(!session) return redirect("/login");
     
     const id = parseInt((await params).id);
     
     if(Number.isNaN(id)) return Error404({
-        message: "Unfortunately, this game was not found",
-        redirect: '/games'
+        message: "Unfortunately, this space was not found",
+        redirect: '/spaces'
     });
 
-    const game = await api.game.get({ gameId: id });
+    const space = await api.space.get({ spaceId: id });
 
-    if(game == null) return Error404({
-        message: "Unfortunately, this game was not found",
-        redirect: '/games'
+    if(space == null) return Error404({
+        message: "Unfortunately, this space was not found",
+        redirect: '/spaces'
     });
 
-    const workspace = await api.workspace.get({ gameId: id });
+    const workspace = await api.workspace.get({ spaceId: id });
 
-    if(workspace == null) return redirect("/game/edit/" + id);
+    if(workspace == null) return redirect("/space/edit/" + id);
     
     return (<main>
         <NavigationBar user={session?.user} />
         <div className="size-[72px]"></div>
-        <DeployFlow game={game} workspace={workspace} />
+        <DeployFlow space={space} workspace={workspace} />
     </main>);
 }

@@ -46,7 +46,7 @@ import {
     DropdownMenuSubContent,
 } from "@/components/ui/dropdown-menu";
 
-import type { Game, Workspace } from "~/server/db/schema";
+import type { Space, Workspace } from "~/server/db/schema";
 import type { FileStructure, FolderStructure } from "~/server/workspace";
 
 import { useEffect, useState } from "react";
@@ -147,7 +147,7 @@ function FileNode({ node, path, setFile, renameItem, deleteItem  }: {
 let previousClientFiles: Workspace['clientFiles'];
 let previousServerFiles: Workspace['serverFiles'];
 
-export function CodeEditor(props: { game: Game }) {
+export function CodeEditor(props: { space: Space }) {
     const [space, setSpace] = useState("server");
     const [openFile, setOpenFile] = useState<string[]>();
     const [saving, setSaving] = useState(false);
@@ -157,7 +157,7 @@ export function CodeEditor(props: { game: Game }) {
 
     const { toast } = useToast();
 
-    const workspace = props.game.workspace;
+    const workspace = props.space.workspace;
     if(!workspace) return Error500({
         message: "Could not load workspace",
         redirect: "/profile"
@@ -264,7 +264,7 @@ export function CodeEditor(props: { game: Game }) {
         const serverChanges = diffFolderStructures(previousServerFiles, workspace.serverFiles);
 
         setSaving(true);
-        saveCode({ gameId: workspace.gameId, clientChanges, serverChanges });
+        saveCode({ spaceId: workspace.spaceId, clientChanges, serverChanges });
     }
 
     const createNewFile = () => {

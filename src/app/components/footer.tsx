@@ -12,7 +12,7 @@ export default function Footer(props: { user?: Session['user'] }) {
     return <div className="p-16 flex flex-row items-center justify-center h-72 bg-m-black text-m-white gap-6">
         <div className='flex flex-col w-[calc(40vw-32px)] h-full'>
             <div className="flex flex-row gap-2 items-center"><CircleSlash2 className="size-4" /><span className="text-xl font-bold"> Multyx<span className="text-m-accent">Create</span></span></div>
-            <p className="text-sm font-light pr-16 pt-4">Framework and hosting service designed to simplify the creation of multiplayer browser games, along with handling deployments and configuration with minimal hassle.</p>
+            <p className="text-sm font-light pr-16 pt-4">Framework and hosting service designed to simplify the creation of multiplayer browser spaces, along with handling deployments and configuration with minimal hassle.</p>
             <p className="mt-auto text-sm font-extralight">Copyright 2025 Multyx</p>
         </div>
         <div className='flex flex-col flex-1 h-full'>
@@ -25,8 +25,8 @@ export default function Footer(props: { user?: Session['user'] }) {
         { props.user ? <div className='flex flex-col flex-1 h-full'>
             <h1 className="text-sm font-bold text-m-accent">Account</h1>
             <Link href="/profile"><Button variant="link" className="p-0 text-m-white"><UserPen />Profile</Button></Link>
-            <Link href="/profile/games"><Button variant="link" className="p-0 text-m-white"><Gamepad />Your Games</Button></Link>
-            <Link href="/new"><Button variant="link" className="p-0 text-m-white"><PlusSquare />New Game</Button></Link>
+            <Link href="/profile/spaces"><Button variant="link" className="p-0 text-m-white"><Gamepad />Your Spaces</Button></Link>
+            <Link href="/new"><Button variant="link" className="p-0 text-m-white"><PlusSquare />New Space</Button></Link>
             <Link href="/signout"><Button variant="link" className="p-0 text-m-white"><LogOut />Sign Out</Button></Link>
         </div> : <div className='flex flex-col flex-1 h-full'>
             <h1 className="text-sm font-bold text-m-accent">Account</h1>

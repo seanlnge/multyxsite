@@ -22,27 +22,33 @@ export const env = createEnv({
         REDIS_PORT: z.string(),
         REDIS_USERNAME: z.string(),
         REDIS_PASSWORD: z.string(),
-        STEP_FUNCTION_ARN: z.string()
+        DEPLOY_SFN_ARN: z.string(),
+        UNDEPLOY_SFN_ARN: z.string()
     },
 
     client: {},
 
     runtimeEnv: {
+        NODE_ENV: process.env.NODE_ENV,
         AUTH_SECRET: process.env.AUTH_SECRET,
+
         GOOGLE_ID: process.env.GOOGLE_ID,
         GOOGLE_SECRET: process.env.GOOGLE_SECRET,
         GITHUB_ID: process.env.GITHUB_ID,
         GITHUB_SECRET: process.env.GITHUB_SECRET,
+
         DATABASE_URL: process.env.DATABASE_URL,
-        NODE_ENV: process.env.NODE_ENV,
         AWS_ACCESS_KEY: process.env.AWS_ACCESS_KEY,
         AWS_SECRET_KEY: process.env.AWS_SECRET_KEY,
         S3_BUCKET: process.env.S3_BUCKET,
+
         REDIS_HOST: process.env.REDIS_HOST,
         REDIS_PORT: process.env.REDIS_PORT,
         REDIS_USERNAME: process.env.REDIS_USERNAME,
         REDIS_PASSWORD: process.env.REDIS_PASSWORD,
-        STEP_FUNCTION_ARN: process.env.STEP_FUNCTION_ARN,
+
+        DEPLOY_SFN_ARN: process.env.DEPLOY_SFN_ARN,
+        UNDEPLOY_SFN_ARN: process.env.UNDEPLOY_SFN_ARN
     },
 
     skipValidation: !!process.env.SKIP_ENV_VALIDATION,

@@ -1,7 +1,7 @@
-import { gameRouter } from "~/server/api/routers/game";
+import { spaceRouter } from "~/server/api/routers/space";
 import { createCallerFactory, createTRPCRouter } from "~/server/api/trpc";
 import { profileRouter } from "./routers/profile";
-import { deployRouter } from "./routers/deploy";
+import { deployRouter } from "./routers/deployment";
 import { workspaceRouter } from "./routers/workspace";
 
 /**
@@ -10,7 +10,7 @@ import { workspaceRouter } from "./routers/workspace";
  * All routers added in /api/routers should be manually added here.
  */
 export const appRouter = createTRPCRouter({
-    game: gameRouter,
+    space: spaceRouter,
     profile: profileRouter,
     deploy: deployRouter,
     workspace: workspaceRouter

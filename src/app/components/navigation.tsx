@@ -43,7 +43,7 @@ export function SignedInNavigation(props: { user: Session['user'] }) {
         </div>
 
         <div className="hidden md:flex gap-6 ml-auto mr-8">
-            <Link href="/games">
+            <Link href="/spaces">
                 <Button variant="link" size="icon" className="text-m-white">
                     <Dice5 />
                 </Button>

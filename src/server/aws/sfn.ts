@@ -1,7 +1,7 @@
 import { DescribeExecutionCommand, SFNClient, StartExecutionCommand } from "@aws-sdk/client-sfn";
 import { env } from "~/env";
 import type { DeploymentConfiguration } from ".";
-import { GetRunningIp } from "./redis";
+import { GetRunningSpaceData } from "./redis";
 
 const stepFunctionClient = new SFNClient({
     region: "us-east-2",
@@ -14,27 +14,53 @@ const stepFunctionClient = new SFNClient({
 const ExecutionArnMap: Map<number, string> = new Map();
 
 export async function StartDeployFlow(config: DeploymentConfiguration) {
+    const spaceData = await GetRunningSpaceData(config.spaceId);
+    if(spaceData?.status == "running") return;
+
     const sfnInput = {
-        gameId: config.gameId,
+        spaceId: config.spaceId,
         pollTime: 6,
         region: config.region
     }
 
     const exec = await stepFunctionClient.send(new StartExecutionCommand({
-        stateMachineArn: env.STEP_FUNCTION_ARN,
+        stateMachineArn: env.DEPLOY_SFN_ARN,
         input: JSON.stringify(sfnInput)
     }));
 
     if(!exec.executionArn) return false;
-    ExecutionArnMap.set(config.gameId, exec.executionArn);
+    ExecutionArnMap.set(config.spaceId, exec.executionArn);
     return true;
 }
 
-export async function CheckDeployFlowStatus(gameId: number) {
-    const running = await GetRunningIp(gameId);
-    if(running) return "RUNNING";
+export async function StartUndeployFlow(spaceId: number, terminate: boolean) {
+    const spaceData = await GetRunningSpaceData(spaceId);
+    if(spaceData?.status != "running") return;
+
+    const sfnInput = {
+        spaceId: spaceId,
+        arn: spaceData.arn,
+        operation: terminate ? "deleting" : "pausing"
+    };
+
+    const exec = await stepFunctionClient.send(new StartExecutionCommand({
+        stateMachineArn: env.UNDEPLOY_SFN_ARN,
+        input: JSON.stringify(sfnInput)
+    }));
+
+    if(!exec.executionArn) return false;
+    ExecutionArnMap.set(spaceId, exec.executionArn);
+    return true;
+}
+
+export async function CheckDeployFlowStatus(spaceId: number) {
+    const spaceData = await GetRunningSpaceData(spaceId);
+    if(spaceData?.status == "running") {
+        ExecutionArnMap.delete(spaceId);
+        return "RUNNING";
+    }
     
-    const executionArn = ExecutionArnMap.get(gameId);
+    const executionArn = ExecutionArnMap.get(spaceId);
     if(!executionArn) return "FAILED";
 
     const command = new DescribeExecutionCommand({ executionArn });

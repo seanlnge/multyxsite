@@ -9,7 +9,7 @@ export default async function Profile({ params }: { params: Promise<{ id: string
     const session = await auth();
     const displayName = decodeURIComponent((await params).id);
 
-    const profile = await api.profile.getByName({ displayName, games: true, deployments: true });
+    const profile = await api.profile.getByName({ displayName, spaces: true, deployments: true });
     if(profile == null) return Error404({
         message: "Unfortunately, this user was not found",
         redirect: '/profile'

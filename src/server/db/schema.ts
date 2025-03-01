@@ -124,10 +124,10 @@ export const creatorVerificationTokens = createTable("creator_verification_token
     compoundKey: primaryKey({ columns: [vt.identifier, vt.token] }),
 }));
 
-export const games = createTable("game", {
+export const spaces = createTable("space", {
     id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
     name: varchar("name", { length: 256 }),
-    description: varchar("description", { length: 4096 }).$default(() => "My Multyx game"),
+    description: varchar("description", { length: 4096 }).$default(() => "My Multyx space"),
     createdById: varchar("created_by", { length: 256 }).notNull().references(() => creators.id),
     createdAt: timestamp("created_at", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull(),
@@ -138,7 +138,7 @@ export const games = createTable("game", {
 }));
 
 export const workspaces = createTable("workspace", {
-    gameId: integer("game_id").references(() => games.id).notNull().primaryKey(),
+    spaceId: integer("space_id").references(() => spaces.id).notNull().primaryKey(),
     createdById: varchar("created_by", { length: 256 }).notNull().references(() => creators.id),
     serverFiles: jsonb("server_files").$type<FolderStructure>().notNull(),
     clientFiles: jsonb("client_files").$type<FolderStructure>().notNull(),
@@ -147,7 +147,7 @@ export const workspaces = createTable("workspace", {
 export const deploymentStatus = pgEnum("status", ["building", "running", "stopped"]);
 
 export const deployments = createTable("deployment", {
-    gameId: integer("game_id").references(() => games.id).primaryKey(),
+    spaceId: integer("space_id").references(() => spaces.id).primaryKey(),
     createdById: varchar("created_by", { length: 256 }).notNull().references(() => creators.id),
     status: deploymentStatus("status").notNull(),
     players: integer("players").default(0).notNull(),
@@ -158,10 +158,10 @@ export const deployments = createTable("deployment", {
     clientFileNonce: varchar("client_file_nonce", { length: 64 }).notNull(),
 });
 
-/* All relations between games */
+/* All relations between spaces */
 export const creatorsRelations = relations(creators, ({ many }) => ({
     accounts: many(creatorAccounts),
-    games: many(games)
+    spaces: many(spaces)
 }));
 
 export const creatorAccountsRelations = relations(creatorAccounts, ({ one }) => ({
@@ -172,18 +172,18 @@ export const creatorSessionsRelations = relations(creatorSessions, ({ one }) => 
     creator: one(creators, { fields: [creatorSessions.userId], references: [creators.id] }),
 }));
 
-export const gamesRelations = relations(games, ({ one }) => ({
-    workspace: one(workspaces, { fields: [games.id], references: [workspaces.gameId] }),
-    deployment: one(deployments, { fields: [games.id], references: [deployments.gameId] }),
-    creator: one(creators, { fields: [games.createdById], references: [creators.id] })
+export const spacesRelations = relations(spaces, ({ one }) => ({
+    workspace: one(workspaces, { fields: [spaces.id], references: [workspaces.spaceId] }),
+    deployment: one(deployments, { fields: [spaces.id], references: [deployments.spaceId] }),
+    creator: one(creators, { fields: [spaces.createdById], references: [creators.id] })
 }));
 
 export const workspacesRelations = relations(workspaces, ({ one }) => ({
-    game: one(games, { fields: [workspaces.gameId], references: [games.id] })
+    space: one(spaces, { fields: [workspaces.spaceId], references: [spaces.id] })
 }));
 
 export const deploymentsRelations = relations(deployments, ({ one }) => ({
-    game: one(games, { fields: [deployments.gameId], references: [games.id] })
+    space: one(spaces, { fields: [deployments.spaceId], references: [spaces.id] })
 }));
 
 
@@ -191,7 +191,7 @@ export const deploymentsRelations = relations(deployments, ({ one }) => ({
 /* Types for client-side use */
 type Merge<T> = T extends infer U ? { [K in keyof U]: U[K] } : never 
 export type Player = typeof players.$inferSelect;
-export type Creator = Merge<typeof creators.$inferSelect & { games?: Game[] }>;
-export type Game = Merge<typeof games.$inferSelect & { deployment?: Deployment, workspace?: Workspace, creator?: Creator }>;
-export type Workspace = Merge<typeof workspaces.$inferSelect & { game?: Game }>;
-export type Deployment = Merge<typeof deployments.$inferSelect & { game?: Game }>;
+export type Creator = Merge<typeof creators.$inferSelect & { spaces?: Space[] }>;
+export type Space = Merge<typeof spaces.$inferSelect & { deployment?: Deployment, workspace?: Workspace, creator?: Creator }>;
+export type Workspace = Merge<typeof workspaces.$inferSelect & { space?: Space }>;
+export type Deployment = Merge<typeof deployments.$inferSelect & { space?: Space }>;

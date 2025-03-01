@@ -7,35 +7,35 @@ import {
     publicProcedure
 } from "~/server/api/trpc";
 
-import { Game, games } from "~/server/db/schema";
+import { Space, spaces } from "~/server/db/schema";
 
-export const gameRouter = createTRPCRouter({
+export const spaceRouter = createTRPCRouter({
     get: publicProcedure
         .input(z.object({
-            gameId: z.number().int(),
+            spaceId: z.number().int(),
             deployment: z.boolean().default(true),
             workspace: z.boolean().default(false),
             creator: z.boolean().default(false)
         }))
         .query(async ({ ctx, input }) => {
             const config = {
-                where: eq(games.id, input.gameId),
+                where: eq(spaces.id, input.spaceId),
                 with: {} as Record<string, any>
             };
             if(input.deployment) config.with.deployment = true;
             if(input.workspace) config.with.workspace = true;
             if(input.creator) config.with.creator = true;
 
-            return await ctx.db.query.games.findFirst(config) as Game;
+            return await ctx.db.query.spaces.findFirst(config) as Space;
         }),
 
     getLatest: publicProcedure
         .input(z.object({ quantity: z.number().min(1).max(50).default(10) }))
         .query(async ({ ctx, input }) =>
-            await ctx.db.query.games.findMany({
-                orderBy: [desc(games.createdAt)],
+            await ctx.db.query.spaces.findMany({
+                orderBy: [desc(spaces.createdAt)],
                 limit: input.quantity
-            }) as Game[]
+            }) as Space[]
         ),
 
     getAll: publicProcedure
@@ -47,8 +47,8 @@ export const gameRouter = createTRPCRouter({
         }))
         .query(async ({ ctx, input }) => {
             const config = {
-                orderBy: [desc(games.createdAt)],
-                where: eq(games.createdById, input.userId),
+                orderBy: [desc(spaces.createdAt)],
+                where: eq(spaces.createdById, input.userId),
                 limit: input.quantity,
                 with: {} as Record<string, any>
             };
@@ -56,7 +56,7 @@ export const gameRouter = createTRPCRouter({
             if(input.deployment) config.with.deployment = true;
             if(input.workspace) config.with.workspace = true;
 
-            return await ctx.db.query.games.findMany(config) as Game[];
+            return await ctx.db.query.spaces.findMany(config) as Space[];
         }),
     
     create: protectedProcedure
@@ -64,22 +64,22 @@ export const gameRouter = createTRPCRouter({
         .mutation(async ({ ctx, input }) => {
             const user = ctx.session.user;
 
-            const exists = await ctx.db.query.games.findFirst({
+            const exists = await ctx.db.query.spaces.findFirst({
                 where: and(
-                    eq(games.createdById, user.id),
-                    eq(games.name, input.name)
+                    eq(spaces.createdById, user.id),
+                    eq(spaces.name, input.name)
                 )
             });
             if(exists) return {
                 id: null,
-                error: "You already have a game with this name"
+                error: "You already have a space with this name"
             };
 
-            const inserted = await ctx.db.insert(games).values({
+            const inserted = await ctx.db.insert(spaces).values({
                 name: input.name,
                 createdById: user.id,
                 description: input.description
-            }).returning({ id: games.id });
+            }).returning({ id: spaces.id });
 
             return { id: inserted[0]?.id, error: null };
         })

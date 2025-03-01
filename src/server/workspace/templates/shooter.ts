@@ -3,8 +3,6 @@ const ClientHTML = `<!DOCTYPE html>
 <html>
     <head>
         <link rel="stylesheet" type="text/css" href="./style.css" />
-        <script defer src="../../client/multyx.js"></script>
-        <script defer src="script.js"></script>
     </head>
     <body>
         <div class="messages">
@@ -13,7 +11,7 @@ const ClientHTML = `<!DOCTYPE html>
         </div>
         <canvas id="gameCanvas"></canvas>
 
-        <script src="https://cdn.jsdelivr.net/npm/multyx-client@0.1.0/multyx.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/multyx-client@0.1.1/multyx.js"></script>
         <script src="script.js"></script>
     </body>
 </html>`;
@@ -144,7 +142,7 @@ const ServerTS = `import {
     MultyxTeam,
     Events,
     Input
-} from 'Multyx';
+} from 'multyx';
 
 const multyx = new MultyxServer({ tps: 20 }, () => console.log("Multyx Server Started"));
 
