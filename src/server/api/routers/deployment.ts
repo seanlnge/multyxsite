@@ -10,7 +10,7 @@ import {
 
 import { spaces, deployments, workspaces, VCPUOptions } from "~/server/db/schema";
 import { aws, DeploymentConfiguration } from "~/server/aws";
-import { CheckDeployFlowStatus } from "~/server/aws/sfn";
+import { CheckDeployFlowStatus, StartUndeployFlow } from "~/server/aws/sfn";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
 /**
@@ -32,16 +32,17 @@ async function GetDeployment(db: PostgresJsDatabase<typeof import("c:/Users/sean
         // Task failed, update db and return error
         if(!status || status == "FAILED" || status == "ABORTED" || status == "TIMED_OUT") {
             await db.update(deployments).set({
-                status: "stopped",
+                status: "failed",
             }).where(eq(deployments.spaceId, deployment.spaceId));
+
+            await StartUndeployFlow(deployment.spaceId, true);
         }
 
         // Task succeeded
         else if(status == "SUCCEEDED") {
             await db.update(deployments).set({
                 status: "running",
-                deployTime: new Date(),
-                players: 0
+                deployTime: new Date()
             }).where(eq(deployments.spaceId, deployment.spaceId));
         }
     }
@@ -72,7 +73,10 @@ export const deployRouter = createTRPCRouter({
             technology: z.enum(["javascript", "typescript"]),
             runCommand: z.string(),
             vCPU: z.enum(VCPUOptions),
-            gbRAM: z.string()
+            gbRAM: z.string(),
+            terminationMinutes: z.number(),
+            maxPlayers: z.number().int().min(0),
+            forceSignIn: z.boolean()
         }))
         .mutation(async ({ ctx, input }) => {
             // Ensure space exists and is made by session user
@@ -112,17 +116,15 @@ export const deployRouter = createTRPCRouter({
             if(!workspace) return null;
 
             const gbRAMInvalid = (start: number, end: number, find: string) => {
-                return !Array(end-start+1).fill(0).map((_, i) =>
-                    ((i+start)*1024).toString()
-                ).includes(find);
+                return !Array(end-start+1).fill(0).map((_, i) => i+start).includes(parseInt(find));
             };
 
             // Ensure vCPUs and GBs RAM valid parameters for ECS Fargate task
-            if((input.vCPU == "256" && input.gbRAM != "512" && input.gbRAM != "1024" && input.gbRAM != "2048")
-            || (input.vCPU == "512" && gbRAMInvalid(1, 4, input.gbRAM))
-            || (input.vCPU == "1024" && gbRAMInvalid(2, 8, input.gbRAM))
-            || (input.vCPU == "2048" && gbRAMInvalid(4, 16, input.gbRAM))
-            || (input.vCPU == "4096" && gbRAMInvalid(8, 30, input.gbRAM))) {
+            if((input.vCPU == "0.125" && input.gbRAM != "0.125" && input.gbRAM != "0.25" && input.gbRAM != "0.5")
+            || (input.vCPU == "0.25" && input.gbRAM != "0.25" && input.gbRAM != "0.5" && input.gbRAM != "1")
+            || (input.vCPU == "0.5" && input.gbRAM != "0.5" &&  gbRAMInvalid(1, 4, input.gbRAM))
+            || (input.vCPU == "1" && gbRAMInvalid(1, 8, input.gbRAM))
+            || (input.vCPU == "2" && gbRAMInvalid(2, 16, input.gbRAM))) {
                 throw new TRPCError({
                     code: "BAD_REQUEST",
                     message: "Invalid machine options for vCPUs and GBs RAM"
@@ -138,7 +140,10 @@ export const deployRouter = createTRPCRouter({
                 region: "us-east-2",
                 gbRAM: input.gbRAM,
                 vCPU: input.vCPU,
-            }
+                terminationMinutes: input.terminationMinutes,
+                maxPlayers: input.maxPlayers,
+                forceSignIn: input.forceSignIn
+            };
 
             // Store space server in S3 bucket
             await aws.s3.StoreServerFiles(config);
@@ -170,6 +175,9 @@ export const deployRouter = createTRPCRouter({
                     clientFileNonce: nonce,
                     vCPU: input.vCPU,
                     gbRAM: input.gbRAM,
+                    terminationMinutes: input.terminationMinutes,
+                    maxPlayers: input.maxPlayers,
+                    forceSignIn: input.forceSignIn
                 });
             }
         }),
@@ -194,7 +202,9 @@ export const deployRouter = createTRPCRouter({
             await aws.sfn.StartUndeployFlow(input.spaceId, true);
             await aws.s3.DeleteServerFiles(input.spaceId);
             await aws.s3.DeleteClientFiles(input.spaceId, deployment.clientFileNonce);
-            await ctx.db.delete(deployments).where(eq(deployments.spaceId, deployment.spaceId));
+            await ctx.db.update(deployments).set({
+                status: "stopped",
+            }).where(eq(deployments.spaceId, deployment.spaceId));
         }),
 
     pause: protectedProcedure

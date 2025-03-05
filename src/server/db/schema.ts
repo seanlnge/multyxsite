@@ -143,23 +143,26 @@ export const workspaces = createTable("workspace", {
     createdById: varchar("created_by", { length: 256 }).notNull().references(() => creators.id),
     serverFiles: jsonb("server_files").$type<FolderStructure>().notNull(),
     clientFiles: jsonb("client_files").$type<FolderStructure>().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull()
 });
 
-export const deploymentStatus = pgEnum("status", ["building", "running", "stopped"]);
-export const deploymentVCPU = pgEnum("vcpu", ["256", "512", "1024", "2048", "4096"]);
+export const deploymentStatus = pgEnum("status", ["building", "running", "stopped", "failed"]);
+export const deploymentVCPU = pgEnum("vcpu", ["0.125", "0.25", "0.5", "1", "2"]);
 
 export const deployments = createTable("deployment", {
     spaceId: integer("space_id").references(() => spaces.id).primaryKey(),
     createdById: varchar("created_by", { length: 256 }).notNull().references(() => creators.id),
     status: deploymentStatus("status").notNull(),
-    players: integer("players").default(0).notNull(),
     region: varchar("region", { length: 32 }).notNull(),
     deployTime: timestamp("start_time", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`),
     createdAt: timestamp("created_at", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`).notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull(),
     clientFileNonce: varchar("client_file_nonce", { length: 64 }).notNull(),
     vCPU: deploymentVCPU("vcpu").notNull(),
-    gbRAM: varchar("gbram", { length: 16 }).notNull()
+    gbRAM: varchar("gbram", { length: 16 }).notNull(),
+    terminationMinutes: integer("termination_minutes").notNull(),
+    maxPlayers: integer("max_players").notNull(),
+    forceSignIn: boolean("force_sign_in").notNull()
 });
 
 /* All relations between spaces */

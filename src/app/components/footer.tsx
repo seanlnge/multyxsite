@@ -4,7 +4,7 @@ import type { Session } from 'next-auth';
 import Link from 'next/link';
 import { Button } from './ui/button';
 import { useRouter } from 'next/navigation';
-import { Book, CircleSlash2, Gamepad, GitBranch, Key, LogIn, LogOut, Mail, Paperclip, Phone, PlusSquare, UserPen, Wallet } from 'lucide-react';
+import { Book, CircleSlash2, Compass, Gamepad, GitBranch, Key, LogIn, LogOut, Mail, Paperclip, Phone, PlusSquare, UserPen, Wallet } from 'lucide-react';
 
 export default function Footer(props: { user?: Session['user'] }) {
     const router = useRouter();
@@ -19,7 +19,7 @@ export default function Footer(props: { user?: Session['user'] }) {
             <h1 className="text-sm font-bold text-m-accent">Overview</h1>
             <Link href="/about"><Button variant="link" className="p-0 text-m-white"><Paperclip />About</Button></Link>
             <Link href="/docs"><Button variant="link" className="p-0 text-m-white"><Book />Documentation</Button></Link>
-            <Link href="https://github.com/seanlnge/multyx"><Button variant="link" className="p-0 text-m-white"><GitBranch />Github</Button></Link>
+            <Link href="/explore"><Button variant="link" className="p-0 text-m-white"><Compass />Explore</Button></Link>
             <Link href="/contact"><Button variant="link" className="p-0 text-m-white"><Phone />Contact</Button></Link>
         </div>
         { props.user ? <div className='flex flex-col flex-1 h-full'>

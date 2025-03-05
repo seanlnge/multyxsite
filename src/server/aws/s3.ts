@@ -101,7 +101,7 @@ export async function StoreClientFiles(config: DeploymentConfiguration) {
 export async function DeleteServerFiles(spaceId: number) {
     await s3Client.send(new DeleteObjectCommand({
         Bucket: env.S3_BUCKET,
-        Key: spaceId + "/build.zip"
+        Key: spaceId + "/build.zip",
     }));
 }
 
@@ -110,7 +110,8 @@ export async function DeleteClientFiles(spaceId: number, nonce: string) {
         Bucket: env.S3_BUCKET,
         Prefix: `client/${spaceId}_${nonce}/`
     }));
-
+    if(!objects.Contents?.length) return;
+    
     await s3Client.send(new DeleteObjectsCommand({
         Bucket: env.S3_BUCKET,
         Delete: {

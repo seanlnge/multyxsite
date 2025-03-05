@@ -7,7 +7,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetTrigger, SheetContent } from "@/components/ui/sheet";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { CircleSlash2, Dice5, Grid2X2Plus, Menu } from "lucide-react";
+import { CircleSlash2, Dice5, ExternalLink, Grid2X2Plus, Menu, SquareArrowOutUpRight, SquareArrowUpRight } from "lucide-react";
 
 import {
     DropdownMenu,
@@ -31,15 +31,15 @@ export function SignedInNavigation(props: { user: Session['user'] }) {
         </Button>
 
         <div className="gap-6 mr-auto">
-            <Button variant="link" className="text-m-white">
-                <Link href="/documentation">Documentation</Link>
-            </Button>
-            <Button variant="link" className="text-m-white">
-                <Link href="/documentation">Explore</Link>
-            </Button>
-            <Button variant="link" className="text-m-white">
-                <Link href="/documentation">Github</Link>
-            </Button>
+            <Link href="/documentation">
+                <Button variant="link" className="text-m-white">Documentation</Button>
+            </Link>
+            <Link href="/documentation">
+                <Button variant="link" className="text-m-white">Explore</Button>
+            </Link>
+            <Link href="/documentation">
+                <Button variant="link" className="text-m-white">Github<ExternalLink /></Button>
+            </Link>
         </div>
 
         <div className="hidden md:flex gap-6 ml-auto mr-8">

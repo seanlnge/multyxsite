@@ -13,6 +13,9 @@ export type DeploymentConfiguration = {
     clientFiles: FolderStructure;
     vCPU: typeof VCPUOptions[number];
     gbRAM: string;
+    terminationMinutes: number;
+    maxPlayers: number;
+    forceSignIn: boolean;
 };
 
 export const aws = {

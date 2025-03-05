@@ -19,10 +19,12 @@ export async function StartDeployFlow(config: DeploymentConfiguration) {
 
     const sfnInput = {
         spaceId: config.spaceId,
-        pollTime: 6,
         region: config.region,
         vCPU: config.vCPU,
-        gbRAM: config.gbRAM
+        gbRAM: config.gbRAM,
+        terminationMinutes: config.terminationMinutes,
+        maxPlayers: config.maxPlayers,
+        forceSignIn: config.forceSignIn
     };
 
     const exec = await stepFunctionClient.send(new StartExecutionCommand({
@@ -59,7 +61,7 @@ export async function CheckDeployFlowStatus(spaceId: number) {
     const spaceData = await GetRunningSpaceData(spaceId);
     if(spaceData?.status == "running") {
         ExecutionArnMap.delete(spaceId);
-        return "RUNNING";
+        return "SUCCEEDED";
     }
     
     const executionArn = ExecutionArnMap.get(spaceId);

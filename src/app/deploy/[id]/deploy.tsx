@@ -111,25 +111,23 @@ function DeploymentSettings({ space, config, setConfig, creator }: {
     /**
      * Calculate the number of tokens per hour the deployment will cost
      */
-    const calculateTokensPerHour = () => {
-        const vcpuTPH = parseInt(config.vCPU) / 1024 * 3.279724529;
-        const gbramTPH = parseInt(config.gbRAM) / 1024 * 0.3601377355;
-        return Math.round(vcpuTPH + gbramTPH);
+    const calculateTokensPerHour = (vCPU: string, gbRAM: string) => {
+        const vcpuTPH = parseFloat(vCPU) * 3.279724529;
+        const gbramTPH = parseFloat(gbRAM) * 0.3601377355;
+        return vcpuTPH + gbramTPH;
     }
 
-    const [tokensPerHour, setTokensPerHour] = useState(calculateTokensPerHour());
-    const [terminationTime, setTerminationTime] = useState("15");
-    const [loggedIn, setLoggedIn] = useState(false);
+    const [tokensPerHour, setTokensPerHour] = useState(calculateTokensPerHour(config.vCPU, config.gbRAM));
 
     /* Deal with template machine options */
     const MachineTemplates = {
-        "demo": ["256", "512"],
-        "basic": ["512", "1024"],
-        "lightweight": ["1024", "2048"],
-        "standard": ["1024", "4096"],
-        "large": ["2048", "4096"],
-        "heavyweight": ["2048", "8192"],
-        "ultraheavy": ["2048", "16384"]
+        "demo": ["0.125", "0.25"],
+        "basic": ["0.25", "0.5"],
+        "lightweight": ["0.5", "1"],
+        "standard": ["1", "2"],
+        "large": ["2", "4"],
+        "heavyweight": ["2", "8"],
+        "ultraheavy": ["2", "16"]
     };
 
     function setMachineOptions(machineOption: keyof typeof MachineTemplates | "custom") {
@@ -142,7 +140,7 @@ function DeploymentSettings({ space, config, setConfig, creator }: {
             vCPU: templateVCPU as typeof config.vCPU,
             gbRAM: templateGBRAM as typeof config.gbRAM
         });
-        setTokensPerHour(calculateTokensPerHour());
+        setTokensPerHour(calculateTokensPerHour(templateVCPU!, templateGBRAM!));
     }
 
     
@@ -150,11 +148,11 @@ function DeploymentSettings({ space, config, setConfig, creator }: {
     const [customMachine, setCustomMachine] = useState(false);
 
     const CustomVCPUtoGBRAM = {
-        "0.25": ["0.5", "1", "2"],
-        "0.5": ["1", "2", "3", "4"],
-        "1": ["2", "3", "4", "5", "6", "7", "8"],
-        "2": Array(13).fill(0).map((_, i) => (4+i).toString()),
-        "4": Array(23).fill(0).map((_, i) => (8+i).toString())
+        "0.125": ["0.125", "0.25", "0.5"],
+        "0.25": ["0.25", "0.5", "1"],
+        "0.5": ["0.5", "1", "2", "3", "4"],
+        "1": Array(8).fill(0).map((_, i) => (1+i).toString()),
+        "2": Array(15).fill(0).map((_, i) => (2+i).toString()),
     }
     const [customVCPU, setCustomVCPU] = useState("1" as keyof typeof CustomVCPUtoGBRAM);
     const [customGBRAM, setCustomGBRAM] = useState("4" as typeof CustomVCPUtoGBRAM[keyof typeof CustomVCPUtoGBRAM][number]);
@@ -163,22 +161,34 @@ function DeploymentSettings({ space, config, setConfig, creator }: {
         // Custom vCPU was just set, set custom gbRAM
         if(chosenGBRAM == customGBRAM) {
             setCustomVCPU(chosenVCPU as keyof typeof CustomVCPUtoGBRAM);
-            chosenGBRAM = CustomVCPUtoGBRAM[chosenVCPU as keyof typeof CustomVCPUtoGBRAM][0]!;;
+            chosenGBRAM 
+            const arr = CustomVCPUtoGBRAM[chosenVCPU as keyof typeof CustomVCPUtoGBRAM];
+            const index = arr.indexOf(customGBRAM);
+            chosenGBRAM = arr[index == -1 ? 0 : index]!;
         }
         setCustomGBRAM(chosenGBRAM);
 
-        const vcpuStr = (parseFloat(chosenVCPU) * 1024).toString();
-        const gbramStr = (parseInt(chosenGBRAM) * 1024).toString();
         setConfig({
             ...config,
-            vCPU: vcpuStr as typeof config.vCPU,
-            gbRAM: gbramStr as typeof config.gbRAM
+            vCPU: chosenVCPU as typeof config.vCPU,
+            gbRAM: chosenGBRAM as typeof config.gbRAM
         });
-        setTokensPerHour(calculateTokensPerHour());
+        setTokensPerHour(calculateTokensPerHour(chosenVCPU, chosenGBRAM));
+    }
+
+    function getMachineOption() {
+        if(config.gbRAM == "0.25" && config.vCPU == "0.125") return "demo";
+        if(config.gbRAM == "0.5" && config.vCPU == "0.25") return "basic";
+        if(config.gbRAM == "1" && config.vCPU == "0.5") return "lightweight";
+        if(config.gbRAM == "2" && config.vCPU == "1") return "standard";
+        if(config.gbRAM == "4" && config.vCPU == "2") return "large";
+        if(config.gbRAM == "8" && config.vCPU == "2") return "heavyweight";
+        if(config.gbRAM == "16" && config.vCPU == "2") return "ultraheavy";
+        return "custom";
     }
 
     return (<main className="w-full h-full flex flex-row">
-        <ScrollArea className="flex-1 h-full p-6 flex flex-col justify-between">
+        <ScrollArea className="flex-1 h-full max-h-[calc(100svh-152px)] p-6 flex flex-col justify-between">
             <div className="flex flex-row justify-between">
                 <h1 className="flex flex-row gap-2"><Dice5 />{space.name}</h1>
                 <h1 className="font-semibold text-lg">Machine Options</h1>
@@ -191,7 +201,7 @@ function DeploymentSettings({ space, config, setConfig, creator }: {
                     <div className="mt-2 flex flex-row gap-2 items-center">
                         <Cpu className="w-4 h-4" />
                         <Select
-                            defaultValue={"demo"}
+                            defaultValue={getMachineOption()}
                             onValueChange={setMachineOptions}
                         >
                             <SelectTrigger className="w-full">
@@ -200,12 +210,12 @@ function DeploymentSettings({ space, config, setConfig, creator }: {
                             <SelectContent>
                                 <SelectGroup>
                                     <SelectLabel>Machine Templates</SelectLabel>
-                                    <SelectItem value="demo">Demo <span className="text-m-grey">0.25 vCPUs + 0.5 GBs RAM</span></SelectItem>
-                                    <SelectItem value="basic">Basic <span className="text-m-grey">0.5 vCPUs + 1 GB RAM</span></SelectItem>
+                                    <SelectItem value="demo">Demo <span className="text-m-grey">0.125 vCPUs + 0.25 GBs RAM</span></SelectItem>
+                                    <SelectItem value="basic">Basic <span className="text-m-grey">0.25 vCPUs + 0.5 GB RAM</span></SelectItem>
                                     <Separator />
-                                    <SelectItem value="lightweight">Lightweight <span className="text-m-grey">1 vCPU + 2 GBs RAM</span></SelectItem>
-                                    <SelectItem value="standard">Standard <span className="text-m-grey">1 vCPU + 4 GBs RAM</span></SelectItem>
-                                    <SelectItem value="large">Large <span className="text-m-grey">2 vCPUs + 4 GBs RAM</span></SelectItem>
+                                    <SelectItem value="lightweight">Lightweight <span className="text-m-grey">0.5 vCPU + 1 GBs RAM</span></SelectItem>
+                                    <SelectItem value="standard">Standard <span className="text-m-grey">1 vCPU + 2 GBs RAM</span></SelectItem>
+                                    <SelectItem value="large">Large <span className="text-m-grey">2 vCPU + 4 GBs RAM</span></SelectItem>
                                     <Separator />
                                     <SelectItem value="heavyweight">Heavyweight <span className="text-m-grey">2 vCPUs + 8 GBs RAM</span></SelectItem>
                                     <SelectItem value="ultraheavy">Ultraheavy <span className="text-m-grey">2 vCPUs + 16 GBs RAM</span></SelectItem>
@@ -219,7 +229,7 @@ function DeploymentSettings({ space, config, setConfig, creator }: {
                         <div className="flex flex-row gap-4 items-center">
                             <h3 className="text-nowrap">Number of vCPUs</h3>
                             <Select
-                                defaultValue="1"
+                                defaultValue={config.vCPU}
                                 value={customVCPU}
                                 onValueChange={value => {
                                     setCustomMachineOptions(value, customGBRAM);
@@ -231,11 +241,11 @@ function DeploymentSettings({ space, config, setConfig, creator }: {
                                 <SelectContent>
                                     <SelectGroup>
                                         <SelectLabel>vCPUs</SelectLabel>
+                                        <SelectItem value="0.125">0.125 vCPUs</SelectItem>
                                         <SelectItem value="0.25">0.25 vCPUs</SelectItem>
                                         <SelectItem value="0.5">0.5 vCPUs</SelectItem>
                                         <SelectItem value="1">1 vCPU</SelectItem>
                                         <SelectItem value="2">2 vCPUs</SelectItem>
-                                        <SelectItem value="4">4 vCPUs</SelectItem>
                                     </SelectGroup>
                                 </SelectContent>
                             </Select>
@@ -243,7 +253,11 @@ function DeploymentSettings({ space, config, setConfig, creator }: {
                         <div className="flex flex-row gap-4 items-center">
                             <h3 className="text-nowrap">Amount of RAM</h3>
                             <Select
-                                defaultValue={CustomVCPUtoGBRAM[customVCPU][0]}
+                                defaultValue={(() => {
+                                    const arr = CustomVCPUtoGBRAM[customVCPU];
+                                    const index = arr.indexOf(config.gbRAM);
+                                    return arr[index == -1 ? 0 : index];
+                                })()}
                                 value={customGBRAM}
                                 onValueChange={value => {
                                     setCustomMachineOptions(customVCPU, value);
@@ -275,7 +289,7 @@ function DeploymentSettings({ space, config, setConfig, creator }: {
                         <Clock className="size-4" />
                         <Select
                             defaultValue={"60"}
-                            onValueChange={setTerminationTime}
+                            onValueChange={value => setConfig({ ...config, terminationMinutes: parseInt(value) })}
                         >
                             <SelectTrigger className="w-full">
                                 <SelectValue placeholder="Select a time until termination" />
@@ -288,17 +302,41 @@ function DeploymentSettings({ space, config, setConfig, creator }: {
                                     <SelectItem value="180">3 Hours of Inactivity</SelectItem>
                                     <SelectItem value="1440">1 Day of Inactivity</SelectItem>
                                     <Separator />
-                                    <SelectItem value="never">Always On <span className="text-m-grey px-2">Space will not shut down</span></SelectItem>
+                                    <SelectItem value="0">Always On <span className="text-m-grey px-2">Space will not shut down</span></SelectItem>
                                 </SelectGroup>
                             </SelectContent>
                         </Select>
                     </div>
                 </div>
+            </div>
 
+            <Separator className="my-4" />
+
+            <div className="w-full text-center py-2">
+                <h1 className="font-semibold text-lg">Player Options</h1>
+            </div>
+
+            <div className="flex flex-col gap-6 p-14 pt-6">
                 <div className="flex flex-row gap-4 items-center">
                     <h3>Players Must Be Logged In To Multyx?</h3>
-                    <Switch onCheckedChange={setLoggedIn} />
+                    <Switch defaultChecked={config.forceSignIn} onCheckedChange={v => setConfig({ ...config, forceSignIn: v })} />
                 </div>
+                <div className="flex flex-row gap-4 items-center">
+                    <h3>Set a Maximum Player Count?</h3>
+                    <Switch defaultChecked={config.maxPlayers != 0} onCheckedChange={v => setConfig({ ...config, maxPlayers: v ? 10 : 0 })} />
+                </div>
+                { config.maxPlayers !== 0 && <div className="flex flex-row gap-4 items-center">
+                    <h3>Maximum Concurrent Players</h3>
+                    <Input
+                        className="w-48"
+                        type="number"
+                        value={Number.isNaN(config.maxPlayers) ? "" : config.maxPlayers}
+                        onChange={e => {
+                            let value = parseInt(e.target.value);
+                            setConfig({ ...config, maxPlayers: Math.max(1, Math.min(20000, value)) });
+                        }}
+                    />
+                </div> }
             </div>
         </ScrollArea>
         <ScrollArea className="p-20 h-full bg-m-white-hover">
@@ -318,7 +356,7 @@ function DeploymentSettings({ space, config, setConfig, creator }: {
                                 <Clock className="size-4" />
                                 <p>Cost Per Hour</p>
                             </div>
-                            <p className="font-semibold text-m-primary-dark">{tokensPerHour} token{tokensPerHour != 1 && "s"}</p>
+                            <p className="font-semibold text-m-primary-dark">{tokensPerHour.toFixed(2)} token{tokensPerHour.toFixed(2) != "1" && "s"}</p>
                         </div>
                         
                         <div className="flex flex-row">
@@ -326,7 +364,7 @@ function DeploymentSettings({ space, config, setConfig, creator }: {
                                 <Sun className="size-4" />
                                 <p>Cost Per Day</p>
                             </div>
-                            <p className="font-semibold text-m-primary-dark">{tokensPerHour*24} tokens</p>
+                            <p className="font-semibold text-m-primary-dark">{(tokensPerHour*24).toFixed(2)} tokens</p>
                         </div>
 
                         <div className="flex flex-row">
@@ -334,7 +372,7 @@ function DeploymentSettings({ space, config, setConfig, creator }: {
                                 <CalendarDays className="size-4" />
                                 <p>Cost Per Month</p>
                             </div>
-                            <p className="font-semibold text-m-primary-dark">{Math.round(tokensPerHour*24*365/12)} tokens</p>
+                            <p className="font-semibold text-m-primary-dark">{(tokensPerHour*24*365/12).toFixed(2)} tokens</p>
                         </div>
                     </div>
                 </div>
@@ -371,9 +409,12 @@ export default function DeployFlow({ space, workspace, creator }: { space: Space
         spaceId: space.id,
         technology: "javascript",
         runCommand: "npm run build",
-        vCPU: "256",
-        gbRAM: "512",
+        vCPU: "0.25",
+        gbRAM: "0.5",
         region: "us-east-2",
+        terminationMinutes: 180,
+        maxPlayers: 0,
+        forceSignIn: false
     } as ClientDeployConfig);
 
     return (<main className="flex flex-col h-[calc(100svh-72px)]">

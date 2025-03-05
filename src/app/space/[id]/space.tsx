@@ -85,8 +85,8 @@ export default function({ space, options }: { space: Space, options: boolean }) 
             { deployment ?
                 <div className="p-4 flex flex-row gap-4 ml-auto mt-auto text-m-white text-sm">
                     <p>Deployed at {TimeToString(deployment.deployTime!)}</p>
-                    <p>{parseInt(deployment.vCPU) / 1024} vCPUs</p>
-                    <p>{parseInt(deployment.gbRAM) / 1024} GBs RAM</p>
+                    <p>{deployment.vCPU} vCPUs</p>
+                    <p>{deployment.gbRAM} GBs RAM</p>
                 </div>
             :
                 <div className="p-4 flex flex-row gap-4 ml-auto mt-auto text-m-white text-sm">
