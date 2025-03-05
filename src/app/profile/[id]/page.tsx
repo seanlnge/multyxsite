@@ -3,7 +3,6 @@ import { api } from '~/trpc/server';
 import NavigationBar from "~/app/components/navigation";
 import Error404 from '~/app/pages/404';
 import ProfilePage from "./profile";
-import Error500 from "~/app/pages/500";
 
 export default async function Profile({ params }: { params: Promise<{ id: string }> }) {
     const session = await auth();

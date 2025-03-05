@@ -12,25 +12,25 @@ export default async function Home() {
         <NavigationBar user={session?.user} />
         <div className="size-16"></div>
         <div>
-            <div className="bg-[url(/hero_bg.png)] p-24 h-[85vh] flex flex-row gap-6 items-center border-m-primary-light">
-                <div className="flex-1 pr-24 flex flex-col gap-8">
-                    <h1 className="text-m-accent font-bold text-6xl">Multiplayer Made Easy &gt;&gt;&gt;</h1>   
-                    <p className="text-m-white font-normal text-md">Multyx is a multiplayer browser space hoster and framework, letting you build the space, while we handle the rest.</p>
+            <div className="bg-[url(/gradient_dream.png)] p-24 h-[85vh] flex flex-row gap-6 items-center border-m-primary-light">
+                <div className="flex-1 pr-24 flex flex-col gap-8 z-20">
+                    <h1 className="text-m-black font-bold text-6xl">Multiplayer Made Easy &gt;&gt;&gt;</h1>   
+                    <p className="text-m-black font-normal text-md">Multyx is a multiplayer browser space hoster and framework, letting you build the space, while we handle the rest.</p>
                     <div className="flex flex-row justify-start gap-8">
                         <Link href="/docs">
-                            <Button className="bg-m-primary-light text-m-white w-48">
-                                Learn the Framework &gt;
+                            <Button className="bg-m-accent-ultralight text-m-black w-48">
+                                Learn the Framework
                            </Button>
                         </Link>
                         <Link href="/new">
-                            <Button className="bg-m-primary-ultralight text-m-black w-48">
-                                Build A Space &gt;
+                            <Button className="bg-m-accent text-m-black w-48">
+                                Build A Space
                             </Button>
                         </Link>
                     </div>
                 </div>
                 <div className="flex-1 pl-24 flex justify-center items-center">
-                    <div className="bg-m-primary-ultradark rounded-lg p-8 w-[440px] h-[380px] font-mono text-white">
+                    <div className="bg-black bg-opacity-50 rounded-lg p-8 w-[440px] h-[380px] font-mono text-white shadow-2xl shadow-black/80 hover:shadow-black duration-300">
                         <pre className="text-sm">
                             <span style={{color: "#cdcd00"}}>import</span> <span style={{color: "#cccccc"}}>Multyx</span> <span style={{color: "#cccccc"}}>from</span> <span style={{color: "#cd0000"}}>&quot;multyx&quot;</span><span style={{color: "#cccccc"}}>;</span>
                             <br />
@@ -66,10 +66,10 @@ export default async function Home() {
                 <div className="flex flex-row gap-4 justify-center"><Code2 /><Rocket /></div>
             </div>
         </div>
-        <div className="flex flex-row bg-m-primary-ultralight p-32 w-full">
+        <div className="flex flex-row bg-[url(/tessellation_shallow.png)] bg-fixed p-32 w-full">
             <div className="flex-1 flex flex-col gap-4">
-                <h1 className="text-m-primary-dark text-4xl font-bold">Host Browser Games With Ease</h1>
-                <p className="text-m-black">Multyx hosting service takes on the difficulties of multiplayer game deployment, letting you deploy browser multiplayer for up to 6 players for free.</p>
+                <h1 className="text-m-primary-shallowultralight text-4xl font-bold">Host Browser Games With Ease</h1>
+                <p className="text-m-primary-shallowultralight">Multyx hosting service takes on the difficulties of multiplayer game deployment, letting you deploy browser multiplayer with just a few clicks.</p>
             </div>
             <div className="flex-1 flex flex-col gap-4 items-center justify-center">
                 <Link href="/new"><Button className="bg-m-primary w-72">Deploy a Game <Rocket /></Button></Link>
@@ -84,6 +84,17 @@ export default async function Home() {
                 <h1 className="text-m-accent-light text-4xl font-bold">Handle Client From Server</h1>
                 <p className="text-m-white w-[500px]">The Multyx framework allows you to handle client input, events, and state from the server, ultimately leading to a more secure and easier to develop game.</p>
                 <Link href="/docs"><Button className="bg-m-accent w-72 text-m-black text-md hover:bg-m-accent-dark">Check the Documentation</Button></Link>
+            </div>
+        </div>
+        
+        <div className="flex flex-row bg-m-accent-ultrashallow p-32 w-full">
+            <div className="flex-1 flex flex-col gap-4">
+                <h1 className="text-m-black text-4xl font-bold">Get 400 Deploy Tokens For Free</h1>
+                <p className="text-m-primary-black">When you first sign up, Multyx gives you 400 free deployment tokens; enough to launch a demo project for a whole month.</p>
+            </div>
+            <div className="flex-1 flex flex-col gap-4 items-center justify-center">
+                <Link href="/login"><Button className="bg-m-accent-ultradark text-m-white w-72">Sign Up</Button></Link>
+                <Link href="/signup"><Button className="bg-m-accent-dark text-m-white w-72">Log In</Button></Link>
             </div>
         </div>
         <Footer user={session?.user} />

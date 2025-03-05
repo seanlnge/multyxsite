@@ -21,5 +21,15 @@ export async function GetRunningSpaceData(spaceId: number) {
     const space = await client.hGetAll(`space:${spaceId}`) as Record<string, string | number>;
     if(typeof space.players == "string") space.players = parseInt(space.players);
 
-    return space as { ip?: string, players: number, status: string, arn?: string } | undefined;
+    return space as {
+        ip: string,
+        players: number,
+        status: string,
+        arn: string,
+        vcpu: string,
+        gbram: string,
+        maxPlayers: number,
+        terminationMinutes: number,
+        forceSignIn: 0 | 1
+    } | undefined;
 }

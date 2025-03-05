@@ -12,6 +12,7 @@ import { spaces, deployments, workspaces, VCPUOptions } from "~/server/db/schema
 import { aws, DeploymentConfiguration } from "~/server/aws";
 import { CheckDeployFlowStatus, StartUndeployFlow } from "~/server/aws/sfn";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+import { GetRunningSpaceData } from "~/server/aws/redis";
 
 /**
  * Get deployment and parse database updates if still building
@@ -55,6 +56,16 @@ export const deployRouter = createTRPCRouter({
         .input(z.object({ spaceId: z.number() }))
         .query(async ({ ctx, input }) => {
             return await GetDeployment(ctx.db, input.spaceId);
+        }),
+
+    getCache: publicProcedure
+        .input(z.object({ spaceId: z.number() }))
+        .query(async ({ input }) => {
+            const spaceData = await GetRunningSpaceData(input.spaceId);
+            if(!spaceData) return undefined;
+            
+            const { ip, arn, ...toReturn } = spaceData;
+            return toReturn; 
         }),
 
 

@@ -39,21 +39,37 @@
     --sidebar-ring: 217.2 91.2% 59.8%;
 
     --m-primary: #8125D4;
+
     --m-primary-light: #9E52E0;
     --m-primary-ultralight: #B174E7;
     --m-primary-white: #e8cdff;
+
     --m-primary-dark: #601C9C;
     --m-primary-ultradark: #4B1579;
     --m-primary-black: #180728;
+    
+    --m-primary-shallow: #6450b9;
+    --m-primary-ultrashallow: #8880d0;
+    --m-primary-shallowultralight: #e0d8f9;
+    --m-primary-shallowdark: #5e467e;
+
+
     --m-accent: #4BEB78;
     --m-accent-light: #7EF19F;
     --m-accent-ultralight: #b3ffc8;
+
     --m-accent-dark: #519872;
     --m-accent-ultradark: #193e2a;
+
+    --m-accent-shallow: #5bd18e;
+    --m-accent-ultrashallow: #6ab6a4;
+
+
     --m-white: #F7F7F2;
     --m-white-hover: #F0F0ED;
     --m-grey: #C2B2B4;
     --m-black: #081917;
+
     --m-primary-blueshift: #011627;
   }
   .dark {
@@ -104,5 +120,12 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-header;
+    font-weight: 600;
+  }
+  button {
+    @apply font-header;
   }
 }

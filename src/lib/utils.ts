@@ -24,3 +24,12 @@ export function TimeToString(date: Date) {
         minute: "numeric"
     });
 }
+
+/**
+ * Calculate the number of tokens per hour the deployment will cost
+ */
+export const CalculateTokensPerHour = (vCPU: string, gbRAM: string) => {
+    const vcpuTPH = parseFloat(vCPU) * 3.279724529;
+    const gbramTPH = parseFloat(gbRAM) * 0.3601377355;
+    return vcpuTPH + gbramTPH;
+}

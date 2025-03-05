@@ -85,6 +85,7 @@ export const creators = createTable("creator", {
     emailVerified: timestamp("email_verified", { withTimezone: true }).defaultNow(),
     image: varchar("image", { length: 256 }),
     displayName: varchar("display_name", { length: 256 }).notNull().unique().$defaultFn(() => crypto.randomUUID()),
+    description: varchar("description", { length: 2048 }).default("Hello! Welcome to Multyx. This is my description."),
     setupComplete: boolean("setup").default(false),
     joinDate: timestamp("join_date", { withTimezone: true }).defaultNow().notNull(),
     deployTokens: integer("deploy_tokens").default(0).notNull()

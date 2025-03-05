@@ -15,6 +15,7 @@ import { ScrollArea } from "~/app/components/ui/scroll-area";
 import { Separator } from "~/app/components/ui/separator";
 import Link from "next/link";
 import { Switch } from "~/app/components/ui/switch";
+import { CalculateTokensPerHour } from "~/lib/utils";
 
 type ClientDeployConfig = Omit<DeploymentConfiguration, "clientFiles" | "serverFiles">
 
@@ -108,16 +109,7 @@ function DeploymentSettings({ space, config, setConfig, creator }: {
     setConfig: Dispatch<SetStateAction<ClientDeployConfig>>,
     creator: Creator
 }) {
-    /**
-     * Calculate the number of tokens per hour the deployment will cost
-     */
-    const calculateTokensPerHour = (vCPU: string, gbRAM: string) => {
-        const vcpuTPH = parseFloat(vCPU) * 3.279724529;
-        const gbramTPH = parseFloat(gbRAM) * 0.3601377355;
-        return vcpuTPH + gbramTPH;
-    }
-
-    const [tokensPerHour, setTokensPerHour] = useState(calculateTokensPerHour(config.vCPU, config.gbRAM));
+    const [tokensPerHour, setTokensPerHour] = useState(CalculateTokensPerHour(config.vCPU, config.gbRAM));
 
     /* Deal with template machine options */
     const MachineTemplates = {
@@ -140,7 +132,7 @@ function DeploymentSettings({ space, config, setConfig, creator }: {
             vCPU: templateVCPU as typeof config.vCPU,
             gbRAM: templateGBRAM as typeof config.gbRAM
         });
-        setTokensPerHour(calculateTokensPerHour(templateVCPU!, templateGBRAM!));
+        setTokensPerHour(CalculateTokensPerHour(templateVCPU!, templateGBRAM!));
     }
 
     
@@ -173,7 +165,7 @@ function DeploymentSettings({ space, config, setConfig, creator }: {
             vCPU: chosenVCPU as typeof config.vCPU,
             gbRAM: chosenGBRAM as typeof config.gbRAM
         });
-        setTokensPerHour(calculateTokensPerHour(chosenVCPU, chosenGBRAM));
+        setTokensPerHour(CalculateTokensPerHour(chosenVCPU, chosenGBRAM));
     }
 
     function getMachineOption() {

@@ -8,9 +8,13 @@ export default {
     	extend: {
     		fontFamily: {
     			sans: [
-    				'var(--font-geist-sans)',
+    				'var(--font-chocolate)',
                     ...fontFamily.sans
-                ]
+                ],
+				header: [
+					'var(--font-chakra-petch)',
+					...fontFamily.sans
+				]
     		},
     		borderRadius: {
     			lg: 'var(--radius)',
@@ -78,6 +82,10 @@ export default {
 						ultradark: 'var(--m-primary-ultradark)',
 						black: 'var(--m-primary-black)',
 						blueshift: 'var(--m-primary-blueshift)',
+						shallow: 'var(--m-primary-shallow)',
+						ultrashallow: 'var(--m-primary-ultrashallow)',
+						shallowultralight: 'var(--m-primary-shallowultralight)',
+						shallowdark: 'var(--m-primary-shallowdark)'
 					},
 					accent: {
 						DEFAULT: 'var(--m-accent)',
@@ -85,6 +93,8 @@ export default {
 						ultralight: 'var(--m-accent-ultralight)',
 						dark: 'var(--m-accent-dark)',
 						ultradark: 'var(--m-accent-ultradark)',
+						shallow: 'var(--m-accent-shallow)',
+						ultrashallow: 'var(--m-accent-ultrashallow)'
 					},
 					white: {
 						DEFAULT: 'var(--m-white)',
