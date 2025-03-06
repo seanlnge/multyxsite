@@ -7,13 +7,15 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import Link from 'next/link';
+import { Textarea } from '../components/ui/textarea';
 
 export function UserSetupFlow() {
     const [step, setStep] = useState(1);
     const [displayName, setDisplayName] = useState("");
+    const [description, setDescription] = useState("Hello! Welcome to Multyx. This is my description.");
     const [loaded, setLoaded] = useState(true);
 
-    const { mutate: mutateUsername } = api.profile.setUsername.useMutation({
+    const { mutate: updateProfile } = api.profile.updateProfile.useMutation({
         onSuccess: () => {
             setStep(prev => prev + 1);
             setLoaded(true);
@@ -26,7 +28,7 @@ export function UserSetupFlow() {
     const nextStep = () => {
         if(step == 3) {
             setLoaded(false);
-            mutateUsername({ displayName });
+            updateProfile({ displayName, description });
         } else {
             setStep(prev => prev + 1);
         }
@@ -65,6 +67,13 @@ export function UserSetupFlow() {
                             value={displayName}
                             max={256}
                             onChange={e => setDisplayName(e.target.value)}
+                        />
+                        <p>Add a small description about yourself (optional)</p>
+                        <Textarea
+                            maxLength={4096}
+                            placeholder="Your description"
+                            value={description}
+                            onChange={e => setDescription(e.target.value)}
                         />
                     </div>
                 )}

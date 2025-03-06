@@ -11,7 +11,7 @@ const client = createClient({
 }).on('error', err => console.log('Redis Client Error', err));
 
 async function ConnectRedis() {
-    if(client.isReady) return;
+    if(client.isOpen) return;
     await client.connect();
 }
 

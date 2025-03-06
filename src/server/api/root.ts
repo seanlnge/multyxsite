@@ -3,6 +3,7 @@ import { createCallerFactory, createTRPCRouter } from "~/server/api/trpc";
 import { profileRouter } from "./routers/profile";
 import { deployRouter } from "./routers/deployment";
 import { workspaceRouter } from "./routers/workspace";
+import { stripeRouter } from "./routers/stripe";
 
 /**
  * This is the primary router for your server.
@@ -13,7 +14,8 @@ export const appRouter = createTRPCRouter({
     space: spaceRouter,
     profile: profileRouter,
     deploy: deployRouter,
-    workspace: workspaceRouter
+    workspace: workspaceRouter,
+    stripe: stripeRouter,
 });
 
 // export type definition of API

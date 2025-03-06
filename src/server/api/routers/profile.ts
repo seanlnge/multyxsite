@@ -39,22 +39,20 @@ export const profileRouter = createTRPCRouter({
             return await ctx.db.query.creators.findFirst(config) as Creator;
         }),
 
-    setUsername: protectedProcedure
-        .input(z.object({ displayName: z.string().max(256) }))
-        .mutation(async ({ ctx, input }) => {
+    updateProfile: protectedProcedure
+        .input(z.object({
+            displayName: z.string().max(256),
+            description: z.string().max(4096)
+        })).mutation(async ({ ctx, input }) => {
             const nameExists = await ctx.db.query.creators.findFirst({
                 where: eq(creators.displayName, input.displayName)
             });
-            if(nameExists) throw new TRPCError({
+
+            if(nameExists && nameExists.id !== ctx.session.user.id) throw new TRPCError({
                 code: "BAD_REQUEST",
                 message: "Display name already exists"
             });
 
-            await ctx.db.update(creators)
-                .set({
-                    displayName: input.displayName,
-                    setupComplete: true
-                })
-                .where(eq(creators.id, ctx.session.user.id));
-        })
+            await ctx.db.update(creators).set({ ...input, setupComplete: true }).where(eq(creators.id, ctx.session.user.id));
+        }),
 });

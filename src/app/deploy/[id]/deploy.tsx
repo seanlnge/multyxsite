@@ -113,13 +113,12 @@ function DeploymentSettings({ space, config, setConfig, creator }: {
 
     /* Deal with template machine options */
     const MachineTemplates = {
-        "demo": ["0.125", "0.25"],
-        "basic": ["0.25", "0.5"],
-        "lightweight": ["0.5", "1"],
-        "standard": ["1", "2"],
-        "large": ["2", "4"],
-        "heavyweight": ["2", "8"],
-        "ultraheavy": ["2", "16"]
+        "basic": ["0.125", "0.25"],
+        "lightweight": ["0.25", "0.5"],
+        "standard": ["0.5", "1"],
+        "large": ["1", "2"],
+        "heavyweight": ["2", "4"],
+        "ultraheavy": ["2", "8"]
     };
 
     function setMachineOptions(machineOption: keyof typeof MachineTemplates | "custom") {
@@ -169,13 +168,12 @@ function DeploymentSettings({ space, config, setConfig, creator }: {
     }
 
     function getMachineOption() {
-        if(config.gbRAM == "0.25" && config.vCPU == "0.125") return "demo";
-        if(config.gbRAM == "0.5" && config.vCPU == "0.25") return "basic";
-        if(config.gbRAM == "1" && config.vCPU == "0.5") return "lightweight";
-        if(config.gbRAM == "2" && config.vCPU == "1") return "standard";
-        if(config.gbRAM == "4" && config.vCPU == "2") return "large";
-        if(config.gbRAM == "8" && config.vCPU == "2") return "heavyweight";
-        if(config.gbRAM == "16" && config.vCPU == "2") return "ultraheavy";
+        if(config.gbRAM == "0.25" && config.vCPU == "0.125") return "basic";
+        if(config.gbRAM == "0.5" && config.vCPU == "0.25") return "lightweight";
+        if(config.gbRAM == "1" && config.vCPU == "0.5") return "standard";
+        if(config.gbRAM == "2" && config.vCPU == "1") return "large";
+        if(config.gbRAM == "4" && config.vCPU == "2") return "heavyweight";
+        if(config.gbRAM == "8" && config.vCPU == "2") return "ultraheavy";
         return "custom";
     }
 
@@ -202,15 +200,14 @@ function DeploymentSettings({ space, config, setConfig, creator }: {
                             <SelectContent>
                                 <SelectGroup>
                                     <SelectLabel>Machine Templates</SelectLabel>
-                                    <SelectItem value="demo">Demo <span className="text-m-grey">0.125 vCPUs + 0.25 GBs RAM</span></SelectItem>
-                                    <SelectItem value="basic">Basic <span className="text-m-grey">0.25 vCPUs + 0.5 GB RAM</span></SelectItem>
+                                    <SelectItem value="basic">Basic <span className="text-m-grey">0.125 vCPUs + 0.25 GBs RAM</span></SelectItem>
+                                    <SelectItem value="lightweight">Lightweight <span className="text-m-grey">0.25 vCPUs + 0.5 GB RAM</span></SelectItem>
                                     <Separator />
-                                    <SelectItem value="lightweight">Lightweight <span className="text-m-grey">0.5 vCPU + 1 GBs RAM</span></SelectItem>
-                                    <SelectItem value="standard">Standard <span className="text-m-grey">1 vCPU + 2 GBs RAM</span></SelectItem>
-                                    <SelectItem value="large">Large <span className="text-m-grey">2 vCPU + 4 GBs RAM</span></SelectItem>
+                                    <SelectItem value="standard">Standard <span className="text-m-grey">0.5 vCPU + 1 GBs RAM</span></SelectItem>
+                                    <SelectItem value="large">Large <span className="text-m-grey">1 vCPU + 2 GBs RAM</span></SelectItem>
+                                    <SelectItem value="heavyweight">Heavyweight <span className="text-m-grey">2 vCPU + 4 GBs RAM</span></SelectItem>
                                     <Separator />
-                                    <SelectItem value="heavyweight">Heavyweight <span className="text-m-grey">2 vCPUs + 8 GBs RAM</span></SelectItem>
-                                    <SelectItem value="ultraheavy">Ultraheavy <span className="text-m-grey">2 vCPUs + 16 GBs RAM</span></SelectItem>
+                                    <SelectItem value="ultraheavy">Ultraheavy <span className="text-m-grey">2 vCPUs + 8 GBs RAM</span></SelectItem>
                                     <Separator />
                                     <SelectItem value="custom">Custom</SelectItem>
                                 </SelectGroup>

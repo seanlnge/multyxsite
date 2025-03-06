@@ -23,7 +23,8 @@ export const env = createEnv({
         REDIS_USERNAME: z.string(),
         REDIS_PASSWORD: z.string(),
         DEPLOY_SFN_ARN: z.string(),
-        UNDEPLOY_SFN_ARN: z.string()
+        UNDEPLOY_SFN_ARN: z.string(),
+        STRIPE_SECRET_KEY: z.string()
     },
 
     client: {},
@@ -48,7 +49,9 @@ export const env = createEnv({
         REDIS_PASSWORD: process.env.REDIS_PASSWORD,
 
         DEPLOY_SFN_ARN: process.env.DEPLOY_SFN_ARN,
-        UNDEPLOY_SFN_ARN: process.env.UNDEPLOY_SFN_ARN
+        UNDEPLOY_SFN_ARN: process.env.UNDEPLOY_SFN_ARN,
+
+        STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY
     },
 
     skipValidation: !!process.env.SKIP_ENV_VALIDATION,
