@@ -1,5 +1,6 @@
 import { createClient } from "redis";
 import { env } from "~/env";
+import { DeploymentConfiguration } from ".";
 
 const client = createClient({
     username: env.REDIS_USERNAME,
@@ -28,8 +29,20 @@ export async function GetRunningSpaceData(spaceId: number) {
         arn: string,
         vcpu: string,
         gbram: string,
+        serverFolderHash: string,
+        clientFolderHash: string,
         maxPlayers: number,
         terminationMinutes: number,
         forceSignIn: 0 | 1
     } | undefined;
+}
+
+export async function UpdateRunningSpace(config: DeploymentConfiguration) {
+    await ConnectRedis();
+    
+    const cacheKey = `space:${config.spaceId}`;
+    await client.hSet(cacheKey, "maxPlayers", config.maxPlayers);
+    await client.hSet(cacheKey, "forceSignIn", config.forceSignIn ? 1 : 0);
+    await client.hSet(cacheKey, "terminationMinutes", config.terminationMinutes);
+    return;
 }

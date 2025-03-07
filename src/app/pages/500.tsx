@@ -1,14 +1,17 @@
 import { Button } from '@/components/ui/button';
 import Link from 'next/link';
+import Navigation from '../components/navigation';
+import Footer from '../components/footer';
 
 export default function Error500({ message, redirect }: { message: string, redirect: string } = { message: "Internal server error", redirect: "/" }) {
-    return (
-        <div>
-            <h1>500 Error</h1>
+    return (<main>
+        <Navigation />
+        <div className="size-[72px]" />
+        <div className="w-full h-[calc(100svh-122px)] flex flex-col justify-center items-center gap-8">
+            <h1 className="font-bold text-3xl">500 Error</h1>
             <h3>{message}</h3>
-            <Button>
-                <Link href={ redirect }>Back to Multyx?</Link>
-            </Button>
+            <Link href={redirect}><Button>Back to Multyx?</Button></Link>
         </div>
-    );
+        <Footer />
+    </main>);
 }

@@ -36,7 +36,7 @@ artifacts:
   files:
     - '**/*'`;
 
-export async function GenerateDockerImage(config: DeploymentConfiguration) {
+export function GenerateDockerImage(config: DeploymentConfiguration) {
     const runCommandStr = config.runCommand
         .split(" ")
         .map(part => `"${part}"`)
@@ -73,7 +73,7 @@ export async function GenerateDockerImage(config: DeploymentConfiguration) {
         .replaceAll("$RUN_COMMANDS", runCommandStr);
 }
 
-export async function GenerateBuildspec(config: DeploymentConfiguration) {
+export function GenerateBuildspec(config: DeploymentConfiguration) {
     return BUILDSPEC
         .replaceAll("$BUILD_NAME", "build-" + config.spaceId)
         .replaceAll("$AWS_DEFAULT_REGION", config.region)

@@ -5,10 +5,12 @@ import Navigation from "../components/navigation";
 import Footer from "../components/footer";
 import Link from "next/link";
 import { Button } from "../components/ui/button";
+import { TRPCError } from "@trpc/server";
+import Error400 from "../pages/400";
 
 export default async function Success({ searchParams }: { searchParams: Promise<{ id: string }> }) {
     const checkoutId = (await searchParams).id;
-    if(!checkoutId) return Error500({
+    if(!checkoutId) return Error400({
         message: "Must include checkout ID in search parameter query",
         redirect: "/profile"
     });
@@ -16,7 +18,10 @@ export default async function Success({ searchParams }: { searchParams: Promise<
     const session = await auth();
     const response = await api.stripe.redeemTokens({ checkoutId });
 
-    if(!("status" in response)) return Error500({
+    if(!("status" in response)) return response.code == "BAD_REQUEST" ? Error400({
+        message: response.message,
+        redirect: "/profile"
+    }) : Error500({
         message: "Unfortunately, there was an error redeeming your tokens. Please reach out to us at seanlange74@gmail.com for assistance and additional compensation.",
         redirect: "/profile"
     });

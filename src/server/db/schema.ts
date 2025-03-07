@@ -86,6 +86,11 @@ export const creators = createTable("creator", {
     image: varchar("image", { length: 256 }),
     displayName: varchar("display_name", { length: 256 }).notNull().unique().$defaultFn(() => crypto.randomUUID()),
     description: varchar("description", { length: 2048 }).default("Hello! Welcome to Multyx. This is my description."),
+    github: varchar("github", { length: 256 }),
+    linkedin: varchar("linkedin", { length: 256 }),
+    instagram: varchar("instagram", { length: 256 }),
+    twitter: varchar("twitter", { length: 256 }),
+    website: varchar("website", { length: 1024 }),
     setupComplete: boolean("setup").default(false),
     joinDate: timestamp("join_date", { withTimezone: true }).defaultNow().notNull(),
     deployTokens: integer("deploy_tokens").default(0).notNull()
@@ -158,7 +163,8 @@ export const deployments = createTable("deployment", {
     deployTime: timestamp("start_time", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`),
     createdAt: timestamp("created_at", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull(),
-    clientFileNonce: varchar("client_file_nonce", { length: 64 }).notNull(),
+    clientFolderHash: varchar("client_folder_hash", { length: 256 }).notNull(),
+    serverFolderHash: varchar("server_folder_hash", { length: 256 }).notNull(),
     vCPU: deploymentVCPU("vcpu").notNull(),
     gbRAM: varchar("gbram", { length: 16 }).notNull(),
     terminationMinutes: integer("termination_minutes").notNull(),
@@ -195,6 +201,14 @@ export const deploymentsRelations = relations(deployments, ({ one }) => ({
 }));
 
 
+/* Stripe payments */
+export const checkoutStatus = pgEnum("checkout_status", ["open", "complete", "canceled"]);
+export const checkoutSessions = createTable("checkout_session", {
+    checkoutId: varchar("checkout_id", { length: 128 }).notNull().unique().primaryKey(),
+    status: checkoutStatus("status").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull(),
+});
+
 
 /* Types for client-side use */
 type Merge<T> = T extends infer U ? { [K in keyof U]: U[K] } : never 
@@ -204,3 +218,5 @@ export type Space = Merge<typeof spaces.$inferSelect & { deployment?: Deployment
 export type Workspace = Merge<typeof workspaces.$inferSelect & { space?: Space }>;
 export type Deployment = Merge<typeof deployments.$inferSelect & { space?: Space }>;
 export const VCPUOptions = deploymentVCPU.enumValues;
+export type CheckoutSession = typeof checkoutSessions.$inferSelect;
+export const CheckoutStatusOptions = checkoutStatus.enumValues;

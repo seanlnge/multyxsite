@@ -42,7 +42,12 @@ export const profileRouter = createTRPCRouter({
     updateProfile: protectedProcedure
         .input(z.object({
             displayName: z.string().max(256),
-            description: z.string().max(4096)
+            description: z.string().max(4096),
+            github: z.string().max(256).optional(),
+            linkedin: z.string().max(256).optional(),
+            instagram: z.string().max(256).optional(),
+            twitter: z.string().max(256).optional(),
+            website: z.string().max(1024).optional()
         })).mutation(async ({ ctx, input }) => {
             const nameExists = await ctx.db.query.creators.findFirst({
                 where: eq(creators.displayName, input.displayName)
@@ -53,6 +58,18 @@ export const profileRouter = createTRPCRouter({
                 message: "Display name already exists"
             });
 
-            await ctx.db.update(creators).set({ ...input, setupComplete: true }).where(eq(creators.id, ctx.session.user.id));
+            const links: Omit<typeof input, "displayName" | "description"> = {};
+            if(input.github) links.github = input.github;
+            if(input.linkedin) links.linkedin = input.linkedin;
+            if(input.instagram) links.instagram = input.instagram;
+            if(input.twitter) links.twitter = input.twitter;
+            if(input.website) links.website = input.website;
+
+            await ctx.db.update(creators).set({
+                displayName: input.displayName,
+                description: input.description,
+                ...links,
+                setupComplete: true
+            }).where(eq(creators.id, ctx.session.user.id));
         }),
 });

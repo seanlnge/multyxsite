@@ -8,11 +8,17 @@ import { Input } from "../components/ui/input";
 import { useToast } from "../components/hooks/use-toast";
 import { api } from "~/trpc/react";
 import { useRouter } from "next/navigation";
+import { GithubOriginal, LinkedinOriginal } from "devicons-react";
+import { GlobeIcon, InstagramIcon } from "lucide-react";
 
 export default function Settings({ profile }: { profile: Creator }) {
     const [changed, setChanged] = useState(false);
     const [displayName, setDisplayName] = useState(profile.displayName);
     const [description, setDescription] = useState(profile.description ?? "");
+    const [website, setWebsite] = useState(profile.website ?? "");
+    const [github, setGithub] = useState(profile.github ?? "");
+    const [linkedin, setLinkedin] = useState(profile.linkedin ?? "");
+    const [instagram, setInstagram] = useState(profile.instagram ?? "");
 
     const router = useRouter();
 
@@ -35,7 +41,13 @@ export default function Settings({ profile }: { profile: Creator }) {
 
     function saveProfile() {
         setChanged(false);
-        updateProfile({ description, displayName });
+
+        const links = {} as Record<string, string>;
+        if(website) links.website = website;
+        if(github) links.github = github;
+        if(linkedin) links.linkedin = linkedin;
+        if(instagram) links.instagram = instagram;
+        updateProfile({ description, displayName, ...links });
     }
 
     return <div className="h-full p-32 bg-m-white flex flex-col gap-6">
@@ -56,6 +68,37 @@ export default function Settings({ profile }: { profile: Creator }) {
                 setDescription(e.target.value);
                 setChanged(true);
             }} className="w-full min-h-40"/>
+        </div>
+        <div className="flex flex-col gap-4">
+            <h4>Links</h4>
+            <div className="inline-flex gap-4 w-full items-center">
+                <GlobeIcon className="!size-6" />
+                <Input value={website} onChange={e => {
+                    setWebsite(e.target.value);
+                    setChanged(true);
+                }}/>
+            </div>
+            <div className="inline-flex gap-4 w-full items-center">
+                <GithubOriginal className="!size-6" />
+                <Input value={github} onChange={e => {
+                    setGithub(e.target.value);
+                    setChanged(true);
+                }}/>
+            </div>
+            <div className="inline-flex gap-4 w-full items-center">
+                <LinkedinOriginal className="!size-6" />
+                <Input value={linkedin} onChange={e => {
+                    setLinkedin(e.target.value);
+                    setChanged(true);
+                }}/>
+            </div>
+            <div className="inline-flex gap-4 w-full items-center">
+                <InstagramIcon className="!size-6" />
+                <Input value={instagram} onChange={e => {
+                    setInstagram(e.target.value);
+                    setChanged(true);
+                }}/>
+            </div>
         </div>
     </div>;
 }

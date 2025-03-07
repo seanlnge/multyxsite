@@ -2,17 +2,19 @@
 
 import type { Creator } from "~/server/db/schema";
 import { Button } from "../components/ui/button";
-import { Gamepad, Rocket, Search } from "lucide-react";
-import Error500 from "../pages/500";
+import { Gamepad, Globe, InstagramIcon, Rocket, Search } from "lucide-react";
 import { DateToString } from "~/lib/utils";
 import { useState, useEffect } from "react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import SpacePopup from "../components/spacepopup";
-import Link from "next/link";
 import { Switch } from "../components/ui/switch";
 import Settings from "./settings";
 import { Input } from "../components/ui/input";
 import lunr from "lunr";
+import Error500 from "../pages/500";
+import { space } from "postcss/lib/list";
+import Link from "next/link";
+import { GithubOriginal, LinkedinOriginal } from "devicons-react";
 
 export default function ProfilePage({ user }: { user: Creator }) {
     const [view, setView] = useState("");
@@ -27,7 +29,8 @@ export default function ProfilePage({ user }: { user: Creator }) {
     });
 
     const spaces = user.spaces;
-    const deployments = spaces.map(space => space.deployment).filter(x => !!x);
+    const spacesWithDeployments = spaces.filter(x => !!x.deployment);
+    const deployments = spacesWithDeployments.map(space => space.deployment!);
     const runningDeployments = deployments.reduce((a, c) => a + (c.status == "running" ? 1 : 0), 0);
     
     /* Search filters */
@@ -45,19 +48,21 @@ export default function ProfilePage({ user }: { user: Creator }) {
         this.ref("index");
         this.field("name", { boost: 10 });
         this.field("description");
-        spaces.filter(x => !!x.deployment).forEach((space, i) => this.add({
+        spacesWithDeployments.forEach((space, i) => this.add({
             index: i.toString(),
             name: space.name?.toLowerCase(),
             description: space.description?.toLowerCase()
         }));
-    })
+    });
     function getSpaces() {
-        const matchQuery = (deployedFilter ? deploymentsIndex : spacesIndex).search(searchQuery.toLowerCase()).map(x => spaces[parseInt(x.ref)]!);
-        console.log(matchQuery)
-        return matchQuery.length ? matchQuery : spaces.filter(x => deployedFilter ? !!x.deployment : true);
+        const matchQuery = (deployedFilter ? deploymentsIndex : spacesIndex).search(searchQuery.toLowerCase());
+        const matches = matchQuery.map(x => (deployedFilter ? spacesWithDeployments : spaces)[parseInt(x.ref)]!);
+        return matchQuery.length ? matches : spaces.filter(x => deployedFilter ? !!x.deployment : true);
     }
     
-    return <>
+    const parseLink = (link: string) => link.slice(0, 8) == 'https://' ? link.slice(8) : link;
+
+    return <main>
         <div className="bg-[url(/gradient_dream_shallow.png)] h-[50vh] p-32 flex flex-row justify-between">
             <div className="flex-1 flex flex-col gap-4 justify-center">
                 <h1 className="text-m-black text-4xl font-light">Hello, <span className="text-m-accent font-extrabold">{user.displayName}</span></h1>
@@ -88,6 +93,18 @@ export default function ProfilePage({ user }: { user: Creator }) {
                 <h1 className="text-m-black text-4xl font-bold">Overview</h1>
                 <div className="py-8 flex flex-col gap-4">
                     <p>{user.description}</p>
+                    { user.website && <a target="_blank" href={user.website} rel="noopener noreferrer" className="inline-flex gap-4 items-center underline underline-offset-4">
+                        <Globe className="!size-6" />{parseLink(user.website)}
+                    </a>}
+                    { user.github && <a target="_blank" href={user.github} rel="noopener noreferrer" className="inline-flex gap-4 items-center underline underline-offset-4">
+                        <GithubOriginal className="!size-6" />{parseLink(user.github)}
+                    </a>}
+                    { user.linkedin && <a target="_blank" href={user.linkedin} rel="noopener noreferrer" className="inline-flex gap-4 items-center underline underline-offset-4">
+                        <LinkedinOriginal className="!size-6" />{parseLink(user.linkedin)}
+                    </a>}
+                    { user.instagram && <a target="_blank" href={user.instagram} rel="noopener noreferrer" className="inline-flex gap-4 items-center underline underline-offset-4">
+                        <InstagramIcon className="!size-6" />{parseLink(user.instagram)}
+                    </a>}
                     <p className="font-header"><span className="text-m-primary-dark font-semibold text-lg">{user.displayName}</span> has been a user since {DateToString(user.joinDate)} and has built {spaces.length} space{spaces.length == 1 ? "" : "s"}</p>
                 </div>
                 <div>
@@ -116,5 +133,5 @@ export default function ProfilePage({ user }: { user: Creator }) {
 
             { view == "settings" && <Settings profile={user} /> }
         </div>
-    </>;
+    </main>;
 }

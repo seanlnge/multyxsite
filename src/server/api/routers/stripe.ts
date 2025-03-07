@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { createTRPCRouter, protectedProcedure, publicProcedure } from "../trpc";
 import { eq } from "drizzle-orm";
-import { Creator, creators } from "~/server/db/schema";
+import { checkoutSessions, Creator, creators } from "~/server/db/schema";
 import { TRPCError } from "@trpc/server";
 import { Stripe } from "stripe";
 import { env } from "~/env";
@@ -39,6 +39,11 @@ export const stripeRouter = createTRPCRouter({
                 success_url: `${ctx.headers.get('origin')}/success?id={CHECKOUT_SESSION_ID}`,
                 cancel_url: `${ctx.headers.get('origin')}/pricing`,
             });
+
+            await db.insert(checkoutSessions).values({
+                checkoutId: checkoutSession.id,
+                status: "open"
+            });
             
             return checkoutSession.id;
         }),
@@ -54,27 +59,37 @@ export const stripeRouter = createTRPCRouter({
                 message: "Checkout session has not completed yet"
             });
 
+            const dbCheckout = await db.query.checkoutSessions.findFirst({
+                where: eq(checkoutSessions.checkoutId, input.checkoutId)
+            });
+            if(!dbCheckout || dbCheckout.status == "complete") return new TRPCError({
+                code: "BAD_REQUEST",
+                message: "Checkout session does not exist"
+            });
+
             const creator = await db.query.creators.findFirst({
                 where: eq(creators.id, ctx.session.user.id)
             });
-            if(!creator) {
-                return new TRPCError({
-                    code: "BAD_REQUEST",
-                    message: "User does not exist"
-                });
-            }
+            if(!creator) return new TRPCError({
+                code: "BAD_REQUEST",
+                message: "User does not exist"
+            });
 
             const listItems = await stripe.checkout.sessions.listLineItems(input.checkoutId);
             const tokens = listItems.data.reduce((a, item) => {
                 if(!item.price?.id) return 0;
                 const tokens = PriceIdMap[item.price.id as keyof typeof PriceIdMap];
                 if(typeof tokens !== "number") return 0;
-                return tokens;
+                return a + tokens;
             }, 0);
             
             await db.update(creators).set({
                 deployTokens: creator.deployTokens + tokens
-            });
+            }).where(eq(creators.id, creator.id));
+
+            await db.update(checkoutSessions).set({
+                status: "complete"
+            }).where(eq(checkoutSessions.checkoutId, input.checkoutId));
 
             return { status: "success", tokenTotal: creator.deployTokens + tokens }
         })

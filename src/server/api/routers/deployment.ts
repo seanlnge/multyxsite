@@ -10,9 +10,9 @@ import {
 
 import { spaces, deployments, workspaces, VCPUOptions } from "~/server/db/schema";
 import { aws, DeploymentConfiguration } from "~/server/aws";
-import { CheckDeployFlowStatus, StartUndeployFlow } from "~/server/aws/sfn";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
-import { GetRunningSpaceData } from "~/server/aws/redis";
+import { GetRunningSpaceData, UpdateRunningSpace } from "~/server/aws/redis";
+import { HashFolderStructure } from "~/server/workspace/hash";
 
 /**
  * Get deployment and parse database updates if still building
@@ -28,15 +28,13 @@ async function GetDeployment(db: PostgresJsDatabase<typeof import("c:/Users/sean
 
     // Process if deployment is still building
     if(deployment.status == "building") {
-        const status = await CheckDeployFlowStatus(deployment.spaceId);
+        const status = await aws.sfn.CheckDeployFlowStatus(deployment.spaceId);
 
         // Task failed, update db and return error
         if(!status || status == "FAILED" || status == "ABORTED" || status == "TIMED_OUT") {
             await db.update(deployments).set({
                 status: "failed",
             }).where(eq(deployments.spaceId, deployment.spaceId));
-
-            await StartUndeployFlow(deployment.spaceId, true);
         }
 
         // Task succeeded
@@ -53,19 +51,15 @@ async function GetDeployment(db: PostgresJsDatabase<typeof import("c:/Users/sean
 
 export const deployRouter = createTRPCRouter({
     get: publicProcedure
-        .input(z.object({ spaceId: z.number() }))
+        .input(z.object({ spaceId: z.number(), onlyCache: z.boolean().default(false) }))
         .query(async ({ ctx, input }) => {
-            return await GetDeployment(ctx.db, input.spaceId);
-        }),
+            const deployment = input.onlyCache ? {} : await GetDeployment(ctx.db, input.spaceId);
 
-    getCache: publicProcedure
-        .input(z.object({ spaceId: z.number() }))
-        .query(async ({ input }) => {
             const spaceData = await GetRunningSpaceData(input.spaceId);
             if(!spaceData) return undefined;
-            
             const { ip, arn, ...toReturn } = spaceData;
-            return toReturn; 
+
+            return { ...toReturn, ...deployment }; 
         }),
 
 
@@ -101,23 +95,11 @@ export const deployRouter = createTRPCRouter({
             const deployment = await GetDeployment(ctx.db, input.spaceId);
 
             // Ensure previous deployment is gone before redeploying
-            if(deployment) {
-                if(deployment.status == "building") {
-                    throw new TRPCError({
-                        code: "BAD_REQUEST",
-                        message: "Please wait for current deployment to start before redeploying"
-                    });
-                } else if(deployment && Date.now() - deployment?.createdAt.getTime() < 10000) {
-                    throw new TRPCError({
-                        code: "TOO_MANY_REQUESTS",
-                        message: "Please wait at least 10 seconds to redeploy your space"
-                    });
-                }
-
-                // Stop current deployment and delete previous files
-                await aws.sfn.StartUndeployFlow(input.spaceId, true);
-                await aws.s3.DeleteServerFiles(input.spaceId);
-                await aws.s3.DeleteClientFiles(input.spaceId, deployment.clientFileNonce);
+            if(deployment?.status == "building") {
+                throw new TRPCError({
+                    code: "BAD_REQUEST",
+                    message: "Please wait for current deployment to start before redeploying"
+                });
             }
 
             // Get space code
@@ -156,24 +138,54 @@ export const deployRouter = createTRPCRouter({
                 forceSignIn: input.forceSignIn
             };
 
-            // Store space server in S3 bucket
-            await aws.s3.StoreServerFiles(config);
+            // Push dockerfile and buildspec to s3 so codebuild can create image to push to ecr
+            config.serverFiles.children.push(
+                { name: "buildspec.yml", content: aws.build.GenerateBuildspec(config) },
+                { name: "Dockerfile", content: aws.build.GenerateDockerImage(config) }
+            );
+
+            let buildServer = false;
+            let deploy = false;
+
+            // Store space server in S3 bucket if deployment changed
+            const serverFolderHash = HashFolderStructure(config.serverFiles);
+            if(serverFolderHash != deployment?.serverFolderHash) {
+                buildServer = true;
+                deploy = true;
+                if(deployment) await aws.s3.DeleteServerFiles(input.spaceId);
+                await aws.s3.StoreServerFiles(config);
+            }
 
             // Store client files in S3 bucket
-            const nonce = await aws.s3.StoreClientFiles(config);
+            const clientFolderHash = HashFolderStructure(config.clientFiles);
+            if(clientFolderHash != deployment?.clientFolderHash) {
+                deploy = true;
+                if(deployment) await aws.s3.DeleteClientFiles(input.spaceId, clientFolderHash);
+                await aws.s3.StoreClientFiles(config, clientFolderHash);
+            }
             
-            // Start StepFunctions flow to deploy
-            const sfnValid = await aws.sfn.StartDeployFlow(config);
-            if(!sfnValid) throw new TRPCError({
-                code: "INTERNAL_SERVER_ERROR",
-                message: "Deploy flow did not start correctly"
-            });
+            // If deploying, start step functions, if just updating params, update cache
+            if(deploy) {
+                const sfnValid = await aws.sfn.StartDeployFlow(config, buildServer);
+                if(!sfnValid) throw new TRPCError({
+                    code: "INTERNAL_SERVER_ERROR",
+                    message: "Deploy flow did not start correctly"
+                });
+            } else {
+                await UpdateRunningSpace(config);
+            }
 
             if(deployment) {
                 await ctx.db.update(deployments).set({
                     region: config.region,
-                    status: "building",
-                    clientFileNonce: nonce
+                    status: deploy ? "building" : "running",
+                    clientFolderHash,
+                    serverFolderHash,
+                    vCPU: input.vCPU,
+                    gbRAM: input.gbRAM,
+                    terminationMinutes: input.terminationMinutes,
+                    maxPlayers: input.maxPlayers,
+                    forceSignIn: input.forceSignIn
                 }).where(
                     eq(deployments.spaceId, deployment.spaceId)
                 );
@@ -183,7 +195,8 @@ export const deployRouter = createTRPCRouter({
                     spaceId: space.id,
                     region: config.region,
                     status: "building",
-                    clientFileNonce: nonce,
+                    clientFolderHash,
+                    serverFolderHash,
                     vCPU: input.vCPU,
                     gbRAM: input.gbRAM,
                     terminationMinutes: input.terminationMinutes,
@@ -197,40 +210,26 @@ export const deployRouter = createTRPCRouter({
         .input(z.object({ spaceId: z.number() }))
         .mutation(async ({ ctx, input }) => {
             // Ensure space has previously been deployed
-            const deployment = await ctx.db.query.deployments.findFirst({
-                where: eq(deployments.spaceId, input.spaceId)
+            const deployment = await GetDeployment(ctx.db, input.spaceId);
+            if(!deployment) return new TRPCError({
+                code: "BAD_REQUEST",
+                message: `Deployment for Multyx Space ID ${input.spaceId} does not exist`
             });
 
             // Ensure space is running and owner is terminating
-            if(!deployment || deployment.createdById !== ctx.session.user.id || deployment.status == "stopped") {
+            if(deployment.createdById !== ctx.session.user.id || deployment.status == "stopped") {
                 throw new TRPCError({
                     code: "BAD_REQUEST",
-                    message: "Cannot terminate deployment"
+                    message: deployment.status == "stopped" ? "Deployment is already terminated" : "Cannot undeploy another user's space"
                 });
-            };
+            }
 
             // Stop deployment
             await aws.sfn.StartUndeployFlow(input.spaceId, true);
             await aws.s3.DeleteServerFiles(input.spaceId);
-            await aws.s3.DeleteClientFiles(input.spaceId, deployment.clientFileNonce);
+            await aws.s3.DeleteClientFiles(input.spaceId, deployment.clientFolderHash);
             await ctx.db.update(deployments).set({
                 status: "stopped",
             }).where(eq(deployments.spaceId, deployment.spaceId));
         }),
-
-    pause: protectedProcedure
-        .input(z.object({ spaceId: z.number() }))
-        .mutation(async ({ ctx, input }) => {
-            // Ensure space has previously been deployed
-            const deployment = await ctx.db.query.deployments.findFirst({
-                where: eq(deployments.spaceId, input.spaceId)
-            });
-
-            if(!deployment || deployment.createdById !== ctx.session.user.id || deployment.status == "stopped") return null;
-
-            // Stop deployment
-            await aws.sfn.StartUndeployFlow(input.spaceId, false);
-            await ctx.db.update(deployments).set({ status: "stopped" }).where(eq(deployments.spaceId, deployment.spaceId));
-            return { success: true };
-        })
 });

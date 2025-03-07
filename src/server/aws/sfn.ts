@@ -2,6 +2,7 @@ import { DescribeExecutionCommand, SFNClient, StartExecutionCommand } from "@aws
 import { env } from "~/env";
 import type { DeploymentConfiguration } from ".";
 import { GetRunningSpaceData } from "./redis";
+import { DeleteClientFiles, DeleteServerFiles } from "./s3";
 
 const stepFunctionClient = new SFNClient({
     region: "us-east-2",
@@ -13,9 +14,9 @@ const stepFunctionClient = new SFNClient({
 
 const ExecutionArnMap: Map<number, string> = new Map();
 
-export async function StartDeployFlow(config: DeploymentConfiguration) {
+export async function StartDeployFlow(config: DeploymentConfiguration, buildServer: boolean) {
     const spaceData = await GetRunningSpaceData(config.spaceId);
-    if(spaceData?.status == "running") return;
+    if(spaceData?.status == "running") await StartUndeployFlow(config.spaceId, true);
 
     const sfnInput = {
         spaceId: config.spaceId,
@@ -24,7 +25,8 @@ export async function StartDeployFlow(config: DeploymentConfiguration) {
         gbRAM: config.gbRAM,
         terminationMinutes: config.terminationMinutes,
         maxPlayers: config.maxPlayers,
-        forceSignIn: config.forceSignIn
+        forceSignIn: config.forceSignIn,
+        buildServer
     };
 
     const exec = await stepFunctionClient.send(new StartExecutionCommand({
@@ -39,7 +41,7 @@ export async function StartDeployFlow(config: DeploymentConfiguration) {
 
 export async function StartUndeployFlow(spaceId: number, terminate: boolean) {
     const spaceData = await GetRunningSpaceData(spaceId);
-    if(spaceData?.status != "running") return;
+    if(spaceData?.status != "running") return false;
 
     const sfnInput = {
         spaceId: spaceId,

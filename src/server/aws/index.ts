@@ -3,6 +3,7 @@ import { DeleteClientFiles, DeleteServerFiles, StoreClientFiles, StoreServerFile
 import { GetRunningSpaceData } from "./redis";
 import { CheckDeployFlowStatus, StartDeployFlow, StartUndeployFlow } from "./sfn";
 import type { VCPUOptions } from "../db/schema";
+import { GenerateBuildspec, GenerateDockerImage } from "./buildfiles";
 
 export type DeploymentConfiguration = {
     spaceId: number;
@@ -19,6 +20,10 @@ export type DeploymentConfiguration = {
 };
 
 export const aws = {
+    build: {
+        GenerateBuildspec,
+        GenerateDockerImage,
+    },
     s3: {
         StoreServerFiles,
         StoreClientFiles,
