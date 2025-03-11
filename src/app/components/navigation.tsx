@@ -34,11 +34,11 @@ export function SignedInNavigation(props: { user: Session['user'] }) {
             <Link href="/documentation">
                 <Button variant="link" className="text-m-white">Documentation</Button>
             </Link>
-            <Link href="/documentation">
+            <Link href="/explore">
                 <Button variant="link" className="text-m-white">Explore</Button>
             </Link>
-            <Link href="/documentation">
-                <Button variant="link" className="text-m-white">Github<ExternalLink /></Button>
+            <Link href="/pricing">
+                <Button variant="link" className="text-m-white">Pricing</Button>
             </Link>
         </div>
 
@@ -64,12 +64,21 @@ export function SignedInNavigation(props: { user: Session['user'] }) {
                 <DropdownMenuContent className="w-40 m-4">
                     <DropdownMenuLabel>My Account</DropdownMenuLabel>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem>
-                        <Link href="/profile">Profile</Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem>
-                        <Link href="/profile">Billing</Link>
-                    </DropdownMenuItem>
+                    <Link href="/profile">
+                        <DropdownMenuItem>
+                            Profile
+                        </DropdownMenuItem>
+                    </Link>
+                    <Link href="/new">
+                        <DropdownMenuItem>
+                            New Space
+                        </DropdownMenuItem>
+                    </Link>
+                    <Link href="/profile#settings">
+                        <DropdownMenuItem>
+                            Settings
+                        </DropdownMenuItem>
+                    </Link>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem>
                         <Button
@@ -87,21 +96,21 @@ export function SignedOutNavigation() {
     const [open, setOpen] = useState(false);
     const router = useRouter();
     
-    return (<nav className="fixed w-full bg-m-black text-m-white shadow-md p-4 flex justify-between items-center border-b-2 border-m-primary-dark">
+    return (<nav className="fixed w-full !z-50 bg-m-black text-m-white shadow-md p-4 flex justify-between items-center border-b-2 border-m-primary-dark">
         <Button variant="ghost" onClick={() => router.push("/")}>
             <CircleSlash2 /><span className="text-xl font-bold"> Multyx</span>
         </Button>
 
         <div className="gap-6 mr-auto">
-            <Button variant="link" className="text-m-white">
-                <Link href="/documentation">Documentation</Link>
-            </Button>
-            <Button variant="link" className="text-m-white">
-                <Link href="/explore">Explore</Link>
-            </Button>
-            <Button variant="link" className="text-m-white">
-                <Link href="https://github.com/seanlnge/multyx">Github</Link>
-            </Button>
+            <Link href="/documentation">
+                <Button variant="link" className="text-m-white">Documentation</Button>
+            </Link>
+            <Link href="/explore">
+                <Button variant="link" className="text-m-white">Explore</Button>
+            </Link>
+            <Link href="/pricing">
+                <Button variant="link" className="text-m-white">Pricing</Button>
+            </Link>
         </div>
 
         <div className="hidden md:flex gap-3">

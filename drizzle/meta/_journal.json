@@ -64,6 +64,13 @@
       "when": 1741143253495,
       "tag": "0008_known_sway",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1741637591995,
+      "tag": "0009_aspiring_hedge_knight",
+      "breakpoints": true
     }
   ]
 }

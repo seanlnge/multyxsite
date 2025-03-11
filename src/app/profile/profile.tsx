@@ -2,7 +2,7 @@
 
 import type { Creator } from "~/server/db/schema";
 import { Button } from "../components/ui/button";
-import { Gamepad, Globe, InstagramIcon, Rocket, Search } from "lucide-react";
+import { Gamepad, Globe, InstagramIcon, PackageOpen, Rocket, Search } from "lucide-react";
 import { DateToString } from "~/lib/utils";
 import { useState, useEffect } from "react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -63,9 +63,9 @@ export default function ProfilePage({ user }: { user: Creator }) {
     const parseLink = (link: string) => link.slice(0, 8) == 'https://' ? link.slice(8) : link;
 
     return <main>
-        <div className="bg-[url(/gradient_dream_shallow.png)] h-[50vh] p-32 flex flex-row justify-between">
+        <div className="bg-[url(/gradient_dream.png)] h-[50vh] p-32 flex flex-row justify-between">
             <div className="flex-1 flex flex-col gap-4 justify-center">
-                <h1 className="text-m-black text-4xl font-light">Hello, <span className="text-m-accent font-extrabold">{user.displayName}</span></h1>
+                <h1 className="text-m-black text-4xl font-light">Hello, <span className="text-m-primary font-extrabold">{user.displayName}</span></h1>
                 <p className="text-m-accent-ultralight">Joined {DateToString(user.joinDate)}</p>
                 <Button className="bg-black/50 duration-200 w-min" onClick={() => setView("settings")}>Edit Profile</Button>
             </div>
@@ -109,9 +109,16 @@ export default function ProfilePage({ user }: { user: Creator }) {
                 </div>
                 <div>
                     <h3 className="text-lg font-semibold py-8">Most Popular Spaces</h3>
-                    <div className="grid grid-cols-3 gap-24">
-                        {user.spaces.slice(0, 3).map((space, i) => (<SpacePopup space={space} owner={true} key={i} />))}
-                    </div>
+                    { user.spaces.length ?
+                        <div className="grid grid-cols-3 gap-24">
+                            {user.spaces.slice(0, 3).map((space, i) => (<SpacePopup space={space} owner={true} key={i} />))}
+                        </div>
+                    :
+                        <div className="flex flex-col items-center justify-center py-8 gap-8">
+                            <PackageOpen className="size-16 text-m-grey" />
+                            <h4 className="text-m-grey">{user.displayName} does not have any spaces</h4>
+                        </div>
+                    }
                 </div>
             </div> }
 
@@ -126,10 +133,17 @@ export default function ProfilePage({ user }: { user: Creator }) {
                         <Switch className="mr-4" checked={deployedFilter} onCheckedChange={setDeployedFilter}/>
                     </div>
                 </div>
-                <div className="grid grid-cols-3 gap-24">
-                    {getSpaces().map((space, i) => (<SpacePopup space={space} owner={true} key={i} />))}
-                </div>
-            </div> }
+                {
+                    getSpaces().length ? <div className="grid grid-cols-3 gap-24">
+                        { getSpaces().map((space, i) => (<SpacePopup space={space} owner={true} key={i} />)) }
+                    </div>
+
+                    : <div className="flex flex-col items-center justify-center py-8 gap-8">
+                        <PackageOpen className="size-16 text-m-grey" />
+                        <h4 className="text-m-grey">{user.displayName} does not have any {deployedFilter ? "deployments" : "spaces"} {searchQuery ? "that match this search" : ""}</h4>
+                    </div>
+                }
+            </div>}
 
             { view == "settings" && <Settings profile={user} /> }
         </div>

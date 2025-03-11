@@ -35,7 +35,7 @@ export function UserSetupFlow() {
     }
     const prevStep = () => setStep(prev => Math.min(0, prev - 1));
 
-    return (<div className="flex justify-center items-center min-h-screen">
+    return (<div className="flex justify-center items-center min-h-screen bg-[url(/gradient_dream.png)]">
         <Card className="w-full max-w-xl p-6">
             <CardHeader>
                 <h1 className="text-xl font-bold">
@@ -58,23 +58,27 @@ export function UserSetupFlow() {
                     </div>
                 )}
                 {step === 3 && loaded && (
-                    <div>
-                        <p>What would you like to be called?</p>
-                        <Input
-                            type="text"
-                            name="usename"
-                            placeholder="Display Name"
-                            value={displayName}
-                            max={256}
-                            onChange={e => setDisplayName(e.target.value)}
-                        />
-                        <p>Add a small description about yourself (optional)</p>
-                        <Textarea
-                            maxLength={4096}
-                            placeholder="Your description"
-                            value={description}
-                            onChange={e => setDescription(e.target.value)}
-                        />
+                    <div className="flex flex-col gap-8">
+                        <div>
+                            <p>What would you like to be called?</p>
+                            <Input
+                                type="text"
+                                name="usename"
+                                placeholder="Display Name"
+                                value={displayName}
+                                max={256}
+                                onChange={e => setDisplayName(e.target.value)}
+                            />
+                        </div>
+                        <div>
+                            <p>Add a small description about yourself (optional)</p>
+                            <Textarea
+                                maxLength={4096}
+                                placeholder="Your description"
+                                value={description}
+                                onChange={e => setDescription(e.target.value)}
+                            />
+                        </div>
                     </div>
                 )}
                 {step === 4 && loaded && (
@@ -90,9 +94,9 @@ export function UserSetupFlow() {
                 {step < 4 ? (
                     <Button onClick={nextStep}>Next</Button>
                 ) : (
-                    <Button>
-                        <Link href="/profile">Go to Dashboard</Link>
-                    </Button>
+                    <Link href="/profile">
+                        <Button>Go to Dashboard</Button>
+                    </Link>
                 )}
             </div>
         </Card>

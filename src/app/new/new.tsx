@@ -96,7 +96,7 @@ export default function() {
         createSpace({ name: spaceName, description });
     }
 
-    return (<main className="flex justify-center items-center h-[calc(100vh-56px)]">
+    return (<main className="flex justify-center items-center h-[calc(100vh-72px)] bg-[url(/gradient_dream.png)]">
         <Card className="w-full max-w-xl p-6">
             <CardHeader>
                 <h1 className="text-xl font-bold">New Space</h1>

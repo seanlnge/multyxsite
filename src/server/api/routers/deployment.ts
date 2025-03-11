@@ -15,7 +15,7 @@ import { GetRunningSpaceData, UpdateRunningSpace } from "~/server/aws/redis";
 import { HashFolderStructure } from "~/server/workspace/hash";
 
 /**
- * Get deployment and parse database updates if still building
+ * Get deployment and parse database updates from the deployment cache
  * @param db DB instance from trpc context or other
  * @param spaceId Number representing space ID
  * @returns Deployment database object or null if nonexistent
@@ -25,6 +25,9 @@ async function GetDeployment(db: PostgresJsDatabase<typeof import("c:/Users/sean
         where: eq(deployments.spaceId, spaceId)
     });
     if(!deployment) return null;
+
+    const cache = (await GetRunningSpaceData(spaceId)) ?? { ip: "", arn: "" };
+    const { ip, arn, ...spaceData } = cache;
 
     // Process if deployment is still building
     if(deployment.status == "building") {
@@ -44,23 +47,19 @@ async function GetDeployment(db: PostgresJsDatabase<typeof import("c:/Users/sean
                 deployTime: new Date()
             }).where(eq(deployments.spaceId, deployment.spaceId));
         }
+    } else if(!("status" in cache)) {
+        await db.update(deployments).set({
+            status: "stopped",
+        }).where(eq(deployments.spaceId, deployment.spaceId));
     }
 
-    return deployment;
+    return { ...spaceData, ...deployment };
 }
 
 export const deployRouter = createTRPCRouter({
     get: publicProcedure
-        .input(z.object({ spaceId: z.number(), onlyCache: z.boolean().default(false) }))
-        .query(async ({ ctx, input }) => {
-            const deployment = input.onlyCache ? {} : await GetDeployment(ctx.db, input.spaceId);
-
-            const spaceData = await GetRunningSpaceData(input.spaceId);
-            if(!spaceData) return undefined;
-            const { ip, arn, ...toReturn } = spaceData;
-
-            return { ...toReturn, ...deployment }; 
-        }),
+        .input(z.object({ spaceId: z.number() }))
+        .query(async ({ ctx, input }) => await GetDeployment(ctx.db, input.spaceId)),
 
 
     getFromUser: publicProcedure
@@ -226,8 +225,6 @@ export const deployRouter = createTRPCRouter({
 
             // Stop deployment
             await aws.sfn.StartUndeployFlow(input.spaceId, true);
-            await aws.s3.DeleteServerFiles(input.spaceId);
-            await aws.s3.DeleteClientFiles(input.spaceId, deployment.clientFolderHash);
             await ctx.db.update(deployments).set({
                 status: "stopped",
             }).where(eq(deployments.spaceId, deployment.spaceId));

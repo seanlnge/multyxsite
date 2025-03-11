@@ -7,6 +7,7 @@ import {
     pgEnum,
     pgTableCreator,
     primaryKey,
+    real,
     text,
     timestamp,
     varchar,
@@ -93,7 +94,7 @@ export const creators = createTable("creator", {
     website: varchar("website", { length: 1024 }),
     setupComplete: boolean("setup").default(false),
     joinDate: timestamp("join_date", { withTimezone: true }).defaultNow().notNull(),
-    deployTokens: integer("deploy_tokens").default(0).notNull()
+    deployTokens: real("deploy_tokens").default(0).notNull()
 }, (example) => ({
     displayNameIndex: index("creator_display_name_index").on(example.displayName)
 }));

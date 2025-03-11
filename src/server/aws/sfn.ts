@@ -2,7 +2,6 @@ import { DescribeExecutionCommand, SFNClient, StartExecutionCommand } from "@aws
 import { env } from "~/env";
 import type { DeploymentConfiguration } from ".";
 import { GetRunningSpaceData } from "./redis";
-import { DeleteClientFiles, DeleteServerFiles } from "./s3";
 
 const stepFunctionClient = new SFNClient({
     region: "us-east-2",
