@@ -2,7 +2,7 @@
 
 import type { Creator } from "~/server/db/schema";
 import { Button } from "../components/ui/button";
-import { Gamepad, Globe, InstagramIcon, PackageOpen, Rocket, Search } from "lucide-react";
+import { Gamepad, Globe, InstagramIcon, PackageOpen, Plus, Rocket, Search } from "lucide-react";
 import { DateToString } from "~/lib/utils";
 import { useState, useEffect } from "react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -12,7 +12,6 @@ import Settings from "./settings";
 import { Input } from "../components/ui/input";
 import lunr from "lunr";
 import Error500 from "../pages/500";
-import { space } from "postcss/lib/list";
 import Link from "next/link";
 import { GithubOriginal, LinkedinOriginal } from "devicons-react";
 
@@ -63,20 +62,24 @@ export default function ProfilePage({ user }: { user: Creator }) {
     const parseLink = (link: string) => link.slice(0, 8) == 'https://' ? link.slice(8) : link;
 
     return <main>
-        <div className="bg-[url(/gradient_dream.png)] h-[50vh] p-32 flex flex-row justify-between">
-            <div className="flex-1 flex flex-col gap-4 justify-center">
+        <div className="bg-[url(/gradient_dream.png)] h-[60vh] p-8 flex flex-row justify-between">
+            <div className="flex-1 flex flex-col gap-4 justify-center pl-24">
                 <h1 className="text-m-black text-4xl font-light">Hello, <span className="text-m-primary font-extrabold">{user.displayName}</span></h1>
                 <p className="text-m-accent-ultralight">Joined {DateToString(user.joinDate)}</p>
                 <Button className="bg-black/50 duration-200 w-min" onClick={() => setView("settings")}>Edit Profile</Button>
             </div>
-            <div className="w-[500px] text-m-black font-medium flex flex-col gap-2 justify-center">
-                <div className="w-full flex flex-row">
+            <div className="w-[500px] text-m-white font-header font-medium flex flex-col justify-evenly shadow-2xl shadow-black/40 bg-black/30 px-8 py-8 mr-24 rounded-md">
+                <div className="w-full flex flex-row items-center">
+                    <p className="mr-auto">You have <span className="text-m-accent font-bold">{user.deployTokens}</span> tokens</p>
+                    <Link href="/pricing"><Button variant="link" className="text-m-accent-ultralight font-bold">Get more<Plus /></Button></Link>
+                </div>
+                <div className="w-full flex flex-row items-center">
                     <p className="mr-auto">{runningDeployments} deployment{runningDeployments == 1 ? "" : "s"} running</p>
-                    <Button variant="link" className="text-m-primary-ultradark" onClick={() => { setView("spaces"); setDeployedFilter(true) }}>View Deployments<Rocket /></Button>
+                    <Button variant="link" className="text-m-accent-ultralight font-bold" onClick={() => { setView("spaces"); setDeployedFilter(true) }}>View Deployments<Rocket /></Button>
                 </div>
                 <div className="w-full flex flex-row items-center">
                     <p className="mr-auto">{spaces.length} space{spaces.length == 1 ? "" : "s"} total</p>
-                    <Button variant="link" className="text-m-primary-ultradark" onClick={() => { setView("spaces"); setDeployedFilter(false) }}>View Spaces<Gamepad /></Button>
+                    <Button variant="link" className="text-m-accent-ultralight font-bold" onClick={() => { setView("spaces"); setDeployedFilter(false) }}>View Spaces<Gamepad /></Button>
                 </div>
             </div>
         </div>

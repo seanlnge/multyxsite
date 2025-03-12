@@ -11,7 +11,7 @@ import JSZip from "jszip";
 
 import { FolderStructure } from "../workspace";
 import { DeploymentConfiguration } from ".";
-import { HashFolderStructure } from "../workspace/hash";
+import { HashFolderStructure } from "../workspace/utils";
 
 // Initialize AWS client
 const s3Client = new S3Client({

@@ -8,11 +8,13 @@ import {
     publicProcedure,
 } from "~/server/api/trpc";
 
-import { spaces, deployments, workspaces, VCPUOptions } from "~/server/db/schema";
+import { spaces, deployments, workspaces, VCPUOptions, creators } from "~/server/db/schema";
 import { aws, DeploymentConfiguration } from "~/server/aws";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { GetRunningSpaceData, UpdateRunningSpace } from "~/server/aws/redis";
-import { HashFolderStructure } from "~/server/workspace/hash";
+import { HashFolderStructure } from "~/server/workspace/utils";
+import { CalculateTokensPerHour } from "~/lib/utils";
+import { TRPCClientError } from "@trpc/client";
 
 /**
  * Get deployment and parse database updates from the deployment cache
@@ -38,6 +40,7 @@ async function GetDeployment(db: PostgresJsDatabase<typeof import("c:/Users/sean
             await db.update(deployments).set({
                 status: "failed",
             }).where(eq(deployments.spaceId, deployment.spaceId));
+            deployment.status = "failed";
         }
 
         // Task succeeded
@@ -46,11 +49,15 @@ async function GetDeployment(db: PostgresJsDatabase<typeof import("c:/Users/sean
                 status: "running",
                 deployTime: new Date()
             }).where(eq(deployments.spaceId, deployment.spaceId));
+            deployment.status = "running";
+            deployment.deployTime = new Date();
         }
     } else if(!("status" in cache)) {
+        // Task stopped
         await db.update(deployments).set({
             status: "stopped",
         }).where(eq(deployments.spaceId, deployment.spaceId));
+        deployment.status = "stopped";
     }
 
     return { ...spaceData, ...deployment };
@@ -88,24 +95,32 @@ export const deployRouter = createTRPCRouter({
                 where: eq(spaces.id, input.spaceId)
             });
 
-            if(!space) return null;
-            if(space.createdById !== ctx.session.user.id) return null;
+            if(!space) throw new TRPCError({
+                code: "BAD_REQUEST",
+                message: "Space does not exist!"
+            });
+
+            if(space.createdById !== ctx.session.user.id) throw new TRPCError({
+                code: "BAD_REQUEST",
+                message: "Cannot deploy another user's space"
+            });
 
             const deployment = await GetDeployment(ctx.db, input.spaceId);
 
             // Ensure previous deployment is gone before redeploying
-            if(deployment?.status == "building") {
-                throw new TRPCError({
-                    code: "BAD_REQUEST",
-                    message: "Please wait for current deployment to start before redeploying"
-                });
-            }
+            if(deployment?.status == "building") throw new TRPCError({
+                code: "BAD_REQUEST",
+                message: "Please wait for current deployment to start before redeploying"
+            });
 
             // Get space code
             const workspace = await ctx.db.query.workspaces.findFirst({
                 where: eq(workspaces.spaceId, input.spaceId)
             });
-            if(!workspace) return null;
+            if(!workspace) throw new TRPCError({
+                code: "BAD_REQUEST",
+                message: "Workspace does not exist"
+            });
 
             const gbRAMInvalid = (start: number, end: number, find: string) => {
                 return !Array(end-start+1).fill(0).map((_, i) => i+start).includes(parseInt(find));
@@ -116,12 +131,26 @@ export const deployRouter = createTRPCRouter({
             || (input.vCPU == "0.25" && input.gbRAM != "0.25" && input.gbRAM != "0.5" && input.gbRAM != "1")
             || (input.vCPU == "0.5" && input.gbRAM != "0.5" &&  gbRAMInvalid(1, 4, input.gbRAM))
             || (input.vCPU == "1" && gbRAMInvalid(1, 8, input.gbRAM))
-            || (input.vCPU == "2" && gbRAMInvalid(2, 16, input.gbRAM))) {
-                throw new TRPCError({
-                    code: "BAD_REQUEST",
-                    message: "Invalid machine options for vCPUs and GBs RAM"
-                });
-            }
+            || (input.vCPU == "2" && gbRAMInvalid(2, 16, input.gbRAM))) return {
+                error: true,
+                message: "Invalid machine options for vCPUs and GBs RAM"
+            };
+
+            // Ensure user has enough tokens to deploy
+            const user = await ctx.db.query.creators.findFirst({
+                where: eq(creators.id, space.createdById)
+            });
+            if(!user) throw new TRPCError({
+                code: "INTERNAL_SERVER_ERROR",
+                message: "User does not exist"
+            });
+
+            const necessaryTokens = 15 / 60 * CalculateTokensPerHour(input.vCPU, input.gbRAM);
+            
+            if(user.deployTokens < necessaryTokens) return {
+                error: true,
+                message: "You don't have a sufficient amount of deploy tokens to run this space"
+            };
 
             const config: DeploymentConfiguration = {
                 clientFiles: workspace.clientFiles,
@@ -144,7 +173,7 @@ export const deployRouter = createTRPCRouter({
             );
 
             let buildServer = false;
-            let deploy = false;
+            let deploy = deployment?.status != "running";
 
             // Store space server in S3 bucket if deployment changed
             const serverFolderHash = HashFolderStructure(config.serverFiles);
@@ -217,7 +246,7 @@ export const deployRouter = createTRPCRouter({
 
             // Ensure space is running and owner is terminating
             if(deployment.createdById !== ctx.session.user.id || deployment.status == "stopped") {
-                throw new TRPCError({
+                return new TRPCError({
                     code: "BAD_REQUEST",
                     message: deployment.status == "stopped" ? "Deployment is already terminated" : "Cannot undeploy another user's space"
                 });

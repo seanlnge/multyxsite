@@ -200,11 +200,17 @@ Using the `multyx.all` team that gets provided natively by the MultyxServer clas
 
 ## Installation
 
-Install from NPM: `npm install multyx`
+Install from npm: `npm install multyx`
 
 ```js
 // server.js
 import Multyx from 'multyx';
+```
+
+Install client-side Multyx with a jsDelivr script tag
+
+```html
+<script src="https://cdn.jsdelivr.net/npm/multyx-client@0.1.1/multyx.js"></script>
 ```
 
 ***

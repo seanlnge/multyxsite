@@ -16,6 +16,7 @@ import { Separator } from "~/app/components/ui/separator";
 import Link from "next/link";
 import { Switch } from "~/app/components/ui/switch";
 import { CalculateTokensPerHour } from "~/lib/utils";
+import { TRPCError } from "@trpc/server";
 
 type ClientDeployConfig = Omit<DeploymentConfiguration, "clientFiles" | "serverFiles">
 
@@ -374,20 +375,26 @@ function FinalSettings({ space, config }: { space: Space, config: ClientDeployCo
     const { toast } = useToast();
     const router = useRouter();
     const { mutate: createDeployment, isPending } = api.deploy.deploy.useMutation({
-        onSuccess: () => {
+        onSuccess: (error) => {
+            console.log(error)
+            if(error) return toast({
+                title: "Uh oh!",
+                description: error.message + (error.message.slice(-1)[0] == "!" ? "" : "!"),
+                variant: "destructive"
+            });
             router.push("/space/" + space.id);
         },
         onError: (error) => {
-            return toast({
+            if(error) return toast({
                 title: "Uh oh!",
-                description: error.message,
+                description: "There was an issue trying to deploy your code",
                 variant: "destructive"
             });
         }
     });
 
-    return (<main>
-        <Button onClick={() => createDeployment(config)} disabled={isPending}>DEPLOY!!!</Button>
+    return (<main className="h-full flex justify-center items-center">
+        <Button onClick={() => createDeployment(config)} disabled={isPending}>Deploy</Button>
     </main>)
 }
 

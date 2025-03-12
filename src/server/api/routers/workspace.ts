@@ -3,12 +3,14 @@ import { and, eq } from "drizzle-orm";
 
 import {
     createTRPCRouter,
-    protectedProcedure
+    protectedProcedure,
+    publicProcedure
 } from "~/server/api/trpc";
 
 import { spaces, Workspace, workspaces } from "~/server/db/schema";
 import { TRPCError } from "@trpc/server";
 import { GetClientFiles, GetServerFiles, StoreChanges, type Template } from "~/server/workspace";
+import { GetProminentLanguage } from '../../workspace/utils';
 
 export const workspaceRouter = createTRPCRouter({
     get: protectedProcedure
@@ -23,6 +25,19 @@ export const workspaceRouter = createTRPCRouter({
             if(workspace?.createdById !== ctx.session.user.id) return null;
             
             return workspace ?? null;
+        }),
+
+    getStatistics: publicProcedure
+        .input(z.object({ spaceId: z.number() }))
+        .query(async ({ ctx, input }) => {
+            if(!Number.isInteger(input.spaceId)) return null;
+
+            const workspace = await ctx.db.query.workspaces.findFirst({
+                where: eq(workspaces.spaceId, input.spaceId)
+            });
+            if(!workspace) return null;
+            
+            return GetProminentLanguage(workspace.serverFiles);
         }),
 
     save: protectedProcedure
