@@ -84,8 +84,8 @@ export default function ProfilePage({ user }: { user: Creator }) {
             </div>
         </div>
         <div>
-            <Tabs value={view} className="px-48 bg-m-white-hover h-16 flex items-center" onValueChange={value => setView(value)}>
-                <TabsList className="grid w-full grid-cols-3 justify-center bg-m-white items-center">
+            <Tabs value={view} className="px-48 bg-[url(/gradient_dream.png)] bg-fixed flex items-center" onValueChange={value => setView(value)}>
+                <TabsList className="grid w-full grid-cols-3 justify-center bg-m-white items-center shadow-xl translate-y-1/2">
                     <TabsTrigger value="overview" className="">Overview</TabsTrigger>
                     <TabsTrigger value="spaces" className="">Spaces</TabsTrigger>
                     <TabsTrigger value="settings" className="">Profile Settings</TabsTrigger>

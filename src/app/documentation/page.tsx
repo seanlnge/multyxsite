@@ -75,7 +75,7 @@ export default async function Documentation() {
     return <main>
         <Navigation user={session?.user} />
         <div className="size-[72px]"></div>
-        <div className="flex flex-row">
+        <div className="flex flex-row overflow-hidden">
             <aside className="bg-m-primary-black max-h-[calc(100vh-72px)] w-80 text-m-white font-header font-medium text-sm">
                 <nav className="flex flex-col p-6 gap-6">
                     <h1>Table of Contents</h1>
@@ -84,12 +84,12 @@ export default async function Documentation() {
                     </ScrollArea>
                 </nav>
             </aside>
-            <ScrollArea className="h-[calc(100vh-72px)] w-[calc(100vw-288px)] t-[72px] pt-0">
-                <div className="p-32">
+            <ScrollArea className="h-[calc(100vh-72px)] w-[calc(100vw-288px)] t-[72px] pt-0 bg-[url(/gradient_dream.png)]">
+                <div className="p-32 pt-8 min-h-[calc(100vh-72px)]">
                     <Markdown md={md} />
                 </div>
+                <Footer user={session?.user} />
             </ScrollArea>
         </div>
-        <Footer user={session?.user} />
     </main>
 }

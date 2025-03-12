@@ -20,8 +20,6 @@ const FileIcon = (props: { extension: string, className?: string }) => {
 };
 
 export default function SpacePopup({ space, owner }: { space: Space, owner: boolean }) {
-    if(!space.deployment && !owner) return null;
-
     const { data: deployment } = api.deploy.get.useQuery({ spaceId: space.id }, { enabled: owner, retry: 10000 });
     const { data: stats } = api.workspace.getStatistics.useQuery({ spaceId: space.id });
     

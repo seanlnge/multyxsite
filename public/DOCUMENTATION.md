@@ -4,43 +4,6 @@ A Typescript framework designed to simplify the creation of multiplayer browser 
 
 ***
 
-## Table of Contents
-
-- [What is Multyx?](#what-is-multyx)
-- [Why Multyx?](#why-multyx)
-  - [Shared Data between Client and Server](#shared-data-between-client-and-server)
-  - [Input Controller](#input-controller)
-  - [Helpful Functionalities](#helpful-functionalities)
-- [Overview](#overview)
-  - [Shared State](#shared-state)
-  - [Teams and Clients](#teams-and-clients)
-- [Installation](#installation)
-- [Server-Side Documentation](#server-side-documentation)
-  - [MultyxServer](#multyxserver)
-  - [Events](#events)
-  - [Event](#event)
-  - [MultyxItem](#multyxitem)
-  - [MultyxValue](#multyxvalue)
-  - [MultyxObject](#multyxobject)
-  - [MultyxList](#multyxlist)
-  - [Agent](#agent)
-  - [Client](#client)
-  - [Controller](#controller)
-  - [ControllerState](#controllerstate)
-  - [Input](#input)
-  - [MultyxTeam](#multyxteam)
-- [Client-Side Documentation](#client-side-documentation)
-  - [Multyx (client)](#multyx-client)
-  - [Controller (Client)](#controller-client)
-  - [MultyxClientItem](#multyxclientitem)
-  - [MultyxClientValue](#multyxclientvalue)
-  - [MultyxClientObject](#multyxclientobject)
-  - [MultyxClientList](#multyxclientlist)
-- [Starter Project Walkthrough](#starter-project-walkthrough)
-- [Common Mistakes and Best Practices](#common-mistakes-and-best-practices)
-
-***
-
 ## What is Multyx?
 
 Multyx is a framework designed to simplify the creation of multiplayer browser games by addressing the complexities of managing server-client communication, shared state, and input handling. It provides developers with tools to efficiently synchronize data between the server and clients, enforce security and validation, and streamline the handling of user inputs and interactions. By abstracting many of the tedious aspects of multiplayer game development, Multyx enables developers of all skill levels to build robust, functional, and secure multiplayer experiences with minimal friction.

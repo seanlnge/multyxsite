@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { and, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 
 import {
     createTRPCRouter,
@@ -28,15 +28,24 @@ export const spaceRouter = createTRPCRouter({
 
             return await ctx.db.query.spaces.findFirst(config) as Space;
         }),
+    
+    getSpaces: publicProcedure
+        .input(z.object({
+            quantity: z.number().min(1).max(48).default(12),
+            sortBy: z.enum(["popular", "unpopular", "newest", "oldest"])
+        }))
+        .query(async ({ ctx, input }) => {
+            const order = input.sortBy == "popular" ? desc(spaces.createdAt)
+            : input.sortBy == "unpopular" ? asc(spaces.createdAt)
+            : input.sortBy == "newest" ? desc(spaces.updatedAt)
+            : asc(spaces.updatedAt);
 
-    getLatest: publicProcedure
-        .input(z.object({ quantity: z.number().min(1).max(50).default(10) }))
-        .query(async ({ ctx, input }) =>
-            await ctx.db.query.spaces.findMany({
-                orderBy: [desc(spaces.createdAt)],
+            
+            return await ctx.db.query.spaces.findMany({
+                orderBy: [order],
                 limit: input.quantity
-            }) as Space[]
-        ),
+            }) as Space[];
+        }),
 
     getAll: publicProcedure
         .input(z.object({

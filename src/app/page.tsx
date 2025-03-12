@@ -4,7 +4,6 @@ import { auth } from "~/server/auth";
 import { Button } from "./components/ui/button";
 import Link from "next/link";
 import Footer from "./components/footer";
-import Image from "next/image";
 
 export default async function Home() {
     const session = await auth();
@@ -17,7 +16,7 @@ export default async function Home() {
                     <h1 className="text-m-black font-bold text-6xl">Multiplayer Made Easy &gt;&gt;&gt;</h1>   
                     <p className="text-m-black font-normal text-md">Multyx is a multiplayer browser space hoster and framework, letting you build the space, while we handle the rest.</p>
                     <div className="flex flex-row justify-start gap-8">
-                        <Link href="/docs">
+                        <Link href="/documentation">
                             <Button className="bg-m-accent-ultralight text-m-black w-48">
                                 Learn the Framework
                            </Button>
@@ -96,7 +95,7 @@ export default async function Home() {
             </div>
             <div className="flex-1 flex flex-col gap-4 items-center justify-center">
                 <Link href="/new"><Button className="bg-m-primary w-72">Deploy a Game <Rocket /></Button></Link>
-                <Link href="/new"><Button className="bg-m-primary-light w-72">Explore Games <Compass /></Button></Link>
+                <Link href="/explore"><Button className="bg-m-primary-light w-72">Explore Games <Compass /></Button></Link>
             </div>
         </div>
         
