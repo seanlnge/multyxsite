@@ -4,13 +4,16 @@ import { loadStripe } from "@stripe/stripe-js";
 import { Button } from "../components/ui/button";
 import { api } from "~/trpc/react";
 import { useState } from "react";
+import { redirect } from "next/navigation";
 
-function PriceCard({ tokens, price }: { tokens: number, price: string }) {
+function PriceCard({ tokens, price, loggedIn }: { tokens: number, price: string, loggedIn: boolean }) {
     const [disabled, setDisabled] = useState(false);
     const { mutate: createCheckout } = api.stripe.createCheckoutSession.useMutation();
 
     async function makePayment() {
         setDisabled(true);
+        if(!loggedIn) redirect("/login");
+
         const stripe = await loadStripe("pk_test_51Qz8WDQNJm6fSQ4qjO8Jl5FKLoBlIvyzV0omfW1FOzfgvs9iHjiEBwNtAKMVEtjNL7BweohhSviPpPPR4ctu8qwe002a7tg2Sx");
         
         createCheckout({ package: tokens.toString() as "500" | "1600" | "4000" }, {
@@ -45,14 +48,14 @@ function PriceCard({ tokens, price }: { tokens: number, price: string }) {
     </div>;
 }
 
-export default function Pricing() {
+export default function Pricing(props: { loggedIn: boolean }) {
     return <div className="bg-[url(/gradient_dream.png)] h-[calc(100svh-72px)] flex flex-col justify-center items-center gap-16">
         <h1 className="text-5xl font-bold">Pricing</h1>
         
         <div className="flex flex-row gap-16">
-            <PriceCard tokens={500} price="$8" />
-            <PriceCard tokens={1600} price="$24" />
-            <PriceCard tokens={4000} price="$56" />
+            <PriceCard {...props} tokens={500} price="$8" />
+            <PriceCard {...props} tokens={1600} price="$24" />
+            <PriceCard {...props} tokens={4000} price="$56" />
         </div>
     </div>;
 }

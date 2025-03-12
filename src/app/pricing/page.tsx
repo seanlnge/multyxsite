@@ -6,12 +6,11 @@ import Pricing from "./pricing";
 
 export default async function PricingPage() {
     const session = await auth();
-    if(!session?.user) return redirect("/login");
 
     return <main>
-        <NavigationBar user={session.user} />
+        <NavigationBar user={session?.user} />
         <div className="size-[72px]"></div>
-        <Pricing />
-        <Footer user={session.user} />
+        <Pricing loggedIn={!!session?.user} />
+        <Footer user={session?.user} />
     </main>;
 }

@@ -98,7 +98,7 @@ export function SignedOutNavigation() {
     
     return (<nav className="fixed w-full !z-50 bg-m-black text-m-white shadow-md p-4 flex justify-between items-center border-b-2 border-m-primary-dark">
         <Button variant="ghost" onClick={() => router.push("/")}>
-            <CircleSlash2 /><span className="text-xl font-bold"> Multyx</span>
+            <CircleSlash2 /><span className="text-xl font-bold"> Multyx<span className="text-m-accent">Create</span></span>
         </Button>
 
         <div className="gap-6 mr-auto">
@@ -115,7 +115,7 @@ export function SignedOutNavigation() {
 
         <div className="hidden md:flex gap-3">
             <Link href="/login" className="text-m-white">
-                <Button className="text-m-black bg-m-accent-light hover:bg-m-accent-dark w-24">
+                <Button variant="link" className="text-m-white w-24">
                     Sign In
                 </Button>
             </Link>
