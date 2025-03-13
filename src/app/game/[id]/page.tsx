@@ -2,26 +2,26 @@ import { auth } from "~/server/auth";
 import { api } from '~/trpc/server';
 import NavigationBar from "~/app/components/navigation";
 import Error404 from '~/app/pages/404';
-import SpacePage from "./space";
+import GamePage from "./game";
 
 export default async function({ params }: { params: Promise<{ id: string }> }) {
     const session = await auth();
     const id = parseInt((await params).id);
     
     if(Number.isNaN(id)) return Error404({
-        message: "Unfortunately, this space was not found",
-        redirect: '/spaces'
+        message: "Unfortunately, this game was not found",
+        redirect: '/games'
     });
 
-    const space = await api.space.get({ spaceId: id, creator: true });
-    if(space == null) return Error404({
-        message: "Unfortunately, this space was not found",
-        redirect: '/spaces'
+    const game = await api.game.get({ gameId: id, creator: true });
+    if(game == null) return Error404({
+        message: "Unfortunately, this game was not found",
+        redirect: '/games'
     });
 
     return (<main>
         <NavigationBar user={session?.user} />
         <div className="size-[72px]"></div>
-        <SpacePage space={space} options={session?.user.id == space.createdById} />
+        <GamePage game={game} options={session?.user.id == game.createdById} />
     </main>);
 }

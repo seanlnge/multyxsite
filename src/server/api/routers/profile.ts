@@ -8,7 +8,7 @@ export const profileRouter = createTRPCRouter({
     getByName: publicProcedure
         .input(z.object({
             displayName: z.string(),
-            spaces: z.boolean().default(false),
+            games: z.boolean().default(false),
             deployments: z.boolean().default(false),
         }))
         .query(async ({ ctx, input }) => {
@@ -16,8 +16,8 @@ export const profileRouter = createTRPCRouter({
                 where: eq(creators.displayName, input.displayName),
                 with: {} as Record<string, any>
             };
-            if(input.spaces) config.with.spaces = true;
-            if(input.deployments) config.with.spaces = { with: { deployment: true } };
+            if(input.games) config.with.games = true;
+            if(input.deployments) config.with.games = { with: { deployment: true } };
 
             return await ctx.db.query.creators.findFirst(config) as Creator;
         }),
@@ -25,7 +25,7 @@ export const profileRouter = createTRPCRouter({
     getById: publicProcedure
         .input(z.object({
             userId: z.string(),
-            spaces: z.boolean().default(false),
+            games: z.boolean().default(false),
             deployments: z.boolean().default(false)
         }))
         .query(async ({ ctx, input }) => {
@@ -33,8 +33,8 @@ export const profileRouter = createTRPCRouter({
                 where: eq(creators.id, input.userId),
                 with: {} as Record<string, any>
             };
-            if(input.spaces) config.with.spaces = true;
-            if(input.deployments) config.with.spaces = { with: { deployment: true } };
+            if(input.games) config.with.games = true;
+            if(input.deployments) config.with.games = { with: { deployment: true } };
 
             return await ctx.db.query.creators.findFirst(config) as Creator;
         }),

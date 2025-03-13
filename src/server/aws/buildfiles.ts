@@ -75,7 +75,7 @@ export function GenerateDockerImage(config: DeploymentConfiguration) {
 
 export function GenerateBuildspec(config: DeploymentConfiguration) {
     return BUILDSPEC
-        .replaceAll("$BUILD_NAME", "build-" + config.spaceId)
+        .replaceAll("$BUILD_NAME", "build-" + config.gameId)
         .replaceAll("$AWS_DEFAULT_REGION", config.region)
         .replaceAll("$AWS_ACCOUNT_ID", "152767833004");
 }

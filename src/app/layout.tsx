@@ -11,7 +11,7 @@ import { Toaster } from "@/components/ui/toaster"
 
 export const metadata: Metadata = {
     title: "Multyx Create",
-    description: "Create a Multyx space",
+    description: "Create a Multyx game",
     icons: [{ rel: "icon", url: "/favicon.ico" }],
 };
 

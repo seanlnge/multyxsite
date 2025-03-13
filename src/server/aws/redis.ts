@@ -16,13 +16,13 @@ async function ConnectRedis() {
     await client.connect();
 }
 
-export async function GetRunningSpaceData(spaceId: number) {
+export async function GetRunningGameData(gameId: number) {
     await ConnectRedis();
 
-    const space = await client.hGetAll(`space:${spaceId}`) as Record<string, string | number>;
-    if(typeof space.players == "string") space.players = parseInt(space.players);
+    const game = await client.hGetAll(`game:${gameId}`) as Record<string, string | number>;
+    if(typeof game.players == "string") game.players = parseInt(game.players);
 
-    return space as {
+    return game as {
         ip: string,
         players: number,
         status: string,
@@ -37,10 +37,10 @@ export async function GetRunningSpaceData(spaceId: number) {
     } | undefined;
 }
 
-export async function UpdateRunningSpace(config: DeploymentConfiguration) {
+export async function UpdateRunningGame(config: DeploymentConfiguration) {
     await ConnectRedis();
     
-    const cacheKey = `space:${config.spaceId}`;
+    const cacheKey = `game:${config.gameId}`;
     await client.hSet(cacheKey, "maxPlayers", config.maxPlayers);
     await client.hSet(cacheKey, "forceSignIn", config.forceSignIn ? 1 : 0);
     await client.hSet(cacheKey, "terminationMinutes", config.terminationMinutes);

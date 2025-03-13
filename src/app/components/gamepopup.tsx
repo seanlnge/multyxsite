@@ -1,6 +1,6 @@
 "use client";
 
-import type { Creator, Space } from "~/server/db/schema";
+import type { Creator, Game } from "~/server/db/schema";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "./ui/dialog";
 import { Button } from "./ui/button";
 import Link from "next/link";
@@ -19,15 +19,15 @@ const FileIcon = (props: { extension: string, className?: string }) => {
     return <FileText className={props.className} />
 };
 
-export default function SpacePopup({ space, owner }: { space: Space, owner: boolean }) {
-    const { data: deployment } = api.deploy.get.useQuery({ spaceId: space.id }, { enabled: owner, retry: 10000 });
-    const { data: stats } = api.workspace.getStatistics.useQuery({ spaceId: space.id });
+export default function GamePopup({ game, owner }: { game: Game, owner: boolean }) {
+    const { data: deployment } = api.deploy.get.useQuery({ gameId: game.id }, { enabled: owner, retry: 10000 });
+    const { data: stats } = api.workspace.getStatistics.useQuery({ gameId: game.id });
     
     return <Dialog>
         <DialogTrigger asChild>
             <div className="bg-[url(/tessellation_shallow.png)] bg-fixed aspect-square p-8 shadow-xl hover:shadow-2xl hover:cursor-pointer flex flex-col">
                 <div className="flex">
-                    <h1 className="text-lg mr-auto">{space.name}</h1>
+                    <h1 className="text-lg mr-auto">{game.name}</h1>
                     <HoverCard>
                         <HoverCardTrigger asChild>
                             <div>
@@ -38,24 +38,24 @@ export default function SpacePopup({ space, owner }: { space: Space, owner: bool
                             </div>
                         </HoverCardTrigger>
                         <HoverCardContent className="w-auto">
-                            { deployment?.status == "running" && <p className="text-nowrap text-sm">This space is up and running</p> }
-                            { deployment?.status == "building" && <p className="text-nowrap text-sm">This space is currently being built</p> }
-                            { deployment?.status == "failed" && <p className="text-nowrap text-sm">This space crashed or failed to deploy</p> }
-                            { deployment?.status == "stopped" && <p className="text-nowrap text-sm">This space was stopped due to inactivity or insufficient deploy tokens</p> }
+                            { deployment?.status == "running" && <p className="text-nowrap text-sm">This game is up and running</p> }
+                            { deployment?.status == "building" && <p className="text-nowrap text-sm">This game is currently being built</p> }
+                            { deployment?.status == "failed" && <p className="text-nowrap text-sm">This game crashed or failed to deploy</p> }
+                            { deployment?.status == "stopped" && <p className="text-nowrap text-sm">This game was stopped due to inactivity or insufficient deploy tokens</p> }
                         </HoverCardContent>
                     </HoverCard>
                 </div>
                 { deployment && <p className="py-2">{deployment.players}{deployment.maxPlayers != 0 ? " / " + deployment.maxPlayers : ""} players</p> }
                 <div className="mt-auto flex items-center">
-                    <p className="font-header text-m-accent font-medium">{DateToString(space.createdAt)}</p>
+                    <p className="font-header text-m-accent font-medium">{DateToString(game.createdAt)}</p>
                     <Button className="ml-auto w-24">View</Button>
                 </div>
             </div>
         </DialogTrigger>
         <DialogContent className="sm:max-w-[425px] bg-m-white">
             <DialogHeader>
-                <DialogTitle className="text-2xl font-bold flex flex-row gap-2 items-center">{space.name} {stats && owner && <FileIcon extension={stats} className="size-8" /> }</DialogTitle>
-                <DialogDescription className="text-m-black text-base">{space.description}</DialogDescription>
+                <DialogTitle className="text-2xl font-bold flex flex-row gap-2 items-center">{game.name} {stats && owner && <FileIcon extension={stats} className="size-8" /> }</DialogTitle>
+                <DialogDescription className="text-m-black text-base">{game.description}</DialogDescription>
             </DialogHeader>
             { owner && deployment?.players && <div>
                 <h2 className="text-xl">Deployment Settings</h2>
@@ -77,8 +77,8 @@ export default function SpacePopup({ space, owner }: { space: Space, owner: bool
                 { deployment?.players &&  <div className="mr-auto flex flex-col justify-center text-sm">
                     <p>{deployment.players}{deployment.maxPlayers != 0 ? " / " + deployment.maxPlayers : ""} players</p>
                 </div> }
-                { owner && <Link href={"/edit/" + space.id}><Button className="bg-m-primary">Edit</Button></Link>}
-                { owner && <Link href={"/deploy/" + space.id}><Button className="bg-m-primary-dark">{deployment ? "Redeploy" : "Deploy"}</Button></Link>}
+                { owner && <Link href={"/edit/" + game.id}><Button className="bg-m-primary">Edit</Button></Link>}
+                { owner && <Link href={"/deploy/" + game.id}><Button className="bg-m-primary-dark">{deployment ? "Redeploy" : "Deploy"}</Button></Link>}
             </DialogFooter>
       </DialogContent>
     </Dialog>;

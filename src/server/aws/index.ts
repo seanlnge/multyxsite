@@ -1,12 +1,12 @@
 import type { FolderStructure } from "../workspace";
 import { DeleteClientFiles, DeleteServerFiles, StoreClientFiles, StoreServerFiles } from "./s3";
-import { GetRunningSpaceData } from "./redis";
+import { GetRunningGameData } from "./redis";
 import { CheckDeployFlowStatus, StartDeployFlow, StartUndeployFlow } from "./sfn";
 import type { VCPUOptions } from "../db/schema";
 import { GenerateBuildspec, GenerateDockerImage } from "./buildfiles";
 
 export type DeploymentConfiguration = {
-    spaceId: number;
+    gameId: number;
     region: string;
     technology: "javascript" | "typescript";
     runCommand: string;
@@ -36,6 +36,6 @@ export const aws = {
         CheckDeployFlowStatus
     },
     redis: {
-        GetRunningSpaceData
+        GetRunningGameData
     }
 };

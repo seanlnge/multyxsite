@@ -477,7 +477,7 @@ declare module "multyx/src/agents/controller" {
         Enter = "Enter",
         Escape = "Escape",
         Delete = "Delete",
-        Space = "Space",
+        Game = "Game",
         CapsLock = "CapsLock",
         LeftShift = "ShiftLeft",
         RightShift = "ShiftRight",

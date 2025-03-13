@@ -7,44 +7,44 @@ import {
     publicProcedure
 } from "~/server/api/trpc";
 
-import { Space, spaces } from "~/server/db/schema";
+import { Game, games } from "~/server/db/schema";
 
-export const spaceRouter = createTRPCRouter({
+export const gameRouter = createTRPCRouter({
     get: publicProcedure
         .input(z.object({
-            spaceId: z.number().int(),
+            gameId: z.number().int(),
             deployment: z.boolean().default(true),
             workspace: z.boolean().default(false),
             creator: z.boolean().default(false)
         }))
         .query(async ({ ctx, input }) => {
             const config = {
-                where: eq(spaces.id, input.spaceId),
+                where: eq(games.id, input.gameId),
                 with: {} as Record<string, any>
             };
             if(input.deployment) config.with.deployment = true;
             if(input.workspace) config.with.workspace = true;
             if(input.creator) config.with.creator = true;
 
-            return await ctx.db.query.spaces.findFirst(config) as Space;
+            return await ctx.db.query.games.findFirst(config) as Game;
         }),
     
-    getSpaces: publicProcedure
+    getGames: publicProcedure
         .input(z.object({
             quantity: z.number().min(1).max(48).default(12),
             sortBy: z.enum(["popular", "unpopular", "newest", "oldest"])
         }))
         .query(async ({ ctx, input }) => {
-            const order = input.sortBy == "popular" ? desc(spaces.createdAt)
-            : input.sortBy == "unpopular" ? asc(spaces.createdAt)
-            : input.sortBy == "newest" ? desc(spaces.updatedAt)
-            : asc(spaces.updatedAt);
+            const order = input.sortBy == "popular" ? desc(games.createdAt)
+            : input.sortBy == "unpopular" ? asc(games.createdAt)
+            : input.sortBy == "newest" ? desc(games.updatedAt)
+            : asc(games.updatedAt);
 
             
-            return await ctx.db.query.spaces.findMany({
+            return await ctx.db.query.games.findMany({
                 orderBy: [order],
                 limit: input.quantity
-            }) as Space[];
+            }) as Game[];
         }),
 
     getAll: publicProcedure
@@ -56,8 +56,8 @@ export const spaceRouter = createTRPCRouter({
         }))
         .query(async ({ ctx, input }) => {
             const config = {
-                orderBy: [desc(spaces.createdAt)],
-                where: eq(spaces.createdById, input.userId),
+                orderBy: [desc(games.createdAt)],
+                where: eq(games.createdById, input.userId),
                 limit: input.quantity,
                 with: {} as Record<string, any>
             };
@@ -65,7 +65,7 @@ export const spaceRouter = createTRPCRouter({
             if(input.deployment) config.with.deployment = true;
             if(input.workspace) config.with.workspace = true;
 
-            return await ctx.db.query.spaces.findMany(config) as Space[];
+            return await ctx.db.query.games.findMany(config) as Game[];
         }),
     
     create: protectedProcedure
@@ -73,22 +73,22 @@ export const spaceRouter = createTRPCRouter({
         .mutation(async ({ ctx, input }) => {
             const user = ctx.session.user;
 
-            const exists = await ctx.db.query.spaces.findFirst({
+            const exists = await ctx.db.query.games.findFirst({
                 where: and(
-                    eq(spaces.createdById, user.id),
-                    eq(spaces.name, input.name)
+                    eq(games.createdById, user.id),
+                    eq(games.name, input.name)
                 )
             });
             if(exists) return {
                 id: null,
-                error: "You already have a space with this name"
+                error: "You already have a game with this name"
             };
 
-            const inserted = await ctx.db.insert(spaces).values({
+            const inserted = await ctx.db.insert(games).values({
                 name: input.name,
                 createdById: user.id,
                 description: input.description
-            }).returning({ id: spaces.id });
+            }).returning({ id: games.id });
 
             return { id: inserted[0]?.id, error: null };
         })

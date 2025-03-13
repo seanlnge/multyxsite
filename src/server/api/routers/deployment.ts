@@ -8,10 +8,10 @@ import {
     publicProcedure,
 } from "~/server/api/trpc";
 
-import { spaces, deployments, workspaces, VCPUOptions, creators } from "~/server/db/schema";
+import { games, deployments, workspaces, VCPUOptions, creators } from "~/server/db/schema";
 import { aws, DeploymentConfiguration } from "~/server/aws";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
-import { GetRunningSpaceData, UpdateRunningSpace } from "~/server/aws/redis";
+import { GetRunningGameData, UpdateRunningGame } from "~/server/aws/redis";
 import { HashFolderStructure } from "~/server/workspace/utils";
 import { CalculateTokensPerHour } from "~/lib/utils";
 import { TRPCClientError } from "@trpc/client";
@@ -19,27 +19,27 @@ import { TRPCClientError } from "@trpc/client";
 /**
  * Get deployment and parse database updates from the deployment cache
  * @param db DB instance from trpc context or other
- * @param spaceId Number representing space ID
+ * @param gameId Number representing game ID
  * @returns Deployment database object or null if nonexistent
  */
-async function GetDeployment(db: PostgresJsDatabase<typeof import("c:/Users/seanl/Documents/Coding/multyxsite/src/server/db/schema")>, spaceId: number) {
+async function GetDeployment(db: PostgresJsDatabase<typeof import("c:/Users/seanl/Documents/Coding/multyxsite/src/server/db/schema")>, gameId: number) {
     const deployment = await db.query.deployments.findFirst({
-        where: eq(deployments.spaceId, spaceId)
+        where: eq(deployments.gameId, gameId)
     });
     if(!deployment) return null;
 
-    const cache = (await GetRunningSpaceData(spaceId)) ?? { ip: "", arn: "" };
-    const { ip, arn, ...spaceData } = cache;
+    const cache = (await GetRunningGameData(gameId)) ?? { ip: "", arn: "" };
+    const { ip, arn, ...gameData } = cache;
 
     // Process if deployment is still building
     if(deployment.status == "building") {
-        const status = await aws.sfn.CheckDeployFlowStatus(deployment.spaceId);
+        const status = await aws.sfn.CheckDeployFlowStatus(deployment.gameId);
 
         // Task failed, update db and return error
         if(!status || status == "FAILED" || status == "ABORTED" || status == "TIMED_OUT") {
             await db.update(deployments).set({
                 status: "failed",
-            }).where(eq(deployments.spaceId, deployment.spaceId));
+            }).where(eq(deployments.gameId, deployment.gameId));
             deployment.status = "failed";
         }
 
@@ -48,7 +48,7 @@ async function GetDeployment(db: PostgresJsDatabase<typeof import("c:/Users/sean
             await db.update(deployments).set({
                 status: "running",
                 deployTime: new Date()
-            }).where(eq(deployments.spaceId, deployment.spaceId));
+            }).where(eq(deployments.gameId, deployment.gameId));
             deployment.status = "running";
             deployment.deployTime = new Date();
         }
@@ -56,17 +56,17 @@ async function GetDeployment(db: PostgresJsDatabase<typeof import("c:/Users/sean
         // Task stopped
         await db.update(deployments).set({
             status: "stopped",
-        }).where(eq(deployments.spaceId, deployment.spaceId));
+        }).where(eq(deployments.gameId, deployment.gameId));
         deployment.status = "stopped";
     }
 
-    return { ...spaceData, ...deployment };
+    return { ...gameData, ...deployment };
 }
 
 export const deployRouter = createTRPCRouter({
     get: publicProcedure
-        .input(z.object({ spaceId: z.number() }))
-        .query(async ({ ctx, input }) => await GetDeployment(ctx.db, input.spaceId)),
+        .input(z.object({ gameId: z.number() }))
+        .query(async ({ ctx, input }) => await GetDeployment(ctx.db, input.gameId)),
 
 
     getFromUser: publicProcedure
@@ -80,7 +80,7 @@ export const deployRouter = createTRPCRouter({
     // Initialize the deployment stage
     deploy: protectedProcedure
         .input(z.object({
-            spaceId: z.number(),
+            gameId: z.number(),
             technology: z.enum(["javascript", "typescript"]),
             runCommand: z.string(),
             vCPU: z.enum(VCPUOptions),
@@ -90,22 +90,22 @@ export const deployRouter = createTRPCRouter({
             forceSignIn: z.boolean()
         }))
         .mutation(async ({ ctx, input }) => {
-            // Ensure space exists and is made by session user
-            const space = await ctx.db.query.spaces.findFirst({
-                where: eq(spaces.id, input.spaceId)
+            // Ensure game exists and is made by session user
+            const game = await ctx.db.query.games.findFirst({
+                where: eq(games.id, input.gameId)
             });
 
-            if(!space) throw new TRPCError({
+            if(!game) throw new TRPCError({
                 code: "BAD_REQUEST",
-                message: "Space does not exist!"
+                message: "Game does not exist!"
             });
 
-            if(space.createdById !== ctx.session.user.id) throw new TRPCError({
+            if(game.createdById !== ctx.session.user.id) throw new TRPCError({
                 code: "BAD_REQUEST",
-                message: "Cannot deploy another user's space"
+                message: "Cannot deploy another user's game"
             });
 
-            const deployment = await GetDeployment(ctx.db, input.spaceId);
+            const deployment = await GetDeployment(ctx.db, input.gameId);
 
             // Ensure previous deployment is gone before redeploying
             if(deployment?.status == "building") throw new TRPCError({
@@ -113,9 +113,9 @@ export const deployRouter = createTRPCRouter({
                 message: "Please wait for current deployment to start before redeploying"
             });
 
-            // Get space code
+            // Get game code
             const workspace = await ctx.db.query.workspaces.findFirst({
-                where: eq(workspaces.spaceId, input.spaceId)
+                where: eq(workspaces.gameId, input.gameId)
             });
             if(!workspace) throw new TRPCError({
                 code: "BAD_REQUEST",
@@ -138,7 +138,7 @@ export const deployRouter = createTRPCRouter({
 
             // Ensure user has enough tokens to deploy
             const user = await ctx.db.query.creators.findFirst({
-                where: eq(creators.id, space.createdById)
+                where: eq(creators.id, game.createdById)
             });
             if(!user) throw new TRPCError({
                 code: "INTERNAL_SERVER_ERROR",
@@ -149,13 +149,13 @@ export const deployRouter = createTRPCRouter({
             
             if(user.deployTokens < necessaryTokens) return {
                 error: true,
-                message: "You don't have a sufficient amount of deploy tokens to run this space"
+                message: "You don't have a sufficient amount of deploy tokens to run this game"
             };
 
             const config: DeploymentConfiguration = {
                 clientFiles: workspace.clientFiles,
                 serverFiles: workspace.serverFiles,
-                spaceId: space.id,
+                gameId: game.id,
                 runCommand: input.runCommand,
                 technology: input.technology,
                 region: "us-east-2",
@@ -175,12 +175,12 @@ export const deployRouter = createTRPCRouter({
             let buildServer = false;
             let deploy = deployment?.status != "running";
 
-            // Store space server in S3 bucket if deployment changed
+            // Store game server in S3 bucket if deployment changed
             const serverFolderHash = HashFolderStructure(config.serverFiles);
             if(serverFolderHash != deployment?.serverFolderHash) {
                 buildServer = true;
                 deploy = true;
-                if(deployment) await aws.s3.DeleteServerFiles(input.spaceId);
+                if(deployment) await aws.s3.DeleteServerFiles(input.gameId);
                 await aws.s3.StoreServerFiles(config);
             }
 
@@ -188,7 +188,7 @@ export const deployRouter = createTRPCRouter({
             const clientFolderHash = HashFolderStructure(config.clientFiles);
             if(clientFolderHash != deployment?.clientFolderHash) {
                 deploy = true;
-                if(deployment) await aws.s3.DeleteClientFiles(input.spaceId, clientFolderHash);
+                if(deployment) await aws.s3.DeleteClientFiles(input.gameId, clientFolderHash);
                 await aws.s3.StoreClientFiles(config, clientFolderHash);
             }
             
@@ -200,7 +200,7 @@ export const deployRouter = createTRPCRouter({
                     message: "Deploy flow did not start correctly"
                 });
             } else {
-                await UpdateRunningSpace(config);
+                await UpdateRunningGame(config);
             }
 
             if(deployment) {
@@ -215,12 +215,12 @@ export const deployRouter = createTRPCRouter({
                     maxPlayers: input.maxPlayers,
                     forceSignIn: input.forceSignIn
                 }).where(
-                    eq(deployments.spaceId, deployment.spaceId)
+                    eq(deployments.gameId, deployment.gameId)
                 );
             } else {
                 await ctx.db.insert(deployments).values({
                     createdById: ctx.session.user.id,
-                    spaceId: space.id,
+                    gameId: game.id,
                     region: config.region,
                     status: "building",
                     clientFolderHash,
@@ -235,27 +235,27 @@ export const deployRouter = createTRPCRouter({
         }),
 
     terminate: protectedProcedure
-        .input(z.object({ spaceId: z.number() }))
+        .input(z.object({ gameId: z.number() }))
         .mutation(async ({ ctx, input }) => {
-            // Ensure space has previously been deployed
-            const deployment = await GetDeployment(ctx.db, input.spaceId);
+            // Ensure game has previously been deployed
+            const deployment = await GetDeployment(ctx.db, input.gameId);
             if(!deployment) return new TRPCError({
                 code: "BAD_REQUEST",
-                message: `Deployment for Multyx Space ID ${input.spaceId} does not exist`
+                message: `Deployment for Multyx Game ID ${input.gameId} does not exist`
             });
 
-            // Ensure space is running and owner is terminating
+            // Ensure game is running and owner is terminating
             if(deployment.createdById !== ctx.session.user.id || deployment.status == "stopped") {
                 return new TRPCError({
                     code: "BAD_REQUEST",
-                    message: deployment.status == "stopped" ? "Deployment is already terminated" : "Cannot undeploy another user's space"
+                    message: deployment.status == "stopped" ? "Deployment is already terminated" : "Cannot undeploy another user's game"
                 });
             }
 
             // Stop deployment
-            await aws.sfn.StartUndeployFlow(input.spaceId, true);
+            await aws.sfn.StartUndeployFlow(input.gameId, true);
             await ctx.db.update(deployments).set({
                 status: "stopped",
-            }).where(eq(deployments.spaceId, deployment.spaceId));
+            }).where(eq(deployments.gameId, deployment.gameId));
         }),
 });

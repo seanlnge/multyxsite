@@ -44,7 +44,7 @@ export async function StoreServerFiles(config: DeploymentConfiguration) {
     
     await s3Client.send(new PutObjectCommand({
         Bucket: env.S3_BUCKET,
-        Key: config.spaceId + '/build.zip',
+        Key: config.gameId + '/build.zip',
         Body: file
     }));
 }
@@ -83,7 +83,7 @@ export async function StoreClientFiles(config: DeploymentConfiguration, hash: st
 
             files.push(new PutObjectCommand({
                 Bucket: env.S3_BUCKET,
-                Key: `client/${config.spaceId}_${hash}/${childPath.join('/')}`,
+                Key: `client/${config.gameId}_${hash}/${childPath.join('/')}`,
                 Body: child.content,
                 ContentType: contentType,
                 ContentDisposition: "inline" // let it display on client page instead of download
@@ -95,17 +95,17 @@ export async function StoreClientFiles(config: DeploymentConfiguration, hash: st
     await Promise.all(files.map(cmd => s3Client.send(cmd)));
 }
 
-export async function DeleteServerFiles(spaceId: number) {
+export async function DeleteServerFiles(gameId: number) {
     await s3Client.send(new DeleteObjectCommand({
         Bucket: env.S3_BUCKET,
-        Key: spaceId + "/build.zip",
+        Key: gameId + "/build.zip",
     }));
 }
 
-export async function DeleteClientFiles(spaceId: number, hash: string) {
+export async function DeleteClientFiles(gameId: number, hash: string) {
     const objects = await s3Client.send(new ListObjectsV2Command({
         Bucket: env.S3_BUCKET,
-        Prefix: `client/${spaceId}_${hash}/`
+        Prefix: `client/${gameId}_${hash}/`
     }));
     if(!objects.Contents?.length) return;
     

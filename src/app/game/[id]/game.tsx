@@ -1,6 +1,6 @@
 "use client";
 
-import type { Space } from "~/server/db/schema";
+import type { Game } from "~/server/db/schema";
 import Link from "next/link";
 import { Button } from "~/app/components/ui/button";
 import { api } from "~/trpc/react";
@@ -20,33 +20,33 @@ import {
 
 import { Separator } from "~/app/components/ui/separator";
 
-export default function({ space, options }: { space: Space, options: boolean }) {
-    const [spaceStatus, setSpaceStatus] = useState(space.deployment?.status);
+export default function({ game, options }: { game: Game, options: boolean }) {
+    const [gameStatus, setGameStatus] = useState(game.deployment?.status);
     const { mutate: terminate } = api.deploy.terminate.useMutation({
         onSuccess: () => {
-            setSpaceStatus("stopped");
+            setGameStatus("stopped");
         }
     });
     
     const { data: deployment } = api.deploy.get.useQuery({
-        spaceId: space.id
+        gameId: game.id
     }, {
-        enabled: !!space.deployment,
+        enabled: !!game.deployment,
         refetchInterval: 3000
     });
     
     return <>
         <div className="bg-[url(/hero_bg.png)] h-[60vh] flex flex-col w-full">
-            { options && space.deployment && <div className="p-4 ml-auto">
+            { options && game.deployment && <div className="p-4 ml-auto">
                 <Dialog>
                     <DialogTrigger asChild>
                         <Settings className="text-m-white hover:cursor-pointer hover:text-m-accent-light" />
                     </DialogTrigger>
                     <DialogContent className="sm:max-w-[425px]">
                         <DialogHeader>
-                        <DialogTitle>Edit <span className="text-m-primary">{space.name}</span></DialogTitle>
+                        <DialogTitle>Edit <span className="text-m-primary">{game.name}</span></DialogTitle>
                         <DialogDescription>
-                            Change space and deployment settings
+                            Change game and deployment settings
                         </DialogDescription>
                         </DialogHeader>
                         <div className="grid gap-4 py-4">
@@ -68,7 +68,7 @@ export default function({ space, options }: { space: Space, options: boolean }) 
                                 <Button
                                     className="ml-auto"
                                     variant="destructive"
-                                    onClick={() => terminate({ spaceId: space.id })}
+                                    onClick={() => terminate({ gameId: game.id })}
                                 >Terminate</Button>
                             </div>
                         </div>
@@ -77,10 +77,10 @@ export default function({ space, options }: { space: Space, options: boolean }) 
             </div>}
             <div className="flex-1 flex flex-col gap-6 pl-24 justify-center">
                 <h1 className="text-4xl font-bold text-m-white">
-                    <Link href={"/profile/" + (encodeURIComponent(space.creator?.displayName ?? "0"))} className="text-m-primary-ultralight">{space.creator?.displayName ?? "anon"}</Link> / {space.name}
+                    <Link href={"/profile/" + (encodeURIComponent(game.creator?.displayName ?? "0"))} className="text-m-primary-ultralight">{game.creator?.displayName ?? "anon"}</Link> / {game.name}
                 </h1>
-                <p className="text-m-white">{space.description}</p>
-                <Link href={"/play/" + space.id}><Button className="bg-m-primary-light">Join space</Button></Link>
+                <p className="text-m-white">{game.description}</p>
+                <Link href={"/play/" + game.id}><Button className="bg-m-primary-light">Join game</Button></Link>
             </div>
             { deployment ?
                 <div className="p-4 flex flex-row gap-4 ml-auto mt-auto text-m-white text-sm">
@@ -90,8 +90,8 @@ export default function({ space, options }: { space: Space, options: boolean }) 
                 </div>
             :
                 <div className="p-4 flex flex-row gap-4 ml-auto mt-auto text-m-white text-sm">
-                    <p>Created {TimeToString(space.createdAt)}</p>
-                    <p>Last updated at {TimeToString(space.updatedAt)}</p>
+                    <p>Created {TimeToString(game.createdAt)}</p>
+                    <p>Last updated at {TimeToString(game.updatedAt)}</p>
                 </div>
             }
         </div>

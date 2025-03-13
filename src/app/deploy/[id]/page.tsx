@@ -13,25 +13,25 @@ export default async function({ params }: { params: Promise<{ id: string }> }) {
     const id = parseInt((await params).id);
     
     if(Number.isNaN(id)) return Error404({
-        message: "Unfortunately, this space was not found",
-        redirect: '/spaces'
+        message: "Unfortunately, this game was not found",
+        redirect: '/games'
     });
 
-    const space = await api.space.get({ spaceId: id, creator: true });
+    const game = await api.game.get({ gameId: id, creator: true });
 
-    if(space == null || !space.creator) return Error404({
-        message: "Unfortunately, this space was not found",
-        redirect: '/spaces'
+    if(game == null || !game.creator) return Error404({
+        message: "Unfortunately, this game was not found",
+        redirect: '/games'
     });
 
-    const workspace = await api.workspace.get({ spaceId: id });
+    const workspace = await api.workspace.get({ gameId: id });
 
-    if(workspace == null) return redirect("/space/edit/" + id);
+    if(workspace == null) return redirect("/game/edit/" + id);
     
     return (<main>
         <NavigationBar user={session?.user} />
         <div className="size-[72px]"></div>
-        <DeployFlow space={space} workspace={workspace} creator={space.creator} />
+        <DeployFlow game={game} workspace={workspace} creator={game.creator} />
         <Footer user={session?.user} />
     </main>);
 }

@@ -43,7 +43,7 @@ export function SignedInNavigation(props: { user: Session['user'] }) {
         </div>
 
         <div className="hidden md:flex gap-6 ml-auto mr-8">
-            <Link href="/spaces">
+            <Link href="/games">
                 <Button variant="link" size="icon" className="text-m-white">
                     <Dice5 />
                 </Button>
@@ -71,7 +71,7 @@ export function SignedInNavigation(props: { user: Session['user'] }) {
                     </Link>
                     <Link href="/new">
                         <DropdownMenuItem>
-                            New Space
+                            New Game
                         </DropdownMenuItem>
                     </Link>
                     <Link href="/profile#settings">

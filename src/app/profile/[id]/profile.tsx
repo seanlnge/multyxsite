@@ -6,7 +6,7 @@ import { Gamepad, Globe, InstagramIcon, PackageOpen, Plus, Rocket, Search } from
 import { DateToString } from "~/lib/utils";
 import { useState, useEffect } from "react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import SpacePopup from "../../components/spacepopup";
+import SpacePopup from "../../components/gamepopup";
 import { Switch } from "../../components/ui/switch";
 import Settings from "../settings";
 import { Input } from "../../components/ui/input";

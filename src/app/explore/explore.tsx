@@ -4,16 +4,16 @@ import { useReducer, useState } from "react";
 import { Input } from "../components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "../components/ui/select";
 import { api } from "~/trpc/react";
-import SpacePopup from "../components/spacepopup";
-import type { Space } from "~/server/db/schema";
+import GamePopup from "../components/gamepopup";
+import type { Game } from "~/server/db/schema";
 
 export default function Explore() {
     const [sortBy, setSortBy] = useState("popular" as "popular" | "unpopular" | "newest" | "oldest");
-    const { data: spaces } = api.space.getSpaces.useQuery({ sortBy });
+    const { data: games } = api.game.getGames.useQuery({ sortBy });
     
     return (<div className="p-32 flex flex-col">
         <div className="flex flex-row items-center mb-32">
-            <h1 className="text-4xl font-bold mr-8">Explore Spaces</h1>
+            <h1 className="text-4xl font-bold mr-8">Explore Games</h1>
             <Select value={sortBy} onValueChange={(value: "popular") => setSortBy(value)}>
                 <SelectTrigger defaultValue="popular" className="w-48 mr-auto">
                     <SelectValue />
@@ -28,11 +28,11 @@ export default function Explore() {
                     </SelectGroup>
                 </SelectContent>
             </Select>
-            <Input className="ml-auto w-72" placeholder="Search for a space..." />
+            <Input className="ml-auto w-72" placeholder="Search for a game..." />
 
         </div>
         <div className="grid grid-cols-3 gap-24">
-            {spaces?.map((space, i) => <SpacePopup key={i} space={space} owner={false} />)}
+            {games?.map((game, i) => <GamePopup key={i} game={game} owner={false} />)}
         </div>
     </div>);
 }

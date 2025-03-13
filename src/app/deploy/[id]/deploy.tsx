@@ -6,7 +6,7 @@ import { useToast } from "~/app/components/hooks/use-toast";
 import { Button } from "~/app/components/ui/button";
 import { Input } from "~/app/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "~/app/components/ui/select";
-import { Creator, Space, Workspace } from "~/server/db/schema";
+import { Creator, Game, Workspace } from "~/server/db/schema";
 import { api } from "~/trpc/react";
 import { GenerateDockerfile } from "./writefile";
 import { useRouter } from "next/navigation";
@@ -20,17 +20,17 @@ import { TRPCError } from "@trpc/server";
 
 type ClientDeployConfig = Omit<DeploymentConfiguration, "clientFiles" | "serverFiles">
 
-function BuildSettings({ space, config, setConfig }: {
-    space: Space,
+function BuildSettings({ game, config, setConfig }: {
+    game: Game,
     config: ClientDeployConfig,
     setConfig: Dispatch<SetStateAction<ClientDeployConfig>>
 }) {
     return (<main className="w-full h-full flex flex-row">
         <ScrollArea className="flex-1 h-[calc(100svh-152px)] p-6 flex flex-col justify-between">
             <div className="flex flex-row justify-between">
-                <h1 className="flex flex-row gap-2"><Dice5 />{space.name}</h1>
+                <h1 className="flex flex-row gap-2"><Dice5 />{game.name}</h1>
                 <h1 className="font-semibold text-lg">Build Options</h1>
-                <p>{space.createdAt.toDateString()}</p>
+                <p>{game.createdAt.toDateString()}</p>
             </div>
 
             <div className="flex flex-col gap-6 p-12">
@@ -69,7 +69,7 @@ function BuildSettings({ space, config, setConfig }: {
                     </div>
                 </div>
                 <div>
-                    <h3>What Region To Deploy Space In?</h3>
+                    <h3>What Region To Deploy Game In?</h3>
                     <div className="mt-2 flex flex-row gap-2 items-center">
                         <Earth className="w-4 h-4" />
                         <Select defaultValue="us-east-2" onValueChange={value => {
@@ -104,8 +104,8 @@ function BuildSettings({ space, config, setConfig }: {
     </main>);
 }
 
-function DeploymentSettings({ space, config, setConfig, creator }: {
-    space: Space,
+function DeploymentSettings({ game, config, setConfig, creator }: {
+    game: Game,
     config: ClientDeployConfig,
     setConfig: Dispatch<SetStateAction<ClientDeployConfig>>,
     creator: Creator
@@ -181,9 +181,9 @@ function DeploymentSettings({ space, config, setConfig, creator }: {
     return (<main className="w-full h-full flex flex-row">
         <ScrollArea className="flex-1 h-full max-h-[calc(100svh-152px)] p-6 flex flex-col justify-between">
             <div className="flex flex-row justify-between">
-                <h1 className="flex flex-row gap-2"><Dice5 />{space.name}</h1>
+                <h1 className="flex flex-row gap-2"><Dice5 />{game.name}</h1>
                 <h1 className="font-semibold text-lg">Machine Options</h1>
-                <p>{space.createdAt.toDateString()}</p>
+                <p>{game.createdAt.toDateString()}</p>
             </div>
 
             <div className="flex flex-col gap-6 p-14">
@@ -274,7 +274,7 @@ function DeploymentSettings({ space, config, setConfig, creator }: {
                 </div>
 
                 <div>
-                    <h3>When Should Multyx Terminate This Space?</h3>
+                    <h3>When Should Multyx Terminate This Game?</h3>
                     <div className="mt-2 flex flex-row gap-2 items-center">
                         <Clock className="size-4" />
                         <Select
@@ -292,7 +292,7 @@ function DeploymentSettings({ space, config, setConfig, creator }: {
                                     <SelectItem value="180">3 Hours of Inactivity</SelectItem>
                                     <SelectItem value="1440">1 Day of Inactivity</SelectItem>
                                     <Separator />
-                                    <SelectItem value="0">Always On <span className="text-m-grey px-2">Space will not shut down</span></SelectItem>
+                                    <SelectItem value="0">Always On <span className="text-m-grey px-2">Game will not shut down</span></SelectItem>
                                 </SelectGroup>
                             </SelectContent>
                         </Select>
@@ -371,9 +371,13 @@ function DeploymentSettings({ space, config, setConfig, creator }: {
     </main>);
 }
 
-function FinalSettings({ space, config }: { space: Space, config: ClientDeployConfig }) {
+function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfig }) {
     const { toast } = useToast();
     const router = useRouter();
+    const [isLoading, setLoading] = useState(false);
+    const [gameName, setGameName] = useState(game.name ?? "");
+    const [gameDescription, setGameDescription] = useState(game.description);
+
     const { mutate: createDeployment, isPending } = api.deploy.deploy.useMutation({
         onSuccess: (error) => {
             console.log(error)
@@ -382,7 +386,7 @@ function FinalSettings({ space, config }: { space: Space, config: ClientDeployCo
                 description: error.message + (error.message.slice(-1)[0] == "!" ? "" : "!"),
                 variant: "destructive"
             });
-            router.push("/space/" + space.id);
+            router.push("/game/" + game.id);
         },
         onError: (error) => {
             if(error) return toast({
@@ -393,16 +397,36 @@ function FinalSettings({ space, config }: { space: Space, config: ClientDeployCo
         }
     });
 
+    function save() {
+
+    }
+
+    function deploy() {
+        createDeployment(config);
+    }
+
     return (<main className="h-full flex justify-center items-center">
-        <Button onClick={() => createDeployment(config)} disabled={isPending}>Deploy</Button>
+        <div className="flex flex-col p-16">
+            <div>
+                <h3>What is the Name of Your Game</h3>
+                <div className="mt-2 flex flex-row gap-2 items-center">
+                    <ChevronsLeftRight className="w-4 h-4" />
+                    <Input value={gameName} onChange={e => setGameName(e.target.value)} />
+                </div>
+            </div>
+            <div className="flex flex-row justify-around">
+                <Button onClick={save} disabled={isLoading} className="bg-m-primary">Save</Button>
+                <Button onClick={deploy} disabled={isLoading} className="bg-m-primary-dark text-m-white font-bold">Deploy</Button>
+            </div>
+        </div>
     </main>)
 }
 
-export default function DeployFlow({ space, workspace, creator }: { space: Space, workspace: Workspace, creator: Creator }) {
+export default function DeployFlow({ game, workspace, creator }: { game: Game, workspace: Workspace, creator: Creator }) {
     const [page, setPage] = useState(0);
 
     const [deployConfig, setDeployConfig] = useState({
-        spaceId: space.id,
+        gameId: game.id,
         technology: "javascript",
         runCommand: "npm run build",
         vCPU: "0.25",
@@ -415,12 +439,12 @@ export default function DeployFlow({ space, workspace, creator }: { space: Space
 
     return (<main className="flex flex-col h-[calc(100svh-72px)]">
         <div className="flex-1">
-            { page == 0 && <BuildSettings space={space} config={deployConfig} setConfig={setDeployConfig} /> }
-            { page == 1 && <DeploymentSettings space={space} config={deployConfig} setConfig={setDeployConfig} creator={creator} /> }
-            { page == 2 && <FinalSettings space={space} config={deployConfig} /> }
+            { page == 0 && <BuildSettings game={game} config={deployConfig} setConfig={setDeployConfig} /> }
+            { page == 1 && <DeploymentSettings game={game} config={deployConfig} setConfig={setDeployConfig} creator={creator} /> }
+            { page == 2 && <FinalSettings game={game} config={deployConfig} /> }
         </div>
         <div className="h-20 flex flex-row items-center px-8 py-4 bg-m-accent-ultralight text-m-black">
-            <p className="mr-auto text-lg font-medium">Deploying <span className="text-m-primary-dark">{space.name}</span></p>
+            <p className="mr-auto text-lg font-medium">Deploying <span className="text-m-primary-dark">{game.name}</span></p>
             <div className="ml-auto flex flex-row gap-6">
                 <Button variant="ghost" onClick={() => setPage(Math.max(0, page-1))} disabled={page == 0}><ChevronLeft className="size-8" /></Button>
                 <Button variant="ghost" onClick={() => setPage(Math.min(2, page+1))} disabled={page == 2}><ChevronRight className="size-8" /></Button>

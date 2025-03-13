@@ -12,28 +12,28 @@ export default async function({ params }: { params: Promise<{ id: string }> }) {
 
     const id = parseInt((await params).id);
     if(Number.isNaN(id)) return Error404({
-        message: "Unfortunately, your space was not found",
-        redirect: '/profile/spaces'
+        message: "Unfortunately, your game was not found",
+        redirect: '/profile/games'
     });
     
-    const space = await api.space.get({
-        spaceId: id,
+    const game = await api.game.get({
+        gameId: id,
         workspace: true,
         deployment: true,
         creator: true
     });
 
-    if(!space || space.createdById !== session.user.id) return Error404({
-        message: "Unfortunately, your space was not found",
-        redirect: '/profile/spaces'
+    if(!game || game.createdById !== session.user.id) return Error404({
+        message: "Unfortunately, your game was not found",
+        redirect: '/profile/games'
     });
 
     return (
         <main className="overflow-hidden">
             <Navigation user={session.user} />
             <div className="size-16"></div>
-            <CodeEditor space={space} />
-            <EditFooter space={space} />
+            <CodeEditor game={game} />
+            <EditFooter game={game} />
         </main>
     );
 }

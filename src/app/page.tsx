@@ -14,7 +14,7 @@ export default async function Home() {
             <div className="bg-m-primary-black p-24 h-[85vh] flex flex-row gap-6 items-center text-m-white border-m-primary-light">
                 <div className="flex-1 pr-24 flex flex-col gap-8 z-20">
                     <h1 className="t font-bold text-6xl">Multiplayer Made Easy &gt;&gt;&gt;</h1>   
-                    <p className="font-normal text-md">Multyx is a multiplayer browser space hoster and framework, letting you build the space, while we handle the rest.</p>
+                    <p className="font-normal text-md">Multyx is a multiplayer browser game hoster and framework, letting you build the game, while we handle the rest.</p>
                     <div className="flex flex-row justify-start gap-8">
                         <Link href="/documentation">
                             <Button className="bg-m-accent-ultrashallow text-m-black font-semibold w-48 hover:bg-m-shallow duration-300 shadow-2xl shadow-m-accent-ultradark">

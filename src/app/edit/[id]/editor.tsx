@@ -46,7 +46,7 @@ import {
     DropdownMenuSubContent,
 } from "@/components/ui/dropdown-menu";
 
-import type { Space, Workspace } from "~/server/db/schema";
+import type { Game, Workspace } from "~/server/db/schema";
 import type { FileStructure, FolderStructure } from "~/server/workspace";
 
 import { useEffect, useState } from "react";
@@ -147,8 +147,8 @@ function FileNode({ node, path, setFile, renameItem, deleteItem  }: {
 let previousClientFiles: Workspace['clientFiles'];
 let previousServerFiles: Workspace['serverFiles'];
 
-export function CodeEditor(props: { space: Space }) {
-    const [space, setSpace] = useState("server");
+export function CodeEditor(props: { game: Game }) {
+    const [game, setGame] = useState("server");
     const [openFile, setOpenFile] = useState<string[]>();
     const [saving, setSaving] = useState(false);
     const [fileName, setFileName] = useState("");
@@ -157,7 +157,7 @@ export function CodeEditor(props: { space: Space }) {
 
     const { toast } = useToast();
 
-    const workspace = props.space.workspace;
+    const workspace = props.game.workspace;
     if(!workspace) return Error500({
         message: "Could not load workspace",
         redirect: "/profile"
@@ -217,7 +217,7 @@ export function CodeEditor(props: { space: Space }) {
     const currentFileContents = (file: string[] | undefined) => {
         if(!file) return "";
 
-        let route: FileStructure | FolderStructure = space == 'server' ? workspace.serverFiles : workspace.clientFiles;
+        let route: FileStructure | FolderStructure = game == 'server' ? workspace.serverFiles : workspace.clientFiles;
         for(const property of file) {
             if("content" in route) return route.content;
 
@@ -243,7 +243,7 @@ export function CodeEditor(props: { space: Space }) {
     const codeChanged = (value: string | undefined) => {
         if(!openFile) return "";
 
-        let route: FileStructure | FolderStructure = space == 'server' ? workspace.serverFiles : workspace.clientFiles;
+        let route: FileStructure | FolderStructure = game == 'server' ? workspace.serverFiles : workspace.clientFiles;
         for(const property of openFile) {
             if("content" in route) return route.content;
 
@@ -264,13 +264,13 @@ export function CodeEditor(props: { space: Space }) {
         const serverChanges = diffFolderStructures(previousServerFiles, workspace.serverFiles);
 
         setSaving(true);
-        saveCode({ spaceId: workspace.spaceId, clientChanges, serverChanges });
+        saveCode({ gameId: workspace.gameId, clientChanges, serverChanges });
     }
 
     const createNewFile = () => {
         if(!folders) return "";
 
-        let route: FileStructure | FolderStructure = space == 'server' ? workspace.serverFiles : workspace.clientFiles;
+        let route: FileStructure | FolderStructure = game == 'server' ? workspace.serverFiles : workspace.clientFiles;
         const newFile: string[] = [];
 
         for(const property of folders) {
@@ -302,7 +302,7 @@ export function CodeEditor(props: { space: Space }) {
     const createNewFolder = () => {
         if(!folders) return;
 
-        let route: FileStructure | FolderStructure = space == 'server' ? workspace.serverFiles : workspace.clientFiles;
+        let route: FileStructure | FolderStructure = game == 'server' ? workspace.serverFiles : workspace.clientFiles;
         const newFile: string[] = [];
 
         for(const property of folders) {
@@ -323,7 +323,7 @@ export function CodeEditor(props: { space: Space }) {
     }
 
     const deleteItem = (path: string[]) => {
-        let route: FileStructure | FolderStructure = space == 'server' ? workspace.serverFiles : workspace.clientFiles;
+        let route: FileStructure | FolderStructure = game == 'server' ? workspace.serverFiles : workspace.clientFiles;
         const newFile: string[] = [];
 
         for(const property of (path.slice(0, -1) ?? [])) {
@@ -339,7 +339,7 @@ export function CodeEditor(props: { space: Space }) {
 
         // If deleting file we are currently editing, open random file
         if(openFile?.length == path.length && openFile?.every((x, i) => path[i] == x)) {
-            openFirstFile(space == 'server' ? workspace.serverFiles : workspace.clientFiles);
+            openFirstFile(game == 'server' ? workspace.serverFiles : workspace.clientFiles);
         }
         
         // Force change
@@ -347,7 +347,7 @@ export function CodeEditor(props: { space: Space }) {
     }
 
     const renameItem = (path: string[], newName: string) => {
-        let route: FileStructure | FolderStructure = space == 'server' ? workspace.serverFiles : workspace.clientFiles;
+        let route: FileStructure | FolderStructure = game == 'server' ? workspace.serverFiles : workspace.clientFiles;
         const newFile: string[] = [];
 
         for(const property of (path.slice(0, -1) ?? [])) {
@@ -373,7 +373,7 @@ export function CodeEditor(props: { space: Space }) {
     const getChildFolders = (folderPath: string[]) => {
         if(!folderPath) return [];
 
-        let route: FileStructure | FolderStructure = space == 'server' ? workspace.serverFiles : workspace.clientFiles;
+        let route: FileStructure | FolderStructure = game == 'server' ? workspace.serverFiles : workspace.clientFiles;
         const newFile: string[] = [];
 
         for(const property of folderPath) {
@@ -456,14 +456,14 @@ export function CodeEditor(props: { space: Space }) {
             <Separator className="mt-2 mb-4" />
             <Tabs defaultValue="server" className="w-full">
                 <TabsList className="grid w-full grid-cols-2">
-                    <TabsTrigger value="server" onClick={() => { setSpace("server"); openFirstFile(workspace.serverFiles) } }>Server</TabsTrigger>
-                    <TabsTrigger value="client" onClick={() => { setSpace("client"); openFirstFile(workspace.clientFiles) } }>Client</TabsTrigger>
+                    <TabsTrigger value="server" onClick={() => { setGame("server"); openFirstFile(workspace.serverFiles) } }>Server</TabsTrigger>
+                    <TabsTrigger value="client" onClick={() => { setGame("client"); openFirstFile(workspace.clientFiles) } }>Client</TabsTrigger>
                 </TabsList>
             </Tabs>
             <Separator className="mt-4 mb-2" />
             <ScrollArea className="h-full">
                 {
-                    space == 'server' && directoryReloader
+                    game == 'server' && directoryReloader
                         ? workspace.serverFiles.children.map((item, i) =>
                             <FileNode key={i} path={[]} setFile={setOpenFile} node={item} renameItem={renameItem} deleteItem={deleteItem} />)
                         : workspace.clientFiles.children.map((item, i) =>

@@ -1,7 +1,7 @@
 import { DescribeExecutionCommand, SFNClient, StartExecutionCommand } from "@aws-sdk/client-sfn";
 import { env } from "~/env";
 import type { DeploymentConfiguration } from ".";
-import { GetRunningSpaceData } from "./redis";
+import { GetRunningGameData } from "./redis";
 
 const stepFunctionClient = new SFNClient({
     region: "us-east-2",
@@ -14,11 +14,11 @@ const stepFunctionClient = new SFNClient({
 const ExecutionArnMap: Map<number, string> = new Map();
 
 export async function StartDeployFlow(config: DeploymentConfiguration, buildServer: boolean) {
-    const spaceData = await GetRunningSpaceData(config.spaceId);
-    if(spaceData?.status == "running") await StartUndeployFlow(config.spaceId, true);
+    const gameData = await GetRunningGameData(config.gameId);
+    if(gameData?.status == "running") await StartUndeployFlow(config.gameId, true);
 
     const sfnInput = {
-        spaceId: config.spaceId,
+        gameId: config.gameId,
         region: config.region,
         vCPU: config.vCPU,
         gbRAM: config.gbRAM,
@@ -34,17 +34,17 @@ export async function StartDeployFlow(config: DeploymentConfiguration, buildServ
     }));
 
     if(!exec.executionArn) return false;
-    ExecutionArnMap.set(config.spaceId, exec.executionArn);
+    ExecutionArnMap.set(config.gameId, exec.executionArn);
     return true;
 }
 
-export async function StartUndeployFlow(spaceId: number, terminate: boolean) {
-    const spaceData = await GetRunningSpaceData(spaceId);
-    if(spaceData?.status != "running") return false;
+export async function StartUndeployFlow(gameId: number, terminate: boolean) {
+    const gameData = await GetRunningGameData(gameId);
+    if(gameData?.status != "running") return false;
 
     const sfnInput = {
-        spaceId: spaceId,
-        arn: spaceData.arn,
+        gameId: gameId,
+        arn: gameData.arn,
         operation: terminate ? "deleting" : "pausing"
     };
 
@@ -54,18 +54,18 @@ export async function StartUndeployFlow(spaceId: number, terminate: boolean) {
     }));
 
     if(!exec.executionArn) return false;
-    ExecutionArnMap.set(spaceId, exec.executionArn);
+    ExecutionArnMap.set(gameId, exec.executionArn);
     return true;
 }
 
-export async function CheckDeployFlowStatus(spaceId: number) {
-    const spaceData = await GetRunningSpaceData(spaceId);
-    if(spaceData?.status == "running") {
-        ExecutionArnMap.delete(spaceId);
+export async function CheckDeployFlowStatus(gameId: number) {
+    const gameData = await GetRunningGameData(gameId);
+    if(gameData?.status == "running") {
+        ExecutionArnMap.delete(gameId);
         return "SUCCEEDED";
     }
     
-    const executionArn = ExecutionArnMap.get(spaceId);
+    const executionArn = ExecutionArnMap.get(gameId);
     if(!executionArn) return "FAILED";
 
     const command = new DescribeExecutionCommand({ executionArn });

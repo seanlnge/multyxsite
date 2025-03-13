@@ -132,10 +132,10 @@ export const creatorVerificationTokens = createTable("creator_verification_token
     compoundKey: primaryKey({ columns: [vt.identifier, vt.token] }),
 }));
 
-export const spaces = createTable("space", {
+export const games = createTable("game", {
     id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
     name: varchar("name", { length: 256 }),
-    description: varchar("description", { length: 4096 }).$default(() => "My Multyx space"),
+    description: varchar("description", { length: 4096 }).$default(() => "My Multyx game"),
     createdById: varchar("created_by", { length: 256 }).notNull().references(() => creators.id),
     createdAt: timestamp("created_at", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull(),
@@ -146,7 +146,7 @@ export const spaces = createTable("space", {
 }));
 
 export const workspaces = createTable("workspace", {
-    spaceId: integer("space_id").references(() => spaces.id).notNull().primaryKey(),
+    gameId: integer("game_id").references(() => games.id).notNull().primaryKey(),
     createdById: varchar("created_by", { length: 256 }).notNull().references(() => creators.id),
     serverFiles: jsonb("server_files").$type<FolderStructure>().notNull(),
     clientFiles: jsonb("client_files").$type<FolderStructure>().notNull(),
@@ -157,7 +157,7 @@ export const deploymentStatus = pgEnum("status", ["building", "running", "stoppe
 export const deploymentVCPU = pgEnum("vcpu", ["0.125", "0.25", "0.5", "1", "2"]);
 
 export const deployments = createTable("deployment", {
-    spaceId: integer("space_id").references(() => spaces.id).primaryKey(),
+    gameId: integer("game_id").references(() => games.id).primaryKey(),
     createdById: varchar("created_by", { length: 256 }).notNull().references(() => creators.id),
     status: deploymentStatus("status").notNull(),
     region: varchar("region", { length: 32 }).notNull(),
@@ -173,10 +173,10 @@ export const deployments = createTable("deployment", {
     forceSignIn: boolean("force_sign_in").notNull()
 });
 
-/* All relations between spaces */
+/* All relations between games */
 export const creatorsRelations = relations(creators, ({ many }) => ({
     accounts: many(creatorAccounts),
-    spaces: many(spaces)
+    games: many(games)
 }));
 
 export const creatorAccountsRelations = relations(creatorAccounts, ({ one }) => ({
@@ -187,25 +187,25 @@ export const creatorSessionsRelations = relations(creatorSessions, ({ one }) => 
     creator: one(creators, { fields: [creatorSessions.userId], references: [creators.id] }),
 }));
 
-export const spacesRelations = relations(spaces, ({ one }) => ({
-    workspace: one(workspaces, { fields: [spaces.id], references: [workspaces.spaceId] }),
-    deployment: one(deployments, { fields: [spaces.id], references: [deployments.spaceId] }),
-    creator: one(creators, { fields: [spaces.createdById], references: [creators.id] })
+export const gamesRelations = relations(games, ({ one }) => ({
+    workspace: one(workspaces, { fields: [games.id], references: [workspaces.gameId] }),
+    deployment: one(deployments, { fields: [games.id], references: [deployments.gameId] }),
+    creator: one(creators, { fields: [games.createdById], references: [creators.id] })
 }));
 
 export const workspacesRelations = relations(workspaces, ({ one }) => ({
-    space: one(spaces, { fields: [workspaces.spaceId], references: [spaces.id] })
+    game: one(games, { fields: [workspaces.gameId], references: [games.id] })
 }));
 
 export const deploymentsRelations = relations(deployments, ({ one }) => ({
-    space: one(spaces, { fields: [deployments.spaceId], references: [spaces.id] })
+    game: one(games, { fields: [deployments.gameId], references: [games.id] })
 }));
 
 
 /* Stripe payments */
 export const checkoutStatus = pgEnum("checkout_status", ["open", "complete", "canceled"]);
 export const checkoutSessions = createTable("checkout_session", {
-    checkoutId: varchar("checkout_id", { length: 128 }).notNull().unique().primaryKey(),
+    checkoutId: varchar("checkout_id", { length: 128 }).notNull().primaryKey(),
     status: checkoutStatus("status").notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull(),
 });
@@ -214,10 +214,10 @@ export const checkoutSessions = createTable("checkout_session", {
 /* Types for client-side use */
 type Merge<T> = T extends infer U ? { [K in keyof U]: U[K] } : never 
 export type Player = typeof players.$inferSelect;
-export type Creator = Merge<typeof creators.$inferSelect & { spaces?: Space[] }>;
-export type Space = Merge<typeof spaces.$inferSelect & { deployment?: Deployment, workspace?: Workspace, creator?: Creator }>;
-export type Workspace = Merge<typeof workspaces.$inferSelect & { space?: Space }>;
-export type Deployment = Merge<typeof deployments.$inferSelect & { space?: Space }>;
+export type Creator = Merge<typeof creators.$inferSelect & { games?: Game[] }>;
+export type Game = Merge<typeof games.$inferSelect & { deployment?: Deployment, workspace?: Workspace, creator?: Creator }>;
+export type Workspace = Merge<typeof workspaces.$inferSelect & { game?: Game }>;
+export type Deployment = Merge<typeof deployments.$inferSelect & { game?: Game }>;
 export const VCPUOptions = deploymentVCPU.enumValues;
 export type CheckoutSession = typeof checkoutSessions.$inferSelect;
 export const CheckoutStatusOptions = checkoutStatus.enumValues;

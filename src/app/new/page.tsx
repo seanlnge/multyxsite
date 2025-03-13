@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { auth } from "~/server/auth";
-import NewSpaceFlow from "./new";
+import NewGameFlow from "./new";
 import Navigation from "~/app/components/navigation";
 import Footer from "../components/footer";
 
@@ -11,7 +11,7 @@ export default async function () {
     return <main>
         <Navigation user={session.user} />
         <div className="size-[72px]" />
-        <NewSpaceFlow />
+        <NewGameFlow />
         <Footer user={session.user} />
     </main>
 }
