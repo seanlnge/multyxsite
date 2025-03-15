@@ -1,13 +1,15 @@
 export type FileStructure = {
     name: string,
     content?: string,
-    getUrl?: string,
-    putUrl?: string
+    getUrl: string,
+    putUrl: string
 };
 export type FolderStructure = {
     name: string,
     children: (FileStructure | FolderStructure)[]
 }
+
+export const isFile = (structure: FileStructure | FolderStructure): structure is FileStructure => "getUrl" in structure;
 
 async function RetrieveFile(url: string) {
     const res = await fetch(url);

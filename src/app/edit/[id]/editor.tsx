@@ -32,12 +32,13 @@ import { DirectoryBreadcrumb } from "./directory";
 import { MultyxTypeDeclaration } from "./multyx";
 import { FileIcon, FileNode } from "./filenode";
 
-import { FileStructure, FolderStructure } from "./filestore";
+import { FileStructure, FolderStructure, isFile } from "./filestore";
 
 export function CodeEditor({ workspace }: {
     workspace: {
         server: FolderStructure,
-        client: FolderStructure
+        client: FolderStructure,
+        gameId: number,
     }
 }) {
     const [space, setSpace] = useState("server");
@@ -57,7 +58,7 @@ export function CodeEditor({ workspace }: {
     const openFirstFile = (folder: FolderStructure, path: string[] = []) => {
         const next: FolderStructure[] = [];
         for(const child of folder.children) {
-            if("content" in child) {
+            if(isFile(child)) {
                 setOpenFile([...path, child.name]);
                 setFolders(path);
                 return true;
@@ -73,39 +74,15 @@ export function CodeEditor({ workspace }: {
     };
     
     useEffect(() => {
-        previousClient = JSON.parse(JSON.stringify(workspace.client));
-        previousServer = JSON.parse(JSON.stringify(workspace.server));
         openFirstFile(workspace.server);
     }, []);
-
-    const { mutate: saveCode } = api.workspace.save.useMutation({
-        onSuccess: () => {
-            setSaving(false);
-            previousClient = JSON.parse(JSON.stringify(workspace.client));
-            previousServer = JSON.parse(JSON.stringify(workspace.server));
-            toast({
-                className: "bg-green-200",
-                title: "Saved!",
-                description: "Your code was successfully saved",
-            });
-        },
-        onError: () => {
-            setSaving(false);
-            toast({
-                title: "Uh oh!",
-                description: "Could not save your code. Please try again",
-                action: <ToastAction altText="okay">Okay</ToastAction>,
-                variant: "destructive"
-            });
-        }
-    });
 
     const currentFileContents = (file: string[] | undefined) => {
         if(!file) return "";
 
         let route: FileStructure | FolderStructure = space == 'server' ? workspace.server : workspace.client;
         for(const property of file) {
-            if("content" in route) return route.content;
+            if(isFile(route)) return route.content;
 
             const nextLayer: FileStructure | FolderStructure | undefined = route.children.find(x => x.name == property);
             if(!nextLayer) return "";
@@ -131,7 +108,7 @@ export function CodeEditor({ workspace }: {
 
         let route: FileStructure | FolderStructure = space == 'server' ? workspace.server : workspace.client;
         for(const property of openFile) {
-            if("content" in route) return route.content;
+            if(isFile(route)) return route.content;
 
             const nextLayer: FileStructure | FolderStructure | undefined = route.children.find(x => x.name == property);
             if(!nextLayer) return "";
@@ -143,27 +120,25 @@ export function CodeEditor({ workspace }: {
     }
 
     const save = () => {
-        console.log(previousClient, previousServer);
-        if(!previousClient || !previousServer) return;
+        /* if(!previousClient || !previousServer) return;
 
         const clientChanges = diffFolderStructures(previousClient, workspace.client);
         const serverChanges = diffFolderStructures(previousServer, workspace.server);
-
+ */
         setSaving(true);
-        saveCode({ gameId: workspace.gameId, clientChanges, serverChanges });
     }
 
     const createNewFile = () => {
         if(!folders) return "";
 
-        let route: FileStructure | FolderStructure = space == 'server' ? workspace.server : workspace.client;
+        let route: FolderStructure = space == 'server' ? workspace.server : workspace.client;
         const newFile: string[] = [];
 
         for(const property of folders) {
             const nextLayer: FileStructure | FolderStructure | undefined = route.children.find(x => x.name == property);
             if(!nextLayer) return;
-            if("content" in nextLayer) break;
-            route = nextLayer;
+            if("getUrl" in nextLayer) break;
+            route = nextLayer as FolderStructure;
             newFile.push(route.name);
         }
 
@@ -178,7 +153,9 @@ export function CodeEditor({ workspace }: {
 
         route.children.push({
             name: fileName,
-            content: ""
+            content: "",
+            getUrl: "",
+            putUrl: ""
         });
 
         setOpenFile([...newFile, fileName]);
@@ -193,8 +170,7 @@ export function CodeEditor({ workspace }: {
 
         for(const property of folders) {
             const nextLayer: FileStructure | FolderStructure | undefined = route.children.find(x => x.name == property);
-            if(!nextLayer) return;
-            if("content" in nextLayer) break;
+            if(!nextLayer || isFile(nextLayer)) break;
             route = nextLayer;
             newFile.push(route.name);
         }
@@ -214,8 +190,7 @@ export function CodeEditor({ workspace }: {
 
         for(const property of (path.slice(0, -1) ?? [])) {
             const nextLayer: FileStructure | FolderStructure | undefined = route.children.find(x => x.name == property);
-            if(!nextLayer) return;
-            if("content" in nextLayer) break;
+            if(!nextLayer || isFile(nextLayer)) break;
             route = nextLayer;
             newFile.push(route.name);
         }
@@ -238,8 +213,7 @@ export function CodeEditor({ workspace }: {
 
         for(const property of (path.slice(0, -1) ?? [])) {
             const nextLayer: FileStructure | FolderStructure | undefined = route.children.find(x => x.name == property);
-            if(!nextLayer) return;
-            if("content" in nextLayer) break;
+            if(!nextLayer || isFile(nextLayer)) break;
             route = nextLayer;
             newFile.push(route.name);
         }
@@ -264,8 +238,7 @@ export function CodeEditor({ workspace }: {
 
         for(const property of folderPath) {
             const nextLayer: FileStructure | FolderStructure | undefined = route.children.find(x => x.name == property);
-            if(!nextLayer) return [];
-            if("content" in nextLayer) break;
+            if(!nextLayer || isFile(nextLayer)) break;
             route = nextLayer;
             newFile.push(route.name);
         }

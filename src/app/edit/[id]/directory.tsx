@@ -13,8 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
-
-import type { FolderStructure } from "~/server/workspace";
+import { FolderStructure } from "./filestore";
 
 export function DirectoryBreadcrumb({ folders, setFolders, getChildFolders }: {
     setFolders: any,

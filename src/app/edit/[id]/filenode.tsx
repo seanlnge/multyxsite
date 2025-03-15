@@ -47,7 +47,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 import type { Game, Workspace } from "~/server/db/schema";
-import { FileStructure, FolderStructure } from "./filestore";
+import { FileStructure, FolderStructure, isFile } from "./filestore";
 import { useState } from "react";
 import { Input } from "~/app/components/ui/input";
 
@@ -71,7 +71,6 @@ export function FileNode({ node, path, setFile, renameItem, deleteItem  }: {
 }) {
     const [open, setOpen] = useState(false);
     const [rename, setRename] = useState("");
-    const folder = "children" in node;
 
     return (
         <div className="pl-2">
@@ -80,13 +79,13 @@ export function FileNode({ node, path, setFile, renameItem, deleteItem  }: {
                     variant="ghost"
                     className="flex items-center w-full justify-between text-left gap-2 flex-1"
                     onClick={() => {
-                        if(folder) return setOpen(!open);
-                        return setFile([...path, node.name]);
+                        if(isFile(node)) return setFile([...path, node.name]);
+                        return setOpen(!open);
                     }}
                 >
-                    {folder
-                        ? open ? <FolderOpen className="w-4 h-4" /> : <Folder className="w-4 h-4" />
-                        : <FileIcon fileName={node.name} className="w-4 h-4" />
+                    {isFile(node)
+                        ? <FileIcon fileName={node.name} className="w-4 h-4" />
+                        : open ? <FolderOpen className="w-4 h-4" /> : <Folder className="w-4 h-4" />
                     }
                     <span className="flex-1">{node.name}</span>
                 </Button>
@@ -120,7 +119,7 @@ export function FileNode({ node, path, setFile, renameItem, deleteItem  }: {
                     </DropdownMenuContent>
                 </DropdownMenu>
             </div>
-            {open && folder && (
+            {open && !isFile(node) && (
                 <div className="pl-4">
                     {node.children.map((child, index: number) => (
                         <FileNode

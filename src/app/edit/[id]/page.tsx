@@ -25,13 +25,13 @@ export default async function({ params }: { params: Promise<{ id: string }> }) {
         redirect: '/profile/games'
     });
     
-    const workspace = await GenerateWorkspace(fileStore);
+    const workspace = { gameId: game.id, ...(await GenerateWorkspace(fileStore)) };
 
     return (
         <main className="overflow-hidden">
             <Navigation user={session.user} />
             <div className="size-16"></div>
-            <CodeEditor workspace={workspace} fileStore={fileStore} />
+            <CodeEditor workspace={workspace} />
             <EditFooter game={game} />
         </main>
     );
