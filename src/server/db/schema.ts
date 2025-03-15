@@ -14,6 +14,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { type AdapterAccount } from "next-auth/adapters";
 import { FolderStructure } from "../workspace";
+import { type Merge } from "../workspace/utils";
 
 export const createTable = pgTableCreator((name) => `multyxsite_${name}`);
 
@@ -212,7 +213,6 @@ export const checkoutSessions = createTable("checkout_session", {
 
 
 /* Types for client-side use */
-type Merge<T> = T extends infer U ? { [K in keyof U]: U[K] } : never 
 export type Player = typeof players.$inferSelect;
 export type Creator = Merge<typeof creators.$inferSelect & { games?: Game[] }>;
 export type Game = Merge<typeof games.$inferSelect & { deployment?: Deployment, workspace?: Workspace, creator?: Creator }>;

@@ -24,14 +24,10 @@ export default async function({ params }: { params: Promise<{ id: string }> }) {
         redirect: '/games'
     });
 
-    const workspace = await api.workspace.get({ gameId: id });
-
-    if(workspace == null) return redirect("/game/edit/" + id);
-    
     return (<main>
         <NavigationBar user={session?.user} />
         <div className="size-[72px]"></div>
-        <DeployFlow game={game} workspace={workspace} creator={game.creator} />
+        <DeployFlow game={game} creator={game.creator} />
         <Footer user={session?.user} />
     </main>);
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Calendar, CalendarDays, ChevronLeft, ChevronLeftSquare, ChevronRight, ChevronRightSquare, ChevronsLeftRight, Clock, Cpu, Dice5, Earth, Sun } from "lucide-react";
+import { Calendar, CalendarDays, ChevronLeft, ChevronLeftSquare, ChevronRight, ChevronRightSquare, ChevronsLeftRight, CircleCheck, Clock, Cpu, Dice5, Earth, Rocket, Save, Sun } from "lucide-react";
 import { Dispatch, SetStateAction, useState } from "react";
 import { useToast } from "~/app/components/hooks/use-toast";
 import { Button } from "~/app/components/ui/button";
@@ -15,8 +15,10 @@ import { ScrollArea } from "~/app/components/ui/scroll-area";
 import { Separator } from "~/app/components/ui/separator";
 import Link from "next/link";
 import { Switch } from "~/app/components/ui/switch";
-import { CalculateTokensPerHour } from "~/lib/utils";
+import { CalculateTokensPerHour, DateToString } from "~/lib/utils";
 import { TRPCError } from "@trpc/server";
+import { Textarea } from "~/app/components/ui/textarea";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "~/app/components/ui/hover-card";
 
 type ClientDeployConfig = Omit<DeploymentConfiguration, "clientFiles" | "serverFiles">
 
@@ -376,7 +378,7 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
     const router = useRouter();
     const [isLoading, setLoading] = useState(false);
     const [gameName, setGameName] = useState(game.name ?? "");
-    const [gameDescription, setGameDescription] = useState(game.description);
+    const [gameDescription, setGameDescription] = useState(game.description ?? "");
 
     const { mutate: createDeployment, isPending } = api.deploy.deploy.useMutation({
         onSuccess: (error) => {
@@ -406,23 +408,60 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
     }
 
     return (<main className="h-full flex justify-center items-center">
-        <div className="flex flex-col p-16">
-            <div>
-                <h3>What is the Name of Your Game</h3>
-                <div className="mt-2 flex flex-row gap-2 items-center">
-                    <ChevronsLeftRight className="w-4 h-4" />
-                    <Input value={gameName} onChange={e => setGameName(e.target.value)} />
+        <div className="flex flex-row w-full">
+            <div className="flex-1 flex flex-col gap-8 p-12 px-32">
+            <div className="w-full text-center py-2">
+                <h1 className="font-semibold text-lg">Final Options</h1>
+            </div>
+                <div>
+                    <h3>Change Your Game's Name? (optional)</h3>
+                    <div className="mt-2 flex flex-row gap-2 items-center">
+                        <ChevronsLeftRight className="w-4 h-4" />
+                        <Input value={gameName} onChange={e => setGameName(e.target.value)} />
+                    </div>
+                </div>
+                <div>
+                    <h3>Change Your Game's Description? (optional)</h3>
+                    <div className="mt-2 flex flex-row gap-2 items-center">
+                        <ChevronsLeftRight className="w-4 h-4" />
+                        <Textarea value={gameDescription} onChange={e => setGameDescription(e.target.value)} />
+                    </div>
+                </div>
+                <div className="flex flex-row justify-between mt-auto">
+                    <Button onClick={save} disabled={isLoading} className="bg-m-primary-shallow w-32">Save<Save /></Button>
+                    <Button onClick={deploy} disabled={isLoading} className="bg-m-primary-dark text-m-white w-32 font-semibold shadow-lg shadow-m-primary-light">Deploy<Rocket /></Button>
+                </div>
+                <div>
+                    <h3>Upload an Image for Your Game? (optional)</h3>
                 </div>
             </div>
-            <div className="flex flex-row justify-around">
-                <Button onClick={save} disabled={isLoading} className="bg-m-primary">Save</Button>
-                <Button onClick={deploy} disabled={isLoading} className="bg-m-primary-dark text-m-white font-bold">Deploy</Button>
+            <div className="flex-1 flex items-center justify-center p-48 h-[calc(100vh-152px)]">
+                <div className="w-full bg-[url(/tessellation_shallow.png)] bg-fixed aspect-square p-8 shadow-xl hover:shadow-2xl hover:cursor-pointer flex flex-col">
+                    <div className="flex">
+                        <h1 className="text-lg mr-auto">{game.name}</h1>
+                        <HoverCard>
+                            <HoverCardTrigger asChild>
+                                <div>
+                                    <p className="ml-auto text-m-accent"><CircleCheck /></p>
+                                </div>
+                            </HoverCardTrigger>
+                            <HoverCardContent className="w-auto">
+                                <p className="text-nowrap text-sm">This game is up and running</p>
+                            </HoverCardContent>
+                        </HoverCard>
+                    </div>
+                    <p className="py-2">{Math.round(Math.random() * config.maxPlayers / 3 + config.maxPlayers / 2)}{config.maxPlayers != 0 ? " / " + config.maxPlayers : ""} players</p>
+                    <div className="mt-auto flex items-center">
+                        <p className="font-header text-m-accent font-medium">{DateToString(game.createdAt)}</p>
+                        <Button className="ml-auto w-24">View</Button>
+                    </div>
+                </div>
             </div>
         </div>
     </main>)
 }
 
-export default function DeployFlow({ game, workspace, creator }: { game: Game, workspace: Workspace, creator: Creator }) {
+export default function DeployFlow({ game, creator }: { game: Game, creator: Creator }) {
     const [page, setPage] = useState(0);
 
     const [deployConfig, setDeployConfig] = useState({

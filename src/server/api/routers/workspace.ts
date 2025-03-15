@@ -11,9 +11,10 @@ import { games, Workspace, workspaces } from "~/server/db/schema";
 import { TRPCError } from "@trpc/server";
 import { GetClientFiles, GetServerFiles, StoreChanges, type Template } from "~/server/workspace";
 import { GetProminentLanguage } from '../../workspace/utils';
+import { aws } from "~/server/aws";
 
 export const workspaceRouter = createTRPCRouter({
-    get: protectedProcedure
+    getFileStore: protectedProcedure
         .input(z.object({ gameId: z.number() }))
         .query(async ({ ctx, input }) => {
             if(!Number.isInteger(input.gameId)) return null;
@@ -21,10 +22,18 @@ export const workspaceRouter = createTRPCRouter({
             const workspace = await ctx.db.query.workspaces.findFirst({
                 where: eq(workspaces.gameId, input.gameId)
             });
-
             if(workspace?.createdById !== ctx.session.user.id) return null;
-            
-            return workspace ?? null;
+
+            return {
+                server: {
+                    gets: await aws.s3.CreatePresignedGets(input.gameId, "server"),
+                    puts: await aws.s3.CreatePresignedPuts(input.gameId, "server"),
+                },
+                client: {
+                    gets: await aws.s3.CreatePresignedGets(input.gameId, "client"),
+                    puts: await aws.s3.CreatePresignedPuts(input.gameId, "client")
+                }
+            };
         }),
 
     getStatistics: publicProcedure

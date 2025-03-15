@@ -2,23 +2,12 @@
 
 import {
     Folder,
-    FileText,
     FilePlus2,
     FolderPlus,
     Save,
     ArrowDownToLine,
-    EllipsisVertical,
     Loader2,
-    FolderOpen,
-    Braces
 } from "lucide-react";
-
-import {
-    JavascriptOriginal,
-    TypescriptPlain,
-    Html5Plain,
-    Css3Plain,
-} from 'devicons-react';
 
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -34,121 +23,24 @@ import {
     PopoverClose
 } from "@/components/ui/popover";
 
-import {
-    DropdownMenu,
-    DropdownMenuTrigger,
-    DropdownMenuSeparator,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSub,
-    DropdownMenuSubTrigger, 
-    DropdownMenuSubContent,
-} from "@/components/ui/dropdown-menu";
-
-import type { Game, Workspace } from "~/server/db/schema";
-import type { FileStructure, FolderStructure } from "~/server/workspace";
-
 import { useEffect, useState } from "react";
 import { api } from "~/trpc/react"; 
 import Editor from '@monaco-editor/react';
 import { diffFolderStructures } from "./changes";
 import { Input } from "~/app/components/ui/input";
 import { DirectoryBreadcrumb } from "./directory";
-import Error500 from "~/app/pages/500";
 import { MultyxTypeDeclaration } from "./multyx";
+import { FileIcon, FileNode } from "./filenode";
 
-const FileIcon = (props: { fileName: string, className?: string }) => {
-    const extension = props.fileName.split(".").slice(-1)[0];
+import { FileStructure, FolderStructure } from "./filestore";
 
-    if(extension == 'js') return <JavascriptOriginal className={props.className} />
-    if(extension == 'css') return <Css3Plain className={props.className} />
-    if(extension == 'html') return <Html5Plain className={props.className} />
-    if(extension == 'ts') return <TypescriptPlain className={props.className} />
-    if(extension == 'json') return <Braces className={props.className} />
-    return <FileText className={props.className} />
-};
-function FileNode({ node, path, setFile, renameItem, deleteItem  }: {
-    node: FileStructure | FolderStructure,
-    path: string[],
-    setFile: ReturnType<typeof useState<string[]>>[1],
-    renameItem: (path: string[], name: string) => void,
-    deleteItem: (path: string[]) => void
+export function CodeEditor({ workspace }: {
+    workspace: {
+        server: FolderStructure,
+        client: FolderStructure
+    }
 }) {
-    const [open, setOpen] = useState(false);
-    const [rename, setRename] = useState("");
-    const folder = "children" in node;
-
-    return (
-        <div className="pl-2">
-            <div className="flex items-center">
-                <Button
-                    variant="ghost"
-                    className="flex items-center w-full justify-between text-left gap-2 flex-1"
-                    onClick={() => {
-                        if(folder) return setOpen(!open);
-                        return setFile([...path, node.name]);
-                    }}
-                >
-                    {folder
-                        ? open ? <FolderOpen className="w-4 h-4" /> : <Folder className="w-4 h-4" />
-                        : <FileIcon fileName={node.name} className="w-4 h-4" />
-                    }
-                    <span className="flex-1">{node.name}</span>
-                </Button>
-                
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild className="w-4">
-                        <EllipsisVertical color="#ccc"/>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent className="w-36">
-                        <DropdownMenuLabel>{node.name}</DropdownMenuLabel>
-                        <DropdownMenuSeparator />  
-                        <DropdownMenuSub>
-                            <DropdownMenuSubTrigger>
-                                Rename
-                            </DropdownMenuSubTrigger>
-                            <DropdownMenuSubContent className="w-64 flex flex-row items-center justify-around p-4 gap-2">
-                                <Input
-                                    id="width"
-                                    value={rename}
-                                    onChange={e => setRename(e.target.value)}
-                                    className="col-span-2 h-8 flex-1"
-                                />
-                                <DropdownMenuItem asChild>
-                                    <Button onClick={() => renameItem([...path, node.name], rename)}>Rename</Button>
-                                </DropdownMenuItem>
-                            </DropdownMenuSubContent>
-                        </DropdownMenuSub>
-                        <DropdownMenuItem onClick={() => deleteItem([...path, node.name])} className="text-red-500">
-                            Delete
-                        </DropdownMenuItem>
-                    </DropdownMenuContent>
-                </DropdownMenu>
-            </div>
-            {open && folder && (
-                <div className="pl-4">
-                    {node.children.map((child, index: number) => (
-                        <FileNode
-                            key={index}
-                            node={child}
-                            path={[...path, node.name]}
-                            setFile={setFile}
-                            deleteItem={deleteItem}
-                            renameItem={renameItem}
-                        />
-                    ))}
-                </div>
-            )}
-        </div>
-    );
-}
-
-let previousClientFiles: Workspace['clientFiles'];
-let previousServerFiles: Workspace['serverFiles'];
-
-export function CodeEditor(props: { game: Game }) {
-    const [game, setGame] = useState("server");
+    const [space, setSpace] = useState("server");
     const [openFile, setOpenFile] = useState<string[]>();
     const [saving, setSaving] = useState(false);
     const [fileName, setFileName] = useState("");
@@ -156,12 +48,6 @@ export function CodeEditor(props: { game: Game }) {
     const [directoryReloader, forceDirectoryReload] = useState(3);
 
     const { toast } = useToast();
-
-    const workspace = props.game.workspace;
-    if(!workspace) return Error500({
-        message: "Could not load workspace",
-        redirect: "/profile"
-    });
 
     // Add multyx autofill and type definitions into editor
     const addMultyxLibs = (_: any, monaco: any) => {
@@ -187,16 +73,16 @@ export function CodeEditor(props: { game: Game }) {
     };
     
     useEffect(() => {
-        previousClientFiles = JSON.parse(JSON.stringify(workspace.clientFiles));
-        previousServerFiles = JSON.parse(JSON.stringify(workspace.serverFiles));
-        openFirstFile(workspace.serverFiles);
+        previousClient = JSON.parse(JSON.stringify(workspace.client));
+        previousServer = JSON.parse(JSON.stringify(workspace.server));
+        openFirstFile(workspace.server);
     }, []);
 
     const { mutate: saveCode } = api.workspace.save.useMutation({
         onSuccess: () => {
             setSaving(false);
-            previousClientFiles = JSON.parse(JSON.stringify(workspace.clientFiles));
-            previousServerFiles = JSON.parse(JSON.stringify(workspace.serverFiles));
+            previousClient = JSON.parse(JSON.stringify(workspace.client));
+            previousServer = JSON.parse(JSON.stringify(workspace.server));
             toast({
                 className: "bg-green-200",
                 title: "Saved!",
@@ -217,7 +103,7 @@ export function CodeEditor(props: { game: Game }) {
     const currentFileContents = (file: string[] | undefined) => {
         if(!file) return "";
 
-        let route: FileStructure | FolderStructure = game == 'server' ? workspace.serverFiles : workspace.clientFiles;
+        let route: FileStructure | FolderStructure = space == 'server' ? workspace.server : workspace.client;
         for(const property of file) {
             if("content" in route) return route.content;
 
@@ -243,7 +129,7 @@ export function CodeEditor(props: { game: Game }) {
     const codeChanged = (value: string | undefined) => {
         if(!openFile) return "";
 
-        let route: FileStructure | FolderStructure = game == 'server' ? workspace.serverFiles : workspace.clientFiles;
+        let route: FileStructure | FolderStructure = space == 'server' ? workspace.server : workspace.client;
         for(const property of openFile) {
             if("content" in route) return route.content;
 
@@ -257,11 +143,11 @@ export function CodeEditor(props: { game: Game }) {
     }
 
     const save = () => {
-        console.log(previousClientFiles, previousServerFiles);
-        if(!previousClientFiles || !previousServerFiles) return;
+        console.log(previousClient, previousServer);
+        if(!previousClient || !previousServer) return;
 
-        const clientChanges = diffFolderStructures(previousClientFiles, workspace.clientFiles);
-        const serverChanges = diffFolderStructures(previousServerFiles, workspace.serverFiles);
+        const clientChanges = diffFolderStructures(previousClient, workspace.client);
+        const serverChanges = diffFolderStructures(previousServer, workspace.server);
 
         setSaving(true);
         saveCode({ gameId: workspace.gameId, clientChanges, serverChanges });
@@ -270,7 +156,7 @@ export function CodeEditor(props: { game: Game }) {
     const createNewFile = () => {
         if(!folders) return "";
 
-        let route: FileStructure | FolderStructure = game == 'server' ? workspace.serverFiles : workspace.clientFiles;
+        let route: FileStructure | FolderStructure = space == 'server' ? workspace.server : workspace.client;
         const newFile: string[] = [];
 
         for(const property of folders) {
@@ -281,7 +167,7 @@ export function CodeEditor(props: { game: Game }) {
             newFile.push(route.name);
         }
 
-        if(route === workspace.serverFiles && (fileName == "buildspec.yml" || fileName == "Dockerfile")) {
+        if(route === workspace.server && (fileName == "buildspec.yml" || fileName == "Dockerfile")) {
             toast({
                 title: "Uh oh!",
                 description: "Cannot create a file with that name!",
@@ -302,7 +188,7 @@ export function CodeEditor(props: { game: Game }) {
     const createNewFolder = () => {
         if(!folders) return;
 
-        let route: FileStructure | FolderStructure = game == 'server' ? workspace.serverFiles : workspace.clientFiles;
+        let route: FileStructure | FolderStructure = space == 'server' ? workspace.server : workspace.client;
         const newFile: string[] = [];
 
         for(const property of folders) {
@@ -323,7 +209,7 @@ export function CodeEditor(props: { game: Game }) {
     }
 
     const deleteItem = (path: string[]) => {
-        let route: FileStructure | FolderStructure = game == 'server' ? workspace.serverFiles : workspace.clientFiles;
+        let route: FileStructure | FolderStructure = space == 'server' ? workspace.server : workspace.client;
         const newFile: string[] = [];
 
         for(const property of (path.slice(0, -1) ?? [])) {
@@ -339,7 +225,7 @@ export function CodeEditor(props: { game: Game }) {
 
         // If deleting file we are currently editing, open random file
         if(openFile?.length == path.length && openFile?.every((x, i) => path[i] == x)) {
-            openFirstFile(game == 'server' ? workspace.serverFiles : workspace.clientFiles);
+            openFirstFile(space == 'server' ? workspace.server : workspace.client);
         }
         
         // Force change
@@ -347,7 +233,7 @@ export function CodeEditor(props: { game: Game }) {
     }
 
     const renameItem = (path: string[], newName: string) => {
-        let route: FileStructure | FolderStructure = game == 'server' ? workspace.serverFiles : workspace.clientFiles;
+        let route: FileStructure | FolderStructure = space == 'server' ? workspace.server : workspace.client;
         const newFile: string[] = [];
 
         for(const property of (path.slice(0, -1) ?? [])) {
@@ -373,7 +259,7 @@ export function CodeEditor(props: { game: Game }) {
     const getChildFolders = (folderPath: string[]) => {
         if(!folderPath) return [];
 
-        let route: FileStructure | FolderStructure = game == 'server' ? workspace.serverFiles : workspace.clientFiles;
+        let route: FileStructure | FolderStructure = space == 'server' ? workspace.server : workspace.client;
         const newFile: string[] = [];
 
         for(const property of folderPath) {
@@ -456,17 +342,17 @@ export function CodeEditor(props: { game: Game }) {
             <Separator className="mt-2 mb-4" />
             <Tabs defaultValue="server" className="w-full">
                 <TabsList className="grid w-full grid-cols-2">
-                    <TabsTrigger value="server" onClick={() => { setGame("server"); openFirstFile(workspace.serverFiles) } }>Server</TabsTrigger>
-                    <TabsTrigger value="client" onClick={() => { setGame("client"); openFirstFile(workspace.clientFiles) } }>Client</TabsTrigger>
+                    <TabsTrigger value="server" onClick={() => { setSpace("server"); openFirstFile(workspace.server) } }>Server</TabsTrigger>
+                    <TabsTrigger value="client" onClick={() => { setSpace("client"); openFirstFile(workspace.client) } }>Client</TabsTrigger>
                 </TabsList>
             </Tabs>
             <Separator className="mt-4 mb-2" />
             <ScrollArea className="h-full">
                 {
-                    game == 'server' && directoryReloader
-                        ? workspace.serverFiles.children.map((item, i) =>
+                    space == 'server' && directoryReloader
+                        ? workspace.server.children.map((item, i) =>
                             <FileNode key={i} path={[]} setFile={setOpenFile} node={item} renameItem={renameItem} deleteItem={deleteItem} />)
-                        : workspace.clientFiles.children.map((item, i) =>
+                        : workspace.client.children.map((item, i) =>
                             <FileNode key={i} path={[]} setFile={setOpenFile} node={item} renameItem={renameItem} deleteItem={deleteItem} />)
                 }
             </ScrollArea>

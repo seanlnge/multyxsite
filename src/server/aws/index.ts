@@ -1,5 +1,5 @@
 import type { FolderStructure } from "../workspace";
-import { DeleteClientFiles, DeleteServerFiles, StoreClientFiles, StoreServerFiles } from "./s3";
+import { CreatePresignedGets, CreatePresignedPuts, DeleteClientFiles, DeleteServerFiles, StoreClientFiles, StoreServerFiles } from "./s3";
 import { GetRunningGameData } from "./redis";
 import { CheckDeployFlowStatus, StartDeployFlow, StartUndeployFlow } from "./sfn";
 import type { VCPUOptions } from "../db/schema";
@@ -28,7 +28,9 @@ export const aws = {
         StoreServerFiles,
         StoreClientFiles,
         DeleteServerFiles,
-        DeleteClientFiles
+        DeleteClientFiles,
+        CreatePresignedGets,
+        CreatePresignedPuts
     },
     sfn: {
         StartDeployFlow,

@@ -1,6 +1,8 @@
 import { FolderStructure } from ".";
 import crypto from "crypto";
 
+export type Merge<T> = T extends infer U ? { [K in keyof U]: U[K] } : never;
+
 /**
  * Hash folder structure to determine differences
  * @param folder Folder to hash

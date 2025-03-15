@@ -1,17 +1,19 @@
 import {
     DeleteObjectCommand,
     DeleteObjectsCommand,
+    GetObjectCommand,
     ListObjectsV2Command,
     PutObjectCommand,
     S3Client,
 } from "@aws-sdk/client-s3";
+
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 import { env } from "~/env";
 import JSZip from "jszip";
 
 import { FolderStructure } from "../workspace";
 import { DeploymentConfiguration } from ".";
-import { HashFolderStructure } from "../workspace/utils";
 
 // Initialize AWS client
 const s3Client = new S3Client({
@@ -21,6 +23,46 @@ const s3Client = new S3Client({
         secretAccessKey: env.AWS_SECRET_KEY
     }
 });
+
+export async function CreatePresignedPuts(gameId: number, workspace: "server" | "client") {
+    const keyPrefix = `workspace/${gameId}/${workspace}/`;
+    const objects = await s3Client.send(new ListObjectsV2Command({
+        Bucket: env.S3_BUCKET,
+        Prefix: keyPrefix
+    }));
+
+    const keys = (objects.Contents ?? []).map(obj => obj.Key!);
+
+    const presigns = keys.map(async key => ({
+        file: key.split(keyPrefix)[1]!,
+        url: await getSignedUrl(s3Client, new PutObjectCommand({
+            Bucket: env.S3_BUCKET,
+            Key: key
+        }), { expiresIn: 3600 })
+    }));
+
+    return await Promise.all(presigns);
+}
+
+export async function CreatePresignedGets(gameId: number, workspace: "server" | "client") {
+    const keyPrefix = `workspace/${gameId}/${workspace}/`;
+    const objects = await s3Client.send(new ListObjectsV2Command({
+        Bucket: env.S3_BUCKET,
+        Prefix: keyPrefix
+    }));
+
+    const keys = (objects.Contents ?? []).map(obj => obj.Key!);
+
+    const presigns = keys.map(async key => ({
+        file: key.split(keyPrefix)[1]!,
+        url: await getSignedUrl(s3Client, new GetObjectCommand({
+            Bucket: env.S3_BUCKET,
+            Key: key
+        }), { expiresIn: 3600 })
+    }));
+
+    return await Promise.all(presigns);
+}
 
 export async function StoreServerFiles(config: DeploymentConfiguration) {
     const zip = new JSZip();
@@ -116,5 +158,5 @@ export async function DeleteClientFiles(gameId: number, hash: string) {
                 Key: obj.Key
             }))
         }
-    }))
+    }));
 }
