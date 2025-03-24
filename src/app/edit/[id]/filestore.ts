@@ -1,9 +1,11 @@
 export type FileStructure = {
     name: string,
     content?: string,
+    changed: boolean,
     getUrl: string,
     putUrl: string
 };
+
 export type FolderStructure = {
     name: string,
     children: (FileStructure | FolderStructure)[]
