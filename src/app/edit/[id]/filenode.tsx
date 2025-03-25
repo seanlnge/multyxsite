@@ -62,10 +62,10 @@ export const FileIcon = (props: { fileName: string, className?: string }) => {
     return <FileText className={props.className} />
 };
 
-export function FileNode({ node, path, fileChange  }: {
+export function FileNode({ node, path, editorStateChange  }: {
     node: FileStructure | FolderStructure,
     path: string[],
-    fileChange: any,
+    editorStateChange: any,
 }) {
     const [open, setOpen] = useState(false);
     const [rename, setRename] = useState("");
@@ -77,7 +77,7 @@ export function FileNode({ node, path, fileChange  }: {
                     variant="ghost"
                     className="flex items-center w-full justify-between text-left gap-2 flex-1"
                     onClick={() => {
-                        if(isFile(node)) return fileChange({ action: "open", path: [...path, node.name] });
+                        if(isFile(node)) return editorStateChange({ action: "open", path: [...path, node.name] });
                         return setOpen(!open);
                     }}
                 >
@@ -107,11 +107,11 @@ export function FileNode({ node, path, fileChange  }: {
                                     className="col-span-2 h-8 flex-1"
                                 />
                                 <DropdownMenuItem asChild>
-                                    <Button onClick={() => fileChange({ action: "rename", path: [...path, node.name], content: rename })}>Rename</Button>
+                                    <Button onClick={() => editorStateChange({ action: "rename", path: [...path, node.name], content: rename })}>Rename</Button>
                                 </DropdownMenuItem>
                             </DropdownMenuSubContent>
                         </DropdownMenuSub>
-                        <DropdownMenuItem onClick={() => fileChange({ action: "delete", path: [...path, node.name] })} className="text-red-500">
+                        <DropdownMenuItem onClick={() => editorStateChange({ action: "delete", path: [...path, node.name] })} className="text-red-500">
                             Delete
                         </DropdownMenuItem>
                     </DropdownMenuContent>
@@ -124,7 +124,7 @@ export function FileNode({ node, path, fileChange  }: {
                             key={index}
                             node={child}
                             path={[...path, node.name]}
-                            fileChange={fileChange}
+                            editorStateChange={editorStateChange}
                         />
                     ))}
                 </div>

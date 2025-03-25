@@ -24,27 +24,29 @@ const s3Client = new S3Client({
     }
 });
 
-export async function CreatePresignedPuts(gameId: number, workspace: "server" | "client") {
-    const keyPrefix = `workspace/${gameId}/${workspace}/`;
-    const objects = await s3Client.send(new ListObjectsV2Command({
+export async function CreatePresignedPut(gameId: number, workspace: "server" | "client", path: string[]) {
+    const key = `workspace/${gameId}/${workspace}/${path.join('/')}`;
+
+    return await getSignedUrl(s3Client, new PutObjectCommand({
         Bucket: env.S3_BUCKET,
-        Prefix: keyPrefix
-    }));
-
-    const keys = (objects.Contents ?? []).map(obj => obj.Key!);
-
-    const presigns = keys.map(async key => ({
-        file: key.split(keyPrefix)[1]!,
-        url: await getSignedUrl(s3Client, new PutObjectCommand({
-            Bucket: env.S3_BUCKET,
-            Key: key
-        }), { expiresIn: 3600 })
-    }));
-
-    return await Promise.all(presigns);
+        Key: key
+    }), { expiresIn: 15 });
 }
 
-export async function CreatePresignedGets(gameId: number, workspace: "server" | "client") {
+export async function DeleteGameFiles(gameId: number, workspace: "server" | "client", paths: string[][]) {
+    const keyPrefix = `workspace/${gameId}/${workspace}/`;
+
+    const objects = paths.map(path => ({ Key: keyPrefix + path.join("/") }));
+
+    const deleteCommand = new DeleteObjectsCommand({
+        Bucket: env.S3_BUCKET,
+        Delete: { Objects: objects }
+    });
+
+    await s3Client.send(deleteCommand);
+}
+
+export async function LoadPresignedGets(gameId: number, workspace: "server" | "client") {
     const keyPrefix = `workspace/${gameId}/${workspace}/`;
     const objects = await s3Client.send(new ListObjectsV2Command({
         Bucket: env.S3_BUCKET,
