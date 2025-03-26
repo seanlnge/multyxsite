@@ -49,8 +49,8 @@ export async function CopyTemplate(gameId: number, template: Template = "basic")
     }));
 }
 
-export async function CreatePresignedPut(gameId: number, workspace: "server" | "client", path: string[]) {
-    const key = `workspace/${gameId}/${workspace}/${path.join('/')}`;
+export async function CreatePresignedPut(gameId: number, workspace: "server" | "client", filename: string) {
+    const key = `workspace/${gameId}/${workspace}/${filename}`;
 
     return await getSignedUrl(s3Client, new PutObjectCommand({
         Bucket: env.S3_BUCKET,
@@ -58,10 +58,12 @@ export async function CreatePresignedPut(gameId: number, workspace: "server" | "
     }), { expiresIn: 15 });
 }
 
-export async function DeleteGameFiles(gameId: number, workspace: "server" | "client", paths: string[][]) {
+export async function DeleteGameFiles(gameId: number, workspace: "server" | "client", filenames: string[]) {
+    if(filenames.length == 0) return;
+
     const keyPrefix = `workspace/${gameId}/${workspace}/`;
 
-    const objects = paths.map(path => ({ Key: keyPrefix + path.join("/") }));
+    const objects = filenames.map(filename => ({ Key: keyPrefix + filename }));
 
     const deleteCommand = new DeleteObjectsCommand({
         Bucket: env.S3_BUCKET,
@@ -91,79 +93,6 @@ export async function LoadPresignedGets(gameId: number, workspace: "server" | "c
 
     return await Promise.all(presigns);
 }
-/* 
-export async function StoreServerFiles(config: DeploymentConfiguration) {
-    const zip = new JSZip();
-
-    // Loop through all files in folder and add file to zip
-    function recurse(folder: FolderStructure, path: string[] = []) {
-        for(const child of folder.children) {
-            const childPath = [...path, child.name];
-
-            if("children" in child) {
-                recurse(child, childPath);
-                continue;
-            }
-
-            zip.file(childPath.join('/'), child.content);
-        }
-    }
-    recurse(config.serverFiles);
-    
-    const file = await zip.generateAsync({ type: 'nodebuffer' });
-    
-    await s3Client.send(new PutObjectCommand({
-        Bucket: env.S3_BUCKET,
-        Key: config.gameId + '/build.zip',
-        Body: file
-    }));
-}
-
-const ExtensionToContentType = {
-    "html": "text/html",
-    "css": "text/css",
-    "js": "text/javascript",
-    "json": "application/json",
-    "png": "image/png",
-    "jpg": "image/jpeg",
-    "jpeg": "image/jpeg",
-    "webp": "image/webp"
-};
-
-/**
- * Store client files inside an S3 bucket with key `{gameId}_{hash}/{file}`
- * @param config Deployment configuration settings
- * @param hash Hash to counter CDN caching
- *
-export async function StoreClientFiles(config: DeploymentConfiguration, hash: string) {
-    const files: PutObjectCommand[] = [];
-
-    // Loop through all files in folder and add put command to list
-    function recurse(folder: FolderStructure, path: string[] = []) {
-        for(const child of folder.children) {
-            const childPath = [...path, child.name];
-
-            if("children" in child) {
-                recurse(child, childPath);
-                continue;
-            }
-
-            const extension = childPath.slice(-1)[0]?.split('.').slice(-1)[0];
-            const contentType = ExtensionToContentType[extension as keyof typeof ExtensionToContentType] ?? "application/octet-stream";
-
-            files.push(new PutObjectCommand({
-                Bucket: env.S3_BUCKET,
-                Key: `client/${config.gameId}_${hash}/${childPath.join('/')}`,
-                Body: child.content,
-                ContentType: contentType,
-                ContentDisposition: "inline" // let it display on client page instead of download
-            }));
-        }
-    }
-    recurse(config.clientFiles);
-
-    await Promise.all(files.map(cmd => s3Client.send(cmd)));
-} */
 
 /**
  * Store client files inside an S3 bucket with key `{gameId}_{hash}/{file}`

@@ -17,13 +17,18 @@ import { type Dispatch, useEffect, useReducer, useState } from "react";
 import { DirectoryBreadcrumb } from "./directory";
 import { MultyxTypeDeclaration } from "./multyx";
 import { FileIcon, FileNode } from "./filenode";
-import { FileStructure, FolderStructure, isFile, LoadFile } from "./filestore";
+import { CollectChanges, FileStructure, FolderChanges, FolderStructure, isFile, LoadFile, SaveChanges } from './filestore';
 import { ExtensionToLanguage } from "~/lib/utils";
-import { stat } from "fs";
+import { api } from "~/trpc/react";
 
-type EditorState = {
+export type EditorState = {
+    gameId: number,
+    oldServer: FolderStructure, // previous server code / urls before save
+    oldClient: FolderStructure, // previous client code / urls before save
     server: FolderStructure, // all server code / urls
     client: FolderStructure, // all client code / urls
+    serverChanges?: FolderChanges, // map between server filename to change
+    clientChanges?: FolderChanges, // map between client filename to change
     space: "server" | "client", // which workspace we are in
     path: string[], // path to current open file
     name?: string, // name of current open file
@@ -32,6 +37,7 @@ type EditorState = {
     saving: boolean, // true if going through saving logic / requests
     loading: boolean, // true if opening a file and sending requests
     itemCreatePath: string[], // path to create new file/folder in
+    itemCreateName: string, // name of new file/folder being created
     error?: string,
 };
 
@@ -51,22 +57,20 @@ function editorStateDispatch(
         dispatch: EditorStateDispatch
     }
 ): EditorState {
-    console.log(action);
-
     // Change the path of the file/folder being created
     if(action == "edit item create" && path) return { ...state, itemCreatePath: path };
 
     // Change the name of the file/folder being created
-    if(action == "edit item create" && content) return { ...state, itemCreatePath: [...state.itemCreatePath.slice(0, -1), content] };
+    if(action == "edit item create" && content) return { ...state, itemCreateName: content };
     
     // Changing what part of the workspace is being worked on
     if(action == "change space" && (content == "server" || content == "client")) return { ...state, space: content };
 
     // Creating a file/folder
-    if(action == "create" && content) {
+    if(action == "create") {
         // Ensure file is valid
-        const path = state.itemCreatePath.slice(0, -1);
-        const name = state.itemCreatePath.slice(-1)[0]!;
+        const path = state.itemCreatePath;
+        const name = state.itemCreateName;
         if((state.space == "server" && (name == "buildspec.yml" || name == "Dockerfile")) || name.includes("/")) {
             return { ...state, error: "Cannot create a file with that name!" };
         }
@@ -78,10 +82,10 @@ function editorStateDispatch(
             parent = nl;
         }
         
-        if(content === "folder") parent.children.push({ name: content, children: [] });
-        else parent.children.push({ name: content, content: "", url: "" });
+        if(content === "folder") parent.children.push({ name, children: [] });
+        else parent.children.push({ name, content: "", url: "" });
 
-        dispatch({ action: "open", path: [...path, content] });
+        dispatch({ action: "open", path: [...path, name] });
         return state;
     }
 
@@ -111,7 +115,9 @@ function editorStateDispatch(
 
     // Save all code that has changed
     if(action == "save") {
-        return { ...state, saving: true };
+        const serverChanges = CollectChanges(state.oldServer, state.server);
+        const clientChanges = CollectChanges(state.oldClient, state.client);
+        return { ...state, serverChanges, clientChanges, saving: true };
     }
 
     // All of the code below requires working with the FileStructure of the item
@@ -171,7 +177,7 @@ function editorStateDispatch(
             dispatch({ action: "open random" });
         }
 
-        return state;
+        return { ...state };
     }
 
     // Changing the name of the file/folder
@@ -192,7 +198,7 @@ function useThunkReducer(initialState: EditorState): [EditorState, EditorStateDi
 
     // Attach the dispatch function to the input of itself, letting it be called by itself
     const thunkDispatch = (action: Omit<Parameters<typeof editorStateDispatch>[1], "dispatch">) =>
-        dispatch({ ...action, dispatch: thunkDispatch });
+        dispatch({ ...action, dispatch: thunkDispatch});
 
     return [state, thunkDispatch];
 }
@@ -206,6 +212,9 @@ export function CodeEditor({ workspace }: {
 }) {
     // The editor state along with a dispatch with actionable events to change editor state
     const [editorState, editorStateChange] = useThunkReducer({
+        gameId: workspace.gameId,
+        oldServer: JSON.parse(JSON.stringify(workspace.server)),
+        oldClient: JSON.parse(JSON.stringify(workspace.client)),
         server: workspace.server,
         client: workspace.client,
         space: "server",
@@ -213,33 +222,36 @@ export function CodeEditor({ workspace }: {
         language: "",
         saving: false,
         loading: false,
-        itemCreatePath: [], 
+        itemCreatePath: [],
+        itemCreateName: "",
     });
+
+    const { refetch } = api.workspace.getPresignedSaves.useQuery({
+        gameId: workspace.gameId,
+        clientChanges: Array.from(editorState.clientChanges?.entries() ?? []).map(([filename, {status}]) => ({ filename, status })),
+        serverChanges: Array.from(editorState.serverChanges?.entries() ?? []).map(([filename, {status}]) => ({ filename, status }))
+    }, { enabled: false });
+
 
     // Open a random file to start
     useEffect(() => editorStateChange({ action: "open random" }), []);
 
+    useEffect(() => {
+        if(!editorState.saving) return;
+
+        refetch().then(response => {
+            if(response.data) SaveChanges(
+                editorState.clientChanges ?? new Map(),
+                editorState.serverChanges ?? new Map(),
+                response.data,
+                editorStateChange
+            );
+        });
+    }, [editorState.saving, refetch])
+
     // Add multyx autofill and type definitions into editor
     const addMultyxLibs = (_: any, monaco: any) => {
         monaco.languages.typescript.typescriptDefaults.addExtraLib(MultyxTypeDeclaration, 'inmemory://model/multyx.d.ts');
-    }
-    
-    const getChildFolders = (folderPath: string[]): FolderStructure[] => {
-        if(!folderPath) return [];
-
-        let route: FileStructure | FolderStructure = editorState[editorState.space];
-        const newFile: string[] = [];
-
-        for(const property of folderPath) {
-            if(isFile(route)) break;
-            const nl: FileStructure | FolderStructure | undefined = route.children.find(x => x.name == property);
-            if(!nl) break;
-            route = nl;
-            newFile.push(route.name);
-        }
-
-        if(isFile(route)) return editorState[editorState.space].children.filter(x => !isFile(x)) as FolderStructure[];
-        return route.children.filter(x => !isFile(x)) as FolderStructure[];
     }
 
     return (<main className="flex flex-row">
@@ -261,23 +273,19 @@ export function CodeEditor({ workspace }: {
                         <Separator className="my-2" />
 
                         <p className="text-sm text-muted-foreground w-full text-center">Creating file in</p>
-                        <DirectoryBreadcrumb
-                            path={editorState.itemCreatePath}
-                            editorStateChange={editorStateChange}
-                            getChildFolders={getChildFolders} />
+                        <DirectoryBreadcrumb editorState={editorState} editorStateChange={editorStateChange} />
 
                         <Input
                             className="col-span-2 h-8 w-full"
-                            value={editorState.itemCreatePath.slice(-1)[0]}
                             onChange={e => editorStateChange({ action: "edit item create", content: e.target.value })}
                             placeholder="file_name.ts"
                         />
                         <PopoverClose
                             className="w-full rounded-md bg-slate-800 text-white py-1 flex flex-row gap-2 items-center justify-center"
-                            onClick={() => editorStateChange({ action: "create" })}
+                            onClick={() => editorStateChange({ action: "create", content: "file" })}
                         >
                             Create
-                            <FileIcon className="w-4 h-4" fileName={editorState.itemCreatePath.slice(-1)[0]!}/>
+                            <FileIcon className="w-4 h-4" fileName={editorState.itemCreateName}/>
                         </PopoverClose>
                     </PopoverContent>
                 </Popover>
@@ -291,20 +299,16 @@ export function CodeEditor({ workspace }: {
                         <Separator className="my-2" />
 
                         <p className="text-sm text-muted-foreground w-full text-center">Creating folder in</p>
-                        <DirectoryBreadcrumb
-                            path={editorState.itemCreatePath}
-                            editorStateChange={editorStateChange}
-                            getChildFolders={getChildFolders} />
+                        <DirectoryBreadcrumb editorState={editorState} editorStateChange={editorStateChange} />
 
                         <Input
                             className="col-span-2 h-8 w-full"
-                            value={editorState.itemCreatePath.slice(-1)[0]}
                             onChange={e => editorStateChange({ action: "edit item create", content: e.target.value })}
                             placeholder="folder_name"
                         />
                         <PopoverClose
                             className="w-full rounded-md bg-slate-800 text-white py-1 flex flex-row gap-2 items-center justify-center"
-                            onClick={() => editorStateChange({ action: "create" })}
+                            onClick={() => editorStateChange({ action: "create", content: "folder" })}
                         >
                             Create
                             <Folder className="w-4 h-4" />
@@ -323,9 +327,9 @@ export function CodeEditor({ workspace }: {
             <ScrollArea className="h-full">
                 {
                     editorState.space == 'server'
-                        ? workspace.server.children.map((item, i) =>
+                        ? editorState.server.children.map((item, i) =>
                             <FileNode key={i} path={[]} editorStateChange={editorStateChange} node={item} />)
-                        : workspace.client.children.map((item, i) =>
+                        : editorState.client.children.map((item, i) =>
                             <FileNode key={i} path={[]} editorStateChange={editorStateChange} node={item} />)
                 }
             </ScrollArea>

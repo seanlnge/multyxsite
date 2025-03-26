@@ -3,12 +3,7 @@
 import {
     Folder,
     FileText,
-    FilePlus2,
-    FolderPlus,
-    Save,
-    ArrowDownToLine,
     EllipsisVertical,
-    Loader2,
     FolderOpen,
     Braces
 } from "lucide-react";
@@ -20,19 +15,7 @@ import {
     Css3Plain,
 } from 'devicons-react';
 
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Separator } from "@/components/ui/separator";
-import { useToast } from "@/components/hooks/use-toast";
-import { ToastAction } from "@/components/ui/toast";
-
-import {
-    Popover,
-    PopoverContent,
-    PopoverTrigger,
-    PopoverClose
-} from "@/components/ui/popover";
 
 import {
     DropdownMenu,
@@ -101,7 +84,8 @@ export function FileNode({ node, path, editorStateChange  }: {
                             <DropdownMenuSubContent className="w-64 flex flex-row items-center justify-around p-4 gap-2">
                                 <Input
                                     id="width"
-                                    value={rename}
+                                    defaultValue={node.name}
+                                    autoCorrect="false"
                                     onChange={e => setRename(e.target.value)}
                                     className="col-span-2 h-8 flex-1"
                                 />

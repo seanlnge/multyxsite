@@ -38,11 +38,11 @@ export const workspaceRouter = createTRPCRouter({
         .input(z.object({
             gameId: z.number().int().positive(),
             clientChanges: z.array(z.object({
-                path: z.array(z.string()),
+                filename: z.string(),
                 status: z.enum(["updated", "created", "deleted"])
             })),
             serverChanges: z.array(z.object({
-                path: z.array(z.string()),
+                filename: z.string(),
                 status: z.enum(["updated", "created", "deleted"])
             })),
         }))
@@ -60,24 +60,24 @@ export const workspaceRouter = createTRPCRouter({
 
             // Delete all changed client files
             const clientDeletions = input.clientChanges.filter(c => c.status === "deleted");
-            await aws.s3.DeleteGameFiles(input.gameId, "client", clientDeletions.map(del => del.path));
+            await aws.s3.DeleteGameFiles(input.gameId, "client", clientDeletions.map(del => del.filename));
 
             // Create presigned put URLs for all client file creations / updates
             const clientUpdates = input.clientChanges.filter(c => c.status === "updated" || c.status === "created");
             const clientSaves = await Promise.all(clientUpdates.map(async update => ({
-                path: update.path,
-                url: await aws.s3.CreatePresignedPut(input.gameId, "client", update.path)
+                filename: update.filename,
+                url: await aws.s3.CreatePresignedPut(input.gameId, "client", update.filename)
             })));
 
             // Delete all changed server files
             const serverDeletions = input.serverChanges.filter(c => c.status === "deleted");
-            await aws.s3.DeleteGameFiles(input.gameId, "server", serverDeletions.map(del => del.path));
+            await aws.s3.DeleteGameFiles(input.gameId, "server", serverDeletions.map(del => del.filename));
             
             // Create presigned put URLs for all server file creations / updates
             const serverUpdates = input.serverChanges.filter((c) => c.status === "updated" || c.status === "created");
             const serverSaves = await Promise.all(serverUpdates.map(async update => ({
-                path: update.path,
-                url: await aws.s3.CreatePresignedPut(input.gameId, "server", update.path)
+                filename: update.filename,
+                url: await aws.s3.CreatePresignedPut(input.gameId, "server", update.filename)
             })));
 
             return { clientSaves, serverSaves };
