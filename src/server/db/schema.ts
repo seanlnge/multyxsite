@@ -149,8 +149,6 @@ export const games = createTable("game", {
 export const workspaces = createTable("workspace", {
     gameId: integer("game_id").references(() => games.id).notNull().primaryKey(),
     createdById: varchar("created_by", { length: 256 }).notNull().references(() => creators.id),
-    serverFiles: jsonb("server_files").$type<FolderStructure>().notNull(),
-    clientFiles: jsonb("client_files").$type<FolderStructure>().notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull()
 });
 

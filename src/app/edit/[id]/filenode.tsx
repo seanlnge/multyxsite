@@ -46,7 +46,6 @@ import {
     DropdownMenuSubContent,
 } from "@/components/ui/dropdown-menu";
 
-import type { Game, Workspace } from "~/server/db/schema";
 import { FileStructure, FolderStructure, isFile } from "./filestore";
 import { useState } from "react";
 import { Input } from "~/app/components/ui/input";
@@ -107,7 +106,7 @@ export function FileNode({ node, path, editorStateChange  }: {
                                     className="col-span-2 h-8 flex-1"
                                 />
                                 <DropdownMenuItem asChild>
-                                    <Button onClick={() => editorStateChange({ action: "rename", path: [...path, node.name], content: rename })}>Rename</Button>
+                                    <Button type="submit" onClick={() => editorStateChange({ action: "rename", path: [...path, node.name], content: rename })}>Rename</Button>
                                 </DropdownMenuItem>
                             </DropdownMenuSubContent>
                         </DropdownMenuSub>

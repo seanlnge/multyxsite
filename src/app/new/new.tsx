@@ -18,7 +18,7 @@ export default function() {
     const router = useRouter();
     const { toast } = useToast();
     const [gameName, setGameName] = useState("");
-    const [template, setTemplate] = useState("");
+    const [template, setTemplate] = useState("basic");
     const [githubClient, setGithubClient] = useState("");
     const [githubServer, setGithubServer] = useState("");
     const [description, setDescription] = useState("");

@@ -1,4 +1,4 @@
-import type { FileStateDispatch } from "./editor";
+import type { EditorStateDispatch } from "./editor";
 
 export type FileStructure = {
     name: string,
@@ -11,16 +11,20 @@ export type FolderStructure = {
     children: (FileStructure | FolderStructure)[]
 }
 
-export const isFile = (structure: FileStructure | FolderStructure): structure is FileStructure => "getUrl" in structure;
+export const isFile = (structure: FileStructure | FolderStructure): structure is FileStructure => "url" in structure;
 
 /**
  * Load a file and call the dispatch function
  * @param url URL for presigned S3 GetObject command
  * @param dispatch Dispatch function for file state
  */
-export async function LoadFile(url: string, dispatch: FileStateDispatch) {
-    const res = await (await fetch(url)).json();
-    dispatch({ action: "opened", content: res });
+export async function LoadFile(url: string, dispatch: EditorStateDispatch) {
+    const res = await fetch(url, {
+        method: "GET"
+    });
+
+    if(!res.ok) return dispatch({ action: "error", content: "There was an issue loading this file" });
+    dispatch({ action: "opened", content: await res.text() });
 }
 
 /**
@@ -55,14 +59,12 @@ export async function GenerateWorkspace(fileStore: {
 
     for(let i=0; i<fileStore.server.length; i++) {
         const gets = fileStore.server[i]!;
-
         const path = gets.file.split('/');
         await recurse(path, gets.url, server);
     }
     
     for(let i=0; i<fileStore.client.length; i++) {
         const gets = fileStore.client[i]!;
-
         const path = gets.file.split('/');
         await recurse(path, gets.url, client);
     }

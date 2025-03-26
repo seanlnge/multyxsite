@@ -153,8 +153,6 @@ export const deployRouter = createTRPCRouter({
             };
 
             const config: DeploymentConfiguration = {
-                clientFiles: workspace.clientFiles,
-                serverFiles: workspace.serverFiles,
                 gameId: game.id,
                 runCommand: input.runCommand,
                 technology: input.technology,
@@ -166,31 +164,19 @@ export const deployRouter = createTRPCRouter({
                 forceSignIn: input.forceSignIn
             };
 
-            // Push dockerfile and buildspec to s3 so codebuild can create image to push to ecr
-            config.serverFiles.children.push(
-                { name: "buildspec.yml", content: aws.build.GenerateBuildspec(config) },
-                { name: "Dockerfile", content: aws.build.GenerateDockerImage(config) }
-            );
-
             let buildServer = false;
             let deploy = deployment?.status != "running";
 
             // Store game server in S3 bucket if deployment changed
-            const serverFolderHash = HashFolderStructure(config.serverFiles);
-            if(serverFolderHash != deployment?.serverFolderHash) {
-                buildServer = true;
-                deploy = true;
-                if(deployment) await aws.s3.DeleteServerFiles(input.gameId);
-                await aws.s3.StoreServerFiles(config);
-            }
+            const serverFolderHash = await aws.s3.StoreServerFiles(config, deployment?.serverFolderHash);
+            if(!serverFolderHash) return new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Could not store the server files" });
+            deploy ||= serverFolderHash !== deployment?.serverFolderHash;
+            buildServer ||= serverFolderHash !== deployment?.serverFolderHash;
 
             // Store client files in S3 bucket
-            const clientFolderHash = HashFolderStructure(config.clientFiles);
-            if(clientFolderHash != deployment?.clientFolderHash) {
-                deploy = true;
-                if(deployment) await aws.s3.DeleteClientFiles(input.gameId, clientFolderHash);
-                await aws.s3.StoreClientFiles(config, clientFolderHash);
-            }
+            const clientFolderHash = await aws.s3.StoreClientFiles(config, deployment?.clientFolderHash);
+            if(!clientFolderHash) return new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Could not store the client files" });
+            deploy ||= clientFolderHash !== deployment?.clientFolderHash;
             
             // If deploying, start step functions, if just updating params, update cache
             if(deploy) {

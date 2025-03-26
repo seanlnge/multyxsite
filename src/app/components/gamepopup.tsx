@@ -21,8 +21,7 @@ const FileIcon = (props: { extension: string, className?: string }) => {
 
 export default function GamePopup({ game, owner }: { game: Game, owner: boolean }) {
     const { data: deployment } = api.deploy.get.useQuery({ gameId: game.id }, { enabled: owner, retry: 10000 });
-    const { data: stats } = api.workspace.getStatistics.useQuery({ gameId: game.id });
-    
+
     return <Dialog>
         <DialogTrigger asChild>
             <div className="bg-[url(/tessellation_shallow.png)] bg-fixed aspect-square p-8 shadow-xl hover:shadow-2xl hover:cursor-pointer flex flex-col">
@@ -54,7 +53,7 @@ export default function GamePopup({ game, owner }: { game: Game, owner: boolean 
         </DialogTrigger>
         <DialogContent className="sm:max-w-[425px] bg-m-white">
             <DialogHeader>
-                <DialogTitle className="text-2xl font-bold flex flex-row gap-2 items-center">{game.name} {stats && owner && <FileIcon extension={stats} className="size-8" /> }</DialogTitle>
+                <DialogTitle className="text-2xl font-bold flex flex-row gap-2 items-center">{game.name}</DialogTitle>
                 <DialogDescription className="text-m-black text-base">{game.description}</DialogDescription>
             </DialogHeader>
             { owner && deployment?.players && <div>

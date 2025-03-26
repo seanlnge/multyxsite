@@ -30,10 +30,12 @@ type EditorState = {
     content?: string, // content in current open file
     language?: string, // language of current open file
     saving: boolean, // true if going through saving logic / requests
+    loading: boolean, // true if opening a file and sending requests
     itemCreatePath: string[], // path to create new file/folder in
+    error?: string,
 };
 
-export type EditorStateDispatch = Dispatch<Parameters<typeof editorStateDispatch>[1]>;
+export type EditorStateDispatch = Dispatch<Omit<Parameters<typeof editorStateDispatch>[1], "dispatch">>;
 /**
  * Dispatch function for keeping track of the file state using useReducer 
  * @param state State of the file structure
@@ -43,34 +45,22 @@ export type EditorStateDispatch = Dispatch<Parameters<typeof editorStateDispatch
 function editorStateDispatch(
     state: EditorState,
     { action, path, content, dispatch }: {
-        action: "open" | "opened" | "save" | "saved" | "delete" | "create" | "rename" | "change space" | "open random" | "edit item create",
+        action: "error" | "edit" | "open" | "opened" | "save" | "saved" | "delete" | "create" | "rename" | "change space" | "open random" | "edit item create",
         path?: string[],
         content?: string,
-        dispatch?: EditorStateDispatch
+        dispatch: EditorStateDispatch
     }
-) {
-    const { toast } = useToast();
-
-    // Thunk reducer will ensure dispatch exists, optional is just for types
-    if(!dispatch) return state;
-
-    // Code has loaded in from S3 (called from thunk reducer callback)
-    if(action == "opened") {
-        state.content = content;
-        return state;
-    }
+): EditorState {
+    console.log(action);
 
     // Change the path of the file/folder being created
-    if(action == "edit item create" && path) {
-        state.itemCreatePath = path;
-        return state;
-    }
+    if(action == "edit item create" && path) return { ...state, itemCreatePath: path };
 
     // Change the name of the file/folder being created
-    if(action == "edit item create" && content) {
-        state.itemCreatePath = [...state.itemCreatePath.slice(0, -1), content];
-        return state;
-    }
+    if(action == "edit item create" && content) return { ...state, itemCreatePath: [...state.itemCreatePath.slice(0, -1), content] };
+    
+    // Changing what part of the workspace is being worked on
+    if(action == "change space" && (content == "server" || content == "client")) return { ...state, space: content };
 
     // Creating a file/folder
     if(action == "create" && content) {
@@ -78,12 +68,7 @@ function editorStateDispatch(
         const path = state.itemCreatePath.slice(0, -1);
         const name = state.itemCreatePath.slice(-1)[0]!;
         if((state.space == "server" && (name == "buildspec.yml" || name == "Dockerfile")) || name.includes("/")) {
-            toast({
-                title: "Uh oh!",
-                description: "Cannot create a file with that name!",
-                variant: "destructive",
-            });
-            return state;
+            return { ...state, error: "Cannot create a file with that name!" };
         }
 
         let parent: FolderStructure = state[state.space];
@@ -97,21 +82,11 @@ function editorStateDispatch(
         else parent.children.push({ name: content, content: "", url: "" });
 
         dispatch({ action: "open", path: [...path, content] });
-
         return state;
     }
 
     // Code has successfully saved to S3 (called from thunk reducer callback)
-    if(action == "saved") {
-        state.saving = false;
-        return state;
-    }
-    
-    // Changing what part of the workspace is being worked on
-    if(action == "change space" && (content == "server" || content == "client")) {
-        state.space = content;
-        return state;
-    }
+    if(action == "saved") return { ...state, saving: false };
 
     // Opening up random file
     if(action == "open random") {
@@ -127,26 +102,23 @@ function editorStateDispatch(
             }
 
             for(const folder of next) if(bfs(folder, [...path, folder.name])) return true;
-
             return false;
         }
 
         bfs(state[state.space]);
+        return state;
     }
 
     // Save all code that has changed
     if(action == "save") {
-        state.saving = true;
-
-
-
-        return state;
+        return { ...state, saving: true };
     }
 
     // All of the code below requires working with the FileStructure of the item
-    if(!path) return state;
+    if(!path) path = state.path;
     let parent: FolderStructure = state[state.space];
     let child: FileStructure | FolderStructure = state[state.space];
+
     for(const prop of path) {
         if(isFile(child)) return state;
         const nl: FileStructure | FolderStructure | undefined = child.children.find(x => x.name === prop);
@@ -157,24 +129,39 @@ function editorStateDispatch(
     }
     
     // Opening up a file
-    if(action == "open" && isFile(child)) {
-        state.path = path;
-        state.content = undefined;
-
-        const extension = path.slice(-1)[0]?.split(".").slice(-1)[0];
-        state.language = ExtensionToLanguage(extension ?? "");
-
-        if(child.content || !child.url) {
-            state.content = child.content;
-        } else {
+    if(action == "open" && isFile(child) && path) { 
+        if(child.content || !child.url) state.content = child.content;
+        
+        else if(state.loading == false) {
             LoadFile(child.url, dispatch);
+            state.loading = true;
         }
 
-        return state;
+        const extension = path.slice(-1)[0]?.split(".").slice(-1)[0];
+        return {
+            ...state,
+            path,
+            language: ExtensionToLanguage(extension ?? "")
+        };
+    }
+
+    // Code has loaded in from S3 (called from thunk reducer callback)
+    if(action == "opened" && isFile(child) && content) {
+        child.content = content;
+        return {
+            ...state,
+            content,
+            loading: false
+        };
+    }
+
+    if(action == "edit" && isFile(child) && content) {
+        child.content = content;
+        return { ...state, content };
     }
 
     // Deleting a file/folder
-    if(action == "delete") {
+    if(action == "delete" && path) {
         const index = parent.children.findIndex(c => c == child);
         if(index == -1) return state;
         parent.children.splice(index, 1);
@@ -190,31 +177,22 @@ function editorStateDispatch(
     // Changing the name of the file/folder
     if(action == "rename" && content) {
         child.name = content;
-        return state;
+        return { ...state };
     }
 
-    toast({
-        title: "Uh oh!",
-        description: "There was an issue with that request",
-        variant: "destructive"
-    });
-    return state;
+    return { ...state, error: "There was an issue with that request" };
 }
 
 /**
  * Create a useReducer wrapper to allow asynchronous code to run and call dispatch when finished
- * @param reducer File state dispatch function to edit the state
- * @param initialState Initial state of the file state
  * @returns useReducer wrapper
  */
-function useThunkReducer(reducer: typeof editorStateDispatch, initialState: EditorState): [EditorState, EditorStateDispatch] {
-    const [state, dispatch] = useReducer(reducer, initialState);
+function useThunkReducer(initialState: EditorState): [EditorState, EditorStateDispatch] {
+    const [state, dispatch] = useReducer(editorStateDispatch, initialState);
 
     // Attach the dispatch function to the input of itself, letting it be called by itself
-    const thunkDispatch = (action: Parameters<typeof editorStateDispatch>[1]) => {
-        action.dispatch = thunkDispatch;
-        return dispatch(action);
-    };
+    const thunkDispatch = (action: Omit<Parameters<typeof editorStateDispatch>[1], "dispatch">) =>
+        dispatch({ ...action, dispatch: thunkDispatch });
 
     return [state, thunkDispatch];
 }
@@ -227,14 +205,15 @@ export function CodeEditor({ workspace }: {
     }
 }) {
     // The editor state along with a dispatch with actionable events to change editor state
-    const [editorState, editorStateChange] = useThunkReducer(editorStateDispatch, {
+    const [editorState, editorStateChange] = useThunkReducer({
         server: workspace.server,
         client: workspace.client,
         space: "server",
         path: [],
         language: "",
         saving: false,
-        itemCreatePath: []
+        loading: false,
+        itemCreatePath: [], 
     });
 
     // Open a random file to start
@@ -269,7 +248,7 @@ export function CodeEditor({ workspace }: {
                 <Button variant="ghost" onClick={() => {}}>
                     <ArrowDownToLine />
                 </Button>
-                <Button variant="ghost" onClick={editorStateChange({ action: "save" }) as undefined}>
+                <Button variant="ghost" onClick={() => editorStateChange({ action: "save" }) as undefined}>
                     { editorState.saving ? <Loader2 className="animate-spin" /> : <Save /> }
                 </Button>
                 
@@ -290,7 +269,7 @@ export function CodeEditor({ workspace }: {
                         <Input
                             className="col-span-2 h-8 w-full"
                             value={editorState.itemCreatePath.slice(-1)[0]}
-                            onChange={(e) => editorStateChange({ action: "edit item create", content: e.target.value })}
+                            onChange={e => editorStateChange({ action: "edit item create", content: e.target.value })}
                             placeholder="file_name.ts"
                         />
                         <PopoverClose
@@ -352,14 +331,13 @@ export function CodeEditor({ workspace }: {
             </ScrollArea>
         </aside>
         <div className="h-full flex-1 p-4">
-            { editorState.content !== undefined && <Editor
-                onChange={value => editorState.content = value}
+            { editorState.content !== undefined ? <Editor
+                onChange={value => editorStateChange({ action: "edit", content: value })}
                 className="shadow-transparent h-[calc(100vh-168px)] !z-0"
                 language={editorState.language}
                 value={editorState.content}
                 onMount={addMultyxLibs}
-            /> }
-            { editorState.content ?? <p>No file open!</p> }
+            /> : <p>No file open!</p> }
         </div>
     </main>);
 }

@@ -1,5 +1,4 @@
-import type { FolderStructure } from "../workspace";
-import { LoadPresignedGets, CreatePresignedPut, DeleteGameFiles, DeleteClientFiles, DeleteServerFiles, StoreClientFiles, StoreServerFiles } from "./s3";
+import { LoadPresignedGets, CreatePresignedPut, DeleteGameFiles, DeleteClientFiles, DeleteServerFiles, CopyTemplate, StoreClientFiles, StoreServerFiles } from "./s3";
 import { GetRunningGameData } from "./redis";
 import { CheckDeployFlowStatus, StartDeployFlow, StartUndeployFlow } from "./sfn";
 import type { VCPUOptions } from "../db/schema";
@@ -10,8 +9,6 @@ export type DeploymentConfiguration = {
     region: string;
     technology: "javascript" | "typescript";
     runCommand: string;
-    serverFiles: FolderStructure;
-    clientFiles: FolderStructure;
     vCPU: typeof VCPUOptions[number];
     gbRAM: string;
     terminationMinutes: number;
@@ -33,9 +30,10 @@ export const aws = {
         DeleteClientFiles,
 
         // Workspace files
+        CopyTemplate,
         LoadPresignedGets,
         CreatePresignedPut,
-        DeleteGameFiles
+        DeleteGameFiles,
     },
     sfn: {
         StartDeployFlow,

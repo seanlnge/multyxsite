@@ -9,7 +9,7 @@ import {
 
 import { games, Workspace, workspaces } from "~/server/db/schema";
 import { TRPCError } from "@trpc/server";
-import { GetClientFiles, GetServerFiles, StoreChanges, type Template } from "~/server/workspace";
+import { type Template } from "~/server/workspace";
 import { GetProminentLanguage } from '../../workspace/utils';
 import { aws } from "~/server/aws";
 
@@ -82,61 +82,6 @@ export const workspaceRouter = createTRPCRouter({
 
             return { clientSaves, serverSaves };
         }),
-
-    getStatistics: publicProcedure
-        .input(z.object({ gameId: z.number() }))
-        .query(async ({ ctx, input }) => {
-            if(!Number.isInteger(input.gameId)) return null;
-
-            const workspace = await ctx.db.query.workspaces.findFirst({
-                where: eq(workspaces.gameId, input.gameId)
-            });
-            if(!workspace) return null;
-            
-            return GetProminentLanguage(workspace.serverFiles);
-        }),
-
-    save: protectedProcedure
-        .input(z.object({
-            gameId: z.number(),
-            clientChanges: z.array(z.object({
-                path: z.array(z.string()),
-                content: z.string().optional(),
-                status: z.enum(["updated", "created", "deleted"])
-            })),
-            serverChanges: z.array(z.object({
-                path: z.array(z.string()),
-                content: z.string().optional(),
-                status: z.enum(["updated", "created", "deleted"])
-            })),
-        }))
-        .mutation(async ({ ctx, input }) => {
-            const user = ctx.session.user;
-            
-            const workspace = await ctx.db.query.workspaces.findFirst({
-                where: and(
-                    eq(workspaces.gameId, input.gameId),
-                    eq(workspaces.createdById, user.id)
-                )
-            });
-            if(!workspace) throw new TRPCError({
-                code: "BAD_REQUEST",
-                message: "Workspace does not exist in your games"
-            });
-
-            StoreChanges(input.serverChanges, workspace.serverFiles);
-            StoreChanges(input.clientChanges, workspace.clientFiles);
-
-            await ctx.db.update(workspaces).set({
-                serverFiles: workspace.serverFiles,
-                clientFiles: workspace.clientFiles
-            }).where(
-                and(
-                    eq(workspaces.gameId, input.gameId),
-                    eq(workspaces.createdById, user.id)
-                )
-            );
-        }),
     
     create: protectedProcedure
         .input(z.object({
@@ -166,20 +111,18 @@ export const workspaceRouter = createTRPCRouter({
             });
             if(!gameExists) throw new TRPCError({
                 code: "BAD_REQUEST",
-                message: "game does not exist in your games"
+                message: "Game does not exist in your games"
             });
 
             if(input.githubRepo) {
 
             } else {
-                const clientFiles = GetClientFiles(input.template as Template);
-                const serverFiles = GetServerFiles(input.template as Template);
+                const template = input.template as Template;
+                await aws.s3.CopyTemplate(input.gameId, template);
 
                 const workspace = await ctx.db.insert(workspaces).values({
                     gameId: input.gameId,
-                    createdById: user.id,
-                    clientFiles: clientFiles,
-                    serverFiles: serverFiles
+                    createdById: user.id
                 } as any).returning();
 
                 return { workspace: workspace[0], error: null };         

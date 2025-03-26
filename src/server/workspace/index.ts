@@ -1,8 +1,6 @@
-import { BasicClient, BasicServer } from "./templates/basic";
-import { ShooterClient, ShooterServer } from "./templates/shooter";
 import { StoreChanges } from "./diff";
 
-export type Template = "shooter";
+export type Template = "basic" | "shooter";
 
 export type FileStructure = {
     name: string,
@@ -15,20 +13,6 @@ export type FolderStructure = {
 
 function GetFromGithub(owner: string, repo: string, branch: string) {
     const url = `https://api.github.com/repos/${owner}/${repo}/tarball/${branch}`;
-}
-
-function GetClientFiles(template?: Template) {
-    switch(template) {
-        case "shooter": return ShooterClient;
-        default: return BasicClient;
-    }
-}
-
-function GetServerFiles(template?: Template) {
-    switch(template) {
-        case "shooter": return ShooterServer;
-        default: return BasicServer;
-    }
 }
 
 function StoreFilesAsJSON(files: FolderStructure) {
@@ -54,8 +38,6 @@ function StoreFilesAsJSON(files: FolderStructure) {
 
 export {
     GetFromGithub,
-    GetClientFiles,
-    GetServerFiles,
     StoreFilesAsJSON,
     StoreChanges
 }
