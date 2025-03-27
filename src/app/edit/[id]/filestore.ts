@@ -1,10 +1,9 @@
-import { api } from "~/trpc/react";
-import type { EditorState, EditorStateDispatch } from "./editor";
+import type { EditorStateDispatch } from "./editor";
 
 export type FileStructure = {
     name: string,
     content?: string,
-    url?: string,
+    url: string,
 };
 
 export type FolderStructure = {
@@ -12,7 +11,10 @@ export type FolderStructure = {
     children: (FileStructure | FolderStructure)[]
 }
 
-export type FolderChanges = Map<string, { status: "created" | "updated" | "deleted", content: string }>;
+export type EditorChanges = {
+    client: Map<string, { status: "created" | "updated" | "deleted", content: string }>,
+    server: Map<string, { status: "created" | "updated" | "deleted", content: string }>,
+};
 
 export const isFile = (structure: FileStructure | FolderStructure): structure is FileStructure => "url" in structure;
 
@@ -26,13 +28,11 @@ export async function LoadFile(url: string, dispatch: EditorStateDispatch) {
         method: "GET"
     });
 
-    if(!res.ok) return dispatch({ action: "error", content: "There was an issue loading this file" });
     dispatch({ action: "opened", content: await res.text() });
 }
 
 export async function SaveChanges(
-    clientContent: FolderChanges,
-    serverContent: FolderChanges,
+    changes: EditorChanges,
     response: {
         clientSaves: { filename: string, url: string }[],
         serverSaves: { filename: string, url: string }[]
@@ -46,7 +46,7 @@ export async function SaveChanges(
         saves.push(fetch(url, {
             method: "PUT",
             headers: { 'Content-Type': 'text/plain' },
-            body: clientContent.get(filename)?.content
+            body: changes.client.get(filename)?.content
         }).then(res => res.ok));
     }
 
@@ -54,44 +54,13 @@ export async function SaveChanges(
         saves.push(fetch(url, {
             method: "PUT",
             headers: { 'Content-Type': 'text/plain' },
-            body: serverContent.get(filename)?.content
+            body: changes.server.get(filename)?.content
         }).then(res => res.ok));
     }
 
     const valid = (await Promise.all(saves)).every(v => v);
     if(valid) dispatch({ action: "saved" });
     else dispatch({ action: "error", content: "Unable to save your code! Please try again" });
-}
-
-export function CollectChanges(oldFolder: FolderStructure, newFolder: FolderStructure): FolderChanges {
-    const collectContent = (folder: FolderStructure, path: string[] = []) => folder.children.reduce((a, c) => {
-        const filepath = [...path, c.name];
-        if(isFile(c)) {
-            if(c.content) a.set(filepath.join("/"), c.content);
-        } else {
-            Array.from(collectContent(c, filepath).entries()).map(([name, content]) => a.set(name, content));
-        }
-        return a;
-    }, new Map<string, string>());
-
-    const oldContent = collectContent(oldFolder);
-    const newContent = collectContent(newFolder);
-
-    const changes: FolderChanges = new Map();
-
-    for(const filename of [...oldContent.keys(), ...newContent.keys()]) {
-        const old = oldContent.get(filename);
-        const content = newContent.get(filename);
-
-        if(old === undefined && content !== undefined) {
-            changes.set(filename, { status: "created", content });
-        } else if(content === undefined) {
-            changes.set(filename, { status: "deleted", content: "" });
-        } else {
-            changes.set(filename, { status: "updated", content });
-        }
-    }
-    return changes;
 }
 
 /**

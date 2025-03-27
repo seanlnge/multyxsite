@@ -17,18 +17,15 @@ import { type Dispatch, useEffect, useReducer, useState } from "react";
 import { DirectoryBreadcrumb } from "./directory";
 import { MultyxTypeDeclaration } from "./multyx";
 import { FileIcon, FileNode } from "./filenode";
-import { CollectChanges, FileStructure, FolderChanges, FolderStructure, isFile, LoadFile, SaveChanges } from './filestore';
+import { FileStructure, EditorChanges, FolderStructure, isFile, LoadFile, SaveChanges } from './filestore';
 import { ExtensionToLanguage } from "~/lib/utils";
 import { api } from "~/trpc/react";
 
 export type EditorState = {
     gameId: number,
-    oldServer: FolderStructure, // previous server code / urls before save
-    oldClient: FolderStructure, // previous client code / urls before save
     server: FolderStructure, // all server code / urls
     client: FolderStructure, // all client code / urls
-    serverChanges?: FolderChanges, // map between server filename to change
-    clientChanges?: FolderChanges, // map between client filename to change
+    changes: EditorChanges, // map between client filename to change
     space: "server" | "client", // which workspace we are in
     path: string[], // path to current open file
     name?: string, // name of current open file
@@ -39,6 +36,7 @@ export type EditorState = {
     itemCreatePath: string[], // path to create new file/folder in
     itemCreateName: string, // name of new file/folder being created
     error?: string,
+    success?: string,
 };
 
 export type EditorStateDispatch = Dispatch<Omit<Parameters<typeof editorStateDispatch>[1], "dispatch">>;
@@ -51,12 +49,22 @@ export type EditorStateDispatch = Dispatch<Omit<Parameters<typeof editorStateDis
 function editorStateDispatch(
     state: EditorState,
     { action, path, content, dispatch }: {
-        action: "error" | "edit" | "open" | "opened" | "save" | "saved" | "delete" | "create" | "rename" | "change space" | "open random" | "edit item create",
+        action: "error" | "clear" | "edit" | "open" | "opened" | "save" | "saved" | "delete" | "create" | "rename" | "change space" | "open random" | "edit item create",
         path?: string[],
         content?: string,
         dispatch: EditorStateDispatch
     }
 ): EditorState {
+    if(action == "clear") {
+        delete state["error"];
+        delete state["success"];
+        return { ...state }
+    }
+
+    if(action == "error") return { ...state, error: content ?? "There was an error with that request" };
+
+    if(action == "save") return { ...state, saving: true };
+
     // Change the path of the file/folder being created
     if(action == "edit item create" && path) return { ...state, itemCreatePath: path };
 
@@ -82,15 +90,25 @@ function editorStateDispatch(
             parent = nl;
         }
         
-        if(content === "folder") parent.children.push({ name, children: [] });
-        else parent.children.push({ name, content: "", url: "" });
+        if(content === "folder") {
+            parent.children.push({ name, children: [] });
+        } else {
+            const filename = [...path, name].join("/");
+            parent.children.push({ name, content: "", url: "" });
+            state.changes[state.space].set(filename, { status: "created", content: "" });
+        }
 
         dispatch({ action: "open", path: [...path, name] });
         return state;
     }
 
     // Code has successfully saved to S3 (called from thunk reducer callback)
-    if(action == "saved") return { ...state, saving: false };
+    if(action == "saved") return {
+        ...state,
+        changes: { client: new Map(), server: new Map() },
+        saving: false,
+        success: "Your code was saved successfully"
+    };
 
     // Opening up random file
     if(action == "open random") {
@@ -113,13 +131,6 @@ function editorStateDispatch(
         return state;
     }
 
-    // Save all code that has changed
-    if(action == "save") {
-        const serverChanges = CollectChanges(state.oldServer, state.server);
-        const clientChanges = CollectChanges(state.oldClient, state.client);
-        return { ...state, serverChanges, clientChanges, saving: true };
-    }
-
     // All of the code below requires working with the FileStructure of the item
     if(!path) path = state.path;
     let parent: FolderStructure = state[state.space];
@@ -133,15 +144,16 @@ function editorStateDispatch(
         parent = child;
         child = nl;
     }
+    const filename = path.join('/');
     
     // Opening up a file
-    if(action == "open" && isFile(child) && path) { 
-        if(child.content || !child.url) state.content = child.content;
-        
-        else if(state.loading == false) {
+    if(action == "open" && isFile(child) && path) {
+        if(child.content || !child.url) {
+            state.content = child.content;
+        } else if(state.loading == false) {
             LoadFile(child.url, dispatch);
             state.loading = true;
-        }
+        } else return state;
 
         const extension = path.slice(-1)[0]?.split(".").slice(-1)[0];
         return {
@@ -152,7 +164,13 @@ function editorStateDispatch(
     }
 
     // Code has loaded in from S3 (called from thunk reducer callback)
-    if(action == "opened" && isFile(child) && content) {
+    if(action == "opened" && isFile(child) && content !== undefined) {
+        const change = state.changes[state.space].get(filename);
+        if(change?.status == "created") {
+            change.content = content;
+            return state; // don't return new state, no need for react to rerender
+        }
+        
         child.content = content;
         return {
             ...state,
@@ -163,11 +181,18 @@ function editorStateDispatch(
 
     if(action == "edit" && isFile(child) && content) {
         child.content = content;
+        const change = state.changes[state.space]?.get(filename);
+
+        if(change?.status == "deleted") change.status = "updated";
+        else if(change) change.content = content;
+        else state.changes[state.space].set(filename, { status: "updated", content });
         return { ...state, content };
     }
 
     // Deleting a file/folder
     if(action == "delete" && path) {
+        state.changes[state.space].set(filename, { status: "deleted", content: "" });
+        
         const index = parent.children.findIndex(c => c == child);
         if(index == -1) return state;
         parent.children.splice(index, 1);
@@ -182,7 +207,16 @@ function editorStateDispatch(
 
     // Changing the name of the file/folder
     if(action == "rename" && content) {
-        child.name = content;
+        const store = (node: FileStructure | FolderStructure, opath: string[], npath: string[]) => {
+            if(!isFile(node)) return node.children.forEach(
+                x => store(x, [...opath, x.name], [...npath, x.name])
+            );
+            state.changes[state.space].set(opath.join('/'), { status: "deleted", content: "" });
+            state.changes[state.space].set(npath.join('/'), { status: "created", content: node.content ?? "" });
+            node.name = content;
+            if(!node.content) LoadFile(node.url, dispatch);
+        }
+        store(child, path, [...path.slice(0, -1), content]);
         return { ...state };
     }
 
@@ -210,44 +244,64 @@ export function CodeEditor({ workspace }: {
         gameId: number,
     }
 }) {
+    const { toast } = useToast();
+
     // The editor state along with a dispatch with actionable events to change editor state
     const [editorState, editorStateChange] = useThunkReducer({
         gameId: workspace.gameId,
-        oldServer: JSON.parse(JSON.stringify(workspace.server)),
-        oldClient: JSON.parse(JSON.stringify(workspace.client)),
         server: workspace.server,
         client: workspace.client,
+        changes: { client: new Map(), server: new Map() },
         space: "server",
         path: [],
         language: "",
         saving: false,
         loading: false,
         itemCreatePath: [],
-        itemCreateName: "",
+        itemCreateName: ""
     });
 
     const { refetch } = api.workspace.getPresignedSaves.useQuery({
         gameId: workspace.gameId,
-        clientChanges: Array.from(editorState.clientChanges?.entries() ?? []).map(([filename, {status}]) => ({ filename, status })),
-        serverChanges: Array.from(editorState.serverChanges?.entries() ?? []).map(([filename, {status}]) => ({ filename, status }))
+        clientChanges: Array.from(editorState.changes?.client?.entries() ?? []).map(([filename, {status}]) => ({ filename, status })),
+        serverChanges: Array.from(editorState.changes?.server?.entries() ?? []).map(([filename, {status}]) => ({ filename, status }))
     }, { enabled: false });
 
 
     // Open a random file to start
     useEffect(() => editorStateChange({ action: "open random" }), []);
 
+    // Call the save functions when editor state is saving
     useEffect(() => {
         if(!editorState.saving) return;
-
         refetch().then(response => {
             if(response.data) SaveChanges(
-                editorState.clientChanges ?? new Map(),
-                editorState.serverChanges ?? new Map(),
+                editorState.changes,
                 response.data,
                 editorStateChange
             );
         });
-    }, [editorState.saving, refetch])
+    }, [editorState.saving, refetch]);
+
+    useEffect(() => {
+        if(!editorState.error) return;
+        toast({
+            title: "Uh oh!",
+            description: editorState.error,
+            variant: "destructive",
+            onOpenChange: (open) => { if(!open) editorStateChange({ action: "clear" }) }
+        });
+    }, [editorState.error]);
+
+    useEffect(() => {
+        if(!editorState.success) return;
+        toast({
+            title: "Success!",
+            description: editorState.success,
+            className: "bg-green-300",
+            onOpenChange: (open) => { if(!open) editorStateChange({ action: "clear" }) }
+        });
+    }, [editorState.success]);
 
     // Add multyx autofill and type definitions into editor
     const addMultyxLibs = (_: any, monaco: any) => {
