@@ -25,6 +25,31 @@ export default function() {
 
     const [loadingStatus, setLoadingStatus] = useState("");
 
+    const parseGitHubUrl = (url: string): { username: string; repo: string; path: string } => {
+        try {
+            const urlObj = new URL(url);
+            if (urlObj.hostname !== "github.com") {
+                throw new Error("Not a GitHub URL");
+            }
+            const parts = urlObj.pathname.split("/").filter(Boolean);
+            if (parts.length < 2) {
+                throw new Error("Invalid GitHub URL format");
+            }
+            const username = parts[0];
+            const repo = parts[1];
+            if (!username || !repo) {
+                throw new Error("Invalid GitHub URL format");
+            }
+            return {
+                username,
+                repo,
+                path: parts.slice(2).join("/") || "/"
+            };
+        } catch (error) {
+            throw new Error("Invalid GitHub URL");
+        }
+    };
+
     const { mutate: createGame } = api.game.create.useMutation({
         onMutate: () => setLoadingStatus("Creating your game..."),
 
@@ -35,18 +60,50 @@ export default function() {
                 title: "Uh oh!",
                 description: response?.error ?? "Unknown error occured, please try again",
                 variant: "destructive",
-                
                 action: <ToastAction altText="okay">Okay</ToastAction>
             });
 
-            const workspaceConfig = {
+            let workspaceConfig: {
+                gameId: number;
+                template?: string;
+                githubRepo?: {
+                    clientRepo: string;
+                    serverRepo: string;
+                    githubUsername: string;
+                    clientPath: string;
+                    serverPath: string;
+                };
+            } = {
                 gameId: id,
-                template: template == 'github' ? undefined : template,
-                githubRepo: template == 'github' ? {
-                    clientRepo: githubClient,
-                    serverRepo: githubServer
-                } : undefined
+                template: template === 'github' ? undefined : template
             };
+
+            if (template === 'github') {
+                try {
+                    if (!githubClient || !githubServer) {
+                        throw new Error("Please provide both client and server GitHub URLs");
+                    }
+
+                    const clientInfo = parseGitHubUrl(githubClient);
+                    const serverInfo = parseGitHubUrl(githubServer);
+
+                    workspaceConfig.githubRepo = {
+                        clientRepo: clientInfo.repo,
+                        serverRepo: serverInfo.repo,
+                        githubUsername: clientInfo.username,
+                        clientPath: clientInfo.path,
+                        serverPath: serverInfo.path
+                    };
+                } catch (error) {
+                    toast({
+                        title: "Invalid GitHub URL",
+                        description: error instanceof Error ? error.message : "Please check your GitHub URLs",
+                        variant: "destructive",
+                        action: <ToastAction altText="okay">Okay</ToastAction>
+                    });
+                    return;
+                }
+            }
 
             setLoadingStatus("Creating your workspace...");
             createWorkspace(workspaceConfig);
@@ -146,7 +203,8 @@ export default function() {
                         <div className="mt-4">
                             <p>Link to the server code repository</p>
                             <Input
-                                placeholder="https://github.com/seanlnge/multyx/examples/squares" 
+                                placeholder="https://github.com/username/repo/path/to/server" 
+                                value={githubServer}
                                 onChange={(e) => setGithubServer(e.target.value)}
                             />
                         </div>
@@ -154,7 +212,8 @@ export default function() {
                         <div className="mt-4">
                             <p>Link to the client code repository</p>
                             <Input
-                                placeholder="https://github.com/seanlnge/multyx/examples/squares" 
+                                placeholder="https://github.com/username/repo/path/to/client" 
+                                value={githubClient}
                                 onChange={(e) => setGithubClient(e.target.value)}
                             />
                         </div>
