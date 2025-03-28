@@ -3,6 +3,7 @@ import { GetRunningGameData } from "./redis";
 import { CheckDeployFlowStatus, StartDeployFlow, StartUndeployFlow } from "./sfn";
 import type { VCPUOptions } from "../db/schema";
 import { GenerateBuildspec, GenerateDockerImage } from "./buildfiles";
+import { PullFromGitHub } from './lambda';
 
 export type DeploymentConfiguration = {
     gameId: number;
@@ -17,6 +18,9 @@ export type DeploymentConfiguration = {
 };
 
 export const aws = {
+    lambda: {
+        PullFromGitHub
+    },
     build: {
         GenerateBuildspec,
         GenerateDockerImage,

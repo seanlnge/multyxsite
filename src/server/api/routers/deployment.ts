@@ -164,14 +164,13 @@ export const deployRouter = createTRPCRouter({
                 forceSignIn: input.forceSignIn
             };
 
-            let buildServer = false;
             let deploy = deployment?.status != "running";
 
             // Store game server in S3 bucket if deployment changed
-            const serverFolderHash = await aws.s3.StoreServerFiles(config, deployment?.serverFolderHash);
+            const serverFolderHash = await aws.s3.StoreServerFiles(config);
             if(!serverFolderHash) return new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Could not store the server files" });
+            const buildServer = serverFolderHash !== deployment?.serverFolderHash;
             deploy ||= serverFolderHash !== deployment?.serverFolderHash;
-            buildServer ||= serverFolderHash !== deployment?.serverFolderHash;
 
             // Store client files in S3 bucket
             const clientFolderHash = await aws.s3.StoreClientFiles(config, deployment?.clientFolderHash);

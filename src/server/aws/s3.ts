@@ -17,6 +17,8 @@ import { type Template } from "../workspace";
 import { DeploymentConfiguration } from ".";
 import { GenerateBuildspec, GenerateDockerImage } from "./buildfiles";
 
+import * as tar from "tar";
+
 // Initialize AWS client
 const s3Client = new S3Client({
     region: "us-east-2",
@@ -99,9 +101,8 @@ export async function LoadPresignedGets(gameId: number, workspace: "server" | "c
  * @param config Deployment configuration settings
  * @returns Hash to counter CDN caching
  */
-export async function StoreServerFiles(config: DeploymentConfiguration, previousHash: string = "") {
+export async function StoreServerFiles(config: DeploymentConfiguration) {
     const workspacePrefix = `workspace/${config.gameId}/server/`;
-    const deploymentPrefix = `deployment/${config.gameId}/code/`;
 
     const objects = await s3Client.send(new ListObjectsV2Command({
         Bucket: env.S3_BUCKET,
@@ -117,13 +118,13 @@ export async function StoreServerFiles(config: DeploymentConfiguration, previous
 
     const dockerfileCommand = await s3Client.send(new PutObjectCommand({
         Bucket: env.S3_BUCKET,
-        Key: deploymentPrefix + "/Dockerfile",
+        Key: workspacePrefix + "/Dockerfile",
         Body: GenerateDockerImage(config)
     }));
 
     const buildspecCommand = await s3Client.send(new PutObjectCommand({
         Bucket: env.S3_BUCKET,
-        Key: deploymentPrefix + "/buildspec.yml",
+        Key: workspacePrefix + "/buildspec.yml",
         Body: GenerateBuildspec(config)
     }));
     if(!dockerfileCommand.ETag || !buildspecCommand.ETag) return;
@@ -132,17 +133,6 @@ export async function StoreServerFiles(config: DeploymentConfiguration, previous
     const hashStart = dockerfileCommand.ETag + buildspecCommand.ETag;
     const buffer = Buffer.from(keys.reduce((a, c) => a + c.version, hashStart));
     const hash = crypto.hash("sha-256", buffer, "base64url");
-    if(hash === previousHash) return hash;
-
-    await Promise.all(keys.map(async ({ key }) => {
-        const deploymentKey = key.split(workspacePrefix)[1];
-
-        await s3Client.send(new CopyObjectCommand({
-            Bucket: env.S3_BUCKET,
-            CopySource: `${env.S3_BUCKET}/${key}`,
-            Key: deploymentPrefix + deploymentKey
-        }));
-    }));
 
     return hash;
 }

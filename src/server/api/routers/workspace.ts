@@ -88,7 +88,10 @@ export const workspaceRouter = createTRPCRouter({
             gameId: z.number(),
             githubRepo: z.object({
                 clientRepo: z.string(),
-                serverRepo: z.string()
+                serverRepo: z.string(),
+                githubUsername: z.string(),
+                clientPath: z.string(),
+                serverPath: z.string()
             }).optional(),
             template: z.string().optional()
         }))
@@ -115,7 +118,37 @@ export const workspaceRouter = createTRPCRouter({
             });
 
             if(input.githubRepo) {
+                try {
+                    // Pull client code from GitHub
+                    await aws.lambda.PullFromGitHub(
+                        input.gameId,
+                        "client",
+                        input.githubRepo.githubUsername,
+                        input.githubRepo.clientRepo,
+                        input.githubRepo.clientPath
+                    );
 
+                    // Pull server code from GitHub
+                    await aws.lambda.PullFromGitHub(
+                        input.gameId,
+                        "server",
+                        input.githubRepo.githubUsername,
+                        input.githubRepo.serverRepo,
+                        input.githubRepo.serverPath
+                    );
+
+                    const workspace = await ctx.db.insert(workspaces).values({
+                        gameId: input.gameId,
+                        createdById: user.id
+                    }).returning();
+
+                    return { workspace: workspace[0], error: null };
+                } catch (error) {
+                    return { 
+                        workspace: null, 
+                        error: error instanceof Error ? error.message : "Failed to pull from GitHub" 
+                    };
+                }
             } else {
                 const template = input.template as Template;
                 await aws.s3.CopyTemplate(input.gameId, template);
@@ -123,7 +156,7 @@ export const workspaceRouter = createTRPCRouter({
                 const workspace = await ctx.db.insert(workspaces).values({
                     gameId: input.gameId,
                     createdById: user.id
-                } as any).returning();
+                }).returning();
 
                 return { workspace: workspace[0], error: null };         
             }
