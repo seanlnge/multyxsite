@@ -21,10 +21,21 @@ const FileIcon = (props: { extension: string, className?: string }) => {
 
 export default function GamePopup({ game, owner }: { game: Game, owner: boolean }) {
     const { data: deployment } = api.deploy.get.useQuery({ gameId: game.id }, { enabled: owner, retry: 10000 });
+    console.log(deployment);
+
+    const popupId = "popup-" + game.id;
+
+    if(deployment?.imageUrl) {
+        fetch(deployment.imageUrl).then(res => res.blob()).then(blob => {
+            const url = URL.createObjectURL(blob);
+            const image = document.getElementById(popupId) as HTMLImageElement;
+            image.style.backgroundImage = `url("${url}")`;
+        });
+    }
 
     return <Dialog>
         <DialogTrigger asChild>
-            <div className="bg-[url(/tessellation_shallow.png)] bg-fixed aspect-square p-8 shadow-xl hover:shadow-2xl hover:cursor-pointer flex flex-col">
+            <div id={popupId} className="bg-[url(/gradient_purple.png)] bg-cover bg-center aspect-square p-8 shadow-xl hover:shadow-2xl hover:cursor-pointer flex flex-col">
                 <div className="flex">
                     <h1 className="text-lg mr-auto">{game.name}</h1>
                     <HoverCard>
@@ -56,7 +67,7 @@ export default function GamePopup({ game, owner }: { game: Game, owner: boolean 
                 <DialogTitle className="text-2xl font-bold flex flex-row gap-2 items-center">{game.name}</DialogTitle>
                 <DialogDescription className="text-m-black text-base">{game.description}</DialogDescription>
             </DialogHeader>
-            { owner && deployment?.players && <div>
+            { owner && deployment?.status == "running" && <div>
                 <h2 className="text-xl">Deployment Settings</h2>
                 <div className="flex flex-col gap-1">
                     <p>{deployment.vcpu} vCPU{deployment.vcpu == "1" ? "" : "s" }</p>
@@ -66,14 +77,14 @@ export default function GamePopup({ game, owner }: { game: Game, owner: boolean 
                         : "Terminates After " + deployment.terminationMinutes + " Minutes Of Inactivity"
                     }</p>
                     <p>{
-                    deployment.forceSignIn == true
-                        ? "Any Players Can Join"
-                        : "Players Must Be Signed In"
+                    deployment.forceSignIn
+                        ? "Players Must Be Signed In"
+                        : "Any Players Can Join"
                     }</p>
                 </div>
             </div>}
             <DialogFooter>
-                { deployment?.players &&  <div className="mr-auto flex flex-col justify-center text-sm">
+                { deployment?.status == "running" && <div className="mr-auto flex flex-col justify-center text-sm">
                     <p>{deployment.players}{deployment.maxPlayers != 0 ? " / " + deployment.maxPlayers : ""} players</p>
                 </div> }
                 { owner && <Link href={"/edit/" + game.id}><Button className="bg-m-primary">Edit</Button></Link>}

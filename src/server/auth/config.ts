@@ -62,10 +62,12 @@ export const authConfig = {
         Google({
             clientId: process.env.GOOGLE_ID,
             clientSecret: process.env.GOOGLE_SECRET,
+            allowDangerousEmailAccountLinking: true,
         }),
         GitHub({
             clientId: process.env.GITHUB_ID,
             clientSecret: process.env.GITHUB_SECRET,
+            allowDangerousEmailAccountLinking: true,
         })
     ],
     adapter: CustomDrizzleAdapter(db, {

@@ -91,7 +91,7 @@ export const workspaceRouter = createTRPCRouter({
                 githubUsername: z.string(),
                 clientPath: z.string(),
                 serverPath: z.string(),
-                githubBranch: z.string().default("main")
+                githubBranch: z.string()
             }).optional(),
             template: z.string().optional()
         }))

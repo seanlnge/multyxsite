@@ -12,9 +12,8 @@ import { games, deployments, workspaces, VCPUOptions, creators } from "~/server/
 import { aws, DeploymentConfiguration } from "~/server/aws";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { GetRunningGameData, UpdateRunningGame } from "~/server/aws/redis";
-import { HashFolderStructure, Merge } from "~/server/workspace/utils";
+import { Merge } from "~/server/workspace/utils";
 import { CalculateTokensPerHour } from "~/lib/utils";
-import { TRPCClientError } from "@trpc/client";
 
 /**
  * Get deployment and parse database updates from the deployment cache
@@ -60,7 +59,8 @@ async function GetDeployment(db: PostgresJsDatabase<typeof import("c:/Users/sean
         deployment.status = "stopped";
     }
 
-    return { ...gameData, ...deployment };
+    const imageUrl = await aws.s3.GetPresignedImageGetUrl(deployment.gameId);
+    return { ...gameData, ...deployment, imageUrl };
 }
 
 export const deployRouter = createTRPCRouter({
