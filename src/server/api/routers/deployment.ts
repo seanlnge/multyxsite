@@ -8,11 +8,10 @@ import {
     publicProcedure,
 } from "~/server/api/trpc";
 
-import { games, deployments, workspaces, VCPUOptions, creators } from "~/server/db/schema";
+import { games, deployments, workspaces, VCPUOptions, creators, Merge } from "~/server/db/schema";
 import { aws, DeploymentConfiguration } from "~/server/aws";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { GetRunningGameData, UpdateRunningGame } from "~/server/aws/redis";
-import { Merge } from "~/server/workspace/utils";
 import { CalculateTokensPerHour } from "~/lib/utils";
 
 /**

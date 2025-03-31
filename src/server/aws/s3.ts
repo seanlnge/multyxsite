@@ -13,9 +13,10 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { env } from "~/env";
 import crypto from "crypto";
 
-import { type Template } from "../workspace";
 import { DeploymentConfiguration } from ".";
 import { GenerateBuildspec, GenerateDockerImage } from "./buildfiles";
+
+type Template = "basic" | "shooter";
 
 // Initialize AWS client
 const s3Client = new S3Client({
