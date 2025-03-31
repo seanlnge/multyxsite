@@ -87,11 +87,11 @@ export const workspaceRouter = createTRPCRouter({
         .input(z.object({
             gameId: z.number(),
             githubRepo: z.object({
-                clientRepo: z.string(),
-                serverRepo: z.string(),
+                repo: z.string(),
                 githubUsername: z.string(),
                 clientPath: z.string(),
-                serverPath: z.string()
+                serverPath: z.string(),
+                githubBranch: z.string().default("main")
             }).optional(),
             template: z.string().optional()
         }))
@@ -118,14 +118,29 @@ export const workspaceRouter = createTRPCRouter({
             });
 
             if(input.githubRepo) {
+                // Check if GitHub repository exists and is accessible
+                try {
+                    const repoResponse = await fetch(`https://api.github.com/repos/${input.githubRepo.githubUsername}/${input.githubRepo.repo}`);
+                    if (!repoResponse.ok) throw new TRPCError({
+                        code: "BAD_REQUEST",
+                        message: "GitHub repository not found or inaccessible"
+                    });
+                } catch (error) {
+                    throw new TRPCError({
+                        code: "BAD_REQUEST",
+                        message: "Failed to verify GitHub repository"
+                    });
+                }
+
                 try {
                     // Pull client code from GitHub
                     await aws.lambda.PullFromGitHub(
                         input.gameId,
                         "client",
                         input.githubRepo.githubUsername,
-                        input.githubRepo.clientRepo,
-                        input.githubRepo.clientPath
+                        input.githubRepo.repo,
+                        input.githubRepo.clientPath,
+                        input.githubRepo.githubBranch
                     );
 
                     // Pull server code from GitHub
@@ -133,8 +148,9 @@ export const workspaceRouter = createTRPCRouter({
                         input.gameId,
                         "server",
                         input.githubRepo.githubUsername,
-                        input.githubRepo.serverRepo,
-                        input.githubRepo.serverPath
+                        input.githubRepo.repo,
+                        input.githubRepo.serverPath,
+                        input.githubRepo.githubBranch
                     );
 
                     const workspace = await ctx.db.insert(workspaces).values({
@@ -144,10 +160,10 @@ export const workspaceRouter = createTRPCRouter({
 
                     return { workspace: workspace[0], error: null };
                 } catch (error) {
-                    return { 
-                        workspace: null, 
-                        error: error instanceof Error ? error.message : "Failed to pull from GitHub" 
-                    };
+                    throw new TRPCError({
+                        code: "BAD_REQUEST",
+                        message: error instanceof Error ? error.message : "Failed to pull from GitHub"
+                    });
                 }
             } else {
                 const template = input.template as Template;

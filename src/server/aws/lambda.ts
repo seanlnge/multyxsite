@@ -11,19 +11,21 @@ const lambdaClient = new LambdaClient({
 
 export async function PullFromGitHub(
     gameId: number,
-    space: "client" | "server",
-    githubUsername: string,
+    type: "client" | "server",
+    githubUser: string,
     githubRepo: string,
-    directoryPath: string
+    githubFolder: string,
+    githubBranch: string
 ) {
     const command = new InvokeCommand({
         FunctionName: "multyx_pull_from_github",
         Payload: JSON.stringify({
             gameId,
-            space,
-            githubUsername,
+            type,
+            githubUser,
             githubRepo,
-            directoryPath
+            githubFolder,
+            githubBranch
         })
     });
 

@@ -12,7 +12,7 @@ import { games, deployments, workspaces, VCPUOptions, creators } from "~/server/
 import { aws, DeploymentConfiguration } from "~/server/aws";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { GetRunningGameData, UpdateRunningGame } from "~/server/aws/redis";
-import { HashFolderStructure } from "~/server/workspace/utils";
+import { HashFolderStructure, Merge } from "~/server/workspace/utils";
 import { CalculateTokensPerHour } from "~/lib/utils";
 import { TRPCClientError } from "@trpc/client";
 
@@ -76,6 +76,80 @@ export const deployRouter = createTRPCRouter({
                 where: eq(deployments.createdById, input.userId)
             })
         ),
+
+    getPresignedImageUrls: publicProcedure
+        .input(z.object({ gameId: z.number() }))
+        .query(async ({ ctx, input }) => {
+            const game = await ctx.db.query.games.findFirst({
+                where: eq(games.id, input.gameId)
+            });
+
+            if(!game) throw new TRPCError({
+                code: "BAD_REQUEST",
+                message: "Game does not exist"
+            });
+
+            const getUrl = await aws.s3.GetPresignedImageGetUrl(game.id);
+            const putUrl = await aws.s3.GetPresignedImagePutUrl(game.id);
+            return { getUrl, putUrl };
+        }),
+
+    save: protectedProcedure
+        .input(z.object({
+            gameId: z.number(),
+            technology: z.enum(["javascript", "typescript"]),
+            runCommand: z.string(),
+            vCPU: z.enum(VCPUOptions),
+            gbRAM: z.string(),
+            terminationMinutes: z.number(),
+            maxPlayers: z.number().int().min(0),
+            forceSignIn: z.boolean()
+        }))
+        .mutation(async ({ ctx, input }) => {
+            // Ensure game exists and is made by session user
+            const game = await ctx.db.query.games.findFirst({
+                where: eq(games.id, input.gameId)
+            });
+
+            if(!game) throw new TRPCError({
+                code: "BAD_REQUEST",
+                message: "Game does not exist!"
+            });
+
+            if(game.createdById !== ctx.session.user.id) throw new TRPCError({
+                code: "BAD_REQUEST",
+                message: "Cannot deploy another user's game"
+            });
+
+            const deployment = await GetDeployment(ctx.db, input.gameId);
+
+            const change: Merge<DeploymentConfiguration & { status: "stopped" }> = {
+                gameId: game.id,
+                region: "us-east-2",
+                status: "stopped",
+                vCPU: input.vCPU,
+                gbRAM: input.gbRAM,
+                terminationMinutes: input.terminationMinutes,
+                maxPlayers: input.maxPlayers,
+                forceSignIn: input.forceSignIn,
+                technology: input.technology,
+                runCommand: input.runCommand
+            };
+
+            if(deployment) {
+                await ctx.db.update(deployments).set(change).where(
+                    eq(deployments.gameId, deployment.gameId)
+                );
+            } else {
+                await ctx.db.insert(deployments).values({
+                    ...change,
+                    createdById: ctx.session.user.id,
+                    clientFolderHash: "",
+                    serverFolderHash: "",
+                });
+            }
+        }),
+        
         
     // Initialize the deployment stage
     deploy: protectedProcedure
@@ -194,6 +268,8 @@ export const deployRouter = createTRPCRouter({
                     status: deploy ? "building" : "running",
                     clientFolderHash,
                     serverFolderHash,
+                    technology: config.technology,
+                    runCommand: config.runCommand,
                     vCPU: input.vCPU,
                     gbRAM: input.gbRAM,
                     terminationMinutes: input.terminationMinutes,
@@ -208,6 +284,8 @@ export const deployRouter = createTRPCRouter({
                     gameId: game.id,
                     region: config.region,
                     status: "building",
+                    technology: config.technology,
+                    runCommand: config.runCommand,
                     clientFolderHash,
                     serverFolderHash,
                     vCPU: input.vCPU,

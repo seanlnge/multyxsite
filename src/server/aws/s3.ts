@@ -17,8 +17,6 @@ import { type Template } from "../workspace";
 import { DeploymentConfiguration } from ".";
 import { GenerateBuildspec, GenerateDockerImage } from "./buildfiles";
 
-import * as tar from "tar";
-
 // Initialize AWS client
 const s3Client = new S3Client({
     region: "us-east-2",
@@ -27,6 +25,24 @@ const s3Client = new S3Client({
         secretAccessKey: env.AWS_SECRET_KEY
     }
 });
+
+export async function GetPresignedImageGetUrl(gameId: number) {
+    const key = `deployment/${gameId}/image.png`;
+
+    return await getSignedUrl(s3Client, new GetObjectCommand({
+        Bucket: env.S3_BUCKET,
+        Key: key
+    }), { expiresIn: 3600 });
+}
+
+export async function GetPresignedImagePutUrl(gameId: number) {
+    const key = `deployment/${gameId}/image.png`;
+
+    return await getSignedUrl(s3Client, new PutObjectCommand({
+        Bucket: env.S3_BUCKET,
+        Key: key
+    }), { expiresIn: 3600 });
+}
 
 export async function CopyTemplate(gameId: number, template: Template = "basic") {
     const templatePrefix = `templates/${template}/`;

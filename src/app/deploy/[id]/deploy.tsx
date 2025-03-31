@@ -1,12 +1,12 @@
 "use client";
 
-import { Calendar, CalendarDays, ChevronLeft, ChevronLeftSquare, ChevronRight, ChevronRightSquare, ChevronsLeftRight, CircleCheck, Clock, Cpu, Dice5, Earth, Rocket, Save, Sun } from "lucide-react";
-import { Dispatch, SetStateAction, useState } from "react";
+import { CalendarDays, ChevronLeft, ChevronRight, ChevronsLeftRight, CircleCheck, Clock, Cpu, Dice5, Earth, Rocket, Save, Sun, Upload } from "lucide-react";
+import { Dispatch, SetStateAction, useEffect, useState } from "react";
 import { useToast } from "~/app/components/hooks/use-toast";
 import { Button } from "~/app/components/ui/button";
 import { Input } from "~/app/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "~/app/components/ui/select";
-import { Creator, Game, Workspace } from "~/server/db/schema";
+import type { Creator, Deployment, Game } from "~/server/db/schema";
 import { api } from "~/trpc/react";
 import { GenerateDockerfile } from "./writefile";
 import { useRouter } from "next/navigation";
@@ -16,9 +16,9 @@ import { Separator } from "~/app/components/ui/separator";
 import Link from "next/link";
 import { Switch } from "~/app/components/ui/switch";
 import { CalculateTokensPerHour, DateToString } from "~/lib/utils";
-import { TRPCError } from "@trpc/server";
 import { Textarea } from "~/app/components/ui/textarea";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "~/app/components/ui/hover-card";
+import { TRPCError } from "@trpc/server";
 
 type ClientDeployConfig = Omit<DeploymentConfiguration, "clientFiles" | "serverFiles">
 
@@ -376,36 +376,82 @@ function DeploymentSettings({ game, config, setConfig, creator }: {
 function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfig }) {
     const { toast } = useToast();
     const router = useRouter();
-    const [isLoading, setLoading] = useState(false);
-    const [gameName, setGameName] = useState(game.name ?? "");
-    const [gameDescription, setGameDescription] = useState(game.description ?? "");
 
-    const { mutate: createDeployment, isPending } = api.deploy.deploy.useMutation({
+    const { data: imageUrls } = api.deploy.getPresignedImageUrls.useQuery({ gameId: game.id });
+
+    const storeImage = async () => {
+        if(!imageUrls?.putUrl) return;
+
+        const file = document.getElementById("image-upload") as HTMLInputElement;
+        if(!file?.files?.length) return;
+
+        const image = file.files[0];
+        const response = await fetch(imageUrls.putUrl, { method: "PUT", body: image });
+        if(!response.ok) toast({
+            title: "Uh oh!", 
+            description: "There was an issue trying to upload your image",
+            variant: "destructive"
+        });
+    }
+
+    const toastError = (error: any) => {
+        if(error) return toast({
+            title: "Uh oh!",
+            description: error?.message ?? "There was an issue trying to deploy your code",
+            variant: "destructive"
+        });
+    }
+
+    const { mutate: createDeployment, isPending: isLoadingDeploy } = api.deploy.deploy.useMutation({
+        onMutate: storeImage,
+        onError: toastError,
+
         onSuccess: (error) => {
-            console.log(error)
-            if(error) return toast({
-                title: "Uh oh!",
-                description: error.message + (error.message.slice(-1)[0] == "!" ? "" : "!"),
-                variant: "destructive"
+            if(error) return toastError(error);
+
+            toast({
+                title: "Success!",
+                description: "Your game is being deployed",
+                className: "bg-green-300"
             });
+
             router.push("/game/" + game.id);
-        },
-        onError: (error) => {
-            if(error) return toast({
-                title: "Uh oh!",
-                description: "There was an issue trying to deploy your code",
-                variant: "destructive"
+        }
+    });
+
+    const { mutate: saveDeployment, isPending: isLoadingSave } = api.deploy.deploy.useMutation({
+        onMutate: storeImage,
+        onError: toastError,
+
+        onSuccess: (error) => {
+            if(error) return toastError(error);
+
+            toast({
+                title: "Success!",
+                description: "Your game has been saved",
+                className: "bg-green-300"
             });
         }
     });
 
-    function save() {
+    const [imageName, setImageName] = useState("");
 
-    }
+    useEffect(() => {
+        if(!imageUrls || !document.getElementById("preview-image")) return;
+        fetch(imageUrls.getUrl).then(res => res.blob()).then(blob => {
+            const previewUrl = URL.createObjectURL(blob);
+            document.getElementById("preview-image")!.style.backgroundImage = `url("${previewUrl}")`;
+        });
+    }, [imageUrls]);
+    useEffect(() => {
+        const file = document.getElementById("image-upload") as HTMLInputElement | null;
+        const image = file?.files?.[0];
+        if(!file || !image || !document.getElementById("preview-image")) return;
 
-    function deploy() {
-        createDeployment(config);
-    }
+        // Create a preview URL for the uploaded image
+        const previewUrl = URL.createObjectURL(image);
+        document.getElementById("preview-image")!.style.backgroundImage = `url("${previewUrl}")`;
+    }, [imageName]);
 
     return (<main className="h-full flex justify-center items-center">
         <div className="flex flex-row w-full">
@@ -414,29 +460,20 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
                 <h1 className="font-semibold text-lg">Final Options</h1>
             </div>
                 <div>
-                    <h3>Change Your Game's Name? (optional)</h3>
-                    <div className="mt-2 flex flex-row gap-2 items-center">
-                        <ChevronsLeftRight className="w-4 h-4" />
-                        <Input value={gameName} onChange={e => setGameName(e.target.value)} />
-                    </div>
-                </div>
-                <div>
-                    <h3>Change Your Game's Description? (optional)</h3>
-                    <div className="mt-2 flex flex-row gap-2 items-center">
-                        <ChevronsLeftRight className="w-4 h-4" />
-                        <Textarea value={gameDescription} onChange={e => setGameDescription(e.target.value)} />
-                    </div>
-                </div>
-                <div className="flex flex-row justify-between mt-auto">
-                    <Button onClick={save} disabled={isLoading} className="bg-m-primary-shallow w-32">Save<Save /></Button>
-                    <Button onClick={deploy} disabled={isLoading} className="bg-m-primary-dark text-m-white w-32 font-semibold shadow-lg shadow-m-primary-light">Deploy<Rocket /></Button>
-                </div>
-                <div>
                     <h3>Upload an Image for Your Game? (optional)</h3>
+                    <div className="mt-2 flex flex-row gap-2 items-center">
+                        <Button onClick={() => document.getElementById('image-upload')!.click()}><Upload className="size-4" />Choose File</Button>
+                        <Input onChange={e => setImageName(e.target.value.split("\\").pop() ?? "No file chosen")} type="file" accept="image/*" id="image-upload" className="hidden"/>
+                    </div>
+                </div>
+                
+                <div className="flex flex-row justify-between mt-auto">
+                    <Button onClick={() => saveDeployment(config)} disabled={isLoadingSave || isLoadingDeploy} className="bg-m-primary-shallow w-32">Save<Save /></Button>
+                    <Button onClick={() => createDeployment(config)} disabled={isLoadingSave ||isLoadingDeploy} className="bg-m-primary-dark text-m-white w-32 font-semibold shadow-lg shadow-m-primary-light">Deploy<Rocket /></Button>
                 </div>
             </div>
             <div className="flex-1 flex items-center justify-center p-48 h-[calc(100vh-152px)]">
-                <div className="w-full bg-[url(/tessellation_shallow.png)] bg-fixed aspect-square p-8 shadow-xl hover:shadow-2xl hover:cursor-pointer flex flex-col">
+                <div id="preview-image" className="w-full bg-center bg-cover aspect-square p-8 shadow-xl hover:shadow-2xl hover:cursor-pointer flex flex-col duration-300">
                     <div className="flex">
                         <h1 className="text-lg mr-auto">{game.name}</h1>
                         <HoverCard>
@@ -461,19 +498,19 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
     </main>)
 }
 
-export default function DeployFlow({ game, creator }: { game: Game, creator: Creator }) {
+export default function DeployFlow({ game, creator, deployment }: { game: Game, creator: Creator, deployment: Deployment | null }) {
     const [page, setPage] = useState(0);
 
     const [deployConfig, setDeployConfig] = useState({
         gameId: game.id,
-        technology: "javascript",
-        runCommand: "npm run build",
-        vCPU: "0.25",
-        gbRAM: "0.5",
-        region: "us-east-2",
-        terminationMinutes: 180,
-        maxPlayers: 0,
-        forceSignIn: false
+        technology: deployment?.technology ?? "javascript",
+        runCommand: deployment?.runCommand ?? "npm run build",
+        vCPU: deployment?.vCPU ?? "0.25",
+        gbRAM: deployment?.gbRAM ?? "0.5",
+        region: deployment?.region ?? "us-east-2",
+        terminationMinutes: deployment?.terminationMinutes ?? 180,
+        maxPlayers: deployment?.maxPlayers ?? 0,
+        forceSignIn: deployment?.forceSignIn ?? false,
     } as ClientDeployConfig);
 
     return (<main className="flex flex-col h-[calc(100svh-72px)]">

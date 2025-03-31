@@ -19,36 +19,14 @@ export default function() {
     const { toast } = useToast();
     const [gameName, setGameName] = useState("");
     const [template, setTemplate] = useState("basic");
-    const [githubClient, setGithubClient] = useState("");
-    const [githubServer, setGithubServer] = useState("");
+    const [githubUsername, setGithubUsername] = useState("");
+    const [githubRepo, setGithubRepo] = useState("");
+    const [githubClientPath, setGithubClientPath] = useState("");
+    const [githubServerPath, setGithubServerPath] = useState("");
+    const [githubBranch, setGithubBranch] = useState("main");
     const [description, setDescription] = useState("");
 
     const [loadingStatus, setLoadingStatus] = useState("");
-
-    const parseGitHubUrl = (url: string): { username: string; repo: string; path: string } => {
-        try {
-            const urlObj = new URL(url);
-            if (urlObj.hostname !== "github.com") {
-                throw new Error("Not a GitHub URL");
-            }
-            const parts = urlObj.pathname.split("/").filter(Boolean);
-            if (parts.length < 2) {
-                throw new Error("Invalid GitHub URL format");
-            }
-            const username = parts[0];
-            const repo = parts[1];
-            if (!username || !repo) {
-                throw new Error("Invalid GitHub URL format");
-            }
-            return {
-                username,
-                repo,
-                path: parts.slice(2).join("/") || "/"
-            };
-        } catch (error) {
-            throw new Error("Invalid GitHub URL");
-        }
-    };
 
     const { mutate: createGame } = api.game.create.useMutation({
         onMutate: () => setLoadingStatus("Creating your game..."),
@@ -67,11 +45,11 @@ export default function() {
                 gameId: number;
                 template?: string;
                 githubRepo?: {
-                    clientRepo: string;
-                    serverRepo: string;
+                    repo: string;
                     githubUsername: string;
                     clientPath: string;
                     serverPath: string;
+                    githubBranch: string;
                 };
             } = {
                 gameId: id,
@@ -80,24 +58,21 @@ export default function() {
 
             if (template === 'github') {
                 try {
-                    if (!githubClient || !githubServer) {
-                        throw new Error("Please provide both client and server GitHub URLs");
+                    if (!githubRepo || !githubUsername) {
+                        throw new Error("Please provide GitHub username and repository name");
                     }
 
-                    const clientInfo = parseGitHubUrl(githubClient);
-                    const serverInfo = parseGitHubUrl(githubServer);
-
                     workspaceConfig.githubRepo = {
-                        clientRepo: clientInfo.repo,
-                        serverRepo: serverInfo.repo,
-                        githubUsername: clientInfo.username,
-                        clientPath: clientInfo.path,
-                        serverPath: serverInfo.path
+                        repo: githubRepo,
+                        githubUsername: githubUsername,
+                        clientPath: githubClientPath || "/",
+                        serverPath: githubServerPath || "/",
+                        githubBranch: githubBranch || "main"
                     };
                 } catch (error) {
                     toast({
-                        title: "Invalid GitHub URL",
-                        description: error instanceof Error ? error.message : "Please check your GitHub URLs",
+                        title: "Invalid GitHub Information",
+                        description: error instanceof Error ? error.message : "Please check your GitHub information",
                         variant: "destructive",
                         action: <ToastAction altText="okay">Okay</ToastAction>
                     });
@@ -140,20 +115,24 @@ export default function() {
             title: "Uh oh!",
             description: "Your game must have a name",
             variant: "destructive",
-            action: <ToastAction altText="okay">Okay</ToastAction>
         });
 
-        if(gameName.length > 255) return toast({
+        if(gameName.length > 256) return toast({
             title: "Uh oh!",
             description: "Your game name cannot be that long",
             variant: "destructive",
-            action: <ToastAction altText="okay">Okay</ToastAction>
+        });
+
+        if(description.length > 4096) return toast({
+            title: "Uh oh!",
+            description: "Your game description cannot be that long",
+            variant: "destructive",
         });
 
         createGame({ name: gameName, description });
     }
 
-    return (<main className="flex justify-center items-center h-[calc(100vh-72px)] bg-[url(/gradient_dream.png)]">
+    return (<main className="flex justify-center items-center py-16 min-h-[calc(100vh-72px)] bg-[url(/gradient_dream.png)]">
         <Card className="w-full max-w-xl p-6">
             <CardHeader>
                 <h1 className="text-xl font-bold">New Game</h1>
@@ -201,22 +180,50 @@ export default function() {
                         <Separator />
 
                         <div className="mt-4">
-                            <p>Link to the server code repository</p>
+                            <p>GitHub Username</p>
                             <Input
-                                placeholder="https://github.com/username/repo/path/to/server" 
-                                value={githubServer}
-                                onChange={(e) => setGithubServer(e.target.value)}
+                                placeholder="username" 
+                                value={githubUsername}
+                                onChange={(e) => setGithubUsername(e.target.value)}
                             />
                         </div>
 
                         <div className="mt-4">
-                            <p>Link to the client code repository</p>
+                            <p>Repository Name</p>
                             <Input
-                                placeholder="https://github.com/username/repo/path/to/client" 
-                                value={githubClient}
-                                onChange={(e) => setGithubClient(e.target.value)}
+                                placeholder="repository-name" 
+                                value={githubRepo}
+                                onChange={(e) => setGithubRepo(e.target.value)}
                             />
                         </div>
+
+                        <div className="mt-4">
+                            <p>Server Code Folder Path (optional)</p>
+                            <Input
+                                placeholder="path/to/server/folder" 
+                                value={githubServerPath}
+                                onChange={(e) => setGithubServerPath(e.target.value)}
+                            />
+                        </div>
+
+                        <div className="mt-4">
+                            <p>Client Code Folder Path (optional)</p>
+                            <Input
+                                placeholder="path/to/client/folder" 
+                                value={githubClientPath}
+                                onChange={(e) => setGithubClientPath(e.target.value)}
+                            />
+                        </div>
+
+                        <div className="mt-4">
+                            <p>GitHub Branch (optional)</p>
+                            <Input
+                                placeholder="main"
+                                value={githubBranch}
+                                onChange={(e) => setGithubBranch(e.target.value)}
+                            />
+                        </div>
+
                     </div>}
                 </div>
             </CardContent>

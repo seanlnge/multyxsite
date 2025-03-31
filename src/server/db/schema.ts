@@ -160,6 +160,8 @@ export const deployments = createTable("deployment", {
     createdById: varchar("created_by", { length: 256 }).notNull().references(() => creators.id),
     status: deploymentStatus("status").notNull(),
     region: varchar("region", { length: 32 }).notNull(),
+    technology: varchar("technology", { length: 16 }).notNull(),
+    runCommand: varchar("run_command", { length: 1024 }).notNull(),
     deployTime: timestamp("start_time", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`),
     createdAt: timestamp("created_at", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull(),

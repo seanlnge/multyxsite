@@ -18,6 +18,7 @@ export default async function({ params }: { params: Promise<{ id: string }> }) {
     });
 
     const game = await api.game.get({ gameId: id, creator: true });
+    const deployment = await api.deploy.get({ gameId: id });
 
     if(game == null || !game.creator) return Error404({
         message: "Unfortunately, this game was not found",
@@ -27,7 +28,7 @@ export default async function({ params }: { params: Promise<{ id: string }> }) {
     return (<main>
         <NavigationBar user={session?.user} />
         <div className="size-[72px]"></div>
-        <DeployFlow game={game} creator={game.creator} />
+        <DeployFlow game={game} creator={game.creator} deployment={deployment} />
         <Footer user={session?.user} />
     </main>);
 }
