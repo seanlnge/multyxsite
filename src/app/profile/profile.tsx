@@ -17,7 +17,7 @@ import { GithubOriginal, LinkedinOriginal } from "devicons-react";
 
 export default function ProfilePage({ user }: { user: Creator }) {
     const [view, setView] = useState("");
-    const [deployedFilter, setDeployedFilter] = useState(false);
+    const [runningFilter, setRunningFilter] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
 
     useEffect(() => setView(window.location.hash.slice(1) || "overview"), [])
@@ -28,9 +28,7 @@ export default function ProfilePage({ user }: { user: Creator }) {
     });
 
     const games = user.games;
-    const gamesWithDeployments = games.filter(x => !!x.deployment);
-    const deployments = gamesWithDeployments.map(game => game.deployment!);
-    const runningDeployments = deployments.reduce((a, c) => a + (c.status == "running" ? 1 : 0), 0);
+    const runningGames = games.filter(game => game.status == "running");
     
     /* Search filters */
     const gamesIndex = lunr(function() {
@@ -43,22 +41,22 @@ export default function ProfilePage({ user }: { user: Creator }) {
             description: game.description?.toLowerCase()
         }));
     });
-    const deploymentsIndex = lunr(function() {
+    const runningGamesIndex = lunr(function() {
         this.ref("index");
         this.field("name", { boost: 10 });
         this.field("description");
-        gamesWithDeployments.forEach((game, i) => this.add({
+        runningGames.forEach((game, i) => this.add({
             index: i.toString(),
             name: game.name?.toLowerCase(),
             description: game.description?.toLowerCase()
         }));
     });
     function getGames() {
-        const matchQuery = (deployedFilter ? deploymentsIndex : gamesIndex).search(searchQuery.toLowerCase());
-        const matches = matchQuery.map(x => (deployedFilter ? gamesWithDeployments : games)[parseInt(x.ref)]!);
-        return matchQuery.length ? matches : games.filter(x => deployedFilter ? !!x.deployment : true);
+        const matchQuery = (runningFilter ? runningGamesIndex : gamesIndex).search(searchQuery.toLowerCase());
+        const matches = matchQuery.map(x => (runningFilter ? runningGames : games)[parseInt(x.ref)]!);
+        return matchQuery.length ? matches : games.filter(x => runningFilter ? !!x.deployment : true);
     }
-    
+
     const parseLink = (link: string) => link.slice(0, 8) == 'https://' ? link.slice(8) : link;
 
     return <main>
@@ -74,12 +72,12 @@ export default function ProfilePage({ user }: { user: Creator }) {
                     <Link href="/pricing"><Button variant="link" className="text-m-accent-ultralight font-bold">Get more<Plus /></Button></Link>
                 </div>
                 <div className="w-full flex flex-row items-center">
-                    <p className="mr-auto">{runningDeployments} deployment{runningDeployments == 1 ? "" : "s"} running</p>
-                    <Button variant="link" className="text-m-accent-ultralight font-bold" onClick={() => { setView("games"); setDeployedFilter(true) }}>View Deployments<Rocket /></Button>
+                    <p className="mr-auto">{runningGames.length} deployment{runningGames.length == 1 ? "" : "s"} running</p>
+                    <Button variant="link" className="text-m-accent-ultralight font-bold" onClick={() => { setView("games"); setRunningFilter(true) }}>View Deployments<Rocket /></Button>
                 </div>
                 <div className="w-full flex flex-row items-center">
                     <p className="mr-auto">{games.length} game{games.length == 1 ? "" : "s"} total</p>
-                    <Button variant="link" className="text-m-accent-ultralight font-bold" onClick={() => { setView("games"); setDeployedFilter(false) }}>View Games<Gamepad /></Button>
+                    <Button variant="link" className="text-m-accent-ultralight font-bold" onClick={() => { setView("games"); setRunningFilter(false) }}>View Games<Gamepad /></Button>
                 </div>
             </div>
         </div>
@@ -133,7 +131,7 @@ export default function ProfilePage({ user }: { user: Creator }) {
                     <div className="ml-auto flex flex-row items-center gap-4">
                         <Input placeholder="Search..." onChange={e => setSearchQuery(e.target.value)} />
                         <h5 className="text-nowrap">Only Deployments</h5>
-                        <Switch className="mr-4" checked={deployedFilter} onCheckedChange={setDeployedFilter}/>
+                        <Switch className="mr-4" checked={runningFilter} onCheckedChange={setRunningFilter}/>
                     </div>
                 </div>
                 {
@@ -143,7 +141,7 @@ export default function ProfilePage({ user }: { user: Creator }) {
 
                     : <div className="flex flex-col items-center justify-center py-8 gap-8">
                         <PackageOpen className="size-16 text-m-grey" />
-                        <h4 className="text-m-grey">{user.displayName} does not have any {deployedFilter ? "deployments" : "games"} {searchQuery ? "that match this search" : ""}</h4>
+                        <h4 className="text-m-grey">{user.displayName} does not have any {runningFilter ? "deployments" : "games"} {searchQuery ? "that match this search" : ""}</h4>
                     </div>
                 }
             </div>}

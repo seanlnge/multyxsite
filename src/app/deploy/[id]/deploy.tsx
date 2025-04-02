@@ -406,13 +406,12 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
         onMutate: storeImage,
         onError: toastError,
 
-        onSuccess: (error) => {
-            if(error) return toastError(error);
-
+        onSuccess: () => {
             toast({
                 title: "Success!",
                 description: "Your game is being deployed",
-                className: "bg-green-300"
+                className: "bg-green-300",
+                duration: 3000
             });
 
             router.push("/game/" + game.id);
@@ -423,13 +422,12 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
         onMutate: storeImage,
         onError: toastError,
 
-        onSuccess: (error) => {
-            if(error) return toastError(error);
-
+        onSuccess: () => {
             toast({
                 title: "Success!",
                 description: "Your game has been saved",
-                className: "bg-green-300"
+                className: "bg-green-300",
+                duration: 3000
             });
         }
     });

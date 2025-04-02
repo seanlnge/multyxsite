@@ -7,7 +7,7 @@ import {
     publicProcedure
 } from "~/server/api/trpc";
 
-import { deployments, Game, games } from "~/server/db/schema";
+import { deployments, Game, games, tags, workspaces } from "~/server/db/schema";
 import { TRPCError } from "@trpc/server";
 export const gameRouter = createTRPCRouter({
     get: publicProcedure
@@ -43,13 +43,7 @@ export const gameRouter = createTRPCRouter({
             return await ctx.db.select().from(games)
                 .orderBy(order)
                 .limit(input.quantity)
-                .where(exists(
-                    ctx.db.select().from(deployments).where(and(
-                        eq(deployments.gameId, games.id),
-                        eq(deployments.status, "running")
-                    ))
-                ))
-                .execute();
+                .where(eq(games.status, "running"));
         }),
 
     getAll: publicProcedure
@@ -138,6 +132,8 @@ export const gameRouter = createTRPCRouter({
                 message: "You do not have permission to delete this game"
             });
 
+            await ctx.db.delete(deployments).where(eq(deployments.gameId, input.gameId));
+            await ctx.db.delete(workspaces).where(eq(workspaces.gameId, input.gameId));
             await ctx.db.delete(games).where(eq(games.id, input.gameId));
         })
 });

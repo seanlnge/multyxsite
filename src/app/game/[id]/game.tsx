@@ -33,7 +33,7 @@ export function GamePage({ game, owner }: { game: Game, owner: boolean }) {
             </div>
             { deployment ?
                 <div className="p-4 flex flex-row gap-4 ml-auto mt-auto text-m-white text-sm">
-                    <p>Deployed at {TimeToString(deployment.deployTime!)}</p>
+                    <p>Deployed at {TimeToString(game.deployTime!)}</p>
                     <p>{deployment.vCPU} vCPUs</p>
                     <p>{deployment.gbRAM} GBs RAM</p>
                 </div>

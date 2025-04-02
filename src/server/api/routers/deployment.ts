@@ -22,40 +22,33 @@ import { CalculateTokensPerHour } from "~/lib/utils";
  */
 async function GetDeployment(db: PostgresJsDatabase<typeof import("c:/Users/seanl/Documents/Coding/multyxsite/src/server/db/schema")>, gameId: number) {
     const deployment = await db.query.deployments.findFirst({
-        where: eq(deployments.gameId, gameId)
+        where: eq(deployments.gameId, gameId),
+        with: { game: true }
     });
+    
     if(!deployment) return null;
 
     const cache = (await GetRunningGameData(gameId)) ?? { ip: "", arn: "" };
     const { ip, arn, ...gameData } = cache;
 
     // Process if deployment is still building
-    if(deployment.status == "building") {
+    if(deployment.game.status == "building") {
         const status = await aws.sfn.CheckDeployFlowStatus(deployment.gameId);
 
         // Task failed, update db and return error
         if(!status || status == "FAILED" || status == "ABORTED" || status == "TIMED_OUT") {
-            await db.update(deployments).set({
-                status: "failed",
-            }).where(eq(deployments.gameId, deployment.gameId));
-            deployment.status = "failed";
+            await db.update(games).set({ status: "failed" }).where(eq(games.id, deployment.gameId));
         }
 
         // Task succeeded
         else if(status == "SUCCEEDED") {
-            await db.update(deployments).set({
+            await db.update(games).set({
                 status: "running",
                 deployTime: new Date()
-            }).where(eq(deployments.gameId, deployment.gameId));
-            deployment.status = "running";
-            deployment.deployTime = new Date();
+            }).where(eq(games.id, deployment.gameId));
         }
     } else if(!("status" in cache)) {
-        // Task stopped
-        await db.update(deployments).set({
-            status: "stopped",
-        }).where(eq(deployments.gameId, deployment.gameId));
-        deployment.status = "stopped";
+        await db.update(games).set({ status: "stopped" }).where(eq(games.id, deployment.gameId));
     }
 
     const imageUrl = await aws.s3.GetPresignedImageGetUrl(deployment.gameId);
@@ -122,10 +115,9 @@ export const deployRouter = createTRPCRouter({
 
             const deployment = await GetDeployment(ctx.db, input.gameId);
 
-            const change: Merge<DeploymentConfiguration & { status: "stopped" }> = {
+            const change: Merge<DeploymentConfiguration> = {
                 gameId: game.id,
                 region: "us-east-2",
-                status: "stopped",
                 vCPU: input.vCPU,
                 gbRAM: input.gbRAM,
                 terminationMinutes: input.terminationMinutes,
@@ -261,63 +253,60 @@ export const deployRouter = createTRPCRouter({
                 await UpdateRunningGame(config);
             }
 
-            if(deployment) {
-                await ctx.db.update(deployments).set({
-                    region: config.region,
-                    status: deploy ? "building" : "running",
-                    clientFolderHash,
-                    serverFolderHash,
-                    technology: config.technology,
-                    runCommand: config.runCommand,
-                    vCPU: input.vCPU,
-                    gbRAM: input.gbRAM,
-                    terminationMinutes: input.terminationMinutes,
-                    maxPlayers: input.maxPlayers,
-                    forceSignIn: input.forceSignIn
-                }).where(
-                    eq(deployments.gameId, deployment.gameId)
-                );
-            } else {
-                await ctx.db.insert(deployments).values({
-                    createdById: ctx.session.user.id,
-                    gameId: game.id,
-                    region: config.region,
-                    status: "building",
-                    technology: config.technology,
-                    runCommand: config.runCommand,
-                    clientFolderHash,
-                    serverFolderHash,
-                    vCPU: input.vCPU,
-                    gbRAM: input.gbRAM,
-                    terminationMinutes: input.terminationMinutes,
-                    maxPlayers: input.maxPlayers,
-                    forceSignIn: input.forceSignIn
-                });
-            }
+            const change = {
+                region: config.region,
+                clientFolderHash,
+                serverFolderHash,
+                technology: config.technology,
+                runCommand: config.runCommand,
+                vCPU: input.vCPU,
+                gbRAM: input.gbRAM,
+                terminationMinutes: input.terminationMinutes,
+                maxPlayers: input.maxPlayers,
+                forceSignIn: input.forceSignIn
+            };
+
+            if(deployment) return await ctx.db.update(deployments).set(change).where(
+                eq(deployments.gameId, deployment.gameId)
+            );
+
+            return await ctx.db.insert(deployments).values({
+                ...change,
+                gameId: game.id,
+                createdById: ctx.session.user.id,
+                serverFolderHash,
+                clientFolderHash,
+            });
         }),
 
     terminate: protectedProcedure
         .input(z.object({ gameId: z.number() }))
         .mutation(async ({ ctx, input }) => {
             // Ensure game has previously been deployed
-            const deployment = await GetDeployment(ctx.db, input.gameId);
-            if(!deployment) return new TRPCError({
+            const game = await ctx.db.query.games.findFirst({
+                where: eq(games.id, input.gameId)
+            });
+            if(!game) return new TRPCError({
                 code: "BAD_REQUEST",
                 message: `Deployment for Multyx Game ID ${input.gameId} does not exist`
             });
 
             // Ensure game is running and owner is terminating
-            if(deployment.createdById !== ctx.session.user.id || deployment.status == "stopped") {
+            if(game.createdById !== ctx.session.user.id) {
                 return new TRPCError({
                     code: "BAD_REQUEST",
-                    message: deployment.status == "stopped" ? "Deployment is already terminated" : "Cannot undeploy another user's game"
+                    message: "Cannot undeploy another user's game"
+                });
+            }
+            if(game.status != "running") {
+                return new TRPCError({
+                    code: "BAD_REQUEST",
+                    message: "Deployment is not running"
                 });
             }
 
             // Stop deployment
             await aws.sfn.StartUndeployFlow(input.gameId, true);
-            await ctx.db.update(deployments).set({
-                status: "stopped",
-            }).where(eq(deployments.gameId, deployment.gameId));
+            await ctx.db.update(games).set({ status: "undeployed" }).where(eq(games.id, input.gameId));
         }),
 });

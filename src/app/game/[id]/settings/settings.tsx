@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useToast } from "~/app/components/hooks/use-toast";
-import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "~/app/components/ui/alert-dialog";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger, AlertDialogAction } from "~/app/components/ui/alert-dialog";
 import { Button } from "~/app/components/ui/button";
 import { Input } from "~/app/components/ui/input";
 import { Separator } from "~/app/components/ui/separator";
@@ -70,7 +70,8 @@ export function Settings({ game }: { game: Game }) {
             });
             router.push("/profile");
         }
-    }); 
+    });
+    
     return <div className="flex flex-col gap-6 w-full">
         <div className="bg-[url(/gradient_purple.png)] h-[200px] w-full bg-fixed p-8  flex flex-col justify-center items-center">
             <h1 className="text-2xl text-center mr-auto font-bold w-full">Changing Settings For <span className="text-m-primary-shallowultralight">{game.name}</span></h1>
@@ -78,17 +79,17 @@ export function Settings({ game }: { game: Game }) {
 
         <div className="flex flex-col gap-6 p-14 pt-6 w-full">
             <div className="w-full py-2">
-                <h1 className="font-semibold text-lg">Basic Settings</h1>
+                <h1 className="font-bold text-sm">Basic Settings</h1>
             </div>
 
-            <div className="flex flex-col gap-6 pl-14">
+            <div className="flex flex-col gap-6">
                 <div className="flex flex-row gap-4 items-center">
-                    <h3 className="text-nowrap">Game Name</h3>
+                    <h3 className="text-nowrap font-bold w-48">Name</h3>
                     <Input value={name} onChange={e => setName(e.target.value)} />
                 </div>
                 
                 <div className="flex flex-row gap-4 items-center">
-                    <h3 className="text-nowrap">Game Description</h3>
+                    <h3 className="text-nowrap font-bold w-48">Description</h3>
                     <Input value={description} onChange={e => setDescription(e.target.value)} />
                 </div>
             </div>
@@ -96,28 +97,30 @@ export function Settings({ game }: { game: Game }) {
             <Separator />
 
             <div className="w-full py-2">
-                <h1 className="font-semibold text-lg">Deployment Settings</h1>
+                <h1 className="font-bold text-sm">Deployment Settings</h1>
             </div>
                 
-            { game.deployment ? <div className="flex flex-col gap-6 pl-14">
+            { game.deployment ? <div className="flex flex-col gap-6">
                 <div className="flex flex-row gap-4 items-center">
-                    <h3 className="text-nowrap">Players Must Be Logged In To Multyx?</h3>
+                    <h3 className="text-nowrap font-bold w-48">Players Must Be Logged In?</h3>
                     <Switch defaultChecked={forceSignIn} onCheckedChange={v => setForceSignIn(v)} />
                 </div>
 
                 <div className="flex flex-row gap-4 items-center">
-                    <h3 className="text-nowrap">Maximum Concurrent Players</h3>
+                    <h3 className="text-nowrap font-bold w-48">Maximum Players</h3>
                     <Input value={maxPlayers} onChange={e => setMaxPlayers(parseInt(e.target.value))} />
                 </div>
 
                 <div className="flex flex-row gap-4 items-center">
-                    <h3 className="text-nowrap">Termination Minutes</h3>
+                    <h3 className="text-nowrap font-bold w-48">Termination Minutes</h3>
                     <Input value={terminationMinutes} onChange={e => setTerminationMinutes(parseInt(e.target.value))} />
-                    </div>
                 </div>
-            : <p>Your game is not deployed yet!</p>}
+            </div>
+            : <div className="flex flex-row gap-4 items-center">
+                <p className="font-header">Your game is not deployed yet!</p>
+                <Button className="bg-m-primary w-32" onClick={() => router.push("/deploy/" + game.id)}>Deploy</Button>
+            </div>}
 
-            <Separator />
 
             <div className="flex flex-row gap-4 justify-end">
                 <Button onClick={callUpdateGame}>Save Changes</Button>
@@ -128,12 +131,13 @@ export function Settings({ game }: { game: Game }) {
                     <AlertDialogContent>
                         <AlertDialogHeader>
                             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                                This action cannot be undone.
+                            <AlertDialogDescription className="text-m-black">
+                                This action cannot be undone. This will delete your game and its deployment.
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
-                            <Button variant="destructive" onClick={() => deleteGame.mutate({ gameId: game.id })}>Delete Game</Button>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction className="bg-red-500 hover:bg-red-600" onClick={() => deleteGame.mutate({ gameId: game.id })}>Delete Game</AlertDialogAction>
                         </AlertDialogFooter>
                     </AlertDialogContent>
                 </AlertDialog>

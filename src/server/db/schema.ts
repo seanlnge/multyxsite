@@ -131,6 +131,7 @@ export const creatorVerificationTokens = createTable("creator_verification_token
     compoundKey: primaryKey({ columns: [vt.identifier, vt.token] }),
 }));
 
+export const deploymentStatus = pgEnum("status", ["undeployed", "building", "running", "stopped", "failed"]);
 export const games = createTable("game", {
     id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
     name: varchar("name", { length: 256 }).notNull(),
@@ -139,6 +140,8 @@ export const games = createTable("game", {
     createdAt: timestamp("created_at", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull(),
     votes: integer("votes").default(0).notNull(),
+    status: deploymentStatus("status").default("undeployed").notNull(),
+    deployTime: timestamp("deploy_time", { withTimezone: true }),
 }, (example) => ({
     createdByIdIdx: index("created_by_idx").on(example.createdById),
     nameIndex: index("name_idx").on(example.name)
@@ -156,17 +159,14 @@ export const workspaces = createTable("workspace", {
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull()
 });
 
-export const deploymentStatus = pgEnum("status", ["building", "running", "stopped", "failed"]);
 export const deploymentVCPU = pgEnum("vcpu", ["0.125", "0.25", "0.5", "1", "2"]);
 
 export const deployments = createTable("deployment", {
     gameId: integer("game_id").references(() => games.id).primaryKey(),
     createdById: varchar("created_by", { length: 256 }).notNull().references(() => creators.id),
-    status: deploymentStatus("status").notNull(),
     region: varchar("region", { length: 32 }).notNull(),
     technology: varchar("technology", { length: 16 }).notNull(),
     runCommand: varchar("run_command", { length: 1024 }).notNull(),
-    deployTime: timestamp("start_time", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`),
     createdAt: timestamp("created_at", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull(),
     clientFolderHash: varchar("client_folder_hash", { length: 256 }).notNull(),

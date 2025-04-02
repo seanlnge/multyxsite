@@ -1,17 +1,15 @@
 "use client";
 
-import type { Creator, Game } from "~/server/db/schema";
+import type { Game } from "~/server/db/schema";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "./ui/dialog";
 import { Button } from "./ui/button";
 import Link from "next/link";
-import { Braces, Circle, CircleAlert, CircleCheck, CircleX, FileText } from "lucide-react";
+import { Braces, CircleAlert, CircleCheck, CircleX, FileText, Settings } from "lucide-react";
 import { DateToString } from "~/lib/utils";
 import { api } from "~/trpc/react";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "./ui/hover-card";
 import { Css3Plain, Html5Plain, JavascriptOriginal, TypescriptPlain } from "devicons-react";
-import { useState } from "react";
-import { Input } from "./ui/input";
-
+import { useRouter } from "next/navigation";
 const FileIcon = (props: { extension: string, className?: string }) => {
     if(props.extension == 'js') return <JavascriptOriginal className={props.className} />
     if(props.extension == 'css') return <Css3Plain className={props.className} />
@@ -23,7 +21,7 @@ const FileIcon = (props: { extension: string, className?: string }) => {
 
 export default function GamePopup({ game, owner }: { game: Game, owner: boolean }) {
     const { data: deployment } = api.deploy.get.useQuery({ gameId: game.id }, { enabled: owner, retry: 10000 });
-    console.log(deployment);
+    const router = useRouter();
 
     const popupId = "popup-" + game.id;
 
@@ -35,9 +33,6 @@ export default function GamePopup({ game, owner }: { game: Game, owner: boolean 
         });
     }
 
-    const [name, setName] = useState(game.name);
-    const [description, setDescription] = useState(game.description);
-
     return <Dialog>
         <DialogTrigger asChild>
             <div id={popupId} className="bg-[url(/gradient_purple.png)] bg-cover bg-center aspect-square p-8 shadow-xl hover:shadow-2xl hover:cursor-pointer flex flex-col">
@@ -46,21 +41,23 @@ export default function GamePopup({ game, owner }: { game: Game, owner: boolean 
                     <HoverCard>
                         <HoverCardTrigger asChild>
                             <div>
-                                { deployment?.status == "running" && <p className="ml-auto text-m-accent"><CircleCheck /></p> }
-                                { deployment?.status == "building" && <p className="ml-auto text-blue-500"><CircleAlert /></p> }
-                                { deployment?.status == "failed" && <p className="ml-auto text-red-500"><CircleAlert /></p> }
-                                { deployment?.status == "stopped" && <p className="ml-auto text-red-500"><CircleX /></p> }
+                                { game.status == "running" && <p className="ml-auto text-m-accent"><CircleCheck /></p> }
+                                { game.status == "building" && <p className="ml-auto text-blue-500"><CircleAlert /></p> }
+                                { game.status == "failed" && <p className="ml-auto text-red-500"><CircleAlert /></p> }
+                                { game.status == "stopped" && <p className="ml-auto text-red-500"><CircleX /></p> }
+                                { game.status == "undeployed" && <p className="ml-auto text-m-grey"><CircleX /></p> }
                             </div>
                         </HoverCardTrigger>
                         <HoverCardContent className="w-auto">
-                            { deployment?.status == "running" && <p className="text-nowrap text-sm">This game is up and running</p> }
-                            { deployment?.status == "building" && <p className="text-nowrap text-sm">This game is currently being built</p> }
-                            { deployment?.status == "failed" && <p className="text-nowrap text-sm">This game crashed or failed to deploy</p> }
-                            { deployment?.status == "stopped" && <p className="text-nowrap text-sm">This game was stopped due to inactivity or insufficient deploy tokens</p> }
+                            { game.status == "running" && <p className="text-nowrap text-sm">This game is up and running</p> }
+                            { game.status == "building" && <p className="text-nowrap text-sm">This game is currently being built</p> }
+                            { game.status == "failed" && <p className="text-nowrap text-sm">This game crashed or failed to deploy</p> }
+                            { game.status == "stopped" && <p className="text-nowrap text-sm">This game was stopped due to inactivity or insufficient deploy tokens</p> }
+                            { game.status == "undeployed" && <p className="text-nowrap text-sm">This game is not currently running</p> }
                         </HoverCardContent>
                     </HoverCard>
                 </div>
-                { deployment && <p className="py-2">{deployment.players}{deployment.maxPlayers != 0 ? " / " + deployment.maxPlayers : ""} players</p> }
+                { game.status == "running" && deployment && <p className="py-2">{deployment.players}{deployment.maxPlayers != 0 ? " / " + deployment.maxPlayers : ""} players</p> }
                 <div className="mt-auto flex items-center">
                     <p className="font-header text-m-accent font-medium">{DateToString(game.createdAt)}</p>
                     <Button className="ml-auto w-24">View</Button>
@@ -69,10 +66,17 @@ export default function GamePopup({ game, owner }: { game: Game, owner: boolean 
         </DialogTrigger>
         <DialogContent className="sm:max-w-[425px] bg-m-white">
             <DialogHeader>
-                <DialogTitle className="text-2xl font-bold flex flex-row gap-2 items-center">{game.name}</DialogTitle>
+                <DialogTitle className="text-2xl font-bold flex flex-row gap-2 items-center">
+                    <div className="flex flex-row items-center">
+                        {game.name}
+                        { owner && <Button variant="link" className="text-m-grey" onClick={() => router.push("/game/" + game.id + "/settings")}>
+                            <Settings className="size-2" />
+                        </Button>}
+                    </div>
+                </DialogTitle>
                 <DialogDescription className="text-m-black text-base">{game.description}</DialogDescription>
             </DialogHeader>
-            { owner && deployment?.status == "running" && <div>
+            { owner && game.status == "running" && deployment && <div>
                 <h2 className="text-xl">Deployment Settings</h2>
                 <div className="flex flex-col gap-1">
                     <p>{deployment.vcpu} vCPU{deployment.vcpu == "1" ? "" : "s" }</p>
@@ -89,7 +93,7 @@ export default function GamePopup({ game, owner }: { game: Game, owner: boolean 
                 </div>
             </div>}
             <DialogFooter>
-                { deployment?.status == "running" && <div className="mr-auto flex flex-col justify-center text-sm">
+                { game.status == "running" && deployment && <div className="mr-auto flex flex-col justify-center text-sm">
                     <p>{deployment.players}{deployment.maxPlayers != 0 ? " / " + deployment.maxPlayers : ""} players</p>
                 </div> }
                 { owner && <Link href={"/edit/" + game.id}><Button className="bg-m-primary">Edit</Button></Link>}

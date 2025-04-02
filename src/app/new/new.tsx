@@ -115,18 +115,21 @@ export default function() {
             title: "Uh oh!",
             description: "Your game must have a name",
             variant: "destructive",
+            duration: 5000
         });
 
         if(gameName.length > 256) return toast({
             title: "Uh oh!",
             description: "Your game name cannot be that long",
             variant: "destructive",
+            duration: 5000
         });
 
         if(description.length > 4096) return toast({
             title: "Uh oh!",
             description: "Your game description cannot be that long",
             variant: "destructive",
+            duration: 5000
         });
 
         createGame({ name: gameName, description });
