@@ -2,7 +2,7 @@ import { auth } from "~/server/auth";
 import { api } from '~/trpc/server';
 import NavigationBar from "~/app/components/navigation";
 import Error404 from '~/app/pages/404';
-import GamePage from "./game";
+import { GamePage } from "./game";
 
 export default async function({ params }: { params: Promise<{ id: string }> }) {
     const session = await auth();
@@ -22,6 +22,6 @@ export default async function({ params }: { params: Promise<{ id: string }> }) {
     return (<main>
         <NavigationBar user={session?.user} />
         <div className="size-[72px]"></div>
-        <GamePage game={game} options={session?.user.id == game.createdById} />
+        <GamePage game={game} owner={session?.user.id == game.createdById} />
     </main>);
 }

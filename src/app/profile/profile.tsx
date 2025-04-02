@@ -62,7 +62,7 @@ export default function ProfilePage({ user }: { user: Creator }) {
     const parseLink = (link: string) => link.slice(0, 8) == 'https://' ? link.slice(8) : link;
 
     return <main>
-        <div className="bg-[url(/gradient_dream.png)] h-[60vh] p-8 flex flex-row justify-between">
+        <div className="bg-[url(/gradient_purple.png)] bg-fixed h-[60vh] p-8 flex flex-row justify-between">
             <div className="flex-1 flex flex-col gap-4 justify-center pl-24">
                 <h1 className="text-m-black text-4xl font-light">Hello, <span className="text-m-primary font-extrabold">{user.displayName}</span></h1>
                 <p className="text-m-accent-ultralight">Joined {DateToString(user.joinDate)}</p>
@@ -84,7 +84,7 @@ export default function ProfilePage({ user }: { user: Creator }) {
             </div>
         </div>
         <div>
-            <Tabs value={view} className="px-48 bg-[url(/gradient_dream.png)] bg-fixed flex items-center" onValueChange={value => setView(value)}>
+            <Tabs value={view} className="px-48 bg-[url(/gradient_purple.png)] bg-fixed flex items-center" onValueChange={value => setView(value)}>
                 <TabsList className="grid w-full grid-cols-3 justify-center bg-m-white items-center shadow-xl translate-y-1/2">
                     <TabsTrigger value="overview" className="">Overview</TabsTrigger>
                     <TabsTrigger value="games" className="">Games</TabsTrigger>

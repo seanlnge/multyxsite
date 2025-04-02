@@ -9,7 +9,7 @@ export default async function Profile({ params }: { params: Promise<{ id: string
     const session = await auth();
     const name = (await params).id;
 
-    const user = await api.profile.getByName({ displayName: name, spaces: true, deployments: true });
+    const user = await api.profile.getByName({ displayName: name, games: true, deployments: true });
     
     return <main>
         <NavigationBar user={session?.user} />

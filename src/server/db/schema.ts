@@ -133,15 +133,21 @@ export const creatorVerificationTokens = createTable("creator_verification_token
 
 export const games = createTable("game", {
     id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
-    name: varchar("name", { length: 256 }),
-    description: varchar("description", { length: 4096 }).$default(() => "My Multyx game"),
+    name: varchar("name", { length: 256 }).notNull(),
+    description: varchar("description", { length: 4096 }).notNull().$default(() => "My Multyx game"),
     createdById: varchar("created_by", { length: 256 }).notNull().references(() => creators.id),
     createdAt: timestamp("created_at", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull(),
-    githubRepo: varchar("github_repo", { length: 1024 }),
+    votes: integer("votes").default(0).notNull(),
 }, (example) => ({
     createdByIdIdx: index("created_by_idx").on(example.createdById),
     nameIndex: index("name_idx").on(example.name)
+}));
+
+export const tags = createTable("tag", {
+    tag: varchar("tag", { length: 256 }).notNull().primaryKey().unique(),
+}, (example) => ({
+    tagIdx: index("tag_idx").on(example.tag)
 }));
 
 export const workspaces = createTable("workspace", {
@@ -186,10 +192,11 @@ export const creatorSessionsRelations = relations(creatorSessions, ({ one }) => 
     creator: one(creators, { fields: [creatorSessions.userId], references: [creators.id] }),
 }));
 
-export const gamesRelations = relations(games, ({ one }) => ({
+export const gamesRelations = relations(games, ({ one, many }) => ({
     workspace: one(workspaces, { fields: [games.id], references: [workspaces.gameId] }),
     deployment: one(deployments, { fields: [games.id], references: [deployments.gameId] }),
-    creator: one(creators, { fields: [games.createdById], references: [creators.id] })
+    creator: one(creators, { fields: [games.createdById], references: [creators.id] }),
+    tags: many(gamesToTags)
 }));
 
 export const workspacesRelations = relations(workspaces, ({ one }) => ({
@@ -198,6 +205,28 @@ export const workspacesRelations = relations(workspaces, ({ one }) => ({
 
 export const deploymentsRelations = relations(deployments, ({ one }) => ({
     game: one(games, { fields: [deployments.gameId], references: [games.id] })
+}));
+
+export const tagsRelations = relations(tags, ({ many }) => ({
+    games: many(gamesToTags)
+}));
+
+export const gamesToTags = createTable("games_to_tags", {
+    gameId: integer("game_id").notNull().references(() => games.id),
+    tag: varchar("tag", { length: 256 }).notNull().references(() => tags.tag),
+}, (t) => ({
+    compoundKey: primaryKey({ columns: [t.gameId, t.tag] })
+}));
+
+export const gamesToTagsRelations = relations(gamesToTags, ({ one }) => ({
+    tag: one(tags, {
+        fields: [gamesToTags.tag],
+        references: [tags.tag],
+    }),
+    game: one(games, {
+        fields: [gamesToTags.gameId],
+        references: [games.id],
+    }),
 }));
 
 

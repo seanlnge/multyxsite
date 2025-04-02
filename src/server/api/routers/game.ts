@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, exists } from "drizzle-orm";
 
 import {
     createTRPCRouter,
@@ -7,8 +7,8 @@ import {
     publicProcedure
 } from "~/server/api/trpc";
 
-import { Game, games } from "~/server/db/schema";
-
+import { deployments, Game, games } from "~/server/db/schema";
+import { TRPCError } from "@trpc/server";
 export const gameRouter = createTRPCRouter({
     get: publicProcedure
         .input(z.object({
@@ -20,7 +20,7 @@ export const gameRouter = createTRPCRouter({
         .query(async ({ ctx, input }) => {
             const config = {
                 where: eq(games.id, input.gameId),
-                with: {} as Record<string, any>
+                with: { tags: true } as Record<string, any>
             };
             if(input.deployment) config.with.deployment = true;
             if(input.workspace) config.with.workspace = true;
@@ -40,11 +40,16 @@ export const gameRouter = createTRPCRouter({
             : input.sortBy == "newest" ? desc(games.updatedAt)
             : asc(games.updatedAt);
 
-            
-            return await ctx.db.query.games.findMany({
-                orderBy: [order],
-                limit: input.quantity
-            }) as Game[];
+            return await ctx.db.select().from(games)
+                .orderBy(order)
+                .limit(input.quantity)
+                .where(exists(
+                    ctx.db.select().from(deployments).where(and(
+                        eq(deployments.gameId, games.id),
+                        eq(deployments.status, "running")
+                    ))
+                ))
+                .execute();
         }),
 
     getAll: publicProcedure
@@ -59,7 +64,7 @@ export const gameRouter = createTRPCRouter({
                 orderBy: [desc(games.createdAt)],
                 where: eq(games.createdById, input.userId),
                 limit: input.quantity,
-                with: {} as Record<string, any>
+                with: { tags: true } as Record<string, any>
             };
 
             if(input.deployment) config.with.deployment = true;
@@ -91,5 +96,48 @@ export const gameRouter = createTRPCRouter({
             }).returning({ id: games.id });
 
             return { id: inserted[0]?.id, error: null };
+        }),
+
+    update: protectedProcedure
+        .input(z.object({ gameId: z.number().int(), name: z.string().max(256), description: z.string().max(4096).optional() }))
+        .mutation(async ({ ctx, input }) => {
+            const user = ctx.session.user;  
+
+            const exists = await ctx.db.query.games.findFirst({
+                where: and(
+                    eq(games.createdById, user.id),
+                    eq(games.id, input.gameId)
+                )
+            });
+            if(!exists) throw new TRPCError({
+                code: "UNAUTHORIZED",
+                message: "You do not have permission to update this game"
+            });
+
+            await ctx.db.update(games).set({
+                name: input.name,
+                description: input.description
+            }).where(eq(games.id, input.gameId));
+
+            return { id: input.gameId, error: null };
+        }),
+
+    delete: protectedProcedure
+        .input(z.object({ gameId: z.number().int() }))
+        .mutation(async ({ ctx, input }) => {
+            const user = ctx.session.user;
+
+            const exists = await ctx.db.query.games.findFirst({
+                where: and(
+                    eq(games.createdById, user.id),
+                    eq(games.id, input.gameId)
+                )
+            });
+            if(!exists) throw new TRPCError({
+                code: "UNAUTHORIZED",
+                message: "You do not have permission to delete this game"
+            });
+
+            await ctx.db.delete(games).where(eq(games.id, input.gameId));
         })
-})
+});

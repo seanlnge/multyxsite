@@ -1,11 +1,10 @@
 "use client";
 
-import { useReducer, useState } from "react";
+import { useState } from "react";
 import { Input } from "../components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "../components/ui/select";
 import { api } from "~/trpc/react";
 import GamePopup from "../components/gamepopup";
-import type { Game } from "~/server/db/schema";
 
 export default function Explore() {
     const [sortBy, setSortBy] = useState("popular" as "popular" | "unpopular" | "newest" | "oldest");

@@ -9,6 +9,8 @@ import { DateToString } from "~/lib/utils";
 import { api } from "~/trpc/react";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "./ui/hover-card";
 import { Css3Plain, Html5Plain, JavascriptOriginal, TypescriptPlain } from "devicons-react";
+import { useState } from "react";
+import { Input } from "./ui/input";
 
 const FileIcon = (props: { extension: string, className?: string }) => {
     if(props.extension == 'js') return <JavascriptOriginal className={props.className} />
@@ -32,6 +34,9 @@ export default function GamePopup({ game, owner }: { game: Game, owner: boolean 
             image.style.backgroundImage = `url("${url}")`;
         });
     }
+
+    const [name, setName] = useState(game.name);
+    const [description, setDescription] = useState(game.description);
 
     return <Dialog>
         <DialogTrigger asChild>
