@@ -7,10 +7,8 @@ import {
     publicProcedure
 } from "~/server/api/trpc";
 
-import { games, Workspace, workspaces } from "~/server/db/schema";
+import { workspaces } from "~/server/db/schema";
 import { TRPCError } from "@trpc/server";
-import { type Template } from "~/server/workspace";
-import { GetProminentLanguage } from '../../workspace/utils';
 import { aws } from "~/server/aws";
 
 export const workspaceRouter = createTRPCRouter({
@@ -82,99 +80,4 @@ export const workspaceRouter = createTRPCRouter({
 
             return { clientSaves, serverSaves };
         }),
-    
-    create: protectedProcedure
-        .input(z.object({
-            gameId: z.number(),
-            githubRepo: z.object({
-                repo: z.string(),
-                githubUsername: z.string(),
-                clientPath: z.string(),
-                serverPath: z.string(),
-                githubBranch: z.string()
-            }).optional(),
-            template: z.string().optional()
-        }))
-        .mutation(async ({ ctx, input }) => {
-            const user = ctx.session.user;
-
-            const exists = await ctx.db.query.workspaces.findFirst({
-                where: eq(workspaces.gameId, input.gameId)
-            });
-            if(exists) throw new TRPCError({
-                code: "INTERNAL_SERVER_ERROR",
-                message: "Workspace already created for game"
-            });
-
-            const gameExists = await ctx.db.query.games.findFirst({
-                where: and(
-                    eq(games.id, input.gameId),
-                    eq(games.createdById, user.id)
-                )
-            });
-            if(!gameExists) throw new TRPCError({
-                code: "BAD_REQUEST",
-                message: "Game does not exist in your games"
-            });
-
-            if(input.githubRepo) {
-                // Check if GitHub repository exists and is accessible
-                try {
-                    const repoResponse = await fetch(`https://api.github.com/repos/${input.githubRepo.githubUsername}/${input.githubRepo.repo}`);
-                    if (!repoResponse.ok) throw new TRPCError({
-                        code: "BAD_REQUEST",
-                        message: "GitHub repository not found or inaccessible"
-                    });
-                } catch (error) {
-                    throw new TRPCError({
-                        code: "BAD_REQUEST",
-                        message: "Failed to verify GitHub repository"
-                    });
-                }
-
-                try {
-                    // Pull client code from GitHub
-                    await aws.lambda.PullFromGitHub(
-                        input.gameId,
-                        "client",
-                        input.githubRepo.githubUsername,
-                        input.githubRepo.repo,
-                        input.githubRepo.clientPath,
-                        input.githubRepo.githubBranch
-                    );
-
-                    // Pull server code from GitHub
-                    await aws.lambda.PullFromGitHub(
-                        input.gameId,
-                        "server",
-                        input.githubRepo.githubUsername,
-                        input.githubRepo.repo,
-                        input.githubRepo.serverPath,
-                        input.githubRepo.githubBranch
-                    );
-
-                    const workspace = await ctx.db.insert(workspaces).values({
-                        gameId: input.gameId,
-                        createdById: user.id
-                    }).returning();
-
-                    return { workspace: workspace[0], error: null };
-                } catch (error) {
-                    throw new TRPCError({
-                        code: "BAD_REQUEST",
-                        message: error instanceof Error ? error.message : "Failed to pull from GitHub"
-                    });
-                }
-            } else {
-                const template = input.template as Template;
-                await aws.s3.CopyTemplate(input.gameId, template);
-
-                const workspace = await ctx.db.insert(workspaces).values({
-                    gameId: input.gameId,
-                    createdById: user.id
-                }).returning();
-
-                return { workspace: workspace[0], error: null };         
-            }
-        })
 });

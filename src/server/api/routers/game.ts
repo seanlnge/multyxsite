@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { and, asc, desc, eq, exists } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 
 import {
     createTRPCRouter,
@@ -9,6 +9,10 @@ import {
 
 import { deployments, Game, games, tags, workspaces } from "~/server/db/schema";
 import { TRPCError } from "@trpc/server";
+import { aws } from "~/server/aws";
+import { Template } from "~/server/aws/s3";
+import { TRPCClientError } from "@trpc/client";
+
 export const gameRouter = createTRPCRouter({
     get: publicProcedure
         .input(z.object({
@@ -68,7 +72,18 @@ export const gameRouter = createTRPCRouter({
         }),
     
     create: protectedProcedure
-        .input(z.object({ name: z.string().max(256), description: z.string().max(4096).optional() }))
+        .input(z.object({
+            name: z.string().max(256),
+            description: z.string().max(4096).optional(),
+            githubRepo: z.object({
+                repo: z.string(),
+                githubUsername: z.string(),
+                clientPath: z.string(),
+                serverPath: z.string(),
+                githubBranch: z.string()
+            }).optional(),
+            template: z.enum(["basic", "shooter"]).default("basic")
+        }))
         .mutation(async ({ ctx, input }) => {
             const user = ctx.session.user;
 
@@ -78,18 +93,74 @@ export const gameRouter = createTRPCRouter({
                     eq(games.name, input.name)
                 )
             });
-            if(exists) return {
-                id: null,
-                error: "You already have a game with this name"
-            };
+            if(exists) throw new TRPCClientError("You already have a game with this name");
 
             const inserted = await ctx.db.insert(games).values({
                 name: input.name,
                 createdById: user.id,
                 description: input.description
-            }).returning({ id: games.id });
+            }).returning();
+            const gameId = inserted[0]?.id;
 
-            return { id: inserted[0]?.id, error: null };
+            if(!gameId) throw new TRPCError({
+                code: "BAD_REQUEST",
+                message: "Failed to create game"
+            });
+
+            if(input.githubRepo) {
+                // Check if GitHub repository exists and is accessible
+                try {
+                    const repoResponse = await fetch(`https://api.github.com/repos/${input.githubRepo.githubUsername}/${input.githubRepo.repo}`);
+                    if (!repoResponse.ok) throw new TRPCClientError("GitHub repository not found or inaccessible");
+                } catch (error) {
+                    throw new TRPCError({
+                        code: "INTERNAL_SERVER_ERROR",
+                        message: "Failed to verify GitHub repository"
+                    });
+                }
+
+                try {
+                    // Pull client code from GitHub
+                    await aws.lambda.PullFromGitHub(
+                        gameId,
+                        "client",
+                        input.githubRepo.githubUsername,
+                        input.githubRepo.repo,
+                        input.githubRepo.clientPath,
+                        input.githubRepo.githubBranch
+                    );
+
+                    // Pull server code from GitHub
+                    await aws.lambda.PullFromGitHub(
+                        gameId,
+                        "server",
+                        input.githubRepo.githubUsername,
+                        input.githubRepo.repo,
+                        input.githubRepo.serverPath,
+                        input.githubRepo.githubBranch
+                    );
+
+                    await ctx.db.insert(workspaces).values({
+                        gameId,
+                        createdById: user.id
+                    });
+                } catch (error) {
+                    throw new TRPCError({
+                        code: "INTERNAL_SERVER_ERROR",
+                        message: error instanceof Error ? error.message : "Failed to pull from GitHub"
+                    });
+                }
+            } else {
+                const template = input.template as Template;
+                await aws.s3.CopyTemplate(gameId, template);
+
+                await ctx.db.insert(workspaces).values({
+                    gameId,
+                    createdById: user.id
+                });  
+            }
+
+            return { id: gameId };
         }),
 
     update: protectedProcedure
@@ -103,10 +174,7 @@ export const gameRouter = createTRPCRouter({
                     eq(games.id, input.gameId)
                 )
             });
-            if(!exists) throw new TRPCError({
-                code: "UNAUTHORIZED",
-                message: "You do not have permission to update this game"
-            });
+            if(!exists) throw new TRPCClientError("You do not have permission to update this game");
 
             await ctx.db.update(games).set({
                 name: input.name,
@@ -127,10 +195,7 @@ export const gameRouter = createTRPCRouter({
                     eq(games.id, input.gameId)
                 )
             });
-            if(!exists) throw new TRPCError({
-                code: "UNAUTHORIZED",
-                message: "You do not have permission to delete this game"
-            });
+            if(!exists) throw new TRPCClientError("You do not have permission to delete this game");
 
             await ctx.db.delete(deployments).where(eq(deployments.gameId, input.gameId));
             await ctx.db.delete(workspaces).where(eq(workspaces.gameId, input.gameId));

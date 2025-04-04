@@ -12,7 +12,7 @@ import { Loader2 } from "lucide-react";
 import { ToastAction } from "~/app/components/ui/toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/app/components/ui/select";
 import { Separator } from "~/app/components/ui/separator";
-
+import { Template } from "~/server/aws/s3";
 
 export default function() {
     const router = useRouter();
@@ -34,6 +34,8 @@ export default function() {
         onSuccess: (response) => {
             const id = response?.id;
 
+            setLoadingStatus("");
+            
             if(!id) return toast({
                 title: "Uh oh!",
                 description: response?.error ?? "Unknown error occured, please try again",
@@ -41,47 +43,8 @@ export default function() {
                 action: <ToastAction altText="okay">Okay</ToastAction>
             });
 
-            let workspaceConfig: {
-                gameId: number;
-                template?: string;
-                githubRepo?: {
-                    repo: string;
-                    githubUsername: string;
-                    clientPath: string;
-                    serverPath: string;
-                    githubBranch: string;
-                };
-            } = {
-                gameId: id,
-                template: template === 'github' ? undefined : template
-            };
-
-            if (template === 'github') {
-                try {
-                    if (!githubRepo || !githubUsername) {
-                        throw new Error("Please provide GitHub username and repository name");
-                    }
-
-                    workspaceConfig.githubRepo = {
-                        repo: githubRepo,
-                        githubUsername: githubUsername,
-                        clientPath: githubClientPath || "/",
-                        serverPath: githubServerPath || "/",
-                        githubBranch: githubBranch || "main"
-                    };
-                } catch (error) {
-                    toast({
-                        title: "Invalid GitHub Information",
-                        description: error instanceof Error ? error.message : "Please check your GitHub information",
-                        variant: "destructive",
-                        action: <ToastAction altText="okay">Okay</ToastAction>
-                    });
-                    return;
-                }
-            }
-
-            setLoadingStatus("Creating your workspace...");
-            createWorkspace(workspaceConfig);
+            setLoadingStatus("Complete! Sending you to the workspace...");
+            router.push("/edit/" + id);
         },
 
         onError: (response) => {
@@ -95,20 +58,6 @@ export default function() {
             });
         }
     });
-
-    const { mutate: createWorkspace } = api.workspace.create.useMutation({
-        onSuccess: (response) => {
-            if(!response?.workspace?.gameId) return toast({
-                title: "Uh oh!",
-                description: "Unknown error occured, please try again",
-                variant: "destructive",
-                action: <ToastAction altText="okay">Okay</ToastAction>
-            });
-
-            setLoadingStatus("Complete! Sending you to the workspace...");
-            router.push("/edit/" + response?.workspace?.gameId);
-        }
-    })
 
     const create = () => {
         if(gameName == "") return toast({
@@ -132,7 +81,50 @@ export default function() {
             duration: 5000
         });
 
-        createGame({ name: gameName, description });
+        
+        let workspaceConfig: {
+            template?: string;
+            githubRepo?: {
+                repo: string;
+                githubUsername: string;
+                clientPath: string;
+                serverPath: string;
+                githubBranch: string;
+            };
+        } = {
+            template: template === 'github' ? undefined : template
+        };
+
+        if (template === 'github') {
+            try {
+                if (!githubRepo || !githubUsername) {
+                    throw new Error("Please provide GitHub username and repository name");
+                }
+
+                workspaceConfig.githubRepo = {
+                    repo: githubRepo,
+                    githubUsername: githubUsername,
+                    clientPath: githubClientPath || "/",
+                    serverPath: githubServerPath || "/",
+                    githubBranch: githubBranch || "main"
+                };
+            } catch (error) {
+                toast({
+                    title: "Invalid GitHub Information",
+                    description: error instanceof Error ? error.message : "Please check your GitHub information",
+                    variant: "destructive",
+                    action: <ToastAction altText="okay">Okay</ToastAction>
+                });
+                return;
+            }
+        }
+
+        createGame({
+            name: gameName,
+            description,
+            template: workspaceConfig.template as Template,
+            githubRepo: workspaceConfig.githubRepo
+        });
     }
 
     return (<main className="flex justify-center items-center py-16 min-h-[calc(100vh-72px)] bg-[url(/gradient_dream.png)]">

@@ -1,8 +1,10 @@
 import { z } from "zod";
 import { createTRPCRouter, protectedProcedure, publicProcedure } from "../trpc";
 import { eq } from "drizzle-orm";
-import { Creator, creators } from "~/server/db/schema";
+import { type Creator, creators, deployments, games, workspaces, creatorAccounts, creatorSessions } from "~/server/db/schema";
 import { TRPCError } from "@trpc/server";
+import { aws } from "~/server/aws";
+import { TRPCClientError } from "node_modules/@trpc/client/dist/TRPCClientError";
 
 export const profileRouter = createTRPCRouter({
     getByName: publicProcedure
@@ -39,6 +41,12 @@ export const profileRouter = createTRPCRouter({
             return await ctx.db.query.creators.findFirst(config) as Creator;
         }),
 
+    getImagePutUrl: protectedProcedure
+        .query(async ({ ctx }) => {
+            const putUrl = await aws.s3.GetAvatarPutUrl(ctx.session.user.id);
+            return putUrl;
+        }),
+
     updateProfile: protectedProcedure
         .input(z.object({
             displayName: z.string().max(256),
@@ -53,10 +61,11 @@ export const profileRouter = createTRPCRouter({
                 where: eq(creators.displayName, input.displayName)
             });
 
-            if(nameExists && nameExists.id !== ctx.session.user.id) throw new TRPCError({
-                code: "BAD_REQUEST",
-                message: "Display name already exists"
-            });
+            if(nameExists && nameExists.id !== ctx.session.user.id) throw new TRPCClientError("Display name already exists");
+
+            if(!nameExists?.setupComplete) {
+                await aws.s3.StoreDefaultAvatar(ctx.session.user.id);
+            }
 
             const links: Omit<typeof input, "displayName" | "description"> = {};
             if(input.github) links.github = input.github;
@@ -72,4 +81,13 @@ export const profileRouter = createTRPCRouter({
                 setupComplete: true
             }).where(eq(creators.id, ctx.session.user.id));
         }),
+
+    delete: protectedProcedure.mutation(async ({ ctx }) => {
+        await ctx.db.delete(deployments).where(eq(deployments.createdById, ctx.session.user.id));
+        await ctx.db.delete(workspaces).where(eq(workspaces.createdById, ctx.session.user.id));
+        await ctx.db.delete(games).where(eq(games.createdById, ctx.session.user.id));
+        await ctx.db.delete(creatorSessions).where(eq(creatorSessions.userId, ctx.session.user.id));
+        await ctx.db.delete(creatorAccounts).where(eq(creatorAccounts.userId, ctx.session.user.id));
+        await ctx.db.delete(creators).where(eq(creators.id, ctx.session.user.id));
+    }),
 });

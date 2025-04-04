@@ -8,40 +8,82 @@ import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import Link from 'next/link';
 import { Textarea } from '../components/ui/textarea';
-
+import { useToast } from "../components/hooks/use-toast";
+import { Select, SelectContent, SelectValue, SelectTrigger, SelectItem } from '../components/ui/select';
+import { Template } from '~/server/aws/s3';
 export function UserSetupFlow() {
     const [step, setStep] = useState(1);
     const [displayName, setDisplayName] = useState("");
     const [description, setDescription] = useState("Hello! Welcome to Multyx. This is my description.");
+    const [gameName, setGameName] = useState("");
+    const [template, setTemplate] = useState("basic");
     const [loaded, setLoaded] = useState(true);
+    const { toast } = useToast();
 
     const { mutate: updateProfile } = api.profile.updateProfile.useMutation({
         onSuccess: () => {
             setStep(prev => prev + 1);
             setLoaded(true);
         },
-        onError: () => {
+        onError: (error) => {
+            toast({
+                title: "Uh oh!",
+                description: error.message ?? "Something went wrong. Please try again.",
+                variant: "destructive"
+            });
+            setLoaded(true);
+        }
+    });
+
+    const { mutate: createGame } = api.game.create.useMutation({
+        onSuccess: () => {
+            setStep(prev => prev + 1);
+            setLoaded(true);
+        },
+        onError: (error) => {
+            toast({
+                title: "Uh oh!",
+                description: error.message ?? "Something went wrong. Please try again.",
+                variant: "destructive"
+            });
             setLoaded(true);
         }
     });
 
     const nextStep = () => {
-        if(step == 3) {
+        if(step == 2) {
+            if(displayName.length == 0) {
+                return toast({
+                    title: "Uh oh!",
+                    description: "Please enter a display name",
+                    variant: "destructive"
+                });
+            }
             setLoaded(false);
             updateProfile({ displayName, description });
+        } else if(step == 3) {
+            if(gameName.length == 0) {
+                return toast({
+                    title: "Uh oh!",
+                    description: "Please enter a game name",
+                    variant: "destructive"
+                });
+            }
+            setLoaded(false);
+            createGame({ name: gameName, description: "This is my first game on Multyx!", template: template as Template });
         } else {
             setStep(prev => prev + 1);
         }
     }
-    const prevStep = () => setStep(prev => Math.min(0, prev - 1));
+    const prevStep = () => setStep(prev => Math.min(1, prev - 1));
 
     return (<div className="flex justify-center items-center min-h-screen bg-[url(/gradient_dream.png)]">
         <Card className="w-full max-w-xl p-6">
             <CardHeader>
                 <h1 className="text-xl font-bold">
                     {step === 1 && 'Welcome to Multyx!'}
-                    {step === 2 && 'Set Up Your Profile'}
-                    {step === 3 && 'Pick Your Display Name'}
+                    {step === 2 && 'Pick Your Display Name'}
+                    {step === 3 && 'Create Your First Game'}
                     {step === 4 && 'Setup Complete!'}
                 </h1>
             </CardHeader>
@@ -53,11 +95,6 @@ export function UserSetupFlow() {
                     </div>
                 )}
                 {step === 2 && loaded && (
-                    <div>
-                        <p>Learn how to upload and manage your multiplayer games.</p>
-                    </div>
-                )}
-                {step === 3 && loaded && (
                     <div className="flex flex-col gap-8">
                         <div>
                             <p>What would you like to be called?</p>
@@ -78,6 +115,34 @@ export function UserSetupFlow() {
                                 value={description}
                                 onChange={e => setDescription(e.target.value)}
                             />
+                        </div>
+                    </div>
+                )}
+                {step === 3 && loaded && (
+                    <div className="flex flex-col gap-6">
+                        <div>
+                            <p>What should we call your game?</p>
+                            <Input
+                                type="text"
+                                name="gamename"
+                                placeholder="Game Name"
+                                value={gameName}
+                                max={256}
+                                onChange={e => setGameName(e.target.value)}
+                            />
+                        </div>
+
+                        <div>
+                            <p>What template would you like to use?</p>
+                            <Select onValueChange={(value) => setTemplate(value)}>
+                                <SelectTrigger defaultValue="basic">
+                                    <SelectValue placeholder="Basic" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="basic">Basic</SelectItem>
+                                    <SelectItem value="shooter">Shooter</SelectItem>
+                                </SelectContent>
+                            </Select>
                         </div>
                     </div>
                 )}

@@ -14,11 +14,29 @@ import lunr from "lunr";
 import Error500 from "../pages/500";
 import Link from "next/link";
 import { GithubOriginal, LinkedinOriginal } from "devicons-react";
+import { api } from "~/trpc/react";
+import { useToast } from "../components/hooks/use-toast";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+} from "../components/ui/alert-dialog";
 
 export default function ProfilePage({ user }: { user: Creator }) {
     const [view, setView] = useState("");
     const [runningFilter, setRunningFilter] = useState(false);
     const [searchQuery, setSearchQuery] = useState("");
+    const [selectedFile, setSelectedFile] = useState<File | null>(null);
+    const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+    const { toast } = useToast();
+    
+    const getImagePutUrl = api.profile.getImagePutUrl.useQuery();
 
     useEffect(() => setView(window.location.hash.slice(1) || "overview"), [])
 
@@ -59,10 +77,102 @@ export default function ProfilePage({ user }: { user: Creator }) {
 
     const parseLink = (link: string) => link.slice(0, 8) == 'https://' ? link.slice(8) : link;
 
+    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            setSelectedFile(file);
+            const url = URL.createObjectURL(file);
+            setPreviewUrl(url);
+        }
+    };
+
+    const handleUpload = async () => {
+        if (!selectedFile || !getImagePutUrl.data) return;
+        
+        try {
+            // Get file extension
+            const fileExtension = selectedFile.name.split('.').pop()?.toLowerCase();
+            if (!fileExtension || !['png', 'jpg', 'jpeg'].includes(fileExtension)) {
+                toast({
+                    title: "Invalid file type",
+                    description: "Please select a PNG, JPG, or JPEG file",
+                    variant: "destructive",
+                });
+                return;
+            }
+            
+            // Upload the file
+            await fetch(getImagePutUrl.data, {
+                method: 'PUT',
+                body: selectedFile,
+                headers: {
+                    'Content-Type': `image/${fileExtension}`,
+                },
+            });
+            
+            // Update the avatar image
+            const avatarImg = document.getElementById("avatar") as HTMLImageElement;
+            if (avatarImg && previewUrl) {
+                avatarImg.src = previewUrl;
+            }
+            
+            toast({
+                title: "Success!",
+                description: "Your profile image has been successfully updated",
+                duration: 3000,
+                className: "bg-green-300",
+            });
+        } catch (error) {
+            console.error("Error uploading image:", error);
+            toast({
+                title: "Uh oh!",
+                description: "There was an error uploading your image. Please try again.",
+                variant: "destructive",
+                duration: 3000,
+            });
+        }
+    };
+
     return <main>
-        <div className="bg-[url(/gradient_purple.png)] bg-fixed h-[60vh] p-8 flex flex-row justify-between">
+        <div className="bg-[url(/gradient_dream.png)] bg-fixed h-[60vh] p-8 flex flex-row justify-between">
             <div className="flex-1 flex flex-col gap-4 justify-center pl-24">
-                <h1 className="text-m-black text-4xl font-light">Hello, <span className="text-m-primary font-extrabold">{user.displayName}</span></h1>
+                <div className="flex flex-row items-center gap-4">
+                    <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                            <img id="avatar" src={`https://d1qgib74a8xma4.cloudfront.net/${user.id}`} alt="Avatar" className="w-16 h-16 rounded-full cursor-pointer hover:opacity-80 transition-opacity" />
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                                <AlertDialogTitle>Change Profile Image</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    Select a new image to upload as your profile picture.
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <div className="py-4">
+                                <div className="flex flex-col items-center gap-4">
+                                    {previewUrl && (
+                                        <img 
+                                            src={previewUrl} 
+                                            alt="Preview" 
+                                            className="w-32 h-32 rounded-full object-cover" 
+                                        />
+                                    )}
+                                    <Input 
+                                        type="file" 
+                                        accept="image/png,image/jpeg,image/jpg" 
+                                        onChange={handleFileChange}
+                                        className="w-full"
+                                    />
+                                </div>
+                            </div>
+                            <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction onClick={handleUpload}>Upload</AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
+                    <h1 className="text-m-black text-4xl font-light">Hello, <span className="text-m-primary font-extrabold">{user.displayName}</span></h1>
+                </div>
                 <p className="text-m-accent-ultralight">Joined {DateToString(user.joinDate)}</p>
                 <Button className="bg-black/50 duration-200 w-min" onClick={() => setView("settings")}>Edit Profile</Button>
             </div>
@@ -82,7 +192,7 @@ export default function ProfilePage({ user }: { user: Creator }) {
             </div>
         </div>
         <div>
-            <Tabs value={view} className="px-48 bg-[url(/gradient_purple.png)] bg-fixed flex items-center" onValueChange={value => setView(value)}>
+            <Tabs value={view} className="px-48 bg-[url(/gradient_dream.png)] bg-fixed flex items-center" onValueChange={value => setView(value)}>
                 <TabsList className="grid w-full grid-cols-3 justify-center bg-m-white items-center shadow-xl translate-y-1/2">
                     <TabsTrigger value="overview" className="">Overview</TabsTrigger>
                     <TabsTrigger value="games" className="">Games</TabsTrigger>

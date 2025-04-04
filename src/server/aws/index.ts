@@ -1,21 +1,9 @@
-import {
-    GetPresignedImagePutUrl,
-    GetPresignedImageGetUrl,
-    LoadPresignedGets,
-    CreatePresignedPut,
-    DeleteGameFiles,
-    DeleteClientFiles,
-    DeleteServerFiles,
-    CopyTemplate,
-    StoreClientFiles,
-    StoreServerFiles
-} from "./s3";
-
-import { GetRunningGameData } from "./redis";
-import { CheckDeployFlowStatus, StartDeployFlow, StartUndeployFlow } from "./sfn";
-import type { VCPUOptions } from "../db/schema";
-import { GenerateBuildspec, GenerateDockerImage } from "./buildfiles";
-import { PullFromGitHub } from './lambda';
+import * as s3 from "./s3";
+import * as sfn from "./sfn";
+import * as redis from "./redis";
+import * as build from "./buildfiles";
+import * as lambda from './lambda';
+import { VCPUOptions } from "../db/schema";
 
 export type DeploymentConfiguration = {
     gameId: number;
@@ -30,36 +18,5 @@ export type DeploymentConfiguration = {
 };
 
 export const aws = {
-    lambda: {
-        PullFromGitHub
-    },
-    build: {
-        GenerateBuildspec,
-        GenerateDockerImage,
-    },
-    s3: {
-        // Store deployed files
-        StoreServerFiles,
-        StoreClientFiles,
-        GetPresignedImagePutUrl,
-        GetPresignedImageGetUrl,
-
-        // Delete deployed files
-        DeleteServerFiles,
-        DeleteClientFiles,
-
-        // Workspace files
-        CopyTemplate,
-        LoadPresignedGets,
-        CreatePresignedPut,
-        DeleteGameFiles,
-    },
-    sfn: {
-        StartDeployFlow,
-        StartUndeployFlow,
-        CheckDeployFlowStatus
-    },
-    redis: {
-        GetRunningGameData
-    }
+    lambda, build, s3, sfn, redis
 };

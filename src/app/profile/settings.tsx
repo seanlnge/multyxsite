@@ -10,6 +10,17 @@ import { api } from "~/trpc/react";
 import { useRouter } from "next/navigation";
 import { GithubOriginal, LinkedinOriginal } from "devicons-react";
 import { GlobeIcon, InstagramIcon } from "lucide-react";
+import {
+    AlertDialog,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+    AlertDialogAction
+} from "../components/ui/alert-dialog";
 
 export default function Settings({ profile }: { profile: Creator }) {
     const [changed, setChanged] = useState(false);
@@ -49,6 +60,22 @@ export default function Settings({ profile }: { profile: Creator }) {
         if(instagram) links.instagram = instagram;
         updateProfile({ description, displayName, ...links });
     }
+
+    const { mutate: deleteProfile } = api.profile.delete.useMutation({
+        onSuccess: () => {
+            toast({
+                className: "bg-green-200",
+                title: "Success!",
+                description: "Your account has been deleted"
+            });
+            router.push("/");
+        },
+        onError: (err) => toast({
+            variant: "destructive",
+            title: "Uh oh!",
+            description: err.data?.code == "BAD_REQUEST" ? err.message : "There was an issue deleting your profile information"
+        }),
+    });
 
     return <div className="h-full p-32 bg-m-white flex flex-col gap-6">
         <div className="pb-8 flex flex-row items-center">
@@ -99,6 +126,27 @@ export default function Settings({ profile }: { profile: Creator }) {
                     setChanged(true);
                 }}/>
             </div>
+        </div>
+        <div className="mt-20 flex justify-end gap-4">
+            <AlertDialog>
+                <AlertDialogTrigger asChild>    
+                    <Button variant="destructive">Delete Account</Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            This action will permanently delete your account and any games or deployments you have created. This action is irreversible.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction className="bg-red-500 hover:bg-red-600" onClick={() => deleteProfile()}>Delete</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+            <Button className="ml-auto" variant="outline" onClick={() => router.back()}>Cancel</Button>
+            <Button onClick={saveProfile} disabled={!changed}>Save</Button>
         </div>
     </div>;
 }

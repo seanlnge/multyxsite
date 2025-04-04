@@ -16,7 +16,7 @@ import crypto from "crypto";
 import { DeploymentConfiguration } from ".";
 import { GenerateBuildspec, GenerateDockerImage } from "./buildfiles";
 
-type Template = "basic" | "shooter";
+export type Template = "basic" | "shooter";
 
 // Initialize AWS client
 const s3Client = new S3Client({
@@ -26,6 +26,13 @@ const s3Client = new S3Client({
         secretAccessKey: env.AWS_SECRET_KEY
     }
 });
+
+export async function GetAvatarPutUrl(userId: string) {
+    return await getSignedUrl(s3Client, new PutObjectCommand({
+        Bucket: env.S3_BUCKET,
+        Key: `images/${userId}`
+    }), { expiresIn: 3600 });
+}
 
 export async function GetPresignedImageGetUrl(gameId: number) {
     const key = `deployment/${gameId}/image.png`;
@@ -229,5 +236,14 @@ export async function DeleteClientFiles(gameId: number, hash: string) {
                 Key: obj.Key
             }))
         }
+    }));
+}
+
+export async function StoreDefaultAvatar(userId: string) {
+    await s3Client.send(new CopyObjectCommand({
+        Bucket: env.S3_BUCKET,
+        CopySource: `${env.S3_BUCKET}/images/default_avatar.png`,
+        Key: `images/${userId}`,
+        ContentType: "image/png"
     }));
 }

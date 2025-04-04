@@ -57,7 +57,7 @@ export function SignedInNavigation(props: { user: Session['user'] }) {
             <DropdownMenu>
                 <DropdownMenuTrigger>
                     <Avatar className="size-8">
-                        <AvatarImage src={user.image!} />
+                        <AvatarImage src={`https://d1qgib74a8xma4.cloudfront.net/${user.id}`} />
                         <AvatarFallback>You</AvatarFallback>
                     </Avatar>
                 </DropdownMenuTrigger>
