@@ -34,15 +34,6 @@ export default function() {
         onSuccess: (response) => {
             const id = response?.id;
 
-            setLoadingStatus("");
-            
-            if(!id) return toast({
-                title: "Uh oh!",
-                description: response?.error ?? "Unknown error occured, please try again",
-                variant: "destructive",
-                action: <ToastAction altText="okay">Okay</ToastAction>
-            });
-
             setLoadingStatus("Complete! Sending you to the workspace...");
             router.push("/edit/" + id);
         },
@@ -54,7 +45,7 @@ export default function() {
                 title: "Uh oh!",
                 description: response?.message ?? "Unknown error occured, please try again",
                 variant: "destructive",
-                action: <ToastAction altText="okay">Okay</ToastAction>
+                duration: 3000
             });
         }
     });

@@ -69,7 +69,7 @@ export default function GamePopup({ game, owner }: { game: Game, owner: boolean 
                 <DialogTitle className="text-2xl font-bold flex flex-row gap-2 items-center">
                     <div className="flex flex-row items-center">
                         {game.name}
-                        { owner && <Button variant="link" className="text-m-grey" onClick={() => router.push("/game/" + game.id + "/settings")}>
+                        { owner && <Button variant="link" className="text-m-black" onClick={() => router.push("/game/" + game.id + "/settings")}>
                             <Settings className="size-2" />
                         </Button>}
                     </div>

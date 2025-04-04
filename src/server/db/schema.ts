@@ -131,7 +131,7 @@ export const creatorVerificationTokens = createTable("creator_verification_token
     compoundKey: primaryKey({ columns: [vt.identifier, vt.token] }),
 }));
 
-export const deploymentStatus = pgEnum("status", ["undeployed", "building", "running", "stopped", "failed"]);
+export const deploymentStatus = pgEnum("status", ["building", "running", "stopped", "failed", "undeployed"]);
 export const games = createTable("game", {
     id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
     name: varchar("name", { length: 256 }).notNull(),
@@ -148,7 +148,7 @@ export const games = createTable("game", {
 }));
 
 export const tags = createTable("tag", {
-    tag: varchar("tag", { length: 256 }).notNull().primaryKey().unique(),
+    tag: varchar("tag", { length: 256 }).notNull().primaryKey(),
 }, (example) => ({
     tagIdx: index("tag_idx").on(example.tag)
 }));
@@ -178,10 +178,24 @@ export const deployments = createTable("deployment", {
     forceSignIn: boolean("force_sign_in").notNull()
 });
 
+export const notifications = createTable("notifications", {
+    id: varchar("id", { length: 256 }).primaryKey().notNull().$defaultFn(() => crypto.randomUUID()),
+    userId: varchar("user_id", { length: 256 }).notNull().references(() => creators.id),
+    action: varchar("action", { length: 256 }),
+    title: varchar("title", { length: 256 }).notNull(),
+    message: text("message").notNull(),
+    read: boolean("read").notNull().default(false),
+    createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+}, (table) => ({
+    userIdIdx: index("notifications_user_id_idx").on(table.userId),
+}));
+
 /* All relations between games */
 export const creatorsRelations = relations(creators, ({ many }) => ({
     accounts: many(creatorAccounts),
-    games: many(games)
+    games: many(games),
+    notifications: many(notifications)
 }));
 
 export const creatorAccountsRelations = relations(creatorAccounts, ({ one }) => ({
@@ -228,7 +242,6 @@ export const gamesToTagsRelations = relations(gamesToTags, ({ one }) => ({
         references: [games.id],
     }),
 }));
-
 
 /* Stripe payments */
 export const checkoutStatus = pgEnum("checkout_status", ["open", "complete", "canceled"]);

@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 import type { Session } from "next-auth";
+import { api } from "~/trpc/react";
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetTrigger, SheetContent } from "@/components/ui/sheet";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { CircleSlash2, Dice5, ExternalLink, Grid2X2Plus, Menu, SquareArrowOutUpRight, SquareArrowUpRight } from "lucide-react";
+import { Bell, CircleCheck, CircleSlash2, Grid2X2Plus, Menu } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 
 import {
     DropdownMenu,
@@ -16,14 +18,30 @@ import {
     DropdownMenuLabel,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
-  } from "@/components/ui/dropdown-menu"
+} from "@/components/ui/dropdown-menu"
 
 import { signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "./ui/hover-card";
 
 export function SignedInNavigation(props: { user: Session['user'] }) {
     const user = props.user;
     const router = useRouter();
+    const { data: notifications = [] } = api.profile.notifications.useQuery();
+    const { mutate: readMutate } = api.profile.markAsRead.useMutation();
+    const unreadCount = notifications.filter(n => !n.read).length;
+
+    function markAsRead(notificationId: string) {
+        readMutate({ notificationIds: [notificationId] });
+        const notif = notifications.find(n => n.id === notificationId);
+        if(notif) notif.read = true;
+    }
+
+    function markAllAsRead() {
+        const notifs = notifications.filter(n => !n.read);
+        if(notifs.length > 0) readMutate({ notificationIds: notifs.map(n => n.id) });
+        notifs.forEach(n => n.read = true);
+    }
 
     return (<nav className="fixed w-full !z-50 bg-m-black text-m-white shadow-md p-4 flex justify-between items-center border-b-2 border-m-primary-dark">
         <Button variant="ghost" onClick={() => router.push("/")}>
@@ -43,18 +61,69 @@ export function SignedInNavigation(props: { user: Session['user'] }) {
         </div>
 
         <div className="hidden md:flex gap-6 ml-auto mr-8">
-            <Link href="/games">
-                <Button variant="link" size="icon" className="text-m-white">
-                    <Dice5 />
-                </Button>
-            </Link>
+            <DropdownMenu modal={false}>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="link" size="icon" className="text-m-white relative">
+                        <Bell />
+                        {unreadCount > 0 && (
+                            <Badge variant="destructive" className="absolute -top-0.5 -right-0.5 h-4 w-4 p-0 flex items-center justify-center">
+                                {unreadCount}
+                            </Badge>
+                        )}
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-96 p-0 m-2">
+                    <DropdownMenuLabel className="px-4 py-2">
+                        <div className="flex flex-row items-center">
+                            <h1 className="font-bold mr-auto">Notifications</h1>
+                            <HoverCard>
+                                <HoverCardTrigger asChild>
+                                    <Button variant="outline" size="icon" className="text-m-black m-0" onClick={() => markAllAsRead()}>
+                                        <CircleCheck />
+                                    </Button>
+                                </HoverCardTrigger>
+                                <HoverCardContent className="w-40">
+                                    <p className="text-m-black font-medium text-center">Mark All as Read</p>
+                                </HoverCardContent>
+                            </HoverCard>
+                        </div>
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <div className="max-h-96 overflow-y-auto">
+                        {notifications.length === 0 ? (
+                            <div className="p-4 text-center text-muted-foreground">
+                                No notifications
+                            </div>
+                        ) : (
+                            notifications.map((notification) => (
+                                <div key={notification.id} className="p-4 border-b last:border-b-0 hover:bg-m-white-hover cursor-pointer" onClick={() => markAsRead(notification.id)}>
+                                    <div className="flex flex-col gap-1">
+                                        <div className="flex items-center justify-between leading-none">
+                                            { notification.action ? <Link href={notification.action} className="hover:underline underline-offset-2">
+                                                <h1 className={notification.read ? "font-medium" : "font-bold"}>{notification.title}</h1>
+                                            </Link> : <h1 className={notification.read ? "font-medium" : "font-bold"}>{notification.title}</h1> }
+                                            {!notification.read && (
+                                                <Badge variant="secondary" className="ml-2">New</Badge>
+                                            )}
+                                        </div>
+                                        <span className="text-sm text-muted-foreground">{notification.message}</span>
+                                        <span className="text-xs text-muted-foreground">
+                                            {new Date(notification.createdAt).toLocaleDateString()}
+                                        </span>
+                                    </div>
+                                </div>
+                            ))
+                        )}
+                    </div>
+                </DropdownMenuContent>
+            </DropdownMenu>
             <Button variant="link" size="icon" className="text-m-white">
                 <Link href="/new"><Grid2X2Plus /></Link>
             </Button>
         </div>
         
         <div className="hidden md:block">
-            <DropdownMenu>
+            <DropdownMenu modal={false}>
                 <DropdownMenuTrigger>
                     <Avatar className="size-8">
                         <AvatarImage src={`https://d1qgib74a8xma4.cloudfront.net/${user.id}`} />

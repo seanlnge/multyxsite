@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { createTRPCRouter, protectedProcedure, publicProcedure } from "../trpc";
 import { eq } from "drizzle-orm";
-import { checkoutSessions, Creator, creators } from "~/server/db/schema";
+import { checkoutSessions, creators, notifications } from "~/server/db/schema";
 import { TRPCError } from "@trpc/server";
 import { Stripe } from "stripe";
 import { env } from "~/env";
@@ -91,6 +91,11 @@ export const stripeRouter = createTRPCRouter({
                 status: "complete"
             }).where(eq(checkoutSessions.checkoutId, input.checkoutId));
 
+            await db.insert(notifications).values({
+                userId: creator.id,
+                title: "Tokens Redeemed",
+                message: `You have redeemed ${tokens} tokens`
+            });
             return { status: "success", tokenTotal: creator.deployTokens + tokens }
         })
 });

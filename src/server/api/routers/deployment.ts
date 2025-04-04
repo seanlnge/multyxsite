@@ -8,7 +8,7 @@ import {
     publicProcedure,
 } from "~/server/api/trpc";
 
-import { games, deployments, workspaces, VCPUOptions, creators, Merge } from "~/server/db/schema";
+import { games, deployments, workspaces, VCPUOptions, creators, Merge, notifications } from "~/server/db/schema";
 import { aws, DeploymentConfiguration } from "~/server/aws";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { GetRunningGameData, UpdateRunningGame } from "~/server/aws/redis";
@@ -37,7 +37,16 @@ async function GetDeployment(db: PostgresJsDatabase<typeof import("c:/Users/sean
 
         // Task failed, update db and return error
         if(!status || status == "FAILED" || status == "ABORTED" || status == "TIMED_OUT") {
-            await db.update(games).set({ status: "failed" }).where(eq(games.id, deployment.gameId));
+            await db.update(games).set({
+                status: "failed"
+            }).where(eq(games.id, deployment.gameId));
+
+            await db.insert(notifications).values({
+                userId: deployment.createdById,
+                action: `/game/${deployment.gameId}`,
+                title: "Deployment Failed",
+                message: `Your game ${deployment.game.name} failed to deploy`
+            });
         }
 
         // Task succeeded
@@ -46,6 +55,13 @@ async function GetDeployment(db: PostgresJsDatabase<typeof import("c:/Users/sean
                 status: "running",
                 deployTime: new Date()
             }).where(eq(games.id, deployment.gameId));
+
+            await db.insert(notifications).values({
+                userId: deployment.createdById,
+                action: `/game/${deployment.gameId}`,
+                title: "Deployment Complete",
+                message: `Your game ${deployment.game.name} is now live!`
+            });
         }
     } else if(!("status" in cache)) {
         await db.update(games).set({ status: "stopped" }).where(eq(games.id, deployment.gameId));
@@ -304,6 +320,13 @@ export const deployRouter = createTRPCRouter({
                     message: "Deployment is not running"
                 });
             }
+
+            await ctx.db.insert(notifications).values({
+                userId: game.createdById,
+                action: `/game/${game.id}`,
+                title: "Deployment Terminated",
+                message: `Your deployment for ${game.name} has been terminated`
+            });
 
             // Stop deployment
             await aws.sfn.StartUndeployFlow(input.gameId, true);

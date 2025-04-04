@@ -1,10 +1,9 @@
 import { z } from "zod";
 import { createTRPCRouter, protectedProcedure, publicProcedure } from "../trpc";
-import { eq } from "drizzle-orm";
-import { type Creator, creators, deployments, games, workspaces, creatorAccounts, creatorSessions } from "~/server/db/schema";
-import { TRPCError } from "@trpc/server";
+import { and, eq, inArray } from "drizzle-orm";
+import { type Creator, creators, deployments, games, workspaces, creatorAccounts, creatorSessions, notifications } from "~/server/db/schema";
 import { aws } from "~/server/aws";
-import { TRPCClientError } from "node_modules/@trpc/client/dist/TRPCClientError";
+import { TRPCClientError } from "@trpc/client";
 
 export const profileRouter = createTRPCRouter({
     getByName: publicProcedure
@@ -65,6 +64,12 @@ export const profileRouter = createTRPCRouter({
 
             if(!nameExists?.setupComplete) {
                 await aws.s3.StoreDefaultAvatar(ctx.session.user.id);
+                await ctx.db.insert(notifications).values({
+                    userId: ctx.session.user.id,
+                    action: "/welcome",
+                    title: "Welcome to Multyx!",
+                    message: "Thank you for signing up!"
+                });
             }
 
             const links: Omit<typeof input, "displayName" | "description"> = {};
@@ -78,6 +83,7 @@ export const profileRouter = createTRPCRouter({
                 displayName: input.displayName,
                 description: input.description,
                 ...links,
+                deployTokens: 400,
                 setupComplete: true
             }).where(eq(creators.id, ctx.session.user.id));
         }),
@@ -86,8 +92,29 @@ export const profileRouter = createTRPCRouter({
         await ctx.db.delete(deployments).where(eq(deployments.createdById, ctx.session.user.id));
         await ctx.db.delete(workspaces).where(eq(workspaces.createdById, ctx.session.user.id));
         await ctx.db.delete(games).where(eq(games.createdById, ctx.session.user.id));
+        await ctx.db.delete(notifications).where(eq(notifications.userId, ctx.session.user.id));
         await ctx.db.delete(creatorSessions).where(eq(creatorSessions.userId, ctx.session.user.id));
         await ctx.db.delete(creatorAccounts).where(eq(creatorAccounts.userId, ctx.session.user.id));
         await ctx.db.delete(creators).where(eq(creators.id, ctx.session.user.id));
+    }),
+
+    notifications: protectedProcedure.query(async ({ ctx }) => {
+        const userNotifications = await ctx.db.query.notifications.findMany({
+            where: eq(notifications.userId, ctx.session.user.id),
+            orderBy: (notifications, { desc }) => [desc(notifications.createdAt)],
+        });
+
+        return userNotifications;
+    }),
+
+    markAsRead: protectedProcedure.input(z.object({
+        notificationIds: z.array(z.string())
+    })).mutation(async ({ ctx, input }) => {
+        await ctx.db.update(notifications).set({ read: true }).where(
+            and(
+                inArray(notifications.id, input.notificationIds),
+                eq(notifications.userId, ctx.session.user.id)
+            )
+        );
     }),
 });
