@@ -8,7 +8,8 @@ import GamePopup from "../components/gamepopup";
 
 export default function Explore() {
     const [sortBy, setSortBy] = useState("popular" as "popular" | "unpopular" | "newest" | "oldest");
-    const { data: games } = api.game.getGames.useQuery({ sortBy });
+    const [search, setSearch] = useState("");
+    const { data: games } = api.game.getGames.useQuery({ sortBy, search });
     
     return (<div className="p-32 flex flex-col">
         <div className="flex flex-row items-center mb-32">
@@ -27,7 +28,12 @@ export default function Explore() {
                     </SelectGroup>
                 </SelectContent>
             </Select>
-            <Input className="ml-auto w-72" placeholder="Search for a game..." />
+            <Input 
+                className="ml-auto w-72" 
+                placeholder="Search for a game..." 
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+            />
 
         </div>
         <div className="grid grid-cols-3 gap-24">

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 
 import {
     createTRPCRouter,
@@ -12,6 +12,7 @@ import { TRPCError } from "@trpc/server";
 import { aws } from "~/server/aws";
 import { Template } from "~/server/aws/s3";
 import { TRPCClientError } from "@trpc/client";
+import { getTableColumns } from "drizzle-orm";
 
 export const gameRouter = createTRPCRouter({
     get: publicProcedure
@@ -36,7 +37,8 @@ export const gameRouter = createTRPCRouter({
     getGames: publicProcedure
         .input(z.object({
             quantity: z.number().min(1).max(48).default(12),
-            sortBy: z.enum(["popular", "unpopular", "newest", "oldest"])
+            sortBy: z.enum(["popular", "unpopular", "newest", "oldest"]).optional().default("popular"),
+            search: z.string().optional()
         }))
         .query(async ({ ctx, input }) => {
             const order = input.sortBy == "popular" ? desc(games.createdAt)
@@ -44,10 +46,28 @@ export const gameRouter = createTRPCRouter({
             : input.sortBy == "newest" ? desc(games.updatedAt)
             : asc(games.updatedAt);
 
-            return await ctx.db.select().from(games)
+            if(!input.search) return await ctx.db.select().from(games)
                 .orderBy(order)
                 .limit(input.quantity)
                 .where(eq(games.status, "running"));
+
+            const matchQuery = sql`(
+                setweight(to_tsvector('english', ${games.name}), 'A') ||
+                setweight(to_tsvector('english', ${games.description}), 'B')
+            ), to_tsquery('english', ${input.search})`;
+
+            return await ctx.db.select({
+                ...getTableColumns(games),
+                rank: sql`ts_rank(${matchQuery})`,
+            }).from(games)
+                .limit(input.quantity)
+                .where(and(
+                    eq(games.status, "running"),
+                    sql`(
+                        setweight(to_tsvector('english', ${games.name}), 'A') ||
+                        setweight(to_tsvector('english', ${games.description}), 'B')
+                    ) @@ to_tsquery('english', ${input.search})`,
+                )).orderBy((t) => [order, desc(t.rank)]);
         }),
 
     getAll: publicProcedure

@@ -19,7 +19,10 @@ async function ConnectRedis() {
 export async function GetRunningGameData(gameId: number) {
     await ConnectRedis();
 
-    const game = await client.hGetAll(`game:${gameId}`) as Record<string, string | number>;
+    const gameObject = await client.hGetAll(`game:${gameId}`) as Record<string, string | number>;
+    const game = JSON.parse(JSON.stringify(gameObject));
+    if(!game || Object.keys(game).length == 0) return null;
+
     if(typeof game.players == "string") game.players = parseInt(game.players);
 
     return game as {
@@ -34,7 +37,7 @@ export async function GetRunningGameData(gameId: number) {
         maxPlayers: number,
         terminationMinutes: number,
         forceSignIn: 0 | 1
-    } | undefined;
+    };
 }
 
 export async function UpdateRunningGame(config: DeploymentConfiguration) {

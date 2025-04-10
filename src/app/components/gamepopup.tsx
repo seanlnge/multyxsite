@@ -10,6 +10,7 @@ import { api } from "~/trpc/react";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "./ui/hover-card";
 import { Css3Plain, Html5Plain, JavascriptOriginal, TypescriptPlain } from "devicons-react";
 import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 const FileIcon = (props: { extension: string, className?: string }) => {
     if(props.extension == 'js') return <JavascriptOriginal className={props.className} />
     if(props.extension == 'css') return <Css3Plain className={props.className} />
@@ -20,18 +21,20 @@ const FileIcon = (props: { extension: string, className?: string }) => {
 };
 
 export default function GamePopup({ game, owner }: { game: Game, owner: boolean }) {
-    const { data: deployment } = api.deploy.get.useQuery({ gameId: game.id }, { enabled: owner, retry: 10000 });
+    const { data: deployment } = api.deploy.get.useQuery({ gameId: game.id });
     const router = useRouter();
 
     const popupId = "popup-" + game.id;
 
-    if(deployment?.imageUrl) {
-        fetch(deployment.imageUrl).then(res => res.blob()).then(blob => {
-            const url = URL.createObjectURL(blob);
-            const image = document.getElementById(popupId) as HTMLImageElement;
-            image.style.backgroundImage = `url("${url}")`;
-        });
-    }
+    useEffect(() => {
+        if(deployment?.imageUrl) {
+            fetch(deployment.imageUrl).then(res => res.blob()).then(blob => {
+                const url = URL.createObjectURL(blob);
+                const image = document.getElementById(popupId) as HTMLImageElement;
+                image.style.backgroundImage = `url("${url}")`;
+            });
+        }
+    }, [deployment]);
 
     return <Dialog>
         <DialogTrigger asChild>

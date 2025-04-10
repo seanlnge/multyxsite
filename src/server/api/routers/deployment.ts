@@ -8,7 +8,7 @@ import {
     publicProcedure,
 } from "~/server/api/trpc";
 
-import { games, deployments, workspaces, VCPUOptions, creators, Merge, notifications } from "~/server/db/schema";
+import { games, deployments, workspaces, VCPUOptions, creators, Merge, notifications, gamesToTags, tags } from "~/server/db/schema";
 import { aws, DeploymentConfiguration } from "~/server/aws";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { GetRunningGameData, UpdateRunningGame } from "~/server/aws/redis";
@@ -27,19 +27,19 @@ async function GetDeployment(db: PostgresJsDatabase<typeof import("c:/Users/sean
     });
     
     if(!deployment) return null;
-
-    const cache = (await GetRunningGameData(gameId)) ?? { ip: "", arn: "" };
-    const { ip, arn, ...gameData } = cache;
+    const cache = await GetRunningGameData(gameId);
 
     // Process if deployment is still building
     if(deployment.game.status == "building") {
         const status = await aws.sfn.CheckDeployFlowStatus(deployment.gameId);
+        console.log(status);
 
         // Task failed, update db and return error
         if(!status || status == "FAILED" || status == "ABORTED" || status == "TIMED_OUT") {
             await db.update(games).set({
                 status: "failed"
             }).where(eq(games.id, deployment.gameId));
+            deployment.game.status = "failed";
 
             await db.insert(notifications).values({
                 userId: deployment.createdById,
@@ -55,6 +55,7 @@ async function GetDeployment(db: PostgresJsDatabase<typeof import("c:/Users/sean
                 status: "running",
                 deployTime: new Date()
             }).where(eq(games.id, deployment.gameId));
+            deployment.game.status = "running";
 
             await db.insert(notifications).values({
                 userId: deployment.createdById,
@@ -63,11 +64,22 @@ async function GetDeployment(db: PostgresJsDatabase<typeof import("c:/Users/sean
                 message: `Your game ${deployment.game.name} is now live!`
             });
         }
-    } else if(!("status" in cache)) {
+    } else if(!cache && deployment.game.status == "running") {
         await db.update(games).set({ status: "stopped" }).where(eq(games.id, deployment.gameId));
+        deployment.game.status = "stopped";
+
+        await db.insert(notifications).values({
+            userId: deployment.createdById,
+            action: `/game/${deployment.gameId}`,
+            title: "Deployment Stopped",
+            message: `Your game ${deployment.game.name} stopped running`
+        });
     }
 
     const imageUrl = await aws.s3.GetPresignedImageGetUrl(deployment.gameId);
+
+    // Remove IP and ARN from cache
+    const { ip, arn, ...gameData } = cache ?? { ip: "", arn: "" };
     return { ...gameData, ...deployment, imageUrl };
 }
 
@@ -111,7 +123,8 @@ export const deployRouter = createTRPCRouter({
             gbRAM: z.string(),
             terminationMinutes: z.number(),
             maxPlayers: z.number().int().min(0),
-            forceSignIn: z.boolean()
+            forceSignIn: z.boolean(),
+            tags: z.array(z.string()).optional()
         }))
         .mutation(async ({ ctx, input }) => {
             // Ensure game exists and is made by session user
@@ -155,6 +168,28 @@ export const deployRouter = createTRPCRouter({
                     serverFolderHash: "",
                 });
             }
+
+            // Update tags if provided
+            if (input.tags) {
+                // Delete existing tags
+                await ctx.db.delete(gamesToTags).where(eq(gamesToTags.gameId, game.id));
+                
+                // Insert new tags
+                if (input.tags.length > 0) {
+                    // First ensure all tags exist in the tags table
+                    for (const tag of input.tags) {
+                        await ctx.db.insert(tags).values({ tag }).onConflictDoNothing();
+                    }
+                    
+                    // Then create the relationships
+                    await ctx.db.insert(gamesToTags).values(
+                        input.tags.map(tag => ({
+                            gameId: game.id,
+                            tag
+                        }))
+                    );
+                }
+            }
         }),
         
         
@@ -168,7 +203,8 @@ export const deployRouter = createTRPCRouter({
             gbRAM: z.string(),
             terminationMinutes: z.number(),
             maxPlayers: z.number().int().min(0),
-            forceSignIn: z.boolean()
+            forceSignIn: z.boolean(),
+            tags: z.array(z.string()).optional()
         }))
         .mutation(async ({ ctx, input }) => {
             // Ensure game exists and is made by session user
@@ -265,6 +301,10 @@ export const deployRouter = createTRPCRouter({
                     code: "INTERNAL_SERVER_ERROR",
                     message: "Deploy flow did not start correctly"
                 });
+                
+                await ctx.db.update(games).set({
+                    status: "building"
+                }).where(eq(games.id, game.id));
             } else {
                 await UpdateRunningGame(config);
             }
@@ -282,17 +322,41 @@ export const deployRouter = createTRPCRouter({
                 forceSignIn: input.forceSignIn
             };
 
-            if(deployment) return await ctx.db.update(deployments).set(change).where(
-                eq(deployments.gameId, deployment.gameId)
-            );
+            if(deployment) {
+                await ctx.db.update(deployments).set(change).where(
+                    eq(deployments.gameId, deployment.gameId)
+                );
+            } else {
+                await ctx.db.insert(deployments).values({
+                    ...change,
+                    gameId: game.id,
+                    createdById: ctx.session.user.id,
+                    clientFolderHash,
+                    serverFolderHash,
+                });
+            }
 
-            return await ctx.db.insert(deployments).values({
-                ...change,
-                gameId: game.id,
-                createdById: ctx.session.user.id,
-                serverFolderHash,
-                clientFolderHash,
-            });
+            // Update tags if provided
+            if (input.tags) {
+                // Delete existing tags
+                await ctx.db.delete(gamesToTags).where(eq(gamesToTags.gameId, game.id));
+                
+                // Insert new tags
+                if (input.tags.length > 0) {
+                    // First ensure all tags exist in the tags table
+                    for (const tag of input.tags) {
+                        await ctx.db.insert(tags).values({ tag }).onConflictDoNothing();
+                    }
+                    
+                    // Then create the relationships
+                    await ctx.db.insert(gamesToTags).values(
+                        input.tags.map(tag => ({
+                            gameId: game.id,
+                            tag
+                        }))
+                    );
+                }
+            }
         }),
 
     terminate: protectedProcedure

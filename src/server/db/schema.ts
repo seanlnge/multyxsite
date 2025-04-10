@@ -144,7 +144,14 @@ export const games = createTable("game", {
     deployTime: timestamp("deploy_time", { withTimezone: true }),
 }, (example) => ({
     createdByIdIdx: index("created_by_idx").on(example.createdById),
-    nameIndex: index("name_idx").on(example.name)
+    searchIndex: index('search_index').using(
+        'gin',
+        sql`(
+            setweight(to_tsvector('english', ${example.name}), 'A') ||
+            setweight(to_tsvector('english', ${example.description}), 'B')
+        )`,
+    ),
+    
 }));
 
 export const tags = createTable("tag", {
@@ -255,8 +262,9 @@ export const checkoutSessions = createTable("checkout_session", {
 /* Types for client-side use */
 export type Merge<T> = T extends infer U ? { [K in keyof U]: U[K] } : never;
 export type Player = typeof players.$inferSelect;
+export type Tag = typeof tags.$inferSelect;
 export type Creator = Merge<typeof creators.$inferSelect & { games?: Game[] }>;
-export type Game = Merge<typeof games.$inferSelect & { deployment?: Deployment, workspace?: Workspace, creator?: Creator }>;
+export type Game = Merge<typeof games.$inferSelect & { deployment?: Deployment, workspace?: Workspace, creator?: Creator, tags?: Tag[] }>;
 export type Workspace = Merge<typeof workspaces.$inferSelect & { game?: Game }>;
 export type Deployment = Merge<typeof deployments.$inferSelect & { game?: Game }>;
 export const VCPUOptions = deploymentVCPU.enumValues;

@@ -18,7 +18,7 @@ export function GamePage({ game, owner }: { game: Game, owner: boolean }) {
     });
     
     return <>
-        <div className="bg-[url(/gradient_purple.png)] h-[60vh] flex flex-col w-full">
+        <div className="bg-[url(/gradient_dream.png)] bg-fixed bg-cover bg-center h-[60vh] flex flex-col w-full">
             { owner && game.deployment && <div className="p-4 ml-auto">
                 <Button variant="link" className="text-m-white hover:text-m-accent-light" onClick={() => router.push("/game/" + game.id + "/settings")}>
                     <Settings className="size-6" />
@@ -33,9 +33,10 @@ export function GamePage({ game, owner }: { game: Game, owner: boolean }) {
             </div>
             { deployment ?
                 <div className="p-4 flex flex-row gap-4 ml-auto mt-auto text-m-white text-sm">
-                    <p>Deployed at {TimeToString(game.deployTime!)}</p>
+                    { game.deployTime && <p>Deployed at {TimeToString(game.deployTime)}</p> }
                     <p>{deployment.vCPU} vCPUs</p>
                     <p>{deployment.gbRAM} GBs RAM</p>
+                    <p>{game.tags?.map(t => t.tag).join(", ")}</p>
                 </div>
             :
                 <div className="p-4 flex flex-row gap-4 ml-auto mt-auto text-m-white text-sm">

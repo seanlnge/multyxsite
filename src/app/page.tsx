@@ -1,4 +1,4 @@
-import NavigationBar from "@/components/navigation";
+import NavigationBar from "~/app/components/navigation";
 import { Code, Code2, Compass, Rocket, Wind } from "lucide-react";
 import { auth } from "~/server/auth";
 import { Button } from "./components/ui/button";
@@ -29,7 +29,7 @@ export default async function Home() {
                     </div>
                 </div>
                 <div className="flex-1 pl-24 flex justify-center items-center">
-                    <div className="bg-[url(/gradient_dream.png)] bg-cover bg-opacity-50 rounded-lg p-8 w-[440px] h-[380px] font-mono text-black shadow-2xl hover:shadow-m-primary-ultralight shadow-m-primary-shallow duration-300">
+                    <div className="bg-[url(/gradient_dream.png)] bg-cover bg-center bg-fixed bg-opacity-50 rounded-lg p-8 w-[440px] h-[380px] font-mono text-black shadow-2xl hover:shadow-m-primary-ultralight shadow-m-primary-shallow duration-300">
                         <pre className="text-sm font-semibold">
                             <span style={{color: "#FF0"}}>import</span> <span style={{color: "#232"}}>Multyx</span> <span style={{color: "#232"}}>from</span> <span style={{color: "#F30"}}>&quot;multyx&quot;</span><span style={{color: "#232"}}>;</span>
                             <br />

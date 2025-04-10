@@ -22,7 +22,6 @@ import {
 
 import { signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { HoverCard, HoverCardContent, HoverCardTrigger } from "./ui/hover-card";
 
 export function SignedInNavigation(props: { user: Session['user'] }) {
     const user = props.user;
@@ -76,16 +75,7 @@ export function SignedInNavigation(props: { user: Session['user'] }) {
                     <DropdownMenuLabel className="px-4 py-2">
                         <div className="flex flex-row items-center">
                             <h1 className="font-bold mr-auto">Notifications</h1>
-                            <HoverCard>
-                                <HoverCardTrigger asChild>
-                                    <Button variant="outline" size="icon" className="text-m-black m-0" onClick={() => markAllAsRead()}>
-                                        <CircleCheck />
-                                    </Button>
-                                </HoverCardTrigger>
-                                <HoverCardContent className="w-40">
-                                    <p className="text-m-black font-medium text-center">Mark All as Read</p>
-                                </HoverCardContent>
-                            </HoverCard>
+                            <Button variant="outline" className="text-m-black m-0 p-1 px-2 h-auto" onClick={() => markAllAsRead()}>Read All</Button>
                         </div>
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />

@@ -376,8 +376,28 @@ function DeploymentSettings({ game, config, setConfig, creator }: {
 function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfig }) {
     const { toast } = useToast();
     const router = useRouter();
+    const [tags, setTags] = useState<string[]>(game.tags?.map(t => t.tag) ?? []);
+    const [tagInput, setTagInput] = useState("");
 
     const { data: imageUrls } = api.deploy.getPresignedImageUrls.useQuery({ gameId: game.id });
+
+    const handleTagInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const value = e.target.value;
+        setTagInput(value);
+        
+        // If the last character is a space or comma, add the tag
+        if (value.endsWith(" ") || value.endsWith(",")) {
+            const newTag = value.slice(0, -1).trim();
+            if (newTag && !tags.includes(newTag)) {
+                setTags([...tags, newTag]);
+                setTagInput("");
+            }
+        }
+    };
+
+    const removeTag = (tagToRemove: string) => {
+        setTags(tags.filter(tag => tag !== tagToRemove));
+    };
 
     const storeImage = async () => {
         if(!imageUrls?.putUrl) return;
@@ -464,10 +484,34 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
                         <Input onChange={e => setImageName(e.target.value.split("\\").pop() ?? "No file chosen")} type="file" accept="image/*" id="image-upload" className="hidden"/>
                     </div>
                 </div>
+
+                <div>
+                    <h3>Add Tags to Your Game (optional)</h3>
+                    <div className="mt-2 flex flex-col gap-2">
+                        <Input 
+                            value={tagInput}
+                            onChange={handleTagInput}
+                            placeholder="Type a tag and press space or comma"
+                        />
+                        <div className="flex flex-wrap gap-2">
+                            {tags.map((tag, index) => (
+                                <div key={index} className="flex items-center gap-1 bg-m-primary-shallow px-2 py-1 rounded">
+                                    <span>{tag}</span>
+                                    <button 
+                                        onClick={() => removeTag(tag)}
+                                        className="text-m-black hover:text-m-primary-dark"
+                                    >
+                                        ×
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
                 
                 <div className="flex flex-row justify-between mt-auto">
-                    <Button onClick={() => saveDeployment(config)} disabled={isLoadingSave || isLoadingDeploy} className="bg-m-primary-shallow w-32">Save<Save /></Button>
-                    <Button onClick={() => createDeployment(config)} disabled={isLoadingSave ||isLoadingDeploy} className="bg-m-primary-dark text-m-white w-32 font-semibold shadow-lg shadow-m-primary-light">Deploy<Rocket /></Button>
+                    <Button onClick={() => saveDeployment({ ...config, tags })} disabled={isLoadingSave || isLoadingDeploy} className="bg-m-primary-shallow w-32">Save<Save /></Button>
+                    <Button onClick={() => createDeployment({ ...config, tags })} disabled={isLoadingSave ||isLoadingDeploy} className="bg-m-primary-dark text-m-white w-32 font-semibold shadow-lg shadow-m-primary-light">Deploy<Rocket /></Button>
                 </div>
             </div>
             <div className="flex-1 flex items-center justify-center p-48 h-[calc(100vh-152px)]">

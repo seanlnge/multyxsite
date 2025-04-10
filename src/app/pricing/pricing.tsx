@@ -49,7 +49,7 @@ function PriceCard({ tokens, price, loggedIn }: { tokens: number, price: string,
 }
 
 export default function Pricing(props: { loggedIn: boolean }) {
-    return <div className="bg-[url(/gradient_dream.png)] h-[calc(100svh-72px)] flex flex-col justify-center items-center gap-16">
+    return <div className="bg-[url(/gradient_purple.png)] bg-cover bg-center bg-fixed h-[calc(100svh-72px)] flex flex-col justify-center items-center gap-16">
         <h1 className="text-5xl font-bold">Pricing</h1>
         
         <div className="flex flex-row gap-16">

@@ -118,7 +118,7 @@ export default function() {
         });
     }
 
-    return (<main className="flex justify-center items-center py-16 min-h-[calc(100vh-72px)] bg-[url(/gradient_dream.png)]">
+    return (<main className="flex justify-center items-center py-16 min-h-[calc(100vh-72px)] bg-[url(/gradient_purple.png)] bg-cover bg-center bg-fixed">
         <Card className="w-full max-w-xl p-6">
             <CardHeader>
                 <h1 className="text-xl font-bold">New Game</h1>

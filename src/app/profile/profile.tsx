@@ -134,7 +134,7 @@ export default function ProfilePage({ user }: { user: Creator }) {
     };
 
     return <main>
-        <div className="bg-[url(/gradient_dream.png)] bg-cover bg-center bg-fixed h-[60vh] p-8 flex flex-row justify-between">
+        <div className="bg-[url(/gradient_purple.png)] bg-cover bg-center bg-fixed h-[60vh] p-8 flex flex-row justify-between">
             <div className="flex-1 flex flex-col gap-4 justify-center pl-24">
                 <div className="flex flex-row items-center gap-4">
                     <AlertDialog>
@@ -192,7 +192,7 @@ export default function ProfilePage({ user }: { user: Creator }) {
             </div>
         </div>
         <div>
-            <Tabs value={view} className="px-48 bg-[url(/gradient_dream.png)] bg-cover bg-center bg-fixed flex items-center" onValueChange={value => setView(value)}>
+            <Tabs value={view} className="px-48 bg-[url(/gradient_purple.png)] bg-cover bg-center bg-fixed flex items-center" onValueChange={value => setView(value)}>
                 <TabsList className="grid w-full grid-cols-3 justify-center bg-m-white items-center shadow-xl translate-y-1/2">
                     <TabsTrigger value="overview" className="">Overview</TabsTrigger>
                     <TabsTrigger value="games" className="">Games</TabsTrigger>
