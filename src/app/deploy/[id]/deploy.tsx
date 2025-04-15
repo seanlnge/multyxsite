@@ -495,7 +495,7 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
                         />
                         <div className="flex flex-wrap gap-2">
                             {tags.map((tag, index) => (
-                                <div key={index} className="flex items-center gap-1 bg-m-primary-shallow px-2 py-1 rounded">
+                                <div key={index} className="flex items-center gap-1 bg-m-primary-shallowultralight px-4 py-1 rounded-full">
                                     <span>{tag}</span>
                                     <button 
                                         onClick={() => removeTag(tag)}

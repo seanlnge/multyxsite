@@ -26,7 +26,7 @@ import { useRouter } from "next/navigation";
 export function SignedInNavigation(props: { user: Session['user'] }) {
     const user = props.user;
     const router = useRouter();
-    const { data: notifications = [] } = api.profile.notifications.useQuery();
+    const { data: notifications = [], refetch: refetchNotifications } = api.profile.notifications.useQuery();
     const { mutate: readMutate } = api.profile.markAsRead.useMutation();
     const unreadCount = notifications.filter(n => !n.read).length;
 
@@ -62,7 +62,7 @@ export function SignedInNavigation(props: { user: Session['user'] }) {
         <div className="hidden md:flex gap-6 ml-auto mr-8">
             <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild>
-                    <Button variant="link" size="icon" className="text-m-white relative">
+                    <Button variant="link" size="icon" className="text-m-white relative" onClick={() => refetchNotifications()}>
                         <Bell />
                         {unreadCount > 0 && (
                             <Badge variant="destructive" className="absolute -top-0.5 -right-0.5 h-4 w-4 p-0 flex items-center justify-center">
@@ -89,7 +89,7 @@ export function SignedInNavigation(props: { user: Session['user'] }) {
                                 <div key={notification.id} className="p-4 border-b last:border-b-0 hover:bg-m-white-hover cursor-pointer" onClick={() => markAsRead(notification.id)}>
                                     <div className="flex flex-col gap-1">
                                         <div className="flex items-center justify-between leading-none">
-                                            { notification.action ? <Link href={notification.action} className="hover:underline underline-offset-2">
+                                            { notification.action ? <Link href={notification.action} className="hover:underline underline-offset-2" onClick={() => markAsRead(notification.id)}>
                                                 <h1 className={notification.read ? "font-medium" : "font-bold"}>{notification.title}</h1>
                                             </Link> : <h1 className={notification.read ? "font-medium" : "font-bold"}>{notification.title}</h1> }
                                             {!notification.read && (

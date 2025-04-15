@@ -7,11 +7,11 @@ import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescript
 import { Button } from "~/app/components/ui/button";
 import { Input } from "~/app/components/ui/input";
 import { Textarea } from "~/app/components/ui/textarea";
-import { Separator } from "~/app/components/ui/separator";
 import { Switch } from "~/app/components/ui/switch";
 import { Game } from "~/server/db/schema";
 import { api } from "~/trpc/react";
-
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/app/components/ui/card";
+import { Trash2 } from "lucide-react";
 
 export function Settings({ game }: { game: Game }) {
     const { toast } = useToast();
@@ -25,6 +25,7 @@ export function Settings({ game }: { game: Game }) {
 
     const updateGame = api.game.update.useMutation(); 
     const updateDeployment = api.deploy.save.useMutation();
+    const terminateDeployment = api.deploy.terminate.useMutation();
 
     const callUpdateGame = async () => {
         await updateGame.mutateAsync({
@@ -73,63 +74,213 @@ export function Settings({ game }: { game: Game }) {
         }
     });
 
-    return <div className="flex flex-col gap-6 w-full">
-        <div className="bg-[url(/gradient_dream.png)] h-64 w-full bg-fixed p-8 pl-32 flex flex-row">
-            <div className="flex flex-col gap-2 items-center justify-center">
-                <h1 className="text-3xl mr-auto font-bold w-full">Settings for {game.name}</h1>
-                <p className="text-m-accent-ultralight w-full">{game.description}</p>
+    const handleUndeploy = async () => {
+        try {
+            await terminateDeployment.mutateAsync({ gameId: game.id });
+            toast({
+                title: "Success!",
+                description: "Your game has been undeployed successfully",
+                duration: 3000,
+                className: "bg-green-300",
+            });
+        } catch (error) {
+            toast({
+                title: "Error",
+                description: "Failed to undeploy the game",
+                duration: 3000,
+                className: "bg-red-300",
+            });
+        }
+    };
+
+    return (
+        <div className="flex h-screen w-full bg-[url(/gradient_purple.png)] bg-center bg-cover bg-fixed">
+            {/* Left Sidebar */}
+            <div className="w-80 bg-m-black border-r-2 border-m-primary-ultralight p-6 pt-8 pb-28 flex flex-col justify-between">
+                <div className="flex flex-col gap-4">
+                    <div className="flex flex-row justify-between items-center">
+                        <h1 className="text-2xl font-bold text-m-accent-ultralight">{game.name}</h1>
+                        <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                                <Button 
+                                    variant="ghost"
+                                    className="hover:bg-m-primary-ultralight text-m-primary-light hover:text-m-white"
+                                    size="icon"
+                                >
+                                    <Trash2 className="w-4 h-4" />
+                                </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                                <AlertDialogHeader>
+                                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                        This action cannot be undone. This will delete your game and its deployment.
+                                    </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                    <AlertDialogAction 
+                                        className="bg-red-500 hover:bg-red-600" 
+                                        onClick={() => deleteGame.mutate({ gameId: game.id })}
+                                    >
+                                        Delete Game
+                                    </AlertDialogAction>
+                                </AlertDialogFooter>
+                                </AlertDialogContent>
+                            </AlertDialog>
+                    </div>
+                    <p className="text-m-white text-sm line-clamp-4 leading-loose">{game.description}</p>
+                </div>
+
+                <div>
+                    <div className="flex flex-col gap-4 text-m-white">
+                        <h2 className="text-lg font-semibold text-m-accent-ultralight">Deployment Stats</h2>
+                        
+                        <div className="flex flex-col gap-2">
+                            <div className="flex justify-between items-center">
+                                <span className="text-sm">vCPUs</span>
+                                <span className="font-mono">{game.deployment?.vCPU || "-"}</span>
+                            </div>
+
+                            <div className="flex justify-between items-center">
+                                <span className="text-sm">Memory (RAM)</span>
+                                <span className="font-mono">{game.deployment?.gbRAM || "-"} GB</span>
+                            </div>
+
+                            <div className="flex justify-between items-center">
+                                <span className="text-sm">Region</span>
+                                <span className="font-mono">{game.deployment?.region || "-"}</span>
+                            </div>
+
+                            <div className="flex justify-between items-center">
+                                <span className="text-sm">Max Players</span>
+                                <span className="font-mono">{game.deployment?.maxPlayers || "∞"}</span>
+                            </div>
+
+                            <div className="flex justify-between items-center">
+                                <span className="text-sm">Auto-Terminate After</span>
+                                <span className="font-mono">{game.deployment?.terminationMinutes || "-"} min</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div className="mt-8 flex flex-col gap-4">
+                    <Button
+                        onClick={callUpdateGame} 
+                        className="w-full bg-m-accent hover:bg-m-accent-ultralight text-m-black"
+                    >
+                        Save Changes
+                    </Button>
+                    
+                    {game.deployment && game.status === "running" ? (
+                        <AlertDialog>
+                            <AlertDialogTrigger asChild>
+                                <Button 
+                                    className="w-full bg-m-primary-light hover:bg-m-primary-ultralight text-m-white"
+                                >
+                                    Undeploy Game
+                                </Button>
+                            </AlertDialogTrigger>
+                            <AlertDialogContent>
+                                <AlertDialogHeader>
+                                    <AlertDialogTitle>Undeploy Game?</AlertDialogTitle>
+                                    <AlertDialogDescription>
+                                        This will stop your game deployment. Players will no longer be able to access it.
+                                    </AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                    <AlertDialogAction onClick={handleUndeploy} className="bg-red-500 hover:bg-red-600">
+                                        Undeploy
+                                    </AlertDialogAction>
+                                </AlertDialogFooter>
+                            </AlertDialogContent>
+                        </AlertDialog>
+                    ) : (
+                        <Button className="w-full bg-m-primary-light hover:bg-m-primary-ultralight text-m-white" onClick={() => router.push("/deploy/" + game.id)}>
+                            Deploy Game
+                        </Button>
+                    )}
+                    
+                </div>
             </div>
-            <div className="ml-auto flex flex-row gap-2 items-end justify-end">
-                <Button onClick={callUpdateGame}>Save</Button>
-                <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                        <Button variant="destructive">Delete Game</Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                        <AlertDialogHeader>
-                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                            <AlertDialogDescription className="text-m-black">
-                                This action cannot be undone. This will delete your game and its deployment.
-                            </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction className="bg-red-500 hover:bg-red-600" onClick={() => deleteGame.mutate({ gameId: game.id })}>Delete Game</AlertDialogAction>
-                        </AlertDialogFooter>
-                    </AlertDialogContent>
-                </AlertDialog>
+
+            {/* Scrollable Content */}
+            <div className="flex-1 overflow-y-auto p-8">
+                <div className="space-y-6">
+                    <Card className="w-fullbg-m-white border-m-primary-ultralight">
+                        <CardHeader>
+                            <CardTitle className="text-m-black">Game Information</CardTitle>
+                            <CardDescription className="text-m-black">Basic information about your game</CardDescription>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <div className="space-y-2">
+                                <label className="text-sm font-medium text-m-black">Name</label>
+                                <Input 
+                                    autoComplete="off"
+                                    value={name} 
+                                    onChange={e => setName(e.target.value)} 
+                                    className="w-full border-m-primary-ultralight text-m-black"
+                                />
+                            </div>
+                            <div className="space-y-2">
+                                <label className="text-sm font-medium text-m-black">Description</label>
+                                <Textarea 
+                                    autoComplete="off"
+                                    value={description} 
+                                    onChange={e => setDescription(e.target.value)} 
+                                    className="resize-none h-24 w-full border-m-primary-ultralight text-m-black"
+                                />
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                    {game.deployment && (
+                        <Card className="bg-m-white w-full border-m-primary-ultralight">
+                            <CardHeader>
+                                <CardTitle className="text-m-black">Deployment Settings</CardTitle>
+                                <CardDescription className="text-m-black/80">Configure how your game is deployed</CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                <div className="flex items-center justify-between">
+                                    <div className="space-y-0.5">
+                                        <label className="text-sm font-medium text-m-black">Force Sign In</label>
+                                        <p className="text-sm text-m-black">
+                                            Require players to sign in before playing
+                                        </p>
+                                    </div>
+                                    <Switch 
+                                        checked={forceSignIn} 
+                                        onCheckedChange={setForceSignIn}
+                                        className="data-[state=checked]:bg-m-primary"
+                                    />
+                                </div>
+
+                                <div className="space-y-2">
+                                    <label className="text-sm font-medium text-m-white">Maximum Players</label>
+                                    <Input 
+                                        type="number" 
+                                        value={maxPlayers} 
+                                        onChange={e => setMaxPlayers(parseInt(e.target.value))} 
+                                        className="w-full bg-m-white border-m-primary-ultralight text-m-black"
+                                    />
+                                </div>
+
+                                <div className="space-y-2">
+                                    <label className="text-sm font-medium text-m-white">Termination Minutes</label>
+                                    <Input 
+                                        type="number" 
+                                        value={terminationMinutes} 
+                                        onChange={e => setTerminationMinutes(parseInt(e.target.value))} 
+                                        className="w-full bg-m-white border-m-primary-ultralight text-m-black"
+                                    />
+                                </div>
+                            </CardContent>
+                        </Card>
+                    )}
+                </div>
             </div>
         </div>
-
-        <div className="h-full p-32 pt-8 bg-m-white flex flex-col gap-6">
-            <div>
-                <h4 className="text-nowrap font-bold w-48">Name</h4>
-                <Input value={name} onChange={e => setName(e.target.value)} />
-            </div>
-
-            <div>
-                <h4 className="text-nowrap font-bold w-48">Description</h4>
-                <Textarea className="resize-none h-24" value={description} onChange={e => setDescription(e.target.value)} />
-            </div>
-
-            <Separator />
-                
-            { game.deployment && <div className="flex flex-col gap-6">
-                <div>
-                    <h4 className="text-nowrap font-bold w-48">Players Must Be Logged In?</h4>
-                    <Switch defaultChecked={forceSignIn} onCheckedChange={v => setForceSignIn(v)} />
-                </div>
-
-                <div>
-                    <h4 className="text-nowrap font-bold w-48">Maximum Players</h4>
-                    <Input value={maxPlayers} onChange={e => setMaxPlayers(parseInt(e.target.value))} />
-                </div>
-
-                <div>
-                    <h4 className="text-nowrap font-bold w-48">Termination Minutes</h4>
-                    <Input value={terminationMinutes} onChange={e => setTerminationMinutes(parseInt(e.target.value))} />
-                </div>
-            </div> }
-        </div>
-    </div>;
+    );
 }
