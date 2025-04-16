@@ -5,12 +5,15 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from "./ui/button";
 import Link from "next/link";
 import { Braces, CircleAlert, CircleCheck, CircleX, FileText, Settings } from "lucide-react";
-import { DateToString } from "~/lib/utils";
+import { DateToString, TimeToString } from "~/lib/utils";
 import { api } from "~/trpc/react";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "./ui/hover-card";
 import { Css3Plain, Html5Plain, JavascriptOriginal, TypescriptPlain } from "devicons-react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
+import { Separator } from "./ui/separator";
+
 const FileIcon = (props: { extension: string, className?: string }) => {
     if(props.extension == 'js') return <JavascriptOriginal className={props.className} />
     if(props.extension == 'css') return <Css3Plain className={props.className} />
@@ -31,7 +34,7 @@ export default function GamePopup({ game, owner }: { game: Game, owner: boolean 
             fetch(deployment.imageUrl).then(res => res.blob()).then(blob => {
                 const url = URL.createObjectURL(blob);
                 const image = document.getElementById(popupId) as HTMLImageElement;
-                image.style.backgroundImage = `url("${url}")`;
+                image.style.backgroundImage = `url(${url})`;
             });
         }
     }, [deployment]);
@@ -67,41 +70,94 @@ export default function GamePopup({ game, owner }: { game: Game, owner: boolean 
                 </div>
             </div>
         </DialogTrigger>
-        <DialogContent className="sm:max-w-[425px] bg-m-white">
-            <DialogHeader>
-                <DialogTitle className="text-2xl font-bold flex flex-row gap-2 items-center">
-                    <div className="flex flex-row items-center">
-                        {game.name}
-                        { owner && <Button variant="link" className="text-m-black" onClick={() => router.push("/game/" + game.id + "/settings")}>
-                            <Settings className="size-2" />
-                        </Button>}
+        <DialogContent className="sm:max-w-[800px] max-h-[80vh] bg-m-white">
+            <VisuallyHidden asChild>
+                <DialogTitle>{game.name}</DialogTitle>
+            </VisuallyHidden>
+
+            <div className="flex flex-row gap-6">
+                {/* Left side - Main details */}
+                <div className="space-y-4 flex-1">
+                    <div className="space-y-2">
+                        <div className="flex items-center gap-2">
+                            <h2 className="text-2xl font-bold">{game.name}</h2>
+                            {owner && (
+                                <Button variant="ghost" size="icon" onClick={() => router.push("/game/" + game.id + "/settings")}>
+                                    <Settings className="h-4 w-4" />
+                                </Button>
+                            )}
+                        </div>
+                        <p className="text-muted-foreground line-clamp-3">{game.description}</p>
                     </div>
-                </DialogTitle>
-                <DialogDescription className="text-m-black text-base">{game.description}</DialogDescription>
-            </DialogHeader>
-            { owner && game.status == "running" && deployment && <div>
-                <h2 className="text-xl">Deployment Settings</h2>
-                <div className="flex flex-col gap-1">
-                    <p>{deployment.vcpu} vCPU{deployment.vcpu == "1" ? "" : "s" }</p>
-                    <p>{deployment.gbram} GB{deployment.gbram == "1" ? "" : "s" } Memory</p>
-                    <p>{deployment.terminationMinutes == 0
-                        ? "Always On"
-                        : "Terminates After " + deployment.terminationMinutes + " Minutes Of Inactivity"
-                    }</p>
-                    <p>{
-                    deployment.forceSignIn
-                        ? "Players Must Be Signed In"
-                        : "Any Players Can Join"
-                    }</p>
+                    
+                    {/* Game preview image */}
+                    <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-muted">
+                        <img src={deployment?.imageUrl} alt={game.name} className="absolute inset-0 w-full h-full object-cover" />
+                    </div>
+
+                    <div className="flex flex-row gap-2">
+                        <p className="text-sm text-muted-foreground">Created: {DateToString(game.createdAt)}</p>
+                    </div>
                 </div>
-            </div>}
-            <DialogFooter>
-                { game.status == "running" && deployment && <div className="mr-auto flex flex-col justify-center text-sm">
-                    <p>{deployment.players}{deployment.maxPlayers != 0 ? " / " + deployment.maxPlayers : ""} players</p>
-                </div> }
-                { owner && <Link href={"/edit/" + game.id}><Button className="bg-m-primary">Edit</Button></Link>}
-                { owner && <Link href={"/deploy/" + game.id}><Button className="bg-m-primary-dark">{deployment ? "Redeploy" : "Deploy"}</Button></Link>}
-            </DialogFooter>
-      </DialogContent>
+
+                <Separator orientation="vertical" />
+
+                {/* Right side - Minor details */}
+                <div className="flex-1 h-full flex flex-col gap-6">
+                    {/* Status indicator */}
+                    <div className="flex items-center gap-2">
+                        {game.status == "running" && <CircleCheck className="text-m-accent" />}
+                        {game.status == "building" && <CircleAlert className="text-blue-500" />}
+                        {game.status == "failed" && <CircleAlert className="text-red-500" />}
+                        {game.status == "stopped" && <CircleX className="text-red-500" />}
+                        {game.status == "undeployed" && <CircleX className="text-m-grey" />}
+                        <span className="font-medium capitalize">{game.status}</span>
+                    </div>
+
+                    {/* Player count */}
+                    {game.status == "running" && deployment && (
+                        <div className="space-y-1">
+                            <h3 className="font-medium">Players</h3>
+                            <p>{deployment.players}{deployment.maxPlayers != 0 ? " / " + deployment.maxPlayers : ""} online</p>
+                        </div>
+                    )}
+
+                    {/* Deployment settings (for owners) */}
+                    {owner && game.status == "running" && deployment && (
+                        <div className="space-y-2">
+                            <h3 className="font-medium">Deployment Settings</h3>
+                            <div className="grid grid-cols-2 gap-2 text-sm">
+                                <div>
+                                    <p className="text-muted-foreground">vCPUs</p>
+                                    <p>{deployment.vcpu} vCPU{deployment.vcpu == "1" ? "" : "s"}</p>
+                                </div>
+                                <div>
+                                    <p className="text-muted-foreground">Memory</p>
+                                    <p>{deployment.gbram} GB{deployment.gbram == "1" ? "" : "s"}</p>
+                                </div>
+                                <div>
+                                    <p className="text-muted-foreground">Termination</p>
+                                    <p>{deployment.terminationMinutes == 0 ? "Always On" : deployment.terminationMinutes + " min inactivity"}</p>
+                                </div>
+                                <div>
+                                    <p className="text-muted-foreground">Access</p>
+                                    <p>{deployment.forceSignIn ? "Signed In Only" : "Public"}</p>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                    
+                    {/* Action buttons */}
+                    <div className="mt-auto flex justify-end gap-2">
+                        <Button className="bg-m-accent-ultrashallow" onClick={() => router.push("/game/" + game.id)}>
+                            View Game
+                        </Button>
+                        <Button className="bg-m-primary" onClick={() => router.push("/play/" + game.id)}>
+                            Play Game
+                        </Button>
+                    </div>
+                </div>
+            </div>
+        </DialogContent>
     </Dialog>;
 }

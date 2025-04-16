@@ -91,78 +91,50 @@ export function GamePage({ game, owner }: { game: Game, owner: boolean }) {
 
             {/* Main Content */}
             <div className="container mx-auto px-4 py-8">
-                <Tabs defaultValue="overview" className="space-y-6">
-                    <TabsList className="grid w-full grid-cols-3 lg:w-[400px]">
-                        <TabsTrigger value="overview">Overview</TabsTrigger>
-                        <TabsTrigger value="settings">Settings</TabsTrigger>
-                    </TabsList>
+                <div className="flex flex-row gap-6 p-6">
+                    <Card className="flex-1">
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                <Clock className="size-5" />
+                                <span>Game Info</span>
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            <div className="flex justify-between">
+                                <span className="text-muted-foreground">Created</span>
+                                <span className="font-medium">{TimeToString(game.createdAt)}</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-muted-foreground">Last Updated</span>
+                                <span className="font-medium">{TimeToString(game.updatedAt)}</span>
+                            </div>
+                            {game.deployTime && (
+                                <div className="flex justify-between">
+                                    <span className="text-muted-foreground">Last Deployed</span>
+                                    <span className="font-medium">{TimeToString(game.deployTime)}</span>
+                                </div>
+                            )}
+                        </CardContent>
+                    </Card>
 
-                    <TabsContent value="overview" className="space-y-6">
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle className="flex items-center gap-2">
-                                        <Clock className="size-5" />
-                                        <span>Game Info</span>
-                                    </CardTitle>
-                                </CardHeader>
-                                <CardContent className="space-y-4">
-                                    <div className="flex justify-between">
-                                        <span className="text-muted-foreground">Created</span>
-                                        <span className="font-medium">{TimeToString(game.createdAt)}</span>
-                                    </div>
-                                    <div className="flex justify-between">
-                                        <span className="text-muted-foreground">Last Updated</span>
-                                        <span className="font-medium">{TimeToString(game.updatedAt)}</span>
-                                    </div>
-                                    {game.deployTime && (
-                                        <div className="flex justify-between">
-                                            <span className="text-muted-foreground">Last Deployed</span>
-                                            <span className="font-medium">{TimeToString(game.deployTime)}</span>
-                                        </div>
-                                    )}
-                                </CardContent>
-                            </Card>
-
-                            <Card>
-                                <CardHeader>
-                                    <CardTitle className="flex items-center gap-2">
-                                        <Settings className="size-5" />
-                                        <span>Tags</span>
-                                    </CardTitle>
-                                </CardHeader>
-                                <CardContent>
-                                    <div className="flex flex-wrap gap-2">
-                                        {game.tags?.map((tag) => (
-                                            <Badge key={tag.tag} variant="secondary">
-                                                {tag.tag}
-                                            </Badge>
-                                        ))}
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        </div>
-                    </TabsContent>
-
-                    <TabsContent value="settings">
-                        <Card>
-                            <CardHeader>
-                                <CardTitle>Game Settings</CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                {owner ? (
-                                    <div className="space-y-4">
-                                        <Button onClick={() => router.push("/game/" + game.id + "/settings")}>
-                                            Edit Game Settings
-                                        </Button>
-                                    </div>
-                                ) : (
-                                    <p className="text-muted-foreground">Only the game owner can access these settings.</p>
-                                )}
-                            </CardContent>
-                        </Card>
-                    </TabsContent>
-                </Tabs>
+                    <Card className="flex-1">
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                <Settings className="size-5" />
+                                <span>Tags</span>
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="flex flex-wrap gap-2">
+                                {game.tags?.map((tag) => (
+                                    <Badge key={tag.tag} variant="secondary">
+                                        {tag.tag}
+                                    </Badge>
+                                ))}
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
             </div>
         </div>
     );

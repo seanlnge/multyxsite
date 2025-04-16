@@ -27,6 +27,7 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from "../components/ui/alert-dialog";
+import { Avatar, AvatarFallback, AvatarImage } from "../components/ui/avatar";
 
 export default function ProfilePage({ user }: { user: Creator }) {
     const [view, setView] = useState("");
@@ -88,7 +89,7 @@ export default function ProfilePage({ user }: { user: Creator }) {
 
     const handleUpload = async () => {
         if (!selectedFile || !getImagePutUrl.data) return;
-        
+
         try {
             // Get file extension
             const fileExtension = selectedFile.name.split('.').pop()?.toLowerCase();
@@ -102,13 +103,14 @@ export default function ProfilePage({ user }: { user: Creator }) {
             }
             
             // Upload the file
-            await fetch(getImagePutUrl.data, {
+            const res = await fetch(getImagePutUrl.data, {
                 method: 'PUT',
                 body: selectedFile,
                 headers: {
                     'Content-Type': `image/${fileExtension}`,
                 },
             });
+            if(!res.ok) throw new Error("Failed to upload image");
             
             // Update the avatar image
             const avatarImg = document.getElementById("avatar") as HTMLImageElement;
@@ -139,7 +141,10 @@ export default function ProfilePage({ user }: { user: Creator }) {
                 <div className="flex flex-row items-center gap-4">
                     <AlertDialog>
                         <AlertDialogTrigger asChild>
-                            <img id="avatar" src={`https://d1qgib74a8xma4.cloudfront.net/${user.id}`} alt="Avatar" className="w-16 h-16 rounded-full cursor-pointer hover:opacity-80 transition-opacity" />
+                            <Avatar className="size-16 border-2 border-m-primary hover:border-m-primary-dark hover:scale-105 transition-all duration-200 cursor-pointer">
+                                <AvatarImage src={`https://d1qgib74a8xma4.cloudfront.net/${user.id}`} />
+                                <AvatarFallback>{user.displayName?.[0] ?? "A"}</AvatarFallback>
+                            </Avatar>
                         </AlertDialogTrigger>
                         <AlertDialogContent>
                             <AlertDialogHeader>
