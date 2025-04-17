@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import type { Session } from "next-auth";
 import { api } from "~/trpc/react";
 
@@ -8,7 +8,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetTrigger, SheetContent } from "@/components/ui/sheet";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Bell, CircleCheck, CircleSlash2, Grid2X2Plus, Menu } from "lucide-react";
+import { Bell, CircleCheck, CircleSlash2, Grid2X2Plus, Menu, Moon, Sun } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 import {
@@ -26,9 +26,43 @@ import { useRouter } from "next/navigation";
 export function SignedInNavigation(props: { user: Session['user'] }) {
     const user = props.user;
     const router = useRouter();
+    const [theme, setTheme] = useState<'light' | 'dark'>('dark');
     const { data: notifications = [], refetch: refetchNotifications } = api.profile.notifications.useQuery();
     const { mutate: readMutate } = api.profile.markAsRead.useMutation();
     const unreadCount = notifications.filter(n => !n.read).length;
+
+    useEffect(() => {
+        // Check if user has a saved theme preference
+        const savedTheme = localStorage.getItem('theme') as 'light' | 'dark' | null;
+        if (savedTheme) {
+            setTheme(savedTheme);
+            if (savedTheme === 'dark') {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        } else {
+            // Check system preference
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            setTheme(prefersDark ? 'dark' : 'light');
+            if (prefersDark) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        }
+    }, []);
+
+    const toggleTheme = () => {
+        const newTheme = theme === 'dark' ? 'light' : 'dark';
+        setTheme(newTheme);
+        localStorage.setItem('theme', newTheme);
+        if (newTheme === 'dark') {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+    };
 
     function markAsRead(notificationId: string) {
         readMutate({ notificationIds: [notificationId] });
@@ -60,6 +94,9 @@ export function SignedInNavigation(props: { user: Session['user'] }) {
         </div>
 
         <div className="hidden md:flex gap-6 ml-auto mr-8">
+            <Button variant="ghost" size="icon" className="text-m-white" onClick={toggleTheme}>
+                {theme === 'light' ? <Sun /> : <Moon />}
+            </Button>
             <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild>
                     <Button variant="link" size="icon" className="text-m-white relative" onClick={() => refetchNotifications()}>
@@ -71,22 +108,22 @@ export function SignedInNavigation(props: { user: Session['user'] }) {
                         )}
                     </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-96 p-0 m-2">
+                <DropdownMenuContent className="w-96 p-0 m-2 dark:text-m-white dark:bg-m-primary-blueshift">
                     <DropdownMenuLabel className="px-4 py-2">
                         <div className="flex flex-row items-center">
                             <h1 className="font-bold mr-auto">Notifications</h1>
-                            <Button variant="outline" className="text-m-black m-0 p-1 px-2 h-auto" onClick={() => markAllAsRead()}>Read All</Button>
+                            <Button variant="outline" className="text-m-white bg-m-primary-blueshift m-0 p-1 px-2 h-auto" onClick={() => markAllAsRead()}>Read All</Button>
                         </div>
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
-                    <div className="max-h-96 overflow-y-auto">
+                    <div className="max-h-96 overflow-y-auto dark:bg-m-primary-blueshift">
                         {notifications.length === 0 ? (
-                            <div className="p-4 text-center text-muted-foreground">
+                            <div className="p-4 text-center text-muted-foreground dark:text-m-white/50">
                                 No notifications
                             </div>
                         ) : (
                             notifications.map((notification) => (
-                                <div key={notification.id} className="p-4 border-b last:border-b-0 hover:bg-m-white-hover cursor-pointer" onClick={() => markAsRead(notification.id)}>
+                                <div key={notification.id} className="p-4 border-b last:border-b-0 dark:border-m-white/20 hover:bg-m-white-hover dark:hover:bg-violet-500/20 cursor-pointer" onClick={() => markAsRead(notification.id)}>
                                     <div className="flex flex-col gap-1">
                                         <div className="flex items-center justify-between leading-none">
                                             { notification.action ? <Link href={notification.action} className="hover:underline underline-offset-2" onClick={() => markAsRead(notification.id)}>
@@ -107,9 +144,6 @@ export function SignedInNavigation(props: { user: Session['user'] }) {
                     </div>
                 </DropdownMenuContent>
             </DropdownMenu>
-            <Button variant="link" size="icon" className="text-m-white">
-                <Link href="/new"><Grid2X2Plus /></Link>
-            </Button>
         </div>
         
         <div className="hidden md:block">
@@ -153,8 +187,42 @@ export function SignedInNavigation(props: { user: Session['user'] }) {
 
 export function SignedOutNavigation() {
     const [open, setOpen] = useState(false);
+    const [theme, setTheme] = useState<'light' | 'dark'>('dark');
     const router = useRouter();
     
+    useEffect(() => {
+        // Check if user has a saved theme preference
+        const savedTheme = localStorage.getItem('theme') as 'light' | 'dark' | null;
+        if (savedTheme) {
+            setTheme(savedTheme);
+            if (savedTheme === 'dark') {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        } else {
+            // Check system preference
+            const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            setTheme(prefersDark ? 'dark' : 'light');
+            if (prefersDark) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        }
+    }, []);
+
+    const toggleTheme = () => {
+        const newTheme = theme === 'dark' ? 'light' : 'dark';
+        setTheme(newTheme);
+        localStorage.setItem('theme', newTheme);
+        if (newTheme === 'dark') {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+    };
+
     return (<nav className="fixed w-full !z-50 bg-m-black text-m-white shadow-md p-4 flex justify-between items-center border-b-2 border-m-primary-dark">
         <Button variant="ghost" onClick={() => router.push("/")}>
             <CircleSlash2 /><span className="text-xl font-bold"> Multyx<span className="text-m-accent">Create</span></span>
@@ -173,6 +241,9 @@ export function SignedOutNavigation() {
         </div>
 
         <div className="hidden md:flex gap-3">
+            <Button variant="ghost" size="icon" className="text-m-white" onClick={toggleTheme}>
+                {theme === 'dark' ? <Sun /> : <Moon />}
+            </Button>
             <Link href="/login" className="text-m-white">
                 <Button variant="link" className="text-m-white w-24">
                     Sign In

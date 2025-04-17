@@ -74,37 +74,37 @@ export default {
     			},
 				m: {
 					primary: {
-						DEFAULT: 'var(--m-primary)',
-						light: 'var(--m-primary-light)',
-						ultralight: 'var(--m-primary-ultralight)',
-						white: 'var(--m-primary-white)',
-						dark: 'var(--m-primary-dark)',
-						ultradark: 'var(--m-primary-ultradark)',
-						black: 'var(--m-primary-black)',
-						blueshift: 'var(--m-primary-blueshift)',
-						shallow: 'var(--m-primary-shallow)',
-						ultrashallow: 'var(--m-primary-ultrashallow)',
-						shallowultralight: 'var(--m-primary-shallowultralight)',
-						shallowdark: 'var(--m-primary-shallowdark)'
+						DEFAULT: 'hsl(var(--m-primary))',
+						light: 'hsl(var(--m-primary-light))',
+						ultralight: 'hsl(var(--m-primary-ultralight))',
+						white: 'hsl(var(--m-primary-white))',
+						dark: 'hsl(var(--m-primary-dark))',
+						ultradark: 'hsl(var(--m-primary-ultradark))',
+						black: 'hsl(var(--m-primary-black))',
+						shallow: 'hsl(var(--m-primary-shallow))',
+						ultrashallow: 'hsl(var(--m-primary-ultrashallow))',
+						shallowultralight: 'hsl(var(--m-primary-shallowultralight))',
+						shallowdark: 'hsl(var(--m-primary-shallowdark))',
+						blueshift: 'hsl(var(--m-primary-blueshift))'
 					},
 					accent: {
-						DEFAULT: 'var(--m-accent)',
-						light: 'var(--m-accent-light)',
-						ultralight: 'var(--m-accent-ultralight)',
-						dark: 'var(--m-accent-dark)',
-						ultradark: 'var(--m-accent-ultradark)',
-						shallow: 'var(--m-accent-shallow)',
-						ultrashallow: 'var(--m-accent-ultrashallow)'
+						DEFAULT: 'hsl(var(--m-accent))',
+						light: 'hsl(var(--m-accent-light))',
+						ultralight: 'hsl(var(--m-accent-ultralight))',
+						dark: 'hsl(var(--m-accent-dark))',
+						ultradark: 'hsl(var(--m-accent-ultradark))',
+						shallow: 'hsl(var(--m-accent-shallow))',
+						ultrashallow: 'hsl(var(--m-accent-ultrashallow))'
 					},
 					white: {
-						DEFAULT: 'var(--m-white)',
-						hover: 'var(--m-white-hover)'
+						DEFAULT: 'hsl(var(--m-white))',
+						hover: 'hsl(var(--m-white-hover))'
 					},
 					grey: {
-						DEFAULT: 'var(--m-grey)'
+						DEFAULT: 'hsl(var(--m-grey))'
 					},
 					black: {
-						DEFAULT: 'var(--m-black)'
+						DEFAULT: 'hsl(var(--m-black))'
 					}
 				}
     		}

@@ -4,7 +4,7 @@ import type { Game } from "~/server/db/schema";
 import Link from "next/link";
 import { Button } from "~/app/components/ui/button";
 import { api } from "~/trpc/react";
-import { Settings, Share2, Users, Trophy, Clock, Cpu, MemoryStick } from "lucide-react";
+import { Settings, Share2, Clock, Cpu, MemoryStick, Info } from "lucide-react";
 import { TimeToString } from "~/lib/utils";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "~/app/components/ui/card";
@@ -29,7 +29,7 @@ export function GamePage({ game, owner }: { game: Game, owner: boolean }) {
             <div className="relative bg-[url(/gradient_purple.png)] bg-fixed bg-cover bg-center h-[60vh] w-full">
                 <div className="absolute inset-0 bg-m-primary opacity-40" />
                 <div className="relative h-full flex flex-col">
-                    {owner && game.deployment && (
+                    {owner ? (
                         <div className="p-4 ml-auto flex gap-2">
                             <TooltipProvider>
                                 <Tooltip>
@@ -42,33 +42,40 @@ export function GamePage({ game, owner }: { game: Game, owner: boolean }) {
                                 </Tooltip>
                             </TooltipProvider>
                         </div>
+                    ) : (
+                        <div className="p-4 ml-auto flex gap-2">
+                            <Button variant="ghost" size="icon" className="text-m-white hover:text-m-accent-light" onClick={() => router.push("/game/" + game.id + "/")}>
+                                <Info className="size-6" />
+                            </Button>
+                        </div>
                     )}
                     
-                    <div className="flex-1 flex flex-col gap-6 px-8 md:px-24 justify-center">
-                        <div className="flex items-center gap-4">
-                            <Avatar className="size-16 border-2 border-m-primary">
-                                <AvatarImage src={`https://d1qgib74a8xma4.cloudfront.net/${game.createdById}`} />
-                                <AvatarFallback>{game.creator?.displayName?.[0] ?? "A"}</AvatarFallback>
-                            </Avatar>
-                            <div>
-                                <h1 className="text-5xl font-bold text-m-black">
-                                    {game.name}
-                                </h1>
-                                <Link href={"/profile/" + (encodeURIComponent(game.creator?.displayName ?? "0"))} className="text-m-accent-ultralight font-medium hover:text-m-accent-light transition-colors">
-                                    by {game.creator?.displayName ?? "anon"}
-                                </Link>
-                            </div>
+                    <div className="flex-1 flex flex-row gap-10 max-h-[calc(60vh-120px)]">
+                        <div className="ml-16 mr-4">
+                            <img src={deployment?.imageUrl} alt={game.name} className="rounded-lg max-w-full max-h-full aspect-square object-cover" />
                         </div>
-                        <p className="text-m-black opacity-80 max-w-2xl line-clamp-4 leading-loose">{game.description}</p>
-                        <div className="flex gap-4 items-center">
-                            <Link href={"/play/" + game.id}>
-                                <Button className="w-48 bg-m-accent-light hover:bg-m-accent-ultralight text-m-black px-8 py-6 text-lg">
-                                    Play Now
+                        <div className="flex-1 flex flex-col gap-6 pr-6 md:pr-12 justify-center">
+                            <div className="flex items-center gap-4">
+                                <div>
+                                    <h1 className="text-5xl font-bold text-m-black">
+                                        {game.name}
+                                    </h1>
+                                    <Link href={"/profile/" + (encodeURIComponent(game.creator?.displayName ?? "0"))} className="text-m-accent-ultralight font-medium hover:text-m-accent-light transition-colors">
+                                        by {game.creator?.displayName ?? "anon"}
+                                    </Link>
+                                </div>
+                            </div>
+                            <p className="text-m-black opacity-80 max-w-2xl line-clamp-4 leading-loose">{game.description}</p>
+                            <div className="flex gap-4 items-center">
+                                <Link href={"/play/" + game.id}>
+                                    <Button className="w-48 bg-m-accent-light hover:bg-m-accent-ultralight text-m-black px-8 py-6 text-lg">
+                                        Play Now
+                                    </Button>
+                                </Link>
+                                <Button variant="outline" className="text-m-black text-lg px-8 py-6 border-white/50 hover:bg-m-white">
+                                    <Share2 className="mr-2" /> Share
                                 </Button>
-                            </Link>
-                            <Button variant="outline" className="text-m-black text-lg px-8 py-6 border-white/50 hover:bg-m-white">
-                                <Share2 className="mr-2" /> Share
-                            </Button>
+                            </div>
                         </div>
                     </div>
 
@@ -90,9 +97,9 @@ export function GamePage({ game, owner }: { game: Game, owner: boolean }) {
             </div>
 
             {/* Main Content */}
-            <div className="container mx-auto px-4 py-8">
-                <div className="flex flex-row gap-6 p-6">
-                    <Card className="flex-1">
+            <div className="container mx-auto px-4 py-8 dark:bg-m-primary-blueshift dark:text-m-white">
+                <div className="flex flex-row gap-10 p-10">
+                    <Card className="flex-1 dark:bg-m-primary/30 dark:text-m-white">
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
                                 <Clock className="size-5" />
@@ -117,7 +124,7 @@ export function GamePage({ game, owner }: { game: Game, owner: boolean }) {
                         </CardContent>
                     </Card>
 
-                    <Card className="flex-1">
+                    <Card className="flex-1 dark:bg-m-primary/30 dark:text-m-white">
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
                                 <Settings className="size-5" />

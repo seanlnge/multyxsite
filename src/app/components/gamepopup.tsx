@@ -29,7 +29,7 @@ export default function GamePopup({ game, owner }: { game: Game, owner: boolean 
 
     const popupId = "popup-" + game.id;
 
-    useEffect(() => {
+    /* useEffect(() => {
         if(deployment?.imageUrl) {
             fetch(deployment.imageUrl).then(res => res.blob()).then(blob => {
                 const url = URL.createObjectURL(blob);
@@ -37,17 +37,18 @@ export default function GamePopup({ game, owner }: { game: Game, owner: boolean 
                 image.style.backgroundImage = `url(${url})`;
             });
         }
-    }, [deployment]);
+    }, [deployment]); */
 
     return <Dialog>
         <DialogTrigger asChild>
-            <div id={popupId} className="bg-[url(/gradient_purple.png)] bg-cover bg-center aspect-square p-8 shadow-xl hover:shadow-2xl hover:cursor-pointer flex flex-col">
-                <div className="flex">
-                    <h1 className="text-lg mr-auto">{game.name}</h1>
+            <div id={popupId} className="relative bg-[url(/gradient_purple.png)] bg-cover bg-fixed bg-center aspect-square shadow-xl hover:shadow-xl shadow-m-black/50 dark:shadow-m-white/20 dark:hover:shadow-m-white/50 transition-all duration-300 hover:cursor-pointer flex flex-col">
+                <img src={deployment?.imageUrl || "/gradient_purple.png"} className="absolute inset-0 w-full h-full object-cover z-10" />
+                <div className="flex z-20 bg-m-white dark:bg-m-primary-blueshift px-6 py-4">
+                    <h1 className="text-lg mr-auto text-m-black dark:text-m-white">{game.name}</h1>
                     <HoverCard>
                         <HoverCardTrigger asChild>
-                            <div>
-                                { game.status == "running" && <p className="ml-auto text-m-accent"><CircleCheck /></p> }
+                            <div className="flex items-center">
+                                { game.status == "running" && <p className="text-m-accent"><CircleCheck /></p> }
                                 { game.status == "building" && <p className="ml-auto text-blue-500"><CircleAlert /></p> }
                                 { game.status == "failed" && <p className="ml-auto text-red-500"><CircleAlert /></p> }
                                 { game.status == "stopped" && <p className="ml-auto text-red-500"><CircleX /></p> }
@@ -63,21 +64,21 @@ export default function GamePopup({ game, owner }: { game: Game, owner: boolean 
                         </HoverCardContent>
                     </HoverCard>
                 </div>
-                { game.status == "running" && deployment && <p className="py-2">{deployment.players}{deployment.maxPlayers != 0 ? " / " + deployment.maxPlayers : ""} players</p> }
-                <div className="mt-auto flex items-center">
+
+                <div className="mt-auto flex items-center z-20 bg-m-white dark:bg-m-primary-blueshift px-6 py-4">
                     <p className="font-header text-m-accent font-medium">{DateToString(game.createdAt)}</p>
-                    <Button className="ml-auto w-24">View</Button>
+                    <Button className="ml-auto w-24 bg-m-accent-ultrashallow">View</Button>
                 </div>
             </div>
         </DialogTrigger>
-        <DialogContent className="sm:max-w-[800px] max-h-[80vh] bg-m-white">
+        <DialogContent className="sm:max-w-[800px] max-h-[80vh] bg-m-white dark:bg-m-primary-blueshift border-slate-400 text-m-black dark:text-m-white">
             <VisuallyHidden asChild>
                 <DialogTitle>{game.name}</DialogTitle>
             </VisuallyHidden>
 
             <div className="flex flex-row gap-6">
                 {/* Left side - Main details */}
-                <div className="space-y-4 flex-1">
+                <div className="space-y-4 w-80 bg-violet-400/5 p-6 rounded-md">
                     <div className="space-y-2">
                         <div className="flex items-center gap-2">
                             <h2 className="text-2xl font-bold">{game.name}</h2>
@@ -100,10 +101,8 @@ export default function GamePopup({ game, owner }: { game: Game, owner: boolean 
                     </div>
                 </div>
 
-                <Separator orientation="vertical" />
-
                 {/* Right side - Minor details */}
-                <div className="flex-1 h-full flex flex-col gap-6">
+                <div className="flex-1 h-full flex flex-col gap-6 pt-6">
                     {/* Status indicator */}
                     <div className="flex items-center gap-2">
                         {game.status == "running" && <CircleCheck className="text-m-accent" />}
@@ -149,10 +148,10 @@ export default function GamePopup({ game, owner }: { game: Game, owner: boolean 
                     
                     {/* Action buttons */}
                     <div className="mt-auto flex justify-end gap-2">
-                        <Button className="bg-m-accent-ultrashallow" onClick={() => router.push("/game/" + game.id)}>
+                        <Button className="bg-m-accent-dark hover:bg-m-accent-ultralight transition-all duration-300" onClick={() => router.push("/game/" + game.id)}>
                             View Game
                         </Button>
-                        <Button className="bg-m-primary" onClick={() => router.push("/play/" + game.id)}>
+                        <Button className="bg-m-primary-dark hover:bg-m-primary-ultralight transition-all duration-300" onClick={() => router.push("/play/" + game.id)}>
                             Play Game
                         </Button>
                     </div>

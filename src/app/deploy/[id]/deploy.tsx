@@ -4,6 +4,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, ChevronsLeftRight, CircleCheck
 import { Dispatch, SetStateAction, useEffect, useState } from "react";
 import { useToast } from "~/app/components/hooks/use-toast";
 import { Button } from "~/app/components/ui/button";
+import { Badge } from "~/app/components/ui/badge";
 import { Input } from "~/app/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "~/app/components/ui/select";
 import type { Creator, Deployment, Game } from "~/server/db/schema";
@@ -27,7 +28,7 @@ function BuildSettings({ game, config, setConfig }: {
     config: ClientDeployConfig,
     setConfig: Dispatch<SetStateAction<ClientDeployConfig>>
 }) {
-    return (<main className="w-full h-full flex flex-row">
+    return (<main className="w-full h-full flex flex-row dark:bg-m-primary-blueshift dark:text-m-white">
         <ScrollArea className="flex-1 h-[calc(100svh-152px)] p-6 flex flex-col justify-between">
             <div className="flex flex-row justify-between">
                 <h1 className="flex flex-row gap-2"><Dice5 />{game.name}</h1>
@@ -92,7 +93,7 @@ function BuildSettings({ game, config, setConfig }: {
                 </div>
             </div>
         </ScrollArea>
-        <ScrollArea className="flex flex-col justify-between h-[calc(100svh-152px)] p-12 bg-m-white-hover font-mono text-m-black">
+        <ScrollArea className="flex flex-col justify-between h-[calc(100svh-152px)] p-12 bg-m-white-hover dark:bg-m-primary-white/10 font-mono text-m-black dark:text-m-white">
             <div>
                 {GenerateDockerfile(config.runCommand, config.technology).split('\n').map((line, i) =>
                     line[0] == "#" ? <h2 key={i} className="text-slate-500">{line}</h2> :
@@ -180,7 +181,7 @@ function DeploymentSettings({ game, config, setConfig, creator }: {
         return "custom";
     }
 
-    return (<main className="w-full h-full flex flex-row">
+    return (<main className="w-full h-full flex flex-row dark:bg-m-primary-blueshift dark:text-m-white">
         <ScrollArea className="flex-1 h-full max-h-[calc(100svh-152px)] p-6 flex flex-col justify-between">
             <div className="flex flex-row justify-between">
                 <h1 className="flex flex-row gap-2"><Dice5 />{game.name}</h1>
@@ -197,10 +198,10 @@ function DeploymentSettings({ game, config, setConfig, creator }: {
                             defaultValue={getMachineOption()}
                             onValueChange={setMachineOptions}
                         >
-                            <SelectTrigger className="w-full">
+                            <SelectTrigger className="w-full border-m-primary-ultralight">
                                 <SelectValue placeholder="Select a machine template" />
                             </SelectTrigger>
-                            <SelectContent>
+                            <SelectContent className="dark:bg-m-primary-black border-m-white/20 dark:text-m-white">
                                 <SelectGroup>
                                     <SelectLabel>Machine Templates</SelectLabel>
                                     <SelectItem value="basic">Basic <span className="text-m-grey">0.125 vCPUs + 0.25 GBs RAM</span></SelectItem>
@@ -227,10 +228,10 @@ function DeploymentSettings({ game, config, setConfig, creator }: {
                                     setCustomMachineOptions(value, customGBRAM);
                                 }}
                             >
-                                <SelectTrigger className="w-full">
+                                <SelectTrigger className="w-full border-m-primary-ultralight">
                                     <SelectValue placeholder="Select a number of vCPUs" />
                                 </SelectTrigger>
-                                <SelectContent>
+                                <SelectContent className="dark:bg-m-primary-black border-m-white/20 dark:text-m-white">
                                     <SelectGroup>
                                         <SelectLabel>vCPUs</SelectLabel>
                                         <SelectItem value="0.125">0.125 vCPUs</SelectItem>
@@ -255,10 +256,10 @@ function DeploymentSettings({ game, config, setConfig, creator }: {
                                     setCustomMachineOptions(customVCPU, value);
                                 }}
                             >
-                                <SelectTrigger className="w-full">
+                                <SelectTrigger className="w-full border-m-primary-ultralight">
                                     <SelectValue placeholder="Select an amount of RAM" />
                                 </SelectTrigger>
-                                <SelectContent className="max-h-48">
+                                <SelectContent className="max-h-48 dark:bg-m-primary-black border-m-white/20 dark:text-m-white">
                                     <SelectGroup>
                                         <SelectLabel>GBs RAM</SelectLabel>
                                         {
@@ -283,10 +284,10 @@ function DeploymentSettings({ game, config, setConfig, creator }: {
                             defaultValue={"60"}
                             onValueChange={value => setConfig({ ...config, terminationMinutes: parseInt(value) })}
                         >
-                            <SelectTrigger className="w-full">
+                            <SelectTrigger className="w-full border-m-primary-ultralight">
                                 <SelectValue placeholder="Select a time until termination" />
                             </SelectTrigger>
-                            <SelectContent>
+                            <SelectContent className="dark:bg-m-primary-black border-m-white/20 dark:text-m-white">
                                 <SelectGroup>
                                     <SelectLabel>Termination Time</SelectLabel>
                                     <SelectItem value="15">15 Minutes of Inactivity</SelectItem>
@@ -302,7 +303,7 @@ function DeploymentSettings({ game, config, setConfig, creator }: {
                 </div>
             </div>
 
-            <Separator className="my-4" />
+            <Separator className="my-4 dark:bg-m-white/20" />
 
             <div className="w-full text-center py-2">
                 <h1 className="font-semibold text-lg">Player Options</h1>
@@ -311,11 +312,11 @@ function DeploymentSettings({ game, config, setConfig, creator }: {
             <div className="flex flex-col gap-6 p-14 pt-6">
                 <div className="flex flex-row gap-4 items-center">
                     <h3>Players Must Be Logged In To Multyx?</h3>
-                    <Switch defaultChecked={config.forceSignIn} onCheckedChange={v => setConfig({ ...config, forceSignIn: v })} />
+                    <Switch className="data-[state=checked]:bg-m-primary" defaultChecked={config.forceSignIn} onCheckedChange={v => setConfig({ ...config, forceSignIn: v })} />
                 </div>
                 <div className="flex flex-row gap-4 items-center">
                     <h3>Set a Maximum Player Count?</h3>
-                    <Switch defaultChecked={config.maxPlayers != 0} onCheckedChange={v => setConfig({ ...config, maxPlayers: v ? 10 : 0 })} />
+                    <Switch className="data-[state=checked]:bg-m-primary" defaultChecked={config.maxPlayers != 0} onCheckedChange={v => setConfig({ ...config, maxPlayers: v ? 10 : 0 })} />
                 </div>
                 { config.maxPlayers !== 0 && <div className="flex flex-row gap-4 items-center">
                     <h3>Maximum Concurrent Players</h3>
@@ -331,7 +332,7 @@ function DeploymentSettings({ game, config, setConfig, creator }: {
                 </div> }
             </div>
         </ScrollArea>
-        <ScrollArea className="p-20 h-full bg-m-white-hover">
+        <ScrollArea className="p-20 h-full bg-m-white-hover dark:bg-m-primary-white/10">
             <div className="flex flex-col justify-center gap-12">
                 <div>
                     <h3 className="font-semibold">Your Deploy Tokens</h3>
@@ -471,7 +472,7 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
         document.getElementById("preview-image")!.style.backgroundImage = `url("${previewUrl}")`;
     }, [imageName]);
 
-    return (<main className="h-full flex justify-center items-center">
+    return (<main className="h-full flex justify-center items-center dark:bg-m-primary-blueshift dark:text-m-white">
         <div className="flex flex-row w-full">
             <div className="flex-1 flex flex-col gap-8 p-12 px-32">
             <div className="w-full text-center py-2">
@@ -495,7 +496,7 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
                         />
                         <div className="flex flex-wrap gap-2">
                             {tags.map((tag, index) => (
-                                <div key={index} className="flex items-center gap-1 bg-m-primary-shallowultralight px-4 py-1 rounded-full">
+                                <Badge key={index} variant="secondary" className="flex items-center gap-1 bg-m-primary-shallowultralight">
                                     <span>{tag}</span>
                                     <button 
                                         onClick={() => removeTag(tag)}
@@ -503,7 +504,7 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
                                     >
                                         ×
                                     </button>
-                                </div>
+                                </Badge>
                             ))}
                         </div>
                     </div>
@@ -514,7 +515,7 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
                     <Button onClick={() => createDeployment({ ...config, tags })} disabled={isLoadingSave ||isLoadingDeploy} className="bg-m-primary-dark text-m-white w-32 font-semibold shadow-lg shadow-m-primary-light">Deploy<Rocket /></Button>
                 </div>
             </div>
-            <div className="flex-1 flex items-center justify-center p-48 h-[calc(100vh-152px)]">
+            <div className="flex-1 flex items-center justify-center p-48 h-[calc(100vh-152px)] text-m-black">
                 <div id="preview-image" className="w-full bg-center bg-cover aspect-square p-8 shadow-xl hover:shadow-2xl hover:cursor-pointer flex flex-col duration-300">
                     <div className="flex">
                         <h1 className="text-lg mr-auto">{game.name}</h1>

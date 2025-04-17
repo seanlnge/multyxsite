@@ -77,10 +77,10 @@ export default function Settings({ profile }: { profile: Creator }) {
         }),
     });
 
-    return <div className="h-full p-32 bg-m-white flex flex-col gap-6">
+    return <div className="h-full p-32 bg-m-white dark:bg-m-primary-blueshift text-m-black dark:text-m-white flex flex-col gap-6">
         <div className="pb-8 flex flex-row items-center">
-            <h1 className="text-m-black text-4xl font-bold mr-auto">Profile Settings</h1>
-            <Button className="ml-auto" onClick={saveProfile} disabled={!changed}>Save</Button>
+            <h1 className="text-4xl font-bold mr-auto">Profile Settings</h1>
+            <Button className="ml-auto dark:bg-m-accent-light dark:text-m-black" onClick={saveProfile} disabled={!changed}>Save</Button>
         </div>
         <div>
             <h4>Display Name</h4>
@@ -145,8 +145,8 @@ export default function Settings({ profile }: { profile: Creator }) {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-            <Button className="ml-auto" variant="outline" onClick={() => router.back()}>Cancel</Button>
-            <Button onClick={saveProfile} disabled={!changed}>Save</Button>
+            <Button className="ml-auto dark:text-m-black" variant="outline" onClick={() => router.push("/profile/")}>Cancel</Button>
+            <Button onClick={saveProfile} className="dark:bg-m-accent-light dark:text-m-black" disabled={!changed}>Save</Button>
         </div>
     </div>;
 }

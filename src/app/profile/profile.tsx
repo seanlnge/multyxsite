@@ -198,15 +198,15 @@ export default function ProfilePage({ user }: { user: Creator }) {
         </div>
         <div>
             <Tabs value={view} className="px-48 bg-[url(/gradient_purple.png)] bg-cover bg-center bg-fixed flex items-center" onValueChange={value => setView(value)}>
-                <TabsList className="grid w-full grid-cols-3 justify-center bg-m-white items-center shadow-xl translate-y-1/2">
+                <TabsList className="grid w-full grid-cols-3 justify-center bg-m-white dark:bg-m-black items-center shadow-xl translate-y-1/2">
                     <TabsTrigger value="overview" className="">Overview</TabsTrigger>
                     <TabsTrigger value="games" className="">Games</TabsTrigger>
                     <TabsTrigger value="settings" className="">Profile Settings</TabsTrigger>
                 </TabsList>
             </Tabs>
 
-            { view == "overview" && <div className="h-full p-32 bg-m-white flex flex-col">
-                <h1 className="text-m-black text-4xl font-bold">Overview</h1>
+            { view == "overview" && <div className="h-full p-32 bg-m-white dark:bg-m-primary-blueshift text-m-black dark:text-m-white flex flex-col">
+                <h1 className="text-4xl font-bold">Overview</h1>
                 <div className="py-8 flex flex-col gap-4">
                     <p>{user.description}</p>
                     { user.website && <a target="_blank" href={user.website} rel="noopener noreferrer" className="inline-flex gap-4 items-center underline underline-offset-4">
@@ -238,10 +238,10 @@ export default function ProfilePage({ user }: { user: Creator }) {
                 </div>
             </div> }
 
-            { view == "games" && <div className="h-full p-32 bg-m-white flex flex-col">
+            { view == "games" && <div className="h-full p-32 bg-m-white dark:bg-m-primary-blueshift text-m-black dark:text-m-white flex flex-col">
                 <div className="pb-8 flex flex-row items-center">
                     <div className="mr-auto flex flex-row items-center gap-4">
-                        <h1 className="text-m-black text-4xl font-bold text-nowrap mr-8">Your Games</h1>
+                        <h1 className="text-4xl font-bold text-nowrap mr-8">Your Games</h1>
                     </div>
                     <div className="ml-auto flex flex-row items-center gap-4">
                         <Input placeholder="Search..." onChange={e => setSearchQuery(e.target.value)} />

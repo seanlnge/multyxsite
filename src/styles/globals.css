@@ -2,6 +2,8 @@
 @tailwind components;
 @tailwind utilities;
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @layer base {
   :root {
     --background: 0 0% 100%;
@@ -23,11 +25,6 @@
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
     --ring: 222.2 84% 4.9%;
-    --chart-1: 12 76% 61%;
-    --chart-2: 173 58% 39%;
-    --chart-3: 197 37% 24%;
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
     --radius: 0.5rem;
     
     --sidebar-background: 0 0% 98%;
@@ -39,42 +36,34 @@
     --sidebar-border: 220 13% 91%;
     --sidebar-ring: 217.2 91.2% 59.8%;
 
-    --m-primary: #8125D4;
+    --m-primary: 270 70% 50%;
+    --m-primary-light: 270 70% 60%;
+    --m-primary-ultralight: 270 70% 70%;
+    --m-primary-white: 270 100% 95%;
+    --m-primary-dark: 270 70% 40%;
+    --m-primary-ultradark: 270 70% 30%;
+    --m-primary-black: 270 70% 10%;
+    --m-primary-shallow: 250 50% 50%;
+    --m-primary-ultrashallow: 250 50% 60%;
+    --m-primary-shallowultralight: 250 50% 90%;
+    --m-primary-shallowdark: 250 50% 40%;
 
-    --m-primary-light: #9E52E0;
-    --m-primary-ultralight: #B174E7;
-    --m-primary-white: #e8cdff;
+    --m-accent: 140 80% 60%;
+    --m-accent-light: 140 80% 70%;
+    --m-accent-ultralight: 140 80% 80%;
+    --m-accent-dark: 140 80% 50%;
+    --m-accent-ultradark: 140 80% 40%;
+    --m-accent-shallow: 140 60% 50%;
+    --m-accent-ultrashallow: 140 60% 60%;
 
-    --m-primary-dark: #601C9C;
-    --m-primary-ultradark: #4B1579;
-    --m-primary-black: #180728;
-    
-    --m-primary-shallow: #6450b9;
-    --m-primary-ultrashallow: #8880d0;
-    --m-primary-shallowultralight: #e0d8f9;
-    --m-primary-shallowdark: #5e467e;
+    --m-white: 60 10% 97%;
+    --m-white-hover: 60 10% 94%;
+    --m-grey: 340 10% 75%;
+    --m-black: 180 50% 5%;
 
-
-    --m-accent: #4BEB78;
-    --m-accent-light: #7EF19F;
-    --m-accent-ultralight: #b3ffc8;
-
-    --m-accent-dark: #519872;
-    --m-accent-ultradark: #193e2a;
-
-    --m-accent-shallow: #5bd18e;
-    --m-accent-ultrashallow: #6ab6a4;
-
-
-    --m-white: #F7F7F2;
-    --m-white-hover: #F0F0ED;
-    --m-grey: #C2B2B4;
-    --m-black: #081917;
-
-    --m-primary-blueshift: #011627;
+    --m-primary-blueshift: 207 95% 8%;
   }
-}
-@layer base {
+  
   * {
     @apply border-border;
   }

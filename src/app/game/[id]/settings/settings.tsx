@@ -11,7 +11,8 @@ import { Switch } from "~/app/components/ui/switch";
 import { Game } from "~/server/db/schema";
 import { api } from "~/trpc/react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/app/components/ui/card";
-import { Trash2 } from "lucide-react";
+import { Trash2, ArrowLeft } from "lucide-react";
+import Link from "next/link";
 
 export function Settings({ game }: { game: Game }) {
     const { toast } = useToast();
@@ -94,19 +95,20 @@ export function Settings({ game }: { game: Game }) {
     };
 
     return (
-        <div className="flex h-screen w-full bg-[url(/gradient_purple.png)] bg-center bg-cover bg-fixed">
+        <div className="flex h-[calc(100vh-72px)] w-full bg-[url(/gradient_purple.png)] bg-center bg-cover bg-fixed">
             {/* Left Sidebar */}
-            <div className="w-80 bg-m-black border-r-2 border-m-primary-ultralight p-6 pt-8 pb-28 flex flex-col justify-between">
+            <div className="w-80 bg-white dark:bg-m-primary-blueshift h-[calc(100vh-72px)] border-r-2 border-m-primary-ultralight p-6 pt-8 flex flex-col justify-between">
                 <div className="flex flex-col gap-4">
                     <div className="flex flex-row justify-between items-center">
-                        <h1 className="text-2xl font-bold text-m-accent-ultralight">{game.name}</h1>
+                        <Link href={"/game/" + game.id}>
+                            <Button variant="ghost" className="hover:bg-m-primary-ultralight dark:text-m-primary-light hover:text-m-white">
+                                <ArrowLeft className="w-4 h-4" />
+                            </Button>
+                        </Link>
+                        <h1 className="text-2xl font-bold dark:text-m-accent-ultralight">{game.name}</h1>
                         <AlertDialog>
                             <AlertDialogTrigger asChild>
-                                <Button 
-                                    variant="ghost"
-                                    className="hover:bg-m-primary-ultralight text-m-primary-light hover:text-m-white"
-                                    size="icon"
-                                >
+                                <Button variant="ghost" className="hover:bg-m-primary-ultralight dark:text-m-primary-light hover:text-m-white">
                                     <Trash2 className="w-4 h-4" />
                                 </Button>
                             </AlertDialogTrigger>
@@ -129,12 +131,12 @@ export function Settings({ game }: { game: Game }) {
                                 </AlertDialogContent>
                             </AlertDialog>
                     </div>
-                    <p className="text-m-white text-sm line-clamp-4 leading-loose">{game.description}</p>
+                    <p className="text-m-black dark:text-m-white text-sm line-clamp-4 leading-loose">{game.description}</p>
                 </div>
 
                 <div>
-                    <div className="flex flex-col gap-4 text-m-white">
-                        <h2 className="text-lg font-semibold text-m-accent-ultralight">Deployment Stats</h2>
+                    <div className="flex flex-col gap-4 text-m-black dark:text-m-white">
+                        <h2 className="text-lg font-semibold text-m-primary-dark dark:text-m-accent-ultralight">Deployment Stats</h2>
                         
                         <div className="flex flex-col gap-2">
                             <div className="flex justify-between items-center">
@@ -209,46 +211,43 @@ export function Settings({ game }: { game: Game }) {
             {/* Scrollable Content */}
             <div className="flex-1 overflow-y-auto p-8">
                 <div className="space-y-6">
-                    <Card className="w-fullbg-m-white border-m-primary-ultralight">
+                    <Card className="w-full bg-m-white text-m-black dark:text-m-white dark:bg-m-primary-blueshift border-m-primary-ultralight">
                         <CardHeader>
-                            <CardTitle className="text-m-black">Game Information</CardTitle>
-                            <CardDescription className="text-m-black">Basic information about your game</CardDescription>
+                            <CardTitle>Game Information</CardTitle>
+                            <CardDescription>Basic information about your game</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-4">
                             <div className="space-y-2">
-                                <label className="text-sm font-medium text-m-black">Name</label>
+                                <label className="text-sm font-medium">Name</label>
                                 <Input 
                                     autoComplete="off"
                                     value={name} 
                                     onChange={e => setName(e.target.value)} 
-                                    className="w-full border-m-primary-ultralight text-m-black"
+                                    className="w-full border-m-primary-ultralight"
                                 />
                             </div>
                             <div className="space-y-2">
-                                <label className="text-sm font-medium text-m-black">Description</label>
+                                <label className="text-sm font-medium">Description</label>
                                 <Textarea 
                                     autoComplete="off"
                                     value={description} 
                                     onChange={e => setDescription(e.target.value)} 
-                                    className="resize-none h-24 w-full border-m-primary-ultralight text-m-black"
+                                    className="resize-none h-24 w-full border-m-primary-ultralight"
                                 />
                             </div>
                         </CardContent>
                     </Card>
 
                     {game.deployment && (
-                        <Card className="bg-m-white w-full border-m-primary-ultralight">
+                        <Card className="bg-m-white dark:bg-m-primary-blueshift text-m-black dark:text-m-white w-full border-m-primary-ultralight">
                             <CardHeader>
-                                <CardTitle className="text-m-black">Deployment Settings</CardTitle>
-                                <CardDescription className="text-m-black/80">Configure how your game is deployed</CardDescription>
+                                <CardTitle>Deployment Settings</CardTitle>
+                                <CardDescription className="opacity-80">Configure how your game is deployed</CardDescription>
                             </CardHeader>
                             <CardContent className="space-y-4">
                                 <div className="flex items-center justify-between">
                                     <div className="space-y-0.5">
-                                        <label className="text-sm font-medium text-m-black">Force Sign In</label>
-                                        <p className="text-sm text-m-black">
-                                            Require players to sign in before playing
-                                        </p>
+                                        <label className="text-sm font-medium">Require Players To Sign In With Multyx</label>
                                     </div>
                                     <Switch 
                                         checked={forceSignIn} 
@@ -258,22 +257,22 @@ export function Settings({ game }: { game: Game }) {
                                 </div>
 
                                 <div className="space-y-2">
-                                    <label className="text-sm font-medium text-m-white">Maximum Players</label>
+                                    <label className="text-sm font-medium">Maximum Players</label>
                                     <Input 
                                         type="number" 
                                         value={maxPlayers} 
                                         onChange={e => setMaxPlayers(parseInt(e.target.value))} 
-                                        className="w-full bg-m-white border-m-primary-ultralight text-m-black"
+                                        className="w-full bg-m-white dark:bg-m-primary-blueshift border-m-primary-ultralight"
                                     />
                                 </div>
 
                                 <div className="space-y-2">
-                                    <label className="text-sm font-medium text-m-white">Termination Minutes</label>
+                                    <label className="text-sm font-medium">Termination Minutes</label>
                                     <Input 
                                         type="number" 
                                         value={terminationMinutes} 
                                         onChange={e => setTerminationMinutes(parseInt(e.target.value))} 
-                                        className="w-full bg-m-white border-m-primary-ultralight text-m-black"
+                                        className="w-full bg-m-white dark:bg-m-primary-blueshift border-m-primary-ultralight"
                                     />
                                 </div>
                             </CardContent>

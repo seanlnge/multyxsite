@@ -68,8 +68,12 @@ export const profileRouter = createTRPCRouter({
                     userId: ctx.session.user.id,
                     action: "/welcome",
                     title: "Welcome to Multyx!",
-                    message: "Thank you for signing up!"
+                    message: "Thank you for signing up! You've been awarded 400 deploy tokens to get you started."
                 });
+                await ctx.db.update(creators).set({
+                    deployTokens: 400,
+                    setupComplete: true
+                }).where(eq(creators.id, ctx.session.user.id));
             }
 
             const links: Omit<typeof input, "displayName" | "description"> = {};
@@ -83,8 +87,6 @@ export const profileRouter = createTRPCRouter({
                 displayName: input.displayName,
                 description: input.description,
                 ...links,
-                deployTokens: 400,
-                setupComplete: true
             }).where(eq(creators.id, ctx.session.user.id));
         }),
 
