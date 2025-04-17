@@ -107,7 +107,9 @@ export async function LoadPresignedGets(gameId: number, workspace: "server" | "c
     }));
 
     // Get the Key of each object and remove anything with `/` as last character (folders)
-    const keys = (objects.Contents ?? []).map(obj => obj.Key!).filter(key => key.slice(-1)[0] != "/");
+    const keys = (objects.Contents ?? []).map(obj => obj.Key!).filter(key => 
+        key.split(keyPrefix)[1] != "" && key.split(keyPrefix)[1] != "Dockerfile" && key.split(keyPrefix)[1] != "buildspec.yml"
+    );
 
     const presigns = keys.map(async key => ({
         file: key.split(keyPrefix)[1]!,
@@ -142,13 +144,13 @@ export async function StoreServerFiles(config: DeploymentConfiguration) {
 
     const dockerfileCommand = await s3Client.send(new PutObjectCommand({
         Bucket: env.S3_BUCKET,
-        Key: workspacePrefix + "/Dockerfile",
+        Key: workspacePrefix + "Dockerfile",
         Body: GenerateDockerImage(config)
     }));
 
     const buildspecCommand = await s3Client.send(new PutObjectCommand({
         Bucket: env.S3_BUCKET,
-        Key: workspacePrefix + "/buildspec.yml",
+        Key: workspacePrefix + "buildspec.yml",
         Body: GenerateBuildspec(config)
     }));
     if(!dockerfileCommand.ETag || !buildspecCommand.ETag) return;

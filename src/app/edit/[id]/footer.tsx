@@ -11,7 +11,7 @@ export function EditFooter(props: { game: Game }) {
     const game = props.game;
 
     return (
-        <footer className="fixed border-t-2 border-slate-300 bottom-0 w-full p-4 bg-white flex justify-between items-center text-sm h-20">
+        <footer className="fixed border-t-2 bottom-0 w-full p-4 bg-m-accent-ultrashallow dark:bg-m-black dark:text-m-white flex justify-between items-center text-sm h-20">
             <div className="gap-6 ml-8 mr-auto flex flex-row">
                 <Button variant="ghost" onClick={() => router.push("/game/" + game.id)}>
                     <Dice5 /><span className="text-xl font-bold">{game.name}</span>

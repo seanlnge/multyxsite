@@ -11,7 +11,7 @@ export default function Explore() {
     const [search, setSearch] = useState("");
     const { data: games } = api.game.getGames.useQuery({ sortBy, search });
     
-    return (<div className="p-32 flex flex-col">
+    return (<div className="p-32 flex flex-col dark:bg-m-primary-blueshift dark:text-m-white">
         <div className="flex flex-row items-center mb-32">
             <h1 className="text-4xl font-bold mr-8">Explore Games</h1>
             <Select value={sortBy} onValueChange={(value: "popular") => setSortBy(value)}>

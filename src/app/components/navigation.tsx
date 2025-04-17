@@ -154,7 +154,7 @@ export function SignedInNavigation(props: { user: Session['user'] }) {
                         <AvatarFallback>You</AvatarFallback>
                     </Avatar>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-40 m-4">
+                <DropdownMenuContent className="w-40 m-4 dark:bg-m-primary-blueshift dark:text-m-white">
                     <DropdownMenuLabel>My Account</DropdownMenuLabel>
                     <DropdownMenuSeparator />
                     <Link href="/profile">

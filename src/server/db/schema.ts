@@ -134,8 +134,8 @@ export const creatorVerificationTokens = createTable("creator_verification_token
 export const deploymentStatus = pgEnum("status", ["building", "running", "stopped", "failed", "undeployed"]);
 export const games = createTable("game", {
     id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
-    name: varchar("name", { length: 256 }).notNull(),
-    description: varchar("description", { length: 4096 }).notNull().$default(() => "My Multyx game"),
+    name: text("name").notNull(),
+    description: text("description").notNull().$default(() => "My Multyx game"),
     createdById: varchar("created_by", { length: 256 }).notNull().references(() => creators.id),
     createdAt: timestamp("created_at", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull(),
@@ -151,11 +151,11 @@ export const games = createTable("game", {
             setweight(to_tsvector('english', ${example.description}), 'B')
         )`,
     ),
-    
 }));
 
 export const tags = createTable("tag", {
     tag: varchar("tag", { length: 256 }).notNull().primaryKey(),
+    color: varchar("color", { length: 256 }).notNull().default(sql`concat('#', lpad(to_hex((random() * 16777215)::int), 6, '0'))`)
 }, (example) => ({
     tagIdx: index("tag_idx").on(example.tag)
 }));

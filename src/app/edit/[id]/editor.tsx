@@ -10,7 +10,8 @@ import { useToast } from "@/components/hooks/use-toast";
 import { Popover, PopoverContent, PopoverTrigger, PopoverClose } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 
-import Editor from '@monaco-editor/react';
+import Editor, { Monaco } from '@monaco-editor/react';
+import nightOwl from "./nightowl.json";
 
 import { type Dispatch, useEffect, useReducer, useState } from "react";
 
@@ -245,6 +246,7 @@ export function CodeEditor({ workspace }: {
     }
 }) {
     const { toast } = useToast();
+    const [theme, setTheme] = useState("light");
 
     // The editor state along with a dispatch with actionable events to change editor state
     const [editorState, editorStateChange] = useThunkReducer({
@@ -269,7 +271,20 @@ export function CodeEditor({ workspace }: {
 
 
     // Open a random file to start
-    useEffect(() => editorStateChange({ action: "open random" }), []);
+    useEffect(() => {
+        editorStateChange({ action: "open random" });
+
+        const observer = new MutationObserver(() => {
+            if(document.documentElement.classList.contains("dark")) {
+                setTheme("dark");
+            } else {
+                setTheme("light");
+            }
+        });
+        observer.observe(document.documentElement, { attributes: true });
+        
+        setTheme(document.documentElement.classList.contains("dark") ? "dark" : "light");
+    }, []);
 
     // Call the save functions when editor state is saving
     useEffect(() => {
@@ -304,11 +319,13 @@ export function CodeEditor({ workspace }: {
     }, [editorState.success]);
 
     // Add multyx autofill and type definitions into editor
-    const addMultyxLibs = (_: any, monaco: any) => {
+    const addMultyxLibs = (_: any, monaco: Monaco) => {
         monaco.languages.typescript.typescriptDefaults.addExtraLib(MultyxTypeDeclaration, 'inmemory://model/multyx.d.ts');
+        monaco.editor.defineTheme('nightowl', nightOwl as any);
+        monaco.editor.setTheme(theme === "dark" ? "nightowl" : "vs");
     }
 
-    return (<main className="flex flex-row">
+    return (<main className="flex flex-row dark:bg-m-primary-blueshift dark:text-m-white">
         <aside className="w-64 h-[calc(100vh-56px)] p-4 border-r-2 border-slate-300">
             <div className="w-full flex flex-row justify-around align-middle">
                 <Button variant="ghost" onClick={() => {}}>
@@ -322,9 +339,9 @@ export function CodeEditor({ workspace }: {
                     <PopoverTrigger asChild>
                         <Button variant="ghost"><FilePlus2 /></Button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-44 flex flex-col items-center gap-2">
+                    <PopoverContent className="w-44 flex flex-col items-center gap-2 dark:bg-m-primary-blueshift dark:text-m-white">
                         <h4 className="font-bold">New File</h4>
-                        <Separator className="my-2" />
+                        <Separator className="my-2 dark:bg-m-white/20" />
 
                         <p className="text-sm text-muted-foreground w-full text-center">Creating file in</p>
                         <DirectoryBreadcrumb editorState={editorState} editorStateChange={editorStateChange} />
@@ -348,9 +365,9 @@ export function CodeEditor({ workspace }: {
                     <PopoverTrigger asChild>
                         <Button variant="ghost"><FolderPlus /></Button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-44 flex flex-col items-center gap-2">
+                    <PopoverContent className="w-44 flex flex-col items-center gap-2 dark:bg-m-primary-blueshift dark:text-m-white">
                         <h4 className="font-bold">New Folder</h4>
-                        <Separator className="my-2" />
+                        <Separator className="my-2 dark:bg-m-white/20" />
 
                         <p className="text-sm text-muted-foreground w-full text-center">Creating folder in</p>
                         <DirectoryBreadcrumb editorState={editorState} editorStateChange={editorStateChange} />
@@ -370,14 +387,14 @@ export function CodeEditor({ workspace }: {
                     </PopoverContent>
                 </Popover>
             </div>
-            <Separator className="mt-2 mb-4" />
+            <Separator className="mt-2 mb-4 dark:bg-m-white/20" />
             <Tabs defaultValue="server" className="w-full">
-                <TabsList className="grid w-full grid-cols-2">
+                <TabsList className="grid w-full grid-cols-2 dark:bg-m-black">
                     <TabsTrigger value="server" onClick={() => editorStateChange({ action: "change space", content: "server" }) }>Server</TabsTrigger>
                     <TabsTrigger value="client" onClick={() => editorStateChange({ action: "change space", content: "client" }) }>Client</TabsTrigger>
                 </TabsList>
             </Tabs>
-            <Separator className="mt-4 mb-2" />
+            <Separator className="mt-4 mb-2 dark:bg-m-white/20" />
             <ScrollArea className="h-full">
                 {
                     editorState.space == 'server'
@@ -392,6 +409,7 @@ export function CodeEditor({ workspace }: {
             { editorState.content !== undefined ? <Editor
                 onChange={value => editorStateChange({ action: "edit", content: value })}
                 className="shadow-transparent h-[calc(100vh-168px)] !z-0"
+                theme={theme == "dark" ? "nightowl" : "vs"}
                 language={editorState.language}
                 value={editorState.content}
                 onMount={addMultyxLibs}

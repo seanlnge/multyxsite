@@ -1,18 +1,15 @@
 "use client";
 
 import type { Game } from "~/server/db/schema";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "./ui/dialog";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "./ui/dialog";
 import { Button } from "./ui/button";
-import Link from "next/link";
-import { Braces, CircleAlert, CircleCheck, CircleX, FileText, Settings } from "lucide-react";
-import { DateToString, TimeToString } from "~/lib/utils";
+import { Braces, CircleAlert, CircleCheck, CircleX, Eye, Code, FileText, Settings, Gamepad } from "lucide-react";
+import { DateToString } from "~/lib/utils";
 import { api } from "~/trpc/react";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "./ui/hover-card";
 import { Css3Plain, Html5Plain, JavascriptOriginal, TypescriptPlain } from "devicons-react";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
-import { Separator } from "./ui/separator";
 
 const FileIcon = (props: { extension: string, className?: string }) => {
     if(props.extension == 'js') return <JavascriptOriginal className={props.className} />
@@ -67,7 +64,7 @@ export default function GamePopup({ game, owner }: { game: Game, owner: boolean 
 
                 <div className="mt-auto flex items-center z-20 bg-m-white dark:bg-m-primary-blueshift px-6 py-4">
                     <p className="font-header text-m-accent font-medium">{DateToString(game.createdAt)}</p>
-                    <Button className="ml-auto w-24 bg-m-accent-ultrashallow">View</Button>
+                    <Button className="ml-auto w-24 bg-m-accent-ultrashallow font-bold">View</Button>
                 </div>
             </div>
         </DialogTrigger>
@@ -78,7 +75,7 @@ export default function GamePopup({ game, owner }: { game: Game, owner: boolean 
 
             <div className="flex flex-row gap-6">
                 {/* Left side - Main details */}
-                <div className="space-y-4 w-80 bg-violet-400/5 p-6 rounded-md">
+                <div className="space-y-4 w-80 bg-m-primary-ultralight/10 p-6 rounded-md">
                     <div className="space-y-2">
                         <div className="flex items-center gap-2">
                             <h2 className="text-2xl font-bold">{game.name}</h2>
@@ -114,12 +111,10 @@ export default function GamePopup({ game, owner }: { game: Game, owner: boolean 
                     </div>
 
                     {/* Player count */}
-                    {game.status == "running" && deployment && (
-                        <div className="space-y-1">
-                            <h3 className="font-medium">Players</h3>
-                            <p>{deployment.players}{deployment.maxPlayers != 0 ? " / " + deployment.maxPlayers : ""} online</p>
-                        </div>
-                    )}
+                    <div className="space-y-1">
+                        <h3 className="font-medium">Players</h3>
+                        <p>{deployment?.players ?? 0}{(deployment?.maxPlayers ?? 0) != 0 ? " / " + (deployment?.maxPlayers ?? 0) : ""} online</p>
+                    </div>
 
                     {/* Deployment settings (for owners) */}
                     {owner && game.status == "running" && deployment && (
@@ -148,12 +143,15 @@ export default function GamePopup({ game, owner }: { game: Game, owner: boolean 
                     
                     {/* Action buttons */}
                     <div className="mt-auto flex justify-end gap-2">
-                        <Button className="bg-m-accent-dark hover:bg-m-accent-ultralight transition-all duration-300" onClick={() => router.push("/game/" + game.id)}>
-                            View Game
+                        <Button className="mr-auto bg-m-accent-ultrashallow font-bold hover:bg-m-accent-shallow transition-all duration-300" onClick={() => router.push("/edit/" + game.id)}>
+                            <Code className="h-4 w-4" /> Code
                         </Button>
-                        <Button className="bg-m-primary-dark hover:bg-m-primary-ultralight transition-all duration-300" onClick={() => router.push("/play/" + game.id)}>
-                            Play Game
+                        <Button className="bg-m-primary-dark font-bold hover:bg-m-primary-black transition-all duration-300" onClick={() => router.push("/game/" + game.id)}>
+                            <Eye className="h-4 w-4" /> View
                         </Button>
+                        { game.status == "running" && <Button className="bg-m-primary-ultradark font-bold hover:bg-m-primary-black transition-all duration-300" onClick={() => router.push("/play/" + game.id)}>
+                            <Gamepad className="h-4 w-4" /> Play
+                        </Button> }
                     </div>
                 </div>
             </div>

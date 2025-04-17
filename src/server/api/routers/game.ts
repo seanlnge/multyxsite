@@ -93,7 +93,7 @@ export const gameRouter = createTRPCRouter({
     
     create: protectedProcedure
         .input(z.object({
-            name: z.string().max(256),
+            name: z.string().max(64),
             description: z.string().max(4096).optional(),
             githubRepo: z.object({
                 repo: z.string(),

@@ -43,9 +43,9 @@ export function DirectoryBreadcrumb({ editorState, editorStateChange }: {
     }
 
     return (
-        <Breadcrumb>
+        <Breadcrumb className="dark:bg-m-primary-blueshift dark:text-m-white">
             <ScrollArea className="w-36 h-10">
-                <BreadcrumbList className="text-accent-foreground text-sm font-medium flex-nowrap text-nowrap gap-1 justify-center sm:gap-1">
+                <BreadcrumbList className="text-sm font-medium flex-nowrap text-nowrap gap-1 justify-center sm:gap-1">
                     {path.map((folder, i) => [
                         <BreadcrumbSeparator key={2*i} className="font-header">/</BreadcrumbSeparator>,
                         <BreadcrumbItem key={2*i+1}>

@@ -11,8 +11,9 @@ import { Switch } from "~/app/components/ui/switch";
 import { Game } from "~/server/db/schema";
 import { api } from "~/trpc/react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/app/components/ui/card";
-import { Trash2, ArrowLeft } from "lucide-react";
+import { Trash2, ArrowLeft, Pause, Code, RefreshCw, Save } from "lucide-react";
 import Link from "next/link";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "~/app/components/ui/hover-card";
 
 export function Settings({ game }: { game: Game }) {
     const { toast } = useToast();
@@ -134,7 +135,7 @@ export function Settings({ game }: { game: Game }) {
                     <p className="text-m-black dark:text-m-white text-sm line-clamp-4 leading-loose">{game.description}</p>
                 </div>
 
-                <div>
+                <div className="mt-auto mb-8">
                     <div className="flex flex-col gap-4 text-m-black dark:text-m-white">
                         <h2 className="text-lg font-semibold text-m-primary-dark dark:text-m-accent-ultralight">Deployment Stats</h2>
                         
@@ -161,27 +162,23 @@ export function Settings({ game }: { game: Game }) {
 
                             <div className="flex justify-between items-center">
                                 <span className="text-sm">Auto-Terminate After</span>
-                                <span className="font-mono">{game.deployment?.terminationMinutes || "-"} min</span>
+                                <span className="font-mono">{game.deployment?.terminationMinutes ? game.deployment?.terminationMinutes + " min" : "Never"}</span>
                             </div>
                         </div>
                     </div>
                 </div>
-
+                
                 <div className="mt-8 flex flex-col gap-4">
-                    <Button
-                        onClick={callUpdateGame} 
-                        className="w-full bg-m-accent hover:bg-m-accent-ultralight text-m-black"
-                    >
-                        Save Changes
-                    </Button>
-                    
-                    {game.deployment && game.status === "running" ? (
+                    {!game.deployment || game.status !== "running" && (
+                        <Button className="w-full bg-m-primary-light hover:bg-m-primary-ultralight text-m-white" onClick={() => router.push("/deploy/" + game.id)}>
+                            Deploy Game
+                        </Button>
+                    )}
+                    <div className="flex gap-2 justify-between">
                         <AlertDialog>
                             <AlertDialogTrigger asChild>
-                                <Button 
-                                    className="w-full bg-m-primary-light hover:bg-m-primary-ultralight text-m-white"
-                                >
-                                    Undeploy Game
+                                <Button size="icon" className="border-none bg-rose-500/40 text-rose-500">
+                                    <Pause className="w-4 h-4" />
                                 </Button>
                             </AlertDialogTrigger>
                             <AlertDialogContent>
@@ -199,12 +196,40 @@ export function Settings({ game }: { game: Game }) {
                                 </AlertDialogFooter>
                             </AlertDialogContent>
                         </AlertDialog>
-                    ) : (
-                        <Button className="w-full bg-m-primary-light hover:bg-m-primary-ultralight text-m-white" onClick={() => router.push("/deploy/" + game.id)}>
-                            Deploy Game
-                        </Button>
-                    )}
-                    
+                        
+                        <HoverCard>
+                            <HoverCardTrigger asChild>
+                                <Button size="icon" className="border-none bg-teal-500/40 text-teal-500" onClick={() => router.push("/deploy/" + game.id)}>
+                                    <RefreshCw className="w-4 h-4" />
+                                </Button>
+                            </HoverCardTrigger>
+                            <HoverCardContent className="w-auto text-sm py-2 px-4 bg-white/50 backdrop-blur-sm border-none shadow-none">
+                                Redeploy your game
+                            </HoverCardContent>
+                        </HoverCard>
+
+                        <HoverCard>
+                            <HoverCardTrigger asChild>
+                                <Button size="icon" className="border-none bg-orange-500/40 text-orange-500" onClick={() => router.push("/edit/" + game.id)}>
+                                    <Code className="w-4 h-4" />
+                                </Button>
+                            </HoverCardTrigger>
+                            <HoverCardContent className="w-auto text-sm py-2 px-4 bg-white/50 backdrop-blur-sm border-none shadow-none">
+                                Edit your game's code
+                            </HoverCardContent>
+                        </HoverCard>
+
+                        <HoverCard>
+                            <HoverCardTrigger asChild>
+                                <Button size="icon" className="border-none bg-green-500/40 text-green-500" onClick={callUpdateGame}>
+                                    <Save className="w-4 h-4" />
+                                </Button>
+                            </HoverCardTrigger>
+                            <HoverCardContent className="w-auto text-sm py-2 px-4 bg-white/50 backdrop-blur-sm border-none shadow-none">
+                                Save your changes
+                            </HoverCardContent>
+                        </HoverCard>
+                    </div>
                 </div>
             </div>
 
@@ -221,7 +246,8 @@ export function Settings({ game }: { game: Game }) {
                                 <label className="text-sm font-medium">Name</label>
                                 <Input 
                                     autoComplete="off"
-                                    value={name} 
+                                    value={name}
+                                    maxLength={64}
                                     onChange={e => setName(e.target.value)} 
                                     className="w-full border-m-primary-ultralight"
                                 />
@@ -231,6 +257,7 @@ export function Settings({ game }: { game: Game }) {
                                 <Textarea 
                                     autoComplete="off"
                                     value={description} 
+                                    maxLength={4096}
                                     onChange={e => setDescription(e.target.value)} 
                                     className="resize-none h-24 w-full border-m-primary-ultralight"
                                 />

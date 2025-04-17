@@ -67,11 +67,11 @@ export function GamePage({ game, owner }: { game: Game, owner: boolean }) {
                             </div>
                             <p className="text-m-black opacity-80 max-w-2xl line-clamp-4 leading-loose">{game.description}</p>
                             <div className="flex gap-4 items-center">
-                                <Link href={"/play/" + game.id}>
+                                { game?.status == "running" && <Link href={"/play/" + game.id}>
                                     <Button className="w-48 bg-m-accent-light hover:bg-m-accent-ultralight text-m-black px-8 py-6 text-lg">
                                         Play Now
                                     </Button>
-                                </Link>
+                                </Link> }
                                 <Button variant="outline" className="text-m-black text-lg px-8 py-6 border-white/50 hover:bg-m-white">
                                     <Share2 className="mr-2" /> Share
                                 </Button>
@@ -99,7 +99,7 @@ export function GamePage({ game, owner }: { game: Game, owner: boolean }) {
             {/* Main Content */}
             <div className="container mx-auto px-4 py-8 dark:bg-m-primary-blueshift dark:text-m-white">
                 <div className="flex flex-row gap-10 p-10">
-                    <Card className="flex-1 dark:bg-m-primary/30 dark:text-m-white">
+                    <Card className="flex-1 dark:bg-m-white/10 dark:text-m-white">
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
                                 <Clock className="size-5" />
@@ -124,7 +124,7 @@ export function GamePage({ game, owner }: { game: Game, owner: boolean }) {
                         </CardContent>
                     </Card>
 
-                    <Card className="flex-1 dark:bg-m-primary/30 dark:text-m-white">
+                    <Card className="flex-1 dark:bg-m-white/10 dark:text-m-white">
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
                                 <Settings className="size-5" />
@@ -134,7 +134,7 @@ export function GamePage({ game, owner }: { game: Game, owner: boolean }) {
                         <CardContent>
                             <div className="flex flex-wrap gap-2">
                                 {game.tags?.map((tag) => (
-                                    <Badge key={tag.tag} variant="secondary">
+                                    <Badge key={tag.tag} variant="secondary" className={`bg-[${tag.color}]`}>
                                         {tag.tag}
                                     </Badge>
                                 ))}

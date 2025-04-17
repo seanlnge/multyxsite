@@ -246,7 +246,7 @@ export default function ProfilePage({ user }: { user: Creator }) {
                     <div className="ml-auto flex flex-row items-center gap-4">
                         <Input placeholder="Search..." onChange={e => setSearchQuery(e.target.value)} />
                         <h5 className="text-nowrap">Only Deployments</h5>
-                        <Switch className="mr-4" checked={runningFilter} onCheckedChange={setRunningFilter}/>
+                        <Switch className="mr-4 data-[state=checked]:bg-m-primary-dark" checked={runningFilter} onCheckedChange={setRunningFilter}/>
                     </div>
                 </div>
                 {
