@@ -3,6 +3,7 @@ import * as sfn from "./sfn";
 import * as redis from "./redis";
 import * as build from "./buildfiles";
 import * as lambda from './lambda';
+import * as cloudwatch from './cloudwatch';
 import { VCPUOptions } from "../db/schema";
 
 export type DeploymentConfiguration = {
@@ -18,5 +19,5 @@ export type DeploymentConfiguration = {
 };
 
 export const aws = {
-    lambda, build, s3, sfn, redis
+    lambda, build, s3, sfn, redis, cloudwatch
 };

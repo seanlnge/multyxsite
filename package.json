@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@auth/drizzle-adapter": "^1.7.2",
+    "@aws-sdk/client-cloudwatch-logs": "^3.787.0",
     "@aws-sdk/client-codebuild": "^3.743.0",
     "@aws-sdk/client-ec2": "^3.744.0",
     "@aws-sdk/client-ecs": "^3.743.0",

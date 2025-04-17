@@ -155,7 +155,6 @@ export const games = createTable("game", {
 
 export const tags = createTable("tag", {
     tag: varchar("tag", { length: 256 }).notNull().primaryKey(),
-    color: varchar("color", { length: 256 }).notNull().default(sql`concat('#', lpad(to_hex((random() * 16777215)::int), 6, '0'))`)
 }, (example) => ({
     tagIdx: index("tag_idx").on(example.tag)
 }));

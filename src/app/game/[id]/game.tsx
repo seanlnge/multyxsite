@@ -134,7 +134,7 @@ export function GamePage({ game, owner }: { game: Game, owner: boolean }) {
                         <CardContent>
                             <div className="flex flex-wrap gap-2">
                                 {game.tags?.map((tag) => (
-                                    <Badge key={tag.tag} variant="secondary" className={`bg-[${tag.color}]`}>
+                                    <Badge key={tag.tag} variant="secondary" className="bg-m-accent-light">
                                         {tag.tag}
                                     </Badge>
                                 ))}

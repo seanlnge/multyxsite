@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 
 import {
@@ -8,7 +8,7 @@ import {
     publicProcedure,
 } from "~/server/api/trpc";
 
-import { games, deployments, workspaces, VCPUOptions, creators, Merge, notifications, gamesToTags, tags } from "~/server/db/schema";
+import { games, deployments, workspaces, VCPUOptions, creators, Merge, notifications, gamesToTags, tags, deploymentsRelations } from "~/server/db/schema";
 import { aws, DeploymentConfiguration } from "~/server/aws";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { GetRunningGameData, UpdateRunningGame } from "~/server/aws/redis";
@@ -88,7 +88,6 @@ export const deployRouter = createTRPCRouter({
         .input(z.object({ gameId: z.number() }))
         .query(async ({ ctx, input }) => await GetDeployment(ctx.db, input.gameId)),
 
-
     getFromUser: publicProcedure
         .input(z.object({ userId: z.string() }))
         .query(async ({ ctx, input }) =>
@@ -112,6 +111,22 @@ export const deployRouter = createTRPCRouter({
             const getUrl = await aws.s3.GetPresignedImageGetUrl(game.id);
             const putUrl = await aws.s3.GetPresignedImagePutUrl(game.id);
             return { getUrl, putUrl };
+        }),
+
+    getLogs: protectedProcedure
+        .input(z.object({ gameId: z.number() }))
+        .query(async ({ ctx, input }) => {
+            const deployment = await ctx.db.query.deployments.findFirst({
+                where: and(eq(deployments.createdById, ctx.session.user.id), eq(deployments.gameId, input.gameId)),
+                with: { game: true }
+            });
+            if(!deployment) return [];
+
+            const cache = await GetRunningGameData(input.gameId);
+            if(!cache) return [];
+
+            const logs = await aws.cloudwatch.getEcsTaskLogStreams(cache.arn);
+            return logs;
         }),
 
     save: protectedProcedure

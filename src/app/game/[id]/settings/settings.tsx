@@ -14,6 +14,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/app
 import { Trash2, ArrowLeft, Pause, Code, RefreshCw, Save } from "lucide-react";
 import Link from "next/link";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "~/app/components/ui/hover-card";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "~/app/components/ui/tabs";
 
 export function Settings({ game }: { game: Game }) {
     const { toast } = useToast();
@@ -28,6 +29,8 @@ export function Settings({ game }: { game: Game }) {
     const updateGame = api.game.update.useMutation(); 
     const updateDeployment = api.deploy.save.useMutation();
     const terminateDeployment = api.deploy.terminate.useMutation();
+
+    const logs = api.deploy.getLogs.useQuery({ gameId: game.id });
 
     const callUpdateGame = async () => {
         await updateGame.mutateAsync({
@@ -234,78 +237,139 @@ export function Settings({ game }: { game: Game }) {
             </div>
 
             {/* Scrollable Content */}
-            <div className="flex-1 overflow-y-auto p-8">
-                <div className="space-y-6">
-                    <Card className="w-full bg-m-white text-m-black dark:text-m-white dark:bg-m-primary-blueshift border-m-primary-ultralight">
-                        <CardHeader>
-                            <CardTitle>Game Information</CardTitle>
-                            <CardDescription>Basic information about your game</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            <div className="space-y-2">
-                                <label className="text-sm font-medium">Name</label>
-                                <Input 
-                                    autoComplete="off"
-                                    value={name}
-                                    maxLength={64}
-                                    onChange={e => setName(e.target.value)} 
-                                    className="w-full border-m-primary-ultralight"
-                                />
-                            </div>
-                            <div className="space-y-2">
-                                <label className="text-sm font-medium">Description</label>
-                                <Textarea 
-                                    autoComplete="off"
-                                    value={description} 
-                                    maxLength={4096}
-                                    onChange={e => setDescription(e.target.value)} 
-                                    className="resize-none h-24 w-full border-m-primary-ultralight"
-                                />
-                            </div>
-                        </CardContent>
-                    </Card>
+            <div className="flex-1 overflow-y-auto p-8 pt-2">
+                <Tabs defaultValue="overview" className="w-full">
+                    <TabsList className="w-full dark:bg-m-primary-blueshift">
+                        <TabsTrigger value="overview" className="w-full">Overview</TabsTrigger>
+                        <TabsTrigger value="settings" className="w-full">Settings</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="overview">
+                        <div className="grid grid-cols-2 gap-6">
+                            {/* Status Card */}
+                            <div className="space-y-6">
+                                <Card className="bg-m-white dark:bg-m-primary-blueshift text-m-black dark:text-m-white border-m-primary-ultralight">
+                                    <CardHeader>
+                                        <CardTitle>Status</CardTitle>
+                                    </CardHeader>
+                                    <CardContent>
+                                        <div className="flex items-center gap-2">
+                                            <div className={`h-3 w-3 rounded-full ${
+                                                game.status === "running" ? "bg-green-500" :
+                                                game.status === "building" ? "bg-yellow-500" :
+                                                game.status === "failed" ? "bg-red-500" :
+                                                "bg-gray-500"
+                                            }`} />
+                                            <span className="capitalize">{game.status}</span>
+                                        </div>
+                                    </CardContent>
+                                </Card>
 
-                    {game.deployment && (
-                        <Card className="bg-m-white dark:bg-m-primary-blueshift text-m-black dark:text-m-white w-full border-m-primary-ultralight">
-                            <CardHeader>
-                                <CardTitle>Deployment Settings</CardTitle>
-                                <CardDescription className="opacity-80">Configure how your game is deployed</CardDescription>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                <div className="flex items-center justify-between">
-                                    <div className="space-y-0.5">
-                                        <label className="text-sm font-medium">Require Players To Sign In With Multyx</label>
+                                <Card className="bg-m-white dark:bg-m-primary-blueshift text-m-black dark:text-m-white border-m-primary-ultralight">
+                                    <CardHeader>
+                                        <CardTitle>Players</CardTitle>
+                                    </CardHeader>
+                                    <CardContent>
+                                        <div className="flex justify-between items-center">
+                                            <span>Current Players</span>
+                                            <span className="font-medium">0/{game.deployment?.maxPlayers ?? 0}</span>
+                                        </div>
+                                    </CardContent>
+                                </Card>
+                            </div>
+
+                            {/* Console Output */}
+                            <Card className="col-span-2 bg-m-white dark:bg-m-primary-blueshift text-m-black dark:text-m-white border-m-primary-ultralight">
+                                <CardHeader>
+                                    <CardTitle>Console Output</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="h-[400px] bg-black/90 rounded-lg p-4 font-mono text-sm text-green-400 overflow-y-auto">
+                                        <pre>
+                                            {logs.data?.map((log, index) => (
+                                                <div key={index}>{log}</div>
+                                            ))}
+                                        </pre>
                                     </div>
-                                    <Switch 
-                                        checked={forceSignIn} 
-                                        onCheckedChange={setForceSignIn}
-                                        className="data-[state=checked]:bg-m-primary"
-                                    />
-                                </div>
+                                </CardContent>
+                            </Card>
+                        </div>
+                    </TabsContent>
+                    <TabsContent value="settings">
+                        <div className="space-y-6">
+                            <div className="space-y-6">
+                                <Card className="w-full bg-m-white text-m-black dark:text-m-white dark:bg-m-primary-blueshift border-m-primary-ultralight">
+                                    <CardHeader>
+                                        <CardTitle>Game Information</CardTitle>
+                                        <CardDescription>Basic information about your game</CardDescription>
+                                    </CardHeader>
+                                    <CardContent className="space-y-4">
+                                        <div className="space-y-2">
+                                            <label className="text-sm font-medium">Name</label>
+                                            <Input 
+                                                autoComplete="off"
+                                                value={name}
+                                                maxLength={64}
+                                                onChange={e => setName(e.target.value)} 
+                                                className="w-full border-m-primary-ultralight"
+                                            />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <label className="text-sm font-medium">Description</label>
+                                            <Textarea 
+                                                autoComplete="off"
+                                                value={description} 
+                                                maxLength={4096}
+                                                onChange={e => setDescription(e.target.value)} 
+                                                className="resize-none h-24 w-full border-m-primary-ultralight"
+                                            />
+                                        </div>
+                                    </CardContent>
+                                </Card>
 
-                                <div className="space-y-2">
-                                    <label className="text-sm font-medium">Maximum Players</label>
-                                    <Input 
-                                        type="number" 
-                                        value={maxPlayers} 
-                                        onChange={e => setMaxPlayers(parseInt(e.target.value))} 
-                                        className="w-full bg-m-white dark:bg-m-primary-blueshift border-m-primary-ultralight"
-                                    />
-                                </div>
+                                {game.deployment && (
+                                    <Card className="bg-m-white dark:bg-m-primary-blueshift text-m-black dark:text-m-white w-full border-m-primary-ultralight">
+                                        <CardHeader>
+                                            <CardTitle>Deployment Settings</CardTitle>
+                                            <CardDescription className="opacity-80">Configure how your game is deployed</CardDescription>
+                                        </CardHeader>
+                                        <CardContent className="space-y-4">
+                                            <div className="flex items-center justify-between">
+                                                <div className="space-y-0.5">
+                                                    <label className="text-sm font-medium">Require Players To Sign In With Multyx</label>
+                                                </div>
+                                                <Switch 
+                                                    checked={forceSignIn} 
+                                                    onCheckedChange={setForceSignIn}
+                                                    className="data-[state=checked]:bg-m-primary"
+                                                />
+                                            </div>
 
-                                <div className="space-y-2">
-                                    <label className="text-sm font-medium">Termination Minutes</label>
-                                    <Input 
-                                        type="number" 
-                                        value={terminationMinutes} 
-                                        onChange={e => setTerminationMinutes(parseInt(e.target.value))} 
-                                        className="w-full bg-m-white dark:bg-m-primary-blueshift border-m-primary-ultralight"
-                                    />
-                                </div>
-                            </CardContent>
-                        </Card>
-                    )}
-                </div>
+                                            <div className="space-y-2">
+                                                <label className="text-sm font-medium">Maximum Players</label>
+                                                <Input 
+                                                    type="number" 
+                                                    value={maxPlayers} 
+                                                    onChange={e => setMaxPlayers(parseInt(e.target.value))} 
+                                                    className="w-full bg-m-white dark:bg-m-primary-blueshift border-m-primary-ultralight"
+                                                />
+                                            </div>
+
+                                            <div className="space-y-2">
+                                                <label className="text-sm font-medium">Termination Minutes</label>
+                                                <Input 
+                                                    type="number" 
+                                                    value={terminationMinutes} 
+                                                    onChange={e => setTerminationMinutes(parseInt(e.target.value))} 
+                                                    className="w-full bg-m-white dark:bg-m-primary-blueshift border-m-primary-ultralight"
+                                                />
+                                            </div>
+                                        </CardContent>
+                                    </Card>
+                                )}
+                            </div>
+                        </div>
+                    </TabsContent>
+                </Tabs>
             </div>
         </div>
     );
