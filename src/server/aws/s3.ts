@@ -209,6 +209,7 @@ export async function StoreClientFiles(config: DeploymentConfiguration, previous
             Bucket: env.S3_BUCKET,
             CopySource: `${env.S3_BUCKET}/${key}`,
             Key: `client/${config.gameId}_${hash}/${workspaceKey}`,
+            MetadataDirective: "REPLACE",
             ContentType: contentType,
             ContentDisposition: "inline" // let it display on client page instead of download
         }));

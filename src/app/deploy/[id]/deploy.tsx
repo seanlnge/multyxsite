@@ -423,10 +423,21 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
         });
     }
 
-    const { mutate: createDeployment, isPending: isLoadingDeploy } = api.deploy.deploy.useMutation({
+    const { mutate: saveDeployment, isPending: isLoadingSave } = api.deploy.save.useMutation({
         onMutate: storeImage,
         onError: toastError,
+        onSuccess: () => {
+            toast({
+                title: "Success!",
+                description: "Your game has been saved",
+                className: "bg-green-300",
+                duration: 3000
+            });
+        }
+    });
 
+    const { mutate: createDeployment, isPending: isLoadingDeploy } = api.deploy.deploy.useMutation({
+        onError: toastError,
         onSuccess: () => {
             toast({
                 title: "Success!",
@@ -439,19 +450,16 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
         }
     });
 
-    const { mutate: saveDeployment, isPending: isLoadingSave } = api.deploy.deploy.useMutation({
-        onMutate: storeImage,
-        onError: toastError,
-
-        onSuccess: () => {
-            toast({
-                title: "Success!",
-                description: "Your game has been saved",
-                className: "bg-green-300",
-                duration: 3000
-            });
+    const handleDeploy = async () => {
+        try {
+            // First save the deployment settings
+            await saveDeployment({ ...config, tags });
+            // Then deploy the game
+            await createDeployment({ gameId: game.id });
+        } catch (error) {
+            toastError(error);
         }
-    });
+    };
 
     const [imageName, setImageName] = useState("");
 
@@ -512,7 +520,7 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
                 
                 <div className="flex flex-row justify-between mt-auto">
                     <Button onClick={() => saveDeployment({ ...config, tags })} disabled={isLoadingSave || isLoadingDeploy} className="bg-m-primary-shallow w-32">Save<Save /></Button>
-                    <Button onClick={() => createDeployment({ ...config, tags })} disabled={isLoadingSave ||isLoadingDeploy} className="bg-m-primary-dark text-m-white w-32 font-semibold shadow-lg shadow-m-primary-light">Deploy<Rocket /></Button>
+                    <Button onClick={handleDeploy} disabled={isLoadingSave || isLoadingDeploy} className="bg-m-primary-dark text-m-white w-32 font-semibold shadow-lg shadow-m-primary-light">Deploy<Rocket /></Button>
                 </div>
             </div>
             <div className="flex-1 flex items-center justify-center p-48 h-[calc(100vh-152px)] text-m-black">

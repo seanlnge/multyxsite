@@ -50,9 +50,9 @@ export function GamePage({ game, owner }: { game: Game, owner: boolean }) {
                         </div>
                     )}
                     
-                    <div className="flex-1 flex flex-row gap-10 max-h-[calc(60vh-120px)]">
+                    <div className="flex-1 flex flex-row gap-10 h-[calc(60vh-120px)]">
                         <div className="ml-16 mr-4">
-                            <img src={deployment?.imageUrl} alt={game.name} className="rounded-lg max-w-full max-h-full aspect-square object-cover" />
+                            <img src={deployment?.imageUrl} alt={game.name} className="rounded-lg w-full h-full aspect-square object-cover" />
                         </div>
                         <div className="flex-1 flex flex-col gap-6 pr-6 md:pr-12 justify-center">
                             <div className="flex items-center gap-4">

@@ -4,6 +4,7 @@ import { profileRouter } from "./routers/profile";
 import { deployRouter } from "./routers/deployment";
 import { workspaceRouter } from "./routers/workspace";
 import { stripeRouter } from "./routers/stripe";
+import { tagsRouter } from "./routers/tags";
 
 /**
  * This is the primary router for your server.
@@ -16,6 +17,7 @@ export const appRouter = createTRPCRouter({
     deploy: deployRouter,
     workspace: workspaceRouter,
     stripe: stripeRouter,
+    tags: tagsRouter,
 });
 
 // export type definition of API

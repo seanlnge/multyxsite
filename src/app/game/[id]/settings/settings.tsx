@@ -11,10 +11,11 @@ import { Switch } from "~/app/components/ui/switch";
 import { Game } from "~/server/db/schema";
 import { api } from "~/trpc/react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/app/components/ui/card";
-import { Trash2, ArrowLeft, Pause, Code, RefreshCw, Save } from "lucide-react";
+import { Trash2, ArrowLeft, Pause, Code, RefreshCw, Save, Tag } from "lucide-react";
 import Link from "next/link";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "~/app/components/ui/hover-card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "~/app/components/ui/tabs";
+import { Badge } from "~/app/components/ui/badge";
 
 export function Settings({ game }: { game: Game }) {
     const { toast } = useToast();
@@ -25,10 +26,14 @@ export function Settings({ game }: { game: Game }) {
     const [forceSignIn, setForceSignIn] = useState(game.deployment?.forceSignIn);
     const [maxPlayers, setMaxPlayers] = useState(game.deployment?.maxPlayers);
     const [terminationMinutes, setTerminationMinutes] = useState(game.deployment?.terminationMinutes);
+    const [tags, setTags] = useState<string[]>(game.tags?.map(t => t.tag) ?? []);
+    const [newTag, setNewTag] = useState("");
 
     const updateGame = api.game.update.useMutation(); 
     const updateDeployment = api.deploy.save.useMutation();
+    const updateTags = api.tags.update.useMutation();
     const terminateDeployment = api.deploy.terminate.useMutation();
+    const deployGame = api.deploy.deploy.useMutation();
 
     const logs = api.deploy.getLogs.useQuery({ gameId: game.id });
 
@@ -59,6 +64,11 @@ export function Settings({ game }: { game: Game }) {
             forceSignIn: forceSignIn ?? false,
         });
 
+        await updateTags.mutateAsync({
+            gameId: game.id,
+            tags,
+        });
+
         toast({
             title: "Success!",
             description: "Your game has been updated successfully",
@@ -66,6 +76,17 @@ export function Settings({ game }: { game: Game }) {
             className: "bg-green-300",
         });
     }
+
+    const handleAddTag = () => {
+        if (newTag.trim() && !tags.includes(newTag.trim())) {
+            setTags([...tags, newTag.trim()]);
+            setNewTag("");
+        }
+    };
+
+    const handleRemoveTag = (tagToRemove: string) => {
+        setTags(tags.filter(tag => tag !== tagToRemove));
+    };
 
     const deleteGame = api.game.delete.useMutation({
         onSuccess: () => {
@@ -92,6 +113,28 @@ export function Settings({ game }: { game: Game }) {
             toast({
                 title: "Error",
                 description: "Failed to undeploy the game",
+                duration: 3000,
+                className: "bg-red-300",
+            });
+        }
+    };
+
+    const handleDeploy = async () => {
+        try {
+            // First save the current settings
+            await callUpdateGame();
+            // Then deploy the game
+            await deployGame.mutateAsync({ gameId: game.id });
+            toast({
+                title: "Success!",
+                description: "Your game is being deployed",
+                duration: 3000,
+                className: "bg-green-300",
+            });
+        } catch (error) {
+            toast({
+                title: "Error",
+                description: "Failed to deploy the game",
                 duration: 3000,
                 className: "bg-red-300",
             });
@@ -172,48 +215,23 @@ export function Settings({ game }: { game: Game }) {
                 </div>
                 
                 <div className="mt-8 flex flex-col gap-4">
-                    {!game.deployment || game.status !== "running" && (
-                        <Button className="w-full bg-m-primary-light hover:bg-m-primary-ultralight text-m-white" onClick={() => router.push("/deploy/" + game.id)}>
-                            Deploy Game
-                        </Button>
-                    )}
-                    <div className="flex gap-2 justify-between">
-                        <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                                <Button size="icon" className="border-none bg-rose-500/40 text-rose-500">
-                                    <Pause className="w-4 h-4" />
-                                </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                                <AlertDialogHeader>
-                                    <AlertDialogTitle>Undeploy Game?</AlertDialogTitle>
-                                    <AlertDialogDescription>
-                                        This will stop your game deployment. Players will no longer be able to access it.
-                                    </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                    <AlertDialogAction onClick={handleUndeploy} className="bg-red-500 hover:bg-red-600">
-                                        Undeploy
-                                    </AlertDialogAction>
-                                </AlertDialogFooter>
-                            </AlertDialogContent>
-                        </AlertDialog>
-                        
-                        <HoverCard>
-                            <HoverCardTrigger asChild>
-                                <Button size="icon" className="border-none bg-teal-500/40 text-teal-500" onClick={() => router.push("/deploy/" + game.id)}>
-                                    <RefreshCw className="w-4 h-4" />
-                                </Button>
-                            </HoverCardTrigger>
-                            <HoverCardContent className="w-auto text-sm py-2 px-4 bg-white/50 backdrop-blur-sm border-none shadow-none">
-                                Redeploy your game
-                            </HoverCardContent>
-                        </HoverCard>
+                    <div className="flex gap-4 justify-between">
+                        {game.deployment && game.status === "running" && (
+                            <HoverCard>
+                                <HoverCardTrigger asChild>
+                                    <Button className="flex-1 border-none bg-teal-500/40 text-teal-500" onClick={handleDeploy}>
+                                        <RefreshCw className="w-4 h-4" />
+                                    </Button>
+                                </HoverCardTrigger>
+                                <HoverCardContent className="w-auto text-sm py-2 px-4 bg-white/50 backdrop-blur-sm border-none shadow-none">
+                                    Redeploy your game
+                                </HoverCardContent>
+                            </HoverCard>
+                        )}
 
                         <HoverCard>
                             <HoverCardTrigger asChild>
-                                <Button size="icon" className="border-none bg-orange-500/40 text-orange-500" onClick={() => router.push("/edit/" + game.id)}>
+                                <Button className="flex-1 border-none bg-orange-500/40 text-orange-500" onClick={() => router.push("/edit/" + game.id)}>
                                     <Code className="w-4 h-4" />
                                 </Button>
                             </HoverCardTrigger>
@@ -224,7 +242,7 @@ export function Settings({ game }: { game: Game }) {
 
                         <HoverCard>
                             <HoverCardTrigger asChild>
-                                <Button size="icon" className="border-none bg-green-500/40 text-green-500" onClick={callUpdateGame}>
+                                <Button className="flex-1 border-none bg-green-500/40 text-green-500" onClick={callUpdateGame}>
                                     <Save className="w-4 h-4" />
                                 </Button>
                             </HoverCardTrigger>
@@ -233,6 +251,21 @@ export function Settings({ game }: { game: Game }) {
                             </HoverCardContent>
                         </HoverCard>
                     </div>
+                    {game.status === "failed" || game.status === "undeployed" || game.status === "stopped" && (    
+                        <Button className="w-full bg-m-primary-light hover:bg-m-primary-ultralight text-m-white" onClick={handleDeploy}>
+                            Deploy Game
+                        </Button>
+                    )}
+                    {game.status === "building" && (
+                        <Button className="w-full bg-m-primary-light hover:bg-m-primary-ultralight text-m-white" disabled={true}>
+                            Deploying...
+                        </Button>
+                    )}
+                    {game.status === "running" && (
+                        <Button className="w-full bg-m-primary-light hover:bg-m-primary-ultralight text-m-white" onClick={handleUndeploy}>
+                            Undeploy Game
+                        </Button>
+                    )}
                 </div>
             </div>
 
@@ -244,10 +277,10 @@ export function Settings({ game }: { game: Game }) {
                         <TabsTrigger value="settings" className="w-full">Settings</TabsTrigger>
                     </TabsList>
                     <TabsContent value="overview">
-                        <div className="grid grid-cols-2 gap-6">
+                        <div className="flex flex-col gap-6">
                             {/* Status Card */}
-                            <div className="space-y-6">
-                                <Card className="bg-m-white dark:bg-m-primary-blueshift text-m-black dark:text-m-white border-m-primary-ultralight">
+                            <div className="flex gap-6 mt-6">
+                                <Card className="flex-1 bg-m-white dark:bg-m-primary-blueshift text-m-black dark:text-m-white border-m-primary-ultralight">
                                     <CardHeader>
                                         <CardTitle>Status</CardTitle>
                                     </CardHeader>
@@ -264,7 +297,7 @@ export function Settings({ game }: { game: Game }) {
                                     </CardContent>
                                 </Card>
 
-                                <Card className="bg-m-white dark:bg-m-primary-blueshift text-m-black dark:text-m-white border-m-primary-ultralight">
+                                <Card className="flex-1 bg-m-white dark:bg-m-primary-blueshift text-m-black dark:text-m-white border-m-primary-ultralight">
                                     <CardHeader>
                                         <CardTitle>Players</CardTitle>
                                     </CardHeader>
@@ -322,6 +355,41 @@ export function Settings({ game }: { game: Game }) {
                                                 onChange={e => setDescription(e.target.value)} 
                                                 className="resize-none h-24 w-full border-m-primary-ultralight"
                                             />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <label className="text-sm font-medium">Tags</label>
+                                            <div className="flex flex-wrap gap-2 mb-2">
+                                                {tags.map((tag) => (
+                                                    <Badge
+                                                        key={tag}
+                                                        variant="secondary"
+                                                        className="flex items-center gap-1"
+                                                    >
+                                                        {tag}
+                                                        <button
+                                                            onClick={() => handleRemoveTag(tag)}
+                                                            className="ml-1 ring-offset-background rounded-full outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                                                        >
+                                                            <Tag className="h-3 w-3" />
+                                                        </button>
+                                                    </Badge>
+                                                ))}
+                                            </div>
+                                            <div className="flex gap-2">
+                                                <Input
+                                                    value={newTag}
+                                                    onChange={(e) => setNewTag(e.target.value)}
+                                                    placeholder="Add a tag"
+                                                    className="flex-1"
+                                                    onKeyDown={(e) => {
+                                                        if (e.key === "Enter") {
+                                                            e.preventDefault();
+                                                            handleAddTag();
+                                                        }
+                                                    }}
+                                                />
+                                                <Button onClick={handleAddTag}>Add</Button>
+                                            </div>
                                         </div>
                                     </CardContent>
                                 </Card>

@@ -9,7 +9,7 @@ import { VCPUOptions } from "../db/schema";
 export type DeploymentConfiguration = {
     gameId: number;
     region: string;
-    technology: "javascript" | "typescript";
+    technology: string;
     runCommand: string;
     vCPU: typeof VCPUOptions[number];
     gbRAM: string;

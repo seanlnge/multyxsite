@@ -31,8 +31,7 @@ async function GetDeployment(db: PostgresJsDatabase<typeof import("c:/Users/sean
 
     // Process if deployment is still building
     if(deployment.game.status == "building") {
-        const status = await aws.sfn.CheckDeployFlowStatus(deployment.gameId);
-        console.log(status);
+        const { status, error } = await aws.sfn.CheckDeployFlowStatus(deployment.gameId);
 
         // Task failed, update db and return error
         if(!status || status == "FAILED" || status == "ABORTED" || status == "TIMED_OUT") {
@@ -43,9 +42,9 @@ async function GetDeployment(db: PostgresJsDatabase<typeof import("c:/Users/sean
 
             await db.insert(notifications).values({
                 userId: deployment.createdById,
-                action: `/game/${deployment.gameId}`,
-                title: "Deployment Failed",
-                message: `Your game ${deployment.game.name} failed to deploy`
+                action: `/game/${deployment.gameId}/settings`,
+                title: `'${deployment.game.name}' Failed to Deploy`,
+                message: error ?? "An unknown error occurred"
             });
         }
 
@@ -59,9 +58,9 @@ async function GetDeployment(db: PostgresJsDatabase<typeof import("c:/Users/sean
 
             await db.insert(notifications).values({
                 userId: deployment.createdById,
-                action: `/game/${deployment.gameId}`,
-                title: "Deployment Complete",
-                message: `Your game ${deployment.game.name} is now live!`
+                action: `/game/${deployment.gameId}/settings`,
+                title: `'${deployment.game.name}' Deployed Successfully`,
+                message: `Your game is now live!`
             });
         }
     } else if(!cache && deployment.game.status == "running") {
@@ -70,9 +69,9 @@ async function GetDeployment(db: PostgresJsDatabase<typeof import("c:/Users/sean
 
         await db.insert(notifications).values({
             userId: deployment.createdById,
-            action: `/game/${deployment.gameId}`,
-            title: "Deployment Stopped",
-            message: `Your game ${deployment.game.name} stopped running`
+            action: `/game/${deployment.gameId}/settings`,
+            title: `'${deployment.game.name}' Stopped`,
+            message: `Your game stopped running`
         });
     }
 
@@ -132,7 +131,7 @@ export const deployRouter = createTRPCRouter({
     save: protectedProcedure
         .input(z.object({
             gameId: z.number(),
-            technology: z.enum(["javascript", "typescript"]),
+            technology: z.string(),
             runCommand: z.string(),
             vCPU: z.enum(VCPUOptions),
             gbRAM: z.string(),
@@ -212,14 +211,6 @@ export const deployRouter = createTRPCRouter({
     deploy: protectedProcedure
         .input(z.object({
             gameId: z.number(),
-            technology: z.enum(["javascript", "typescript"]),
-            runCommand: z.string(),
-            vCPU: z.enum(VCPUOptions),
-            gbRAM: z.string(),
-            terminationMinutes: z.number(),
-            maxPlayers: z.number().int().min(0),
-            forceSignIn: z.boolean(),
-            tags: z.array(z.string()).optional()
         }))
         .mutation(async ({ ctx, input }) => {
             // Ensure game exists and is made by session user
@@ -238,9 +229,13 @@ export const deployRouter = createTRPCRouter({
             });
 
             const deployment = await GetDeployment(ctx.db, input.gameId);
+            if (!deployment) throw new TRPCError({
+                code: "BAD_REQUEST",
+                message: "Deployment settings not found. Please save deployment settings first."
+            });
 
             // Ensure previous deployment is gone before redeploying
-            if(deployment?.status == "building") throw new TRPCError({
+            if(deployment.status == "building") throw new TRPCError({
                 code: "BAD_REQUEST",
                 message: "Please wait for current deployment to start before redeploying"
             });
@@ -259,11 +254,11 @@ export const deployRouter = createTRPCRouter({
             };
 
             // Ensure vCPUs and GBs RAM valid parameters for ECS Fargate task
-            if((input.vCPU == "0.125" && input.gbRAM != "0.125" && input.gbRAM != "0.25" && input.gbRAM != "0.5")
-            || (input.vCPU == "0.25" && input.gbRAM != "0.25" && input.gbRAM != "0.5" && input.gbRAM != "1")
-            || (input.vCPU == "0.5" && input.gbRAM != "0.5" &&  gbRAMInvalid(1, 4, input.gbRAM))
-            || (input.vCPU == "1" && gbRAMInvalid(1, 8, input.gbRAM))
-            || (input.vCPU == "2" && gbRAMInvalid(2, 16, input.gbRAM))) return {
+            if((deployment.vCPU == "0.125" && deployment.gbRAM != "0.125" && deployment.gbRAM != "0.25" && deployment.gbRAM != "0.5")
+            || (deployment.vCPU == "0.25" && deployment.gbRAM != "0.25" && deployment.gbRAM != "0.5" && deployment.gbRAM != "1")
+            || (deployment.vCPU == "0.5" && deployment.gbRAM != "0.5" &&  gbRAMInvalid(1, 4, deployment.gbRAM))
+            || (deployment.vCPU == "1" && gbRAMInvalid(1, 8, deployment.gbRAM))
+            || (deployment.vCPU == "2" && gbRAMInvalid(2, 16, deployment.gbRAM))) return {
                 error: true,
                 message: "Invalid machine options for vCPUs and GBs RAM"
             };
@@ -277,7 +272,7 @@ export const deployRouter = createTRPCRouter({
                 message: "User does not exist"
             });
 
-            const necessaryTokens = 15 / 60 * CalculateTokensPerHour(input.vCPU, input.gbRAM);
+            const necessaryTokens = 15 / 60 * CalculateTokensPerHour(deployment.vCPU, deployment.gbRAM);
             
             if(user.deployTokens < necessaryTokens) return {
                 error: true,
@@ -286,28 +281,28 @@ export const deployRouter = createTRPCRouter({
 
             const config: DeploymentConfiguration = {
                 gameId: game.id,
-                runCommand: input.runCommand,
-                technology: input.technology,
-                region: "us-east-2",
-                gbRAM: input.gbRAM,
-                vCPU: input.vCPU,
-                terminationMinutes: input.terminationMinutes,
-                maxPlayers: input.maxPlayers,
-                forceSignIn: input.forceSignIn
+                runCommand: deployment.runCommand,
+                technology: deployment.technology,
+                region: deployment.region,
+                gbRAM: deployment.gbRAM,
+                vCPU: deployment.vCPU,
+                terminationMinutes: deployment.terminationMinutes,
+                maxPlayers: deployment.maxPlayers,
+                forceSignIn: deployment.forceSignIn
             };
 
-            let deploy = deployment?.status != "running";
+            let deploy = deployment.status != "running";
 
             // Store game server in S3 bucket if deployment changed
             const serverFolderHash = await aws.s3.StoreServerFiles(config);
             if(!serverFolderHash) return new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Could not store the server files" });
-            const buildServer = serverFolderHash !== deployment?.serverFolderHash;
-            deploy ||= serverFolderHash !== deployment?.serverFolderHash;
+            const buildServer = serverFolderHash !== deployment.serverFolderHash;
+            deploy ||= serverFolderHash !== deployment.serverFolderHash;
 
             // Store client files in S3 bucket
-            const clientFolderHash = await aws.s3.StoreClientFiles(config, deployment?.clientFolderHash);
+            const clientFolderHash = await aws.s3.StoreClientFiles(config, deployment.clientFolderHash);
             if(!clientFolderHash) return new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Could not store the client files" });
-            deploy ||= clientFolderHash !== deployment?.clientFolderHash;
+            deploy ||= clientFolderHash !== deployment.clientFolderHash;
             
             // If deploying, start step functions, if just updating params, update cache
             if(deploy) {
@@ -330,48 +325,16 @@ export const deployRouter = createTRPCRouter({
                 serverFolderHash,
                 technology: config.technology,
                 runCommand: config.runCommand,
-                vCPU: input.vCPU,
-                gbRAM: input.gbRAM,
-                terminationMinutes: input.terminationMinutes,
-                maxPlayers: input.maxPlayers,
-                forceSignIn: input.forceSignIn
+                vCPU: deployment.vCPU,
+                gbRAM: deployment.gbRAM,
+                terminationMinutes: deployment.terminationMinutes,
+                maxPlayers: deployment.maxPlayers,
+                forceSignIn: deployment.forceSignIn
             };
 
-            if(deployment) {
-                await ctx.db.update(deployments).set(change).where(
-                    eq(deployments.gameId, deployment.gameId)
-                );
-            } else {
-                await ctx.db.insert(deployments).values({
-                    ...change,
-                    gameId: game.id,
-                    createdById: ctx.session.user.id,
-                    clientFolderHash,
-                    serverFolderHash,
-                });
-            }
-
-            // Update tags if provided
-            if (input.tags) {
-                // Delete existing tags
-                await ctx.db.delete(gamesToTags).where(eq(gamesToTags.gameId, game.id));
-                
-                // Insert new tags
-                if (input.tags.length > 0) {
-                    // First ensure all tags exist in the tags table
-                    for (const tag of input.tags) {
-                        await ctx.db.insert(tags).values({ tag }).onConflictDoNothing();
-                    }
-                    
-                    // Then create the relationships
-                    await ctx.db.insert(gamesToTags).values(
-                        input.tags.map(tag => ({
-                            gameId: game.id,
-                            tag
-                        }))
-                    );
-                }
-            }
+            await ctx.db.update(deployments).set(change).where(
+                eq(deployments.gameId, deployment.gameId)
+            );
         }),
 
     terminate: protectedProcedure

@@ -62,13 +62,13 @@ export async function CheckDeployFlowStatus(gameId: number) {
     const gameData = await GetRunningGameData(gameId);
     if(gameData?.status == "running") {
         ExecutionArnMap.delete(gameId);
-        return "SUCCEEDED";
+        return { status: "SUCCEEDED", error: null };
     }
     
     const executionArn = ExecutionArnMap.get(gameId);
-    if(!executionArn) return "FAILED";
+    if(!executionArn) return { status: "FAILED", error: "Could not find deploymentexecution" };
 
     const command = new DescribeExecutionCommand({ executionArn });
     const response = await stepFunctionClient.send(command);
-    return response.status;
+    return { status: response.status, error: response.cause };
 }
