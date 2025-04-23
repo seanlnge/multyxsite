@@ -8,7 +8,7 @@ import {
     publicProcedure,
 } from "~/server/api/trpc";
 
-import { games, deployments, workspaces, VCPUOptions, creators, Merge, notifications, gamesToTags, tags, deploymentsRelations } from "~/server/db/schema";
+import { games, deployments, workspaces, VCPUOptions, creators, Merge, notifications, gamesToTags, tags } from "~/server/db/schema";
 import { aws, DeploymentConfiguration } from "~/server/aws";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import { GetRunningGameData, UpdateRunningGame } from "~/server/aws/redis";
@@ -43,7 +43,7 @@ async function GetDeployment(db: PostgresJsDatabase<typeof import("c:/Users/sean
             await db.insert(notifications).values({
                 userId: deployment.createdById,
                 action: `/game/${deployment.gameId}/settings`,
-                title: `'${deployment.game.name}' Failed to Deploy`,
+                title: `${deployment.game.name} Failed to Deploy`,
                 message: error ?? "An unknown error occurred"
             });
         }
@@ -55,24 +55,10 @@ async function GetDeployment(db: PostgresJsDatabase<typeof import("c:/Users/sean
                 deployTime: new Date()
             }).where(eq(games.id, deployment.gameId));
             deployment.game.status = "running";
-
-            await db.insert(notifications).values({
-                userId: deployment.createdById,
-                action: `/game/${deployment.gameId}/settings`,
-                title: `'${deployment.game.name}' Deployed Successfully`,
-                message: `Your game is now live!`
-            });
         }
     } else if(!cache && deployment.game.status == "running") {
         await db.update(games).set({ status: "stopped" }).where(eq(games.id, deployment.gameId));
         deployment.game.status = "stopped";
-
-        await db.insert(notifications).values({
-            userId: deployment.createdById,
-            action: `/game/${deployment.gameId}/settings`,
-            title: `'${deployment.game.name}' Stopped`,
-            message: `Your game stopped running`
-        });
     }
 
     const imageUrl = await aws.s3.GetPresignedImageGetUrl(deployment.gameId);
@@ -158,7 +144,7 @@ export const deployRouter = createTRPCRouter({
 
             const deployment = await GetDeployment(ctx.db, input.gameId);
 
-            const change: Merge<DeploymentConfiguration> = {
+            const change: DeploymentConfiguration = {
                 gameId: game.id,
                 region: "us-east-2",
                 vCPU: input.vCPU,
@@ -209,9 +195,7 @@ export const deployRouter = createTRPCRouter({
         
     // Initialize the deployment stage
     deploy: protectedProcedure
-        .input(z.object({
-            gameId: z.number(),
-        }))
+        .input(z.object({ gameId: z.number() }))
         .mutation(async ({ ctx, input }) => {
             // Ensure game exists and is made by session user
             const game = await ctx.db.query.games.findFirst({

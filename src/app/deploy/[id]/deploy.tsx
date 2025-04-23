@@ -17,9 +17,7 @@ import { Separator } from "~/app/components/ui/separator";
 import Link from "next/link";
 import { Switch } from "~/app/components/ui/switch";
 import { CalculateTokensPerHour, DateToString } from "~/lib/utils";
-import { Textarea } from "~/app/components/ui/textarea";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "~/app/components/ui/hover-card";
-import { TRPCError } from "@trpc/server";
 
 type ClientDeployConfig = Omit<DeploymentConfiguration, "clientFiles" | "serverFiles">
 

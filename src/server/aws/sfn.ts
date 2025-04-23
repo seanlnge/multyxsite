@@ -45,7 +45,8 @@ export async function StartUndeployFlow(gameId: number, terminate: boolean) {
     const sfnInput = {
         gameId: gameId,
         arn: gameData.arn,
-        operation: terminate ? "deleting" : "pausing"
+        operation: terminate ? "deleting" : "pausing",
+        reason: "Your game was stopped successfully."
     };
 
     const exec = await stepFunctionClient.send(new StartExecutionCommand({
@@ -66,7 +67,7 @@ export async function CheckDeployFlowStatus(gameId: number) {
     }
     
     const executionArn = ExecutionArnMap.get(gameId);
-    if(!executionArn) return { status: "FAILED", error: "Could not find deploymentexecution" };
+    if(!executionArn) return { status: "FAILED", error: "Could not find deployment execution" };
 
     const command = new DescribeExecutionCommand({ executionArn });
     const response = await stepFunctionClient.send(command);

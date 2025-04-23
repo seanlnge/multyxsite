@@ -8,12 +8,14 @@ import Error404 from "~/app/pages/404";
 export default async function SettingsPage({ params }: { params: Promise<{ id: string }> }) {
     const session = await auth();
     const id = parseInt((await params).id);
-    const game = await api.game.get({ gameId: id, deployment: true });
+    const deployment = await api.deploy.get({ gameId: id });
 
-    if(game == null) return Error404({
+    if(deployment == null) return Error404({
         message: "Unfortunately, this game was not found",
         redirect: '/games'
     });
+
+    const game = deployment.game;
     if(game.createdById != session?.user.id) return Error404({
         message: "Unfortunately, this game was not found",
         redirect: '/games'

@@ -26,16 +26,6 @@ export default function GamePopup({ game, owner }: { game: Game, owner: boolean 
 
     const popupId = "popup-" + game.id;
 
-    /* useEffect(() => {
-        if(deployment?.imageUrl) {
-            fetch(deployment.imageUrl).then(res => res.blob()).then(blob => {
-                const url = URL.createObjectURL(blob);
-                const image = document.getElementById(popupId) as HTMLImageElement;
-                image.style.backgroundImage = `url(${url})`;
-            });
-        }
-    }, [deployment]); */
-
     return <Dialog>
         <DialogTrigger asChild>
             <div id={popupId} className="relative bg-[url(/gradient_purple.png)] bg-cover bg-fixed bg-center aspect-square shadow-xl hover:shadow-xl shadow-m-black/50 dark:shadow-m-white/20 dark:hover:shadow-m-white/50 transition-all duration-300 hover:cursor-pointer flex flex-col">

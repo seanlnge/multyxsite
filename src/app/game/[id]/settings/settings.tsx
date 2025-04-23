@@ -251,7 +251,7 @@ export function Settings({ game }: { game: Game }) {
                             </HoverCardContent>
                         </HoverCard>
                     </div>
-                    {game.status === "failed" || game.status === "undeployed" || game.status === "stopped" && (    
+                    {(game.status === "failed" || game.status === "undeployed" || game.status === "stopped") && (    
                         <Button className="w-full bg-m-primary-light hover:bg-m-primary-ultralight text-m-white" onClick={handleDeploy}>
                             Deploy Game
                         </Button>
@@ -262,7 +262,7 @@ export function Settings({ game }: { game: Game }) {
                         </Button>
                     )}
                     {game.status === "running" && (
-                        <Button className="w-full bg-m-primary-light hover:bg-m-primary-ultralight text-m-white" onClick={handleUndeploy}>
+                        <Button className="w-full bg-red-400 hover:bg-red-500 text-m-white" onClick={handleUndeploy}>
                             Undeploy Game
                         </Button>
                     )}
