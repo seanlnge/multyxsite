@@ -45,8 +45,7 @@ export async function StartUndeployFlow(gameId: number, terminate: boolean) {
     const sfnInput = {
         gameId: gameId,
         arn: gameData.arn,
-        operation: terminate ? "deleting" : "pausing",
-        reason: "Your game was stopped successfully."
+        operation: terminate ? "deleting" : "pausing"
     };
 
     const exec = await stepFunctionClient.send(new StartExecutionCommand({

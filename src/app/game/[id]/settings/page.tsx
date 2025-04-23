@@ -8,6 +8,7 @@ import Error404 from "~/app/pages/404";
 export default async function SettingsPage({ params }: { params: Promise<{ id: string }> }) {
     const session = await auth();
     const id = parseInt((await params).id);
+    const current = await api.deploy.getCurrent({ gameId: id });
     const deployment = await api.deploy.get({ gameId: id });
 
     if(deployment == null) return Error404({
@@ -24,7 +25,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ id: s
     return (<main>
         <NavigationBar user={session?.user} />
         <div className="size-[72px]"></div>
-        <Settings game={game} />
+        <Settings game={game} deployment={deployment} currentDeployment={current} />
         <Footer user={session?.user} />
     </main>);
 }

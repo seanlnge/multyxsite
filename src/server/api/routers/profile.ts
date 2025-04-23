@@ -4,7 +4,6 @@ import { and, eq, inArray } from "drizzle-orm";
 import { type Creator, creators, deployments, games, workspaces, creatorAccounts, creatorSessions, notifications } from "~/server/db/schema";
 import { aws } from "~/server/aws";
 import { TRPCClientError } from "@trpc/client";
-import { LoadNotifications } from "~/server/aws/redis";
 
 export const profileRouter = createTRPCRouter({
     getByName: publicProcedure

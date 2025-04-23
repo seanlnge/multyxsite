@@ -73,6 +73,16 @@ export const deployRouter = createTRPCRouter({
         .input(z.object({ gameId: z.number() }))
         .query(async ({ ctx, input }) => await GetDeployment(ctx.db, input.gameId)),
 
+    getCurrent: publicProcedure
+        .input(z.object({ gameId: z.number() }))
+        .query(async ({ ctx, input }) => {
+            const cache = await GetRunningGameData(input.gameId);
+            if(!cache) return null;
+
+            const { arn, ip, ...gameData } = cache;
+            return gameData;
+        }),
+
     getFromUser: publicProcedure
         .input(z.object({ userId: z.string() }))
         .query(async ({ ctx, input }) =>

@@ -1,6 +1,7 @@
 import { createClient } from "redis";
 import { env } from "~/env";
 import { DeploymentConfiguration } from ".";
+import { Merge } from "~/server/db/schema";
 
 const client = createClient({
     username: env.REDIS_USERNAME,
@@ -16,6 +17,17 @@ async function ConnectRedis() {
     await client.connect();
 }
 
+export type DeploymentCache = {
+    players: number,
+    status: string,
+    vcpu: string,
+    gbram: string,
+    serverFolderHash: string,
+    clientFolderHash: string,
+    maxPlayers: number,
+    terminationMinutes: number,
+    forceSignIn: boolean
+};
 export async function GetRunningGameData(gameId: number) {
     await ConnectRedis();
 
@@ -24,20 +36,11 @@ export async function GetRunningGameData(gameId: number) {
     if(!game || Object.keys(game).length == 0) return null;
 
     if(typeof game.players == "string") game.players = parseInt(game.players);
-
-    return game as {
-        ip: string,
-        players: number,
-        status: string,
-        arn: string,
-        vcpu: string,
-        gbram: string,
-        serverFolderHash: string,
-        clientFolderHash: string,
-        maxPlayers: number,
-        terminationMinutes: number,
-        forceSignIn: 0 | 1
-    };
+    if(typeof game.forceSignIn == "string") game.forceSignIn = game.forceSignIn == "1";
+    if(typeof game.maxPlayers == "string") game.maxPlayers = parseInt(game.maxPlayers);
+    if(typeof game.terminationMinutes == "string") game.terminationMinutes = parseInt(game.terminationMinutes);
+    
+    return game as Merge<DeploymentCache & { ip: string, arn: string }>;
 }
 
 export async function UpdateRunningGame(config: DeploymentConfiguration) {

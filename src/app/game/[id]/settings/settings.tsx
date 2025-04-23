@@ -1,33 +1,135 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState, useReducer } from "react";
 import { useToast } from "~/app/components/hooks/use-toast";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger, AlertDialogAction } from "~/app/components/ui/alert-dialog";
 import { Button } from "~/app/components/ui/button";
 import { Input } from "~/app/components/ui/input";
 import { Textarea } from "~/app/components/ui/textarea";
-import { Switch } from "~/app/components/ui/switch";
-import { Game } from "~/server/db/schema";
+import { Checkbox } from "~/app/components/ui/checkbox";
 import { api } from "~/trpc/react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/app/components/ui/card";
-import { Trash2, ArrowLeft, Pause, Code, RefreshCw, Save, Tag } from "lucide-react";
+import { Trash2, ArrowLeft, Pause, Code, RefreshCw, Save, Tag, AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "~/app/components/ui/hover-card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "~/app/components/ui/tabs";
 import { Badge } from "~/app/components/ui/badge";
 
-export function Settings({ game }: { game: Game }) {
+import { type Deployment, type Game } from "~/server/db/schema";
+import { type DeploymentCache } from "~/server/aws/redis";
+
+type SettingsState = {
+    name: string;
+    description: string;
+    forceSignIn: boolean;
+    maxPlayers: number;
+    terminationMinutes: number;
+    hasMaxPlayers: boolean;
+    hasTermination: boolean;
+    tags: string[];
+    newTag: string;
+    changed: boolean;
+};
+
+type SettingsAction = 
+    | { type: 'SET_NAME'; payload: string }
+    | { type: 'SET_DESCRIPTION'; payload: string }
+    | { type: 'SET_FORCE_SIGN_IN'; payload: boolean }
+    | { type: 'SET_MAX_PLAYERS'; payload: number }
+    | { type: 'SET_TERMINATION_MINUTES'; payload: number }
+    | { type: 'SET_HAS_MAX_PLAYERS'; payload: boolean }
+    | { type: 'SET_HAS_TERMINATION'; payload: boolean }
+    | { type: 'SET_TAGS'; payload: string[] }
+    | { type: 'SET_NEW_TAG'; payload: string }
+    | { type: 'ADD_TAG'; payload: string }
+    | { type: 'REMOVE_TAG'; payload: string }
+    | { type: 'RESET'; payload: { game: Game; deployment: Deployment | null } }
+    | { type: 'SET_CHANGED'; payload: boolean };
+
+const initialState = (game: Game, deployment: Deployment | null): SettingsState => ({
+    name: game.name,
+    description: game.description,
+    forceSignIn: deployment?.forceSignIn ?? false,
+    maxPlayers: deployment?.maxPlayers ?? 0,
+    terminationMinutes: deployment?.terminationMinutes ?? 0,
+    hasMaxPlayers: (deployment?.maxPlayers ?? 0) !== 0,
+    hasTermination: (deployment?.terminationMinutes ?? 0) !== 0,
+    tags: game.tags?.map(t => t.tag) ?? [],
+    newTag: "",
+    changed: false,
+});
+
+const settingsReducer = (state: SettingsState, action: SettingsAction): SettingsState => {
+    switch (action.type) {
+        case 'SET_NAME':
+            return { ...state, name: action.payload, changed: true };
+        case 'SET_DESCRIPTION':
+            return { ...state, description: action.payload, changed: true };
+        case 'SET_FORCE_SIGN_IN':
+            return { ...state, forceSignIn: action.payload, changed: true };
+        case 'SET_MAX_PLAYERS':
+            return { ...state, maxPlayers: action.payload, changed: true };
+        case 'SET_TERMINATION_MINUTES':
+            return { ...state, terminationMinutes: action.payload, changed: true };
+        case 'SET_HAS_MAX_PLAYERS':
+            return { 
+                ...state, 
+                hasMaxPlayers: action.payload,
+                maxPlayers: action.payload ? (state.maxPlayers || 1) : 0,
+                changed: true 
+            };
+        case 'SET_HAS_TERMINATION':
+            return { 
+                ...state, 
+                hasTermination: action.payload,
+                terminationMinutes: action.payload ? (state.terminationMinutes || 30) : 0,
+                changed: true 
+            };
+        case 'SET_TAGS':
+            return { ...state, tags: action.payload, changed: true };
+        case 'SET_NEW_TAG':
+            return { ...state, newTag: action.payload };
+        case 'ADD_TAG':
+            if (action.payload.trim() && !state.tags.includes(action.payload.trim())) {
+                return { 
+                    ...state, 
+                    tags: [...state.tags, action.payload.trim()], 
+                    newTag: "",
+                    changed: true 
+                };
+            }
+            return state;
+        case 'REMOVE_TAG':
+            return { 
+                ...state, 
+                tags: state.tags.filter(tag => tag !== action.payload),
+                changed: true 
+            };
+        case 'RESET':
+            return initialState(action.payload.game, action.payload.deployment);
+        case 'SET_CHANGED':
+            return { ...state, changed: action.payload };
+        default:
+            return state;
+    }
+};
+
+export function Settings({ game, deployment, currentDeployment }: { game: Game, deployment: Deployment, currentDeployment: DeploymentCache | null }) {
     const { toast } = useToast();
     const router = useRouter();
 
-    const [name, setName] = useState(game.name);
-    const [description, setDescription] = useState(game.description);
-    const [forceSignIn, setForceSignIn] = useState(game.deployment?.forceSignIn);
-    const [maxPlayers, setMaxPlayers] = useState(game.deployment?.maxPlayers);
-    const [terminationMinutes, setTerminationMinutes] = useState(game.deployment?.terminationMinutes);
-    const [tags, setTags] = useState<string[]>(game.tags?.map(t => t.tag) ?? []);
-    const [newTag, setNewTag] = useState("");
+    const [state, dispatch] = useReducer(settingsReducer, initialState(game, deployment));
+
+    const [deploymentNotPublished, setDeploymentNotPublished] = useState(deployment?.forceSignIn != currentDeployment?.forceSignIn ||
+                    deployment?.maxPlayers != currentDeployment?.maxPlayers ||
+                    deployment?.terminationMinutes != currentDeployment?.terminationMinutes);
+    
+    useEffect(() => {
+        setDeploymentNotPublished(deployment?.forceSignIn != currentDeployment?.forceSignIn ||
+                    deployment?.maxPlayers != currentDeployment?.maxPlayers ||
+                    deployment?.terminationMinutes != currentDeployment?.terminationMinutes);
+    }, [deployment, currentDeployment]);
 
     const updateGame = api.game.update.useMutation(); 
     const updateDeployment = api.deploy.save.useMutation();
@@ -38,13 +140,16 @@ export function Settings({ game }: { game: Game }) {
     const logs = api.deploy.getLogs.useQuery({ gameId: game.id });
 
     const callUpdateGame = async () => {
+        if(!state.changed) return;
+        dispatch({ type: 'SET_CHANGED', payload: false });
+
         await updateGame.mutateAsync({
             gameId: game.id,
-            name,
-            description,
+            name: state.name,
+            description: state.description,
         });
 
-        if(!game.deployment) {
+        if(!deployment) {
             return toast({
                 title: "Success!",
                 description: "Your game has been updated successfully",
@@ -55,18 +160,18 @@ export function Settings({ game }: { game: Game }) {
 
         await updateDeployment.mutateAsync({
             gameId: game.id,
-            technology: game.deployment.technology as "javascript" | "typescript",
-            runCommand: game.deployment.runCommand,
-            vCPU: game.deployment.vCPU,
-            gbRAM: game.deployment.gbRAM,
-            terminationMinutes: terminationMinutes ?? 0,
-            maxPlayers: maxPlayers ?? 0,
-            forceSignIn: forceSignIn ?? false,
+            technology: deployment.technology as "javascript" | "typescript",
+            runCommand: deployment.runCommand,
+            vCPU: deployment.vCPU,
+            gbRAM: deployment.gbRAM,
+            terminationMinutes: state.terminationMinutes,
+            maxPlayers: state.maxPlayers,
+            forceSignIn: state.forceSignIn,
         });
 
         await updateTags.mutateAsync({
             gameId: game.id,
-            tags,
+            tags: state.tags,
         });
 
         toast({
@@ -78,14 +183,11 @@ export function Settings({ game }: { game: Game }) {
     }
 
     const handleAddTag = () => {
-        if (newTag.trim() && !tags.includes(newTag.trim())) {
-            setTags([...tags, newTag.trim()]);
-            setNewTag("");
-        }
+        dispatch({ type: 'ADD_TAG', payload: state.newTag });
     };
 
     const handleRemoveTag = (tagToRemove: string) => {
-        setTags(tags.filter(tag => tag !== tagToRemove));
+        dispatch({ type: 'REMOVE_TAG', payload: tagToRemove });
     };
 
     const deleteGame = api.game.delete.useMutation({
@@ -152,7 +254,7 @@ export function Settings({ game }: { game: Game }) {
                                 <ArrowLeft className="w-4 h-4" />
                             </Button>
                         </Link>
-                        <h1 className="text-2xl font-bold dark:text-m-accent-ultralight">{game.name}</h1>
+                        <h1 className="text-2xl font-bold dark:text-m-accent-ultralight">{state.name}</h1>
                         <AlertDialog>
                             <AlertDialogTrigger asChild>
                                 <Button variant="ghost" className="hover:bg-m-primary-ultralight dark:text-m-primary-light hover:text-m-white">
@@ -178,37 +280,49 @@ export function Settings({ game }: { game: Game }) {
                                 </AlertDialogContent>
                             </AlertDialog>
                     </div>
-                    <p className="text-m-black dark:text-m-white text-sm line-clamp-4 leading-loose">{game.description}</p>
+                    <p className="text-m-black dark:text-m-white text-sm line-clamp-4 leading-loose">{state.description}</p>
                 </div>
 
                 <div className="mt-auto mb-8">
                     <div className="flex flex-col gap-4 text-m-black dark:text-m-white">
-                        <h2 className="text-lg font-semibold text-m-primary-dark dark:text-m-accent-ultralight">Deployment Stats</h2>
+                        <div className="flex flex-row gap-2 items-center">
+                            <h2 className="text-lg font-semibold text-m-primary-dark dark:text-m-accent-ultralight">Deployment Stats</h2>
+                            {deploymentNotPublished && (
+                                <HoverCard>
+                                    <HoverCardTrigger asChild>
+                                        <AlertCircle className="text-amber-600 dark:text-amber-300 hover:scale-105 transition-all duration-200 rounded-full" />
+                                    </HoverCardTrigger>
+                                    <HoverCardContent className="w-auto text-sm py-2 px-4 bg-white/50 backdrop-blur-sm border-none shadow-none">
+                                        Changes have been made to the deployment settings that have not been published. Redeploy your game to publish these changes.
+                                    </HoverCardContent>
+                                </HoverCard>
+                            )}
+                        </div>
                         
                         <div className="flex flex-col gap-2">
                             <div className="flex justify-between items-center">
                                 <span className="text-sm">vCPUs</span>
-                                <span className="font-mono">{game.deployment?.vCPU || "-"}</span>
+                                <span className="font-mono">{currentDeployment?.vcpu || "-"}</span>
                             </div>
 
                             <div className="flex justify-between items-center">
                                 <span className="text-sm">Memory (RAM)</span>
-                                <span className="font-mono">{game.deployment?.gbRAM || "-"} GB</span>
+                                <span className="font-mono">{currentDeployment?.gbram || "-"} GB</span>
                             </div>
 
                             <div className="flex justify-between items-center">
                                 <span className="text-sm">Region</span>
-                                <span className="font-mono">{game.deployment?.region || "-"}</span>
+                                <span className="font-mono">{deployment?.region || "-"}</span>
                             </div>
 
                             <div className="flex justify-between items-center">
                                 <span className="text-sm">Max Players</span>
-                                <span className="font-mono">{game.deployment?.maxPlayers || "∞"}</span>
+                                <span className="font-mono">{currentDeployment?.maxPlayers || "∞"}</span>
                             </div>
 
                             <div className="flex justify-between items-center">
                                 <span className="text-sm">Auto-Terminate After</span>
-                                <span className="font-mono">{game.deployment?.terminationMinutes ? game.deployment?.terminationMinutes + " min" : "Never"}</span>
+                                <span className="font-mono">{currentDeployment?.terminationMinutes ? currentDeployment?.terminationMinutes + " min" : "Never"}</span>
                             </div>
                         </div>
                     </div>
@@ -216,10 +330,10 @@ export function Settings({ game }: { game: Game }) {
                 
                 <div className="mt-8 flex flex-col gap-4">
                     <div className="flex gap-4 justify-between">
-                        {game.deployment && game.status === "running" && (
+                        {deployment && game.status === "running" && (
                             <HoverCard>
                                 <HoverCardTrigger asChild>
-                                    <Button className="flex-1 border-none bg-teal-500/40 text-teal-500" onClick={handleDeploy}>
+                                    <Button className="flex-1 border-none bg-teal-500/70 hover:bg-teal-500 text-white" onClick={handleDeploy}>
                                         <RefreshCw className="w-4 h-4" />
                                     </Button>
                                 </HoverCardTrigger>
@@ -231,7 +345,7 @@ export function Settings({ game }: { game: Game }) {
 
                         <HoverCard>
                             <HoverCardTrigger asChild>
-                                <Button className="flex-1 border-none bg-orange-500/40 text-orange-500" onClick={() => router.push("/edit/" + game.id)}>
+                                <Button className="flex-1 border-none bg-orange-500/70 hover:bg-orange-500 text-white" onClick={() => router.push("/edit/" + game.id)}>
                                     <Code className="w-4 h-4" />
                                 </Button>
                             </HoverCardTrigger>
@@ -242,7 +356,18 @@ export function Settings({ game }: { game: Game }) {
 
                         <HoverCard>
                             <HoverCardTrigger asChild>
-                                <Button className="flex-1 border-none bg-green-500/40 text-green-500" onClick={callUpdateGame}>
+                                <Button className="flex-1 border-none bg-purple-500/70 hover:bg-purple-500 text-white" onClick={() => dispatch({ type: 'RESET', payload: { game, deployment } })}>
+                                    <RefreshCw className="w-4 h-4" />
+                                </Button>
+                            </HoverCardTrigger>
+                            <HoverCardContent className="w-auto text-sm py-2 px-4 bg-white/50 backdrop-blur-sm border-none shadow-none">
+                                Reset all changes
+                            </HoverCardContent>
+                        </HoverCard>
+
+                        <HoverCard>
+                            <HoverCardTrigger asChild>
+                                <Button className={`flex-1 border-none ${state.changed ? "bg-green-500/70 hover:bg-green-500 text-white" : "bg-green-500/20 hover:bg-green-500/20 text-green-500"}`} disabled={!state.changed} onClick={callUpdateGame}>
                                     <Save className="w-4 h-4" />
                                 </Button>
                             </HoverCardTrigger>
@@ -304,7 +429,7 @@ export function Settings({ game }: { game: Game }) {
                                     <CardContent>
                                         <div className="flex justify-between items-center">
                                             <span>Current Players</span>
-                                            <span className="font-medium">0/{game.deployment?.maxPlayers ?? 0}</span>
+                                            <span className="font-medium">{currentDeployment?.players ?? 0}/{currentDeployment?.maxPlayers ?? 0}</span>
                                         </div>
                                     </CardContent>
                                 </Card>
@@ -340,9 +465,9 @@ export function Settings({ game }: { game: Game }) {
                                             <label className="text-sm font-medium">Name</label>
                                             <Input 
                                                 autoComplete="off"
-                                                value={name}
+                                                value={state.name}
                                                 maxLength={64}
-                                                onChange={e => setName(e.target.value)} 
+                                                onChange={e => dispatch({ type: 'SET_NAME', payload: e.target.value })} 
                                                 className="w-full border-m-primary-ultralight"
                                             />
                                         </div>
@@ -350,16 +475,16 @@ export function Settings({ game }: { game: Game }) {
                                             <label className="text-sm font-medium">Description</label>
                                             <Textarea 
                                                 autoComplete="off"
-                                                value={description} 
+                                                value={state.description} 
                                                 maxLength={4096}
-                                                onChange={e => setDescription(e.target.value)} 
+                                                onChange={e => dispatch({ type: 'SET_DESCRIPTION', payload: e.target.value })} 
                                                 className="resize-none h-24 w-full border-m-primary-ultralight"
                                             />
                                         </div>
                                         <div className="space-y-2">
                                             <label className="text-sm font-medium">Tags</label>
                                             <div className="flex flex-wrap gap-2 mb-2">
-                                                {tags.map((tag) => (
+                                                {state.tags.map((tag) => (
                                                     <Badge
                                                         key={tag}
                                                         variant="secondary"
@@ -377,8 +502,8 @@ export function Settings({ game }: { game: Game }) {
                                             </div>
                                             <div className="flex gap-2">
                                                 <Input
-                                                    value={newTag}
-                                                    onChange={(e) => setNewTag(e.target.value)}
+                                                    value={state.newTag}
+                                                    onChange={(e) => dispatch({ type: 'SET_NEW_TAG', payload: e.target.value })}
                                                     placeholder="Add a tag"
                                                     className="flex-1"
                                                     onKeyDown={(e) => {
@@ -394,7 +519,7 @@ export function Settings({ game }: { game: Game }) {
                                     </CardContent>
                                 </Card>
 
-                                {game.deployment && (
+                                {deployment && (
                                     <Card className="bg-m-white dark:bg-m-primary-blueshift text-m-black dark:text-m-white w-full border-m-primary-ultralight">
                                         <CardHeader>
                                             <CardTitle>Deployment Settings</CardTitle>
@@ -402,32 +527,57 @@ export function Settings({ game }: { game: Game }) {
                                         </CardHeader>
                                         <CardContent className="space-y-4">
                                             <div className="flex items-center justify-between">
-                                                <div className="space-y-0.5">
-                                                    <label className="text-sm font-medium">Require Players To Sign In With Multyx</label>
-                                                </div>
-                                                <Switch 
-                                                    checked={forceSignIn} 
-                                                    onCheckedChange={setForceSignIn}
-                                                    className="data-[state=checked]:bg-m-primary"
+                                                <label htmlFor="forceSignIn" className="text-sm font-medium">Require Players To Sign In With Multyx</label>
+                                                <Checkbox 
+                                                    id="forceSignIn"
+                                                    checked={state.forceSignIn} 
+                                                    onCheckedChange={(checked) => dispatch({ type: 'SET_FORCE_SIGN_IN', payload: checked as boolean })}
+                                                    className="data-[state=checked]:bg-m-primary data-[state=checked]:border-m-primary dark:border-m-white dark:data-[state=checked]:bg-m-white"
                                                 />
                                             </div>
 
                                             <div className="space-y-2">
-                                                <label className="text-sm font-medium">Maximum Players</label>
+                                                <div className="flex items-center justify-between">
+                                                    <label htmlFor="hasMaxPlayers" className="text-sm font-medium">Maximum Players</label>
+                                                    <Checkbox 
+                                                        id="hasMaxPlayers"
+                                                        checked={state.hasMaxPlayers} 
+                                                        onCheckedChange={(checked) => dispatch({ type: 'SET_HAS_MAX_PLAYERS', payload: checked as boolean })}
+                                                        className="data-[state=checked]:bg-m-primary data-[state=checked]:border-m-primary dark:border-m-white dark:data-[state=checked]:bg-m-white"
+                                                    />
+                                                </div>
                                                 <Input 
-                                                    type="number" 
-                                                    value={maxPlayers} 
-                                                    onChange={e => setMaxPlayers(parseInt(e.target.value))} 
+                                                    type="number"
+                                                    value={state.hasMaxPlayers ? state.maxPlayers : 0}
+                                                    disabled={!state.hasMaxPlayers}
+                                                    onChange={e => {
+                                                        let value = parseInt(e.target.value);
+                                                        if(isNaN(value)) value = state.maxPlayers;
+                                                        dispatch({ type: 'SET_MAX_PLAYERS', payload: value });
+                                                    }}
                                                     className="w-full bg-m-white dark:bg-m-primary-blueshift border-m-primary-ultralight"
                                                 />
                                             </div>
 
                                             <div className="space-y-2">
-                                                <label className="text-sm font-medium">Termination Minutes</label>
+                                                <div className="flex items-center justify-between">
+                                                    <label htmlFor="hasTermination" className="text-sm font-medium">Termination Minutes</label>
+                                                    <Checkbox 
+                                                        id="hasTermination"
+                                                        checked={state.hasTermination} 
+                                                        onCheckedChange={(checked) => dispatch({ type: 'SET_HAS_TERMINATION', payload: checked as boolean })}
+                                                        className="data-[state=checked]:bg-m-primary data-[state=checked]:border-m-primary dark:border-m-white dark:data-[state=checked]:bg-m-white"
+                                                    />
+                                                </div>
                                                 <Input 
                                                     type="number" 
-                                                    value={terminationMinutes} 
-                                                    onChange={e => setTerminationMinutes(parseInt(e.target.value))} 
+                                                    value={state.hasTermination ? state.terminationMinutes : 0}
+                                                    disabled={!state.hasTermination}
+                                                    onChange={e => {
+                                                        let value = parseInt(e.target.value);
+                                                        if(isNaN(value)) value = state.terminationMinutes;
+                                                        dispatch({ type: 'SET_TERMINATION_MINUTES', payload: value });
+                                                    }} 
                                                     className="w-full bg-m-white dark:bg-m-primary-blueshift border-m-primary-ultralight"
                                                 />
                                             </div>
