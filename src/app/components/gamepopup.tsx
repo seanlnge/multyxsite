@@ -21,15 +21,14 @@ const FileIcon = (props: { extension: string, className?: string }) => {
 };
 
 export default function GamePopup({ game, owner }: { game: Game, owner: boolean }) {
-    const { data: deployment } = api.deploy.get.useQuery({ gameId: game.id });
+    const { data: deployment } = api.deploy.getRunningDeployment.useQuery({ gameId: game.id });
+    const { data: imageUrl } = api.game.getPresignedImageGetUrl.useQuery({ gameId: game.id });
     const router = useRouter();
-
-    const popupId = "popup-" + game.id;
 
     return <Dialog>
         <DialogTrigger asChild>
-            <div id={popupId} className="relative bg-[url(/gradient_purple.png)] bg-cover bg-fixed bg-center aspect-square shadow-xl hover:shadow-xl shadow-m-black/50 dark:shadow-m-white/20 dark:hover:shadow-m-white/50 transition-all duration-300 hover:cursor-pointer flex flex-col">
-                <img src={deployment?.imageUrl || "/gradient_purple.png"} className="absolute inset-0 w-full h-full object-cover z-10" />
+            <div className="relative bg-[url(/gradient_purple.png)] bg-cover bg-fixed bg-center aspect-square shadow-xl hover:shadow-xl shadow-m-black/50 dark:shadow-m-white/20 dark:hover:shadow-m-white/50 transition-all duration-300 hover:cursor-pointer flex flex-col">
+                <img src={imageUrl || "/gradient_purple.png"} className="absolute inset-0 w-full h-full object-cover z-10" />
                 <div className="flex z-20 bg-m-white dark:bg-m-primary-blueshift px-6 py-4">
                     <h1 className="text-lg mr-auto text-m-black dark:text-m-white">{game.name}</h1>
                     <HoverCard>
@@ -80,7 +79,7 @@ export default function GamePopup({ game, owner }: { game: Game, owner: boolean 
                     
                     {/* Game preview image */}
                     <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-muted">
-                        <img src={deployment?.imageUrl} alt={game.name} className="absolute inset-0 w-full h-full object-cover" />
+                        <img src={imageUrl ?? "/gradient_purple.png"} alt={game.name} className="absolute inset-0 w-full h-full object-cover" />
                     </div>
 
                     <div className="flex flex-row gap-2">

@@ -1,27 +1,20 @@
 "use client";
 
+import type { DeploymentCache } from "~/server/aws/redis";
 import type { Game } from "~/server/db/schema";
 import Link from "next/link";
 import { Button } from "~/app/components/ui/button";
-import { api } from "~/trpc/react";
 import { Settings, Share2, Clock, Cpu, MemoryStick, Info } from "lucide-react";
 import { TimeToString } from "~/lib/utils";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "~/app/components/ui/card";
 import { Badge } from "~/app/components/ui/badge";
-import { Avatar, AvatarFallback, AvatarImage } from "~/app/components/ui/avatar";
-import { Separator } from "~/app/components/ui/separator";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/app/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "~/app/components/ui/tooltip";
+import { api } from "~/trpc/react";
 
-export function GamePage({ game, owner }: { game: Game, owner: boolean }) {
+export function GamePage({ game, owner, deployment }: { game: Game, owner: boolean, deployment: DeploymentCache | null }) {
     const router = useRouter();
-    const { data: deployment } = api.deploy.get.useQuery({
-        gameId: game.id
-    }, {
-        enabled: !!game.deployment,
-        refetchInterval: 3000
-    });
+    const { data: imageUrl } = api.game.getPresignedImageGetUrl.useQuery({ gameId: game.id });
 
     return (
         <div className="min-h-screen">
@@ -52,7 +45,7 @@ export function GamePage({ game, owner }: { game: Game, owner: boolean }) {
                     
                     <div className="flex-1 flex flex-row gap-10 h-[calc(60vh-120px)]">
                         <div className="ml-16 mr-4">
-                            <img src={deployment?.imageUrl} alt={game.name} className="rounded-lg w-full h-full aspect-square object-cover" />
+                            <img src={imageUrl ?? "/gradient_purple.png"} alt={game.name} className="rounded-lg w-full h-full aspect-square object-cover" />
                         </div>
                         <div className="flex-1 flex flex-col gap-6 pr-6 md:pr-12 justify-center">
                             <div className="flex items-center gap-4">
@@ -84,11 +77,11 @@ export function GamePage({ game, owner }: { game: Game, owner: boolean }) {
                             <div className="flex gap-4">
                                 <div className="flex items-center gap-2">
                                     <Cpu className="size-4" />
-                                    <span>{deployment.vCPU} vCPUs</span>
+                                    <span>{deployment.vcpu} vCPUs</span>
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <MemoryStick className="size-4" />
-                                    <span>{deployment.gbRAM} GB RAM</span>
+                                    <span>{deployment.gbram} GB RAM</span>
                                 </div>
                             </div>
                         )}

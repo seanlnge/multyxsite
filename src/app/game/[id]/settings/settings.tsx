@@ -10,7 +10,7 @@ import { Textarea } from "~/app/components/ui/textarea";
 import { Checkbox } from "~/app/components/ui/checkbox";
 import { api } from "~/trpc/react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/app/components/ui/card";
-import { Trash2, ArrowLeft, Pause, Code, RefreshCw, Save, Tag, AlertCircle } from "lucide-react";
+import { Trash2, ArrowLeft, Pause, Code, RefreshCw, Save, Tag, AlertCircle, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "~/app/components/ui/hover-card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "~/app/components/ui/tabs";
@@ -76,14 +76,12 @@ const settingsReducer = (state: SettingsState, action: SettingsAction): Settings
             return { 
                 ...state, 
                 hasMaxPlayers: action.payload,
-                maxPlayers: action.payload ? (state.maxPlayers || 1) : 0,
                 changed: true 
             };
         case 'SET_HAS_TERMINATION':
             return { 
                 ...state, 
                 hasTermination: action.payload,
-                terminationMinutes: action.payload ? (state.terminationMinutes || 30) : 0,
                 changed: true 
             };
         case 'SET_TAGS':
@@ -115,21 +113,22 @@ const settingsReducer = (state: SettingsState, action: SettingsAction): Settings
     }
 };
 
-export function Settings({ game, deployment, currentDeployment }: { game: Game, deployment: Deployment, currentDeployment: DeploymentCache | null }) {
+export function Settings({ game, savedDeployment, currentDeployment }: { game: Game, savedDeployment: Deployment | null, currentDeployment: DeploymentCache | null }) {
     const { toast } = useToast();
     const router = useRouter();
+    const { data: status } = api.game.getStatus.useQuery({ gameId: game.id }, { refetchInterval: 1000 });
 
-    const [state, dispatch] = useReducer(settingsReducer, initialState(game, deployment));
+    const [state, dispatch] = useReducer(settingsReducer, initialState(game, savedDeployment));
 
-    const [deploymentNotPublished, setDeploymentNotPublished] = useState(deployment?.forceSignIn != currentDeployment?.forceSignIn ||
-                    deployment?.maxPlayers != currentDeployment?.maxPlayers ||
-                    deployment?.terminationMinutes != currentDeployment?.terminationMinutes);
+    const [deploymentNotPublished, setDeploymentNotPublished] = useState(savedDeployment?.forceSignIn != currentDeployment?.forceSignIn ||
+                    savedDeployment?.maxPlayers != currentDeployment?.maxPlayers ||
+                    savedDeployment?.terminationMinutes != currentDeployment?.terminationMinutes);
     
     useEffect(() => {
-        setDeploymentNotPublished(deployment?.forceSignIn != currentDeployment?.forceSignIn ||
-                    deployment?.maxPlayers != currentDeployment?.maxPlayers ||
-                    deployment?.terminationMinutes != currentDeployment?.terminationMinutes);
-    }, [deployment, currentDeployment]);
+        setDeploymentNotPublished(savedDeployment?.forceSignIn != currentDeployment?.forceSignIn ||
+                    savedDeployment?.maxPlayers != currentDeployment?.maxPlayers ||
+                    savedDeployment?.terminationMinutes != currentDeployment?.terminationMinutes);
+    }, [savedDeployment, currentDeployment]);
 
     const updateGame = api.game.update.useMutation(); 
     const updateDeployment = api.deploy.save.useMutation();
@@ -149,7 +148,7 @@ export function Settings({ game, deployment, currentDeployment }: { game: Game, 
             description: state.description,
         });
 
-        if(!deployment) {
+        if(!savedDeployment) {
             return toast({
                 title: "Success!",
                 description: "Your game has been updated successfully",
@@ -160,12 +159,12 @@ export function Settings({ game, deployment, currentDeployment }: { game: Game, 
 
         await updateDeployment.mutateAsync({
             gameId: game.id,
-            technology: deployment.technology as "javascript" | "typescript",
-            runCommand: deployment.runCommand,
-            vCPU: deployment.vCPU,
-            gbRAM: deployment.gbRAM,
-            terminationMinutes: state.terminationMinutes,
-            maxPlayers: state.maxPlayers,
+            technology: savedDeployment.technology as "javascript" | "typescript",
+            runCommand: savedDeployment.runCommand,
+            vCPU: savedDeployment.vCPU,
+            gbRAM: savedDeployment.gbRAM,
+            terminationMinutes: state.hasTermination ? state.terminationMinutes : 0,
+            maxPlayers: state.hasMaxPlayers ? state.maxPlayers : 0,
             forceSignIn: state.forceSignIn,
         });
 
@@ -216,7 +215,7 @@ export function Settings({ game, deployment, currentDeployment }: { game: Game, 
                 title: "Error",
                 description: "Failed to undeploy the game",
                 duration: 3000,
-                className: "bg-red-300",
+                variant: "destructive",
             });
         }
     };
@@ -226,7 +225,7 @@ export function Settings({ game, deployment, currentDeployment }: { game: Game, 
             // First save the current settings
             await callUpdateGame();
             // Then deploy the game
-            await deployGame.mutateAsync({ gameId: game.id });
+            await deployGame.mutateAsync({ gameId: game.id, force: true });
             toast({
                 title: "Success!",
                 description: "Your game is being deployed",
@@ -238,7 +237,7 @@ export function Settings({ game, deployment, currentDeployment }: { game: Game, 
                 title: "Error",
                 description: "Failed to deploy the game",
                 duration: 3000,
-                className: "bg-red-300",
+                variant: "destructive",
             });
         }
     };
@@ -287,7 +286,7 @@ export function Settings({ game, deployment, currentDeployment }: { game: Game, 
                     <div className="flex flex-col gap-4 text-m-black dark:text-m-white">
                         <div className="flex flex-row gap-2 items-center">
                             <h2 className="text-lg font-semibold text-m-primary-dark dark:text-m-accent-ultralight">Deployment Stats</h2>
-                            {deploymentNotPublished && (
+                            {currentDeployment && deploymentNotPublished && (
                                 <HoverCard>
                                     <HoverCardTrigger asChild>
                                         <AlertCircle className="text-amber-600 dark:text-amber-300 hover:scale-105 transition-all duration-200 rounded-full" />
@@ -312,7 +311,7 @@ export function Settings({ game, deployment, currentDeployment }: { game: Game, 
 
                             <div className="flex justify-between items-center">
                                 <span className="text-sm">Region</span>
-                                <span className="font-mono">{deployment?.region || "-"}</span>
+                                <span className="font-mono">{savedDeployment?.region || "-"}</span>
                             </div>
 
                             <div className="flex justify-between items-center">
@@ -330,7 +329,7 @@ export function Settings({ game, deployment, currentDeployment }: { game: Game, 
                 
                 <div className="mt-8 flex flex-col gap-4">
                     <div className="flex gap-4 justify-between">
-                        {deployment && game.status === "running" && (
+                        {savedDeployment && status === "running" && (
                             <HoverCard>
                                 <HoverCardTrigger asChild>
                                     <Button className="flex-1 border-none bg-teal-500/70 hover:bg-teal-500 text-white" onClick={handleDeploy}>
@@ -356,7 +355,7 @@ export function Settings({ game, deployment, currentDeployment }: { game: Game, 
 
                         <HoverCard>
                             <HoverCardTrigger asChild>
-                                <Button className="flex-1 border-none bg-purple-500/70 hover:bg-purple-500 text-white" onClick={() => dispatch({ type: 'RESET', payload: { game, deployment } })}>
+                                <Button className="flex-1 border-none bg-purple-500/70 hover:bg-purple-500 text-white" onClick={() => dispatch({ type: 'RESET', payload: { game, deployment: savedDeployment } })}>
                                     <RefreshCw className="w-4 h-4" />
                                 </Button>
                             </HoverCardTrigger>
@@ -376,17 +375,17 @@ export function Settings({ game, deployment, currentDeployment }: { game: Game, 
                             </HoverCardContent>
                         </HoverCard>
                     </div>
-                    {(game.status === "failed" || game.status === "undeployed" || game.status === "stopped") && (    
+                    {(status === "failed" || status === "undeployed" || status === "stopped") && (    
                         <Button className="w-full bg-m-primary-light hover:bg-m-primary-ultralight text-m-white" onClick={handleDeploy}>
                             Deploy Game
                         </Button>
                     )}
-                    {game.status === "building" && (
+                    {status === "building" && (
                         <Button className="w-full bg-m-primary-light hover:bg-m-primary-ultralight text-m-white" disabled={true}>
                             Deploying...
                         </Button>
                     )}
-                    {game.status === "running" && (
+                    {status === "running" && (
                         <Button className="w-full bg-red-400 hover:bg-red-500 text-m-white" onClick={handleUndeploy}>
                             Undeploy Game
                         </Button>
@@ -412,12 +411,12 @@ export function Settings({ game, deployment, currentDeployment }: { game: Game, 
                                     <CardContent>
                                         <div className="flex items-center gap-2">
                                             <div className={`h-3 w-3 rounded-full ${
-                                                game.status === "running" ? "bg-green-500" :
-                                                game.status === "building" ? "bg-yellow-500" :
-                                                game.status === "failed" ? "bg-red-500" :
+                                                status === "running" ? "bg-green-500" :
+                                                status === "building" ? "bg-yellow-500" :
+                                                status === "failed" ? "bg-red-500" :
                                                 "bg-gray-500"
                                             }`} />
-                                            <span className="capitalize">{game.status}</span>
+                                            <span className="capitalize">{status}</span>
                                         </div>
                                     </CardContent>
                                 </Card>
@@ -519,31 +518,44 @@ export function Settings({ game, deployment, currentDeployment }: { game: Game, 
                                     </CardContent>
                                 </Card>
 
-                                {deployment && (
+                                {savedDeployment && (
                                     <Card className="bg-m-white dark:bg-m-primary-blueshift text-m-black dark:text-m-white w-full border-m-primary-ultralight">
                                         <CardHeader>
-                                            <CardTitle>Deployment Settings</CardTitle>
+                                            <CardTitle className="flex items-center justify-between">
+                                                <h1>Deployment Settings</h1>
+                                                <HoverCard>
+                                                    <HoverCardTrigger asChild>
+                                                        <Link className="text-sm font-normal text-m-primary-ultralight underline underline-offset-4 hover:text-m-primary flex items-center" href={"/deploy/" + game.id}>
+                                                            All Settings
+                                                            <ArrowUpRight className="w-4 h-4 m-0 p-0" />
+                                                        </Link>
+                                                    </HoverCardTrigger>
+                                                    <HoverCardContent className="w-auto font-normal text-sm py-2 px-4 bg-white/50 backdrop-blur-sm border-none shadow-none">
+                                                        To change the region, vCPU, or memory, visit the deployment page.
+                                                    </HoverCardContent>
+                                                </HoverCard>
+                                            </CardTitle>
                                             <CardDescription className="opacity-80">Configure how your game is deployed</CardDescription>
                                         </CardHeader>
                                         <CardContent className="space-y-4">
-                                            <div className="flex items-center justify-between">
+                                            <div className="flex items-center justify-start gap-4">
                                                 <label htmlFor="forceSignIn" className="text-sm font-medium">Require Players To Sign In With Multyx</label>
                                                 <Checkbox 
                                                     id="forceSignIn"
                                                     checked={state.forceSignIn} 
-                                                    onCheckedChange={(checked) => dispatch({ type: 'SET_FORCE_SIGN_IN', payload: checked as boolean })}
-                                                    className="data-[state=checked]:bg-m-primary data-[state=checked]:border-m-primary dark:border-m-white dark:data-[state=checked]:bg-m-white"
+                                                    onCheckedChange={(checked) => dispatch({ type: 'SET_FORCE_SIGN_IN', payload: checked as boolean })}    
+                                                    className="data-[state=checked]:bg-m-primary border-m-primary"
                                                 />
                                             </div>
 
                                             <div className="space-y-2">
-                                                <div className="flex items-center justify-between">
+                                                <div className="flex items-center justify-start gap-4">
                                                     <label htmlFor="hasMaxPlayers" className="text-sm font-medium">Maximum Players</label>
                                                     <Checkbox 
                                                         id="hasMaxPlayers"
                                                         checked={state.hasMaxPlayers} 
                                                         onCheckedChange={(checked) => dispatch({ type: 'SET_HAS_MAX_PLAYERS', payload: checked as boolean })}
-                                                        className="data-[state=checked]:bg-m-primary data-[state=checked]:border-m-primary dark:border-m-white dark:data-[state=checked]:bg-m-white"
+                                                        className="data-[state=checked]:bg-m-primary border-m-primary"
                                                     />
                                                 </div>
                                                 <Input 
@@ -552,7 +564,8 @@ export function Settings({ game, deployment, currentDeployment }: { game: Game, 
                                                     disabled={!state.hasMaxPlayers}
                                                     onChange={e => {
                                                         let value = parseInt(e.target.value);
-                                                        if(isNaN(value)) value = state.maxPlayers;
+                                                        if(isNaN(value)) value = 0;
+                                                        e.target.value = value.toString();
                                                         dispatch({ type: 'SET_MAX_PLAYERS', payload: value });
                                                     }}
                                                     className="w-full bg-m-white dark:bg-m-primary-blueshift border-m-primary-ultralight"
@@ -560,13 +573,13 @@ export function Settings({ game, deployment, currentDeployment }: { game: Game, 
                                             </div>
 
                                             <div className="space-y-2">
-                                                <div className="flex items-center justify-between">
+                                                <div className="flex items-center justify-start gap-4">
                                                     <label htmlFor="hasTermination" className="text-sm font-medium">Termination Minutes</label>
                                                     <Checkbox 
                                                         id="hasTermination"
                                                         checked={state.hasTermination} 
                                                         onCheckedChange={(checked) => dispatch({ type: 'SET_HAS_TERMINATION', payload: checked as boolean })}
-                                                        className="data-[state=checked]:bg-m-primary data-[state=checked]:border-m-primary dark:border-m-white dark:data-[state=checked]:bg-m-white"
+                                                        className="data-[state=checked]:bg-m-primary border-m-primary"
                                                     />
                                                 </div>
                                                 <Input 
@@ -575,7 +588,8 @@ export function Settings({ game, deployment, currentDeployment }: { game: Game, 
                                                     disabled={!state.hasTermination}
                                                     onChange={e => {
                                                         let value = parseInt(e.target.value);
-                                                        if(isNaN(value)) value = state.terminationMinutes;
+                                                        if(isNaN(value)) value = 0;
+                                                        e.target.value = value.toString();
                                                         dispatch({ type: 'SET_TERMINATION_MINUTES', payload: value });
                                                     }} 
                                                     className="w-full bg-m-white dark:bg-m-primary-blueshift border-m-primary-ultralight"

@@ -27,7 +27,7 @@ export function SignedInNavigation(props: { user: Session['user'] }) {
     const user = props.user;
     const router = useRouter();
     const [theme, setTheme] = useState<'light' | 'dark'>('dark');
-    const { data: notifications = [], refetch: refetchNotifications } = api.profile.notifications.useQuery();
+    const { data: notifications = [] } = api.profile.notifications.useQuery(undefined, { refetchInterval: 3000 });
     const { mutate: readMutate } = api.profile.markAsRead.useMutation();
     const unreadCount = notifications.filter(n => !n.read).length;
 
@@ -99,7 +99,7 @@ export function SignedInNavigation(props: { user: Session['user'] }) {
             </Button>
             <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild>
-                    <Button variant="link" size="icon" className="text-m-white relative" onClick={() => refetchNotifications()}>
+                    <Button variant="link" size="icon" className="text-m-white relative">
                         <Bell />
                         {unreadCount > 0 && (
                             <Badge variant="destructive" className="absolute -top-0.5 -right-0.5 h-4 w-4 p-0 flex items-center justify-center">

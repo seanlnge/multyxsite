@@ -15,7 +15,7 @@ export default async function ({ params }: { params: Promise<{ id: string }> }) 
         redirect: "/explore"
     });
 
-    const deployment = await api.deploy.get({ gameId: id });
+    const deployment = await api.deploy.getSavedDeployment({ gameId: id });
 
     if(!deployment) return Error500({
         message: "Could not find client files",

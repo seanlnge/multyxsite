@@ -33,6 +33,58 @@ export const gameRouter = createTRPCRouter({
 
             return await ctx.db.query.games.findFirst(config) as Game;
         }),
+
+    getPresignedImageGetUrl: publicProcedure
+        .input(z.object({ gameId: z.number() }))
+        .query(async ({ ctx, input }) => {
+            const game = await ctx.db.query.games.findFirst({
+                where: eq(games.id, input.gameId)
+            });
+
+            if(!game) throw new TRPCError({
+                code: "BAD_REQUEST",
+                message: "Game does not exist"
+            });
+
+            const getUrl = await aws.s3.GetPresignedImageGetUrl(game.id);
+            return getUrl;
+        }),
+
+    getPresignedImagePutUrl: protectedProcedure
+        .input(z.object({ gameId: z.number() }))
+        .query(async ({ ctx, input }) => {
+            const game = await ctx.db.query.games.findFirst({
+                where: eq(games.id, input.gameId)
+            });
+
+            if(!game) throw new TRPCError({
+                code: "BAD_REQUEST",
+                message: "Game does not exist"
+            });
+
+            if(game.createdById != ctx.session.user.id) throw new TRPCError({
+                code: "FORBIDDEN",
+                message: "You do not have permission to access this game"
+            });
+
+            const putUrl = await aws.s3.GetPresignedImagePutUrl(game.id);
+            return putUrl;
+        }),
+
+    getStatus: publicProcedure
+        .input(z.object({ gameId: z.number() }))
+        .query(async ({ ctx, input }) => {
+            const status = await ctx.db.select({
+                status: games.status
+            }).from(games).where(eq(games.id, input.gameId)).limit(1);
+
+            if(!status) throw new TRPCError({
+                code: "BAD_REQUEST",
+                message: "Game does not exist"
+            });
+
+            return status[0]?.status;
+        }),
     
     getGames: publicProcedure
         .input(z.object({

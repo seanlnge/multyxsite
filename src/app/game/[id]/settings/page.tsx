@@ -8,15 +8,11 @@ import Error404 from "~/app/pages/404";
 export default async function SettingsPage({ params }: { params: Promise<{ id: string }> }) {
     const session = await auth();
     const id = parseInt((await params).id);
-    const current = await api.deploy.getCurrent({ gameId: id });
-    const deployment = await api.deploy.get({ gameId: id });
 
-    if(deployment == null) return Error404({
-        message: "Unfortunately, this game was not found",
-        redirect: '/games'
-    });
+    const game = await api.game.get({ gameId: id });
+    const runningDeployment = await api.deploy.getRunningDeployment({ gameId: id });
+    const savedDeployment = await api.deploy.getSavedDeployment({ gameId: id });
 
-    const game = deployment.game;
     if(game.createdById != session?.user.id) return Error404({
         message: "Unfortunately, this game was not found",
         redirect: '/games'
@@ -25,7 +21,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ id: s
     return (<main>
         <NavigationBar user={session?.user} />
         <div className="size-[72px]"></div>
-        <Settings game={game} deployment={deployment} currentDeployment={current} />
+        <Settings game={game} savedDeployment={savedDeployment} currentDeployment={runningDeployment} />
         <Footer user={session?.user} />
     </main>);
 }

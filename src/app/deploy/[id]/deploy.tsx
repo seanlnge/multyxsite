@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, ChevronLeft, ChevronRight, ChevronsLeftRight, CircleCheck, Clock, Cpu, Dice5, Earth, Rocket, Save, Sun, Upload } from "lucide-react";
+import { ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, ChevronsLeftRight, CircleCheck, Clock, Cpu, Dice5, Earth, Rocket, Save, Sun, Upload } from "lucide-react";
 import { Dispatch, SetStateAction, useEffect, useState } from "react";
 import { useToast } from "~/app/components/hooks/use-toast";
 import { Button } from "~/app/components/ui/button";
@@ -335,8 +335,11 @@ function DeploymentSettings({ game, config, setConfig, creator }: {
                 <div>
                     <h3 className="font-semibold">Your Deploy Tokens</h3>
                     <div className="flex flex-row mt-2">
-                        <p className="w-72">You have <span className="font-semibold text-m-primary-dark">{creator.deployTokens}</span> tokens</p>
-                        <Link href="/tokens" className="font-semibold text-m-primary-dark hover:underline underline-offset-4 hover:text-m-primary-ultradark transition-colors">Get More</Link>
+                        <p className="w-72">You have <span className="font-semibold text-m-primary-dark dark:text-m-accent">{creator.deployTokens}</span> tokens</p>
+                        <Link href="/pricing" className="flex items-center font-normal text-sm text-m-primary-dark underline underline-offset-4 hover:text-m-primary-ultradark dark:text-m-white transition-colors">
+                            Get More
+                            <ArrowUpRight className="w-4 h-4 m-0 p-0" />
+                        </Link>
                     </div>
                 </div>
                 <div>
@@ -347,7 +350,7 @@ function DeploymentSettings({ game, config, setConfig, creator }: {
                                 <Clock className="size-4" />
                                 <p>Cost Per Hour</p>
                             </div>
-                            <p className="font-semibold text-m-primary-dark">{tokensPerHour.toFixed(2)} token{tokensPerHour.toFixed(2) != "1" && "s"}</p>
+                            <p className="font-semibold text-m-primary-dark dark:text-m-accent">{tokensPerHour.toFixed(2)} token{tokensPerHour.toFixed(2) != "1" && "s"}</p>
                         </div>
                         
                         <div className="flex flex-row">
@@ -355,7 +358,7 @@ function DeploymentSettings({ game, config, setConfig, creator }: {
                                 <Sun className="size-4" />
                                 <p>Cost Per Day</p>
                             </div>
-                            <p className="font-semibold text-m-primary-dark">{(tokensPerHour*24).toFixed(2)} tokens</p>
+                            <p className="font-semibold text-m-primary-dark dark:text-m-accent">{(tokensPerHour*24).toFixed(2)} tokens</p>
                         </div>
 
                         <div className="flex flex-row">
@@ -363,7 +366,7 @@ function DeploymentSettings({ game, config, setConfig, creator }: {
                                 <CalendarDays className="size-4" />
                                 <p>Cost Per Month</p>
                             </div>
-                            <p className="font-semibold text-m-primary-dark">{(tokensPerHour*24*365/12).toFixed(2)} tokens</p>
+                            <p className="font-semibold text-m-primary-dark dark:text-m-accent">{(tokensPerHour*24*365/12).toFixed(2)} tokens</p>
                         </div>
                     </div>
                 </div>
@@ -378,7 +381,8 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
     const [tags, setTags] = useState<string[]>(game.tags?.map(t => t.tag) ?? []);
     const [tagInput, setTagInput] = useState("");
 
-    const { data: imageUrls } = api.deploy.getPresignedImageUrls.useQuery({ gameId: game.id });
+    const { data: getUrl } = api.game.getPresignedImageGetUrl.useQuery({ gameId: game.id });
+    const { data: putUrl } = api.game.getPresignedImagePutUrl.useQuery({ gameId: game.id });
 
     const handleTagInput = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
@@ -399,16 +403,17 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
     };
 
     const storeImage = async () => {
-        if(!imageUrls?.putUrl) return;
+        if(!putUrl) return;
 
         const file = document.getElementById("image-upload") as HTMLInputElement;
         if(!file?.files?.length) return;
 
         const image = file.files[0];
-        const response = await fetch(imageUrls.putUrl, { method: "PUT", body: image });
+        const response = await fetch(putUrl, { method: "PUT", body: image });
         if(!response.ok) toast({
             title: "Uh oh!", 
             description: "There was an issue trying to upload your image",
+            duration: 3000,
             variant: "destructive"
         });
     }
@@ -417,11 +422,12 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
         if(error) return toast({
             title: "Uh oh!",
             description: error?.message ?? "There was an issue trying to deploy your code",
+            duration: 3000,
             variant: "destructive"
         });
     }
 
-    const { mutate: saveDeployment, isPending: isLoadingSave } = api.deploy.save.useMutation({
+    const { mutate: saveDeployment, mutateAsync: saveDeploymentAsync, isPending: isLoadingSave } = api.deploy.save.useMutation({
         onMutate: storeImage,
         onError: toastError,
         onSuccess: () => {
@@ -451,9 +457,9 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
     const handleDeploy = async () => {
         try {
             // First save the deployment settings
-            await saveDeployment({ ...config, tags });
+            await saveDeploymentAsync({ ...config });
             // Then deploy the game
-            await createDeployment({ gameId: game.id });
+            createDeployment({ gameId: game.id });
         } catch (error) {
             toastError(error);
         }
@@ -462,12 +468,13 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
     const [imageName, setImageName] = useState("");
 
     useEffect(() => {
-        if(!imageUrls || !document.getElementById("preview-image")) return;
-        fetch(imageUrls.getUrl).then(res => res.blob()).then(blob => {
+        if(!getUrl || !document.getElementById("preview-image")) return;
+        fetch(getUrl).then(res => res.blob()).then(blob => {
             const previewUrl = URL.createObjectURL(blob);
             document.getElementById("preview-image")!.style.backgroundImage = `url("${previewUrl}")`;
         });
-    }, [imageUrls]);
+    }, [getUrl]);
+
     useEffect(() => {
         const file = document.getElementById("image-upload") as HTMLInputElement | null;
         const image = file?.files?.[0];
@@ -517,7 +524,7 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
                 </div>
                 
                 <div className="flex flex-row justify-between mt-auto">
-                    <Button onClick={() => saveDeployment({ ...config, tags })} disabled={isLoadingSave || isLoadingDeploy} className="bg-m-primary-shallow w-32">Save<Save /></Button>
+                    <Button onClick={() => saveDeployment({ ...config })} disabled={isLoadingSave || isLoadingDeploy} className="bg-m-primary-shallow w-32">Save<Save /></Button>
                     <Button onClick={handleDeploy} disabled={isLoadingSave || isLoadingDeploy} className="bg-m-primary-dark text-m-white w-32 font-semibold shadow-lg shadow-m-primary-light">Deploy<Rocket /></Button>
                 </div>
             </div>

@@ -18,7 +18,7 @@ export default async function({ params }: { params: Promise<{ id: string }> }) {
     });
 
     const game = await api.game.get({ gameId: id, creator: true });
-    const deployment = await api.deploy.get({ gameId: id });
+    const deployment = await api.deploy.getSavedDeployment({ gameId: id });
 
     if(game == null || !game.creator) return Error404({
         message: "Unfortunately, this game was not found",

@@ -28,6 +28,7 @@ export type DeploymentCache = {
     terminationMinutes: number,
     forceSignIn: boolean
 };
+
 export async function GetRunningGameData(gameId: number) {
     await ConnectRedis();
 
