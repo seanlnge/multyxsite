@@ -42,10 +42,12 @@ export const deployRouter = createTRPCRouter({
             });
             if(!deployment) return [];
 
-            const cache = await GetRunningGameData(input.gameId);
-            if(!cache) return [];
+            if(deployment.createdById !== ctx.session.user.id) throw new TRPCError({
+                code: "FORBIDDEN",
+                message: "Cannot view another user's logs"
+            });
 
-            const logs = await aws.cloudwatch.getEcsTaskLogStreams(cache.arn);
+            const logs = await aws.cloudwatch.getEcsTaskLogStreams(input.gameId);
             return logs;
         }),
 
@@ -72,7 +74,7 @@ export const deployRouter = createTRPCRouter({
             });
 
             if(game.createdById !== ctx.session.user.id) throw new TRPCError({
-                code: "BAD_REQUEST",
+                code: "FORBIDDEN",
                 message: "Cannot deploy another user's game"
             });
 
@@ -123,7 +125,7 @@ export const deployRouter = createTRPCRouter({
             });
 
             if(game.createdById !== ctx.session.user.id) throw new TRPCError({
-                code: "BAD_REQUEST",
+                code: "FORBIDDEN",
                 message: "Cannot deploy another user's game"
             });
 
@@ -248,7 +250,7 @@ export const deployRouter = createTRPCRouter({
             // Ensure game is running and owner is terminating
             if(game.createdById !== ctx.session.user.id) {
                 return new TRPCError({
-                    code: "BAD_REQUEST",
+                    code: "FORBIDDEN",
                     message: "Cannot undeploy another user's game"
                 });
             }
