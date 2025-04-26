@@ -12,7 +12,7 @@ const logsClient = new CloudWatchLogsClient({
 /**
  * Fetches and logs CloudWatch log stream details for the given ECS task ARN.
  */
-export async function getEcsTaskLogStreams(gameId: number): Promise<string[]> {
+export async function getEcsTaskLogStreams(gameId: number): Promise<{ message: string, timestamp: number }[]> {
     const logStreamName = await logsClient.send(new DescribeLogStreamsCommand({
         logGroupName: `multyx`,
         logStreamNamePrefix: `game-server-${gameId}/game-server/`,
@@ -20,7 +20,7 @@ export async function getEcsTaskLogStreams(gameId: number): Promise<string[]> {
     })).then(r => r.logStreams?.sort((a, b) => b.lastEventTimestamp! - a.lastEventTimestamp!)?.[0]?.logStreamName);
     if(!logStreamName) return [];
 
-    const messages: string[] = [];
+    const messages: { message: string, timestamp: number }[] = [];
     let backwardsToken: string | undefined;
 
     for(let i=0; i<10 || messages.length < 100; i++) {
@@ -32,7 +32,13 @@ export async function getEcsTaskLogStreams(gameId: number): Promise<string[]> {
                 nextToken: backwardsToken,
             })
         );
-        messages.unshift(...events?.map(event => event.message!).filter(Boolean) ?? []);
+
+        const parsedEvents = events?.map(event => ({
+            message: event.message!,
+            timestamp: event.timestamp!
+        })).filter(v => v.message && v.timestamp) ?? [];
+        messages.unshift(...parsedEvents);
+        
         if(backwardsToken === nextBackwardToken) break;
         backwardsToken = nextBackwardToken;
     }

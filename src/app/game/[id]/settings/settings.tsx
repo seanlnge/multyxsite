@@ -18,6 +18,7 @@ import { Badge } from "~/app/components/ui/badge";
 
 import { type Deployment, type Game } from "~/server/db/schema";
 import { type DeploymentCache } from "~/server/aws/redis";
+import { TimeToString } from "~/lib/utils";
 
 type SettingsState = {
     name: string;
@@ -443,7 +444,10 @@ export function Settings({ game, savedDeployment, currentDeployment }: { game: G
                                     <div className="h-[400px] bg-black/90 rounded-lg p-4 font-mono text-sm text-green-400 overflow-y-auto">
                                         <pre>
                                             {logs.data?.map((log, index) => (
-                                                <div key={index}>{log}</div>
+                                                <div key={index} className="flex gap-2">
+                                                    <span className="text-gray-400 tracking-tighter">{new Date(log.timestamp).toUTCString()} |</span>
+                                                    <span>{log.message}</span>
+                                                </div>
                                             ))}
                                         </pre>
                                     </div>
