@@ -26,7 +26,8 @@ export type DeploymentCache = {
     clientFolderHash: string,
     maxPlayers: number,
     terminationMinutes: number,
-    forceSignIn: boolean
+    forceSignIn: boolean,
+    tokensUsed: number
 };
 
 export async function GetRunningGameData(gameId: number) {
@@ -40,6 +41,7 @@ export async function GetRunningGameData(gameId: number) {
     if(typeof game.forceSignIn == "string") game.forceSignIn = game.forceSignIn == "1";
     if(typeof game.maxPlayers == "string") game.maxPlayers = parseInt(game.maxPlayers);
     if(typeof game.terminationMinutes == "string") game.terminationMinutes = parseInt(game.terminationMinutes);
+    if(typeof game.tokensUsed == "string") game.tokensUsed = parseFloat(game.tokensUsed);
     
     return game as Merge<DeploymentCache & { ip: string, arn: string }>;
 }

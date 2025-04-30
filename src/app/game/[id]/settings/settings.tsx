@@ -18,7 +18,7 @@ import { Badge } from "~/app/components/ui/badge";
 
 import { type Deployment, type Game } from "~/server/db/schema";
 import { type DeploymentCache } from "~/server/aws/redis";
-import { TimeToString } from "~/lib/utils";
+import { CalculateTokensPerHour, cn, TimeToString } from "~/lib/utils";
 
 type SettingsState = {
     name: string;
@@ -444,7 +444,18 @@ export function Settings({ game, savedDeployment, currentDeployment }: { game: G
                             {/* Console Output */}
                             <Card className="col-span-2 bg-m-white dark:bg-m-primary-blueshift text-m-black dark:text-m-white border-m-primary-ultralight">
                                 <CardHeader>
-                                    <CardTitle>Console Output</CardTitle>
+                                    <CardTitle className="flex items-center justify-between">
+                                        <span>Console Output</span>
+                                        <Button 
+                                            variant="ghost"
+                                            size="icon"
+                                            onClick={() => logs.refetch()} 
+                                            disabled={logs.isLoading}
+                                            className={`text-m-black p-0 m-0 border-2 border-m-black rounded-full hover:bg-transparent dark:border-m-white/70 dark:text-m-white cursor-pointer ${logs.isLoading && "cursor-not-allowed opacity-50"}`}
+                                        >
+                                            <RefreshCw className={`w-4 h-4 ${logs.isLoading ? 'animate-spin' : ''}`} />
+                                        </Button>
+                                    </CardTitle>
                                 </CardHeader>
                                 <CardContent>
                                     <div className="h-[400px] bg-black/90 rounded-lg p-4 font-mono text-sm text-green-400 overflow-y-auto">
@@ -457,6 +468,43 @@ export function Settings({ game, savedDeployment, currentDeployment }: { game: G
                                             ))}
                                         </pre>
                                     </div>
+                                </CardContent>
+                            </Card>
+
+                            {/* Costs */}
+                            <Card className="col-span-2 bg-m-white dark:bg-m-primary-blueshift text-m-black dark:text-m-white border-m-primary-ultralight">
+                                <CardHeader>
+                                    <CardTitle>Costs</CardTitle>
+                                </CardHeader>
+                                <CardContent>
+                                    { currentDeployment ? (
+                                        <div className="flex gap-16 justify-between items-center">
+                                            <div className="flex-1 grid grid-cols-3 gap-2">
+                                                <h1>{currentDeployment.vcpu} vCPU</h1>
+                                                <h1 className="text-right text-m-accent-ultralight">× 3.2797 tokens/hr</h1>
+                                                <h1 className="text-right text-m-accent-ultralight">= {(parseFloat(currentDeployment.vcpu) * 3.2797).toFixed(4)} tokens/hr</h1>
+                                                <h1>{currentDeployment.gbram} GB RAM</h1>
+                                                <h1 className="text-right text-m-accent-ultralight">× 0.3601 tokens/hr</h1>
+                                                <h1 className="text-right text-m-accent-ultralight">= {(parseFloat(currentDeployment.gbram) * 0.3601).toFixed(4)} tokens/hr</h1>
+                                                <hr className="col-span-3" />
+                                                <h1>Total</h1>
+                                                <h1 className="col-span-2 text-right text-m-accent-ultralight">= {CalculateTokensPerHour(currentDeployment.vcpu, currentDeployment.gbram).toFixed(4)} tokens/hr</h1>
+                                            </div>
+                                            <div className="flex-1 grid grid-cols-2 gap-2">
+                                                <h1>Hours Running</h1>
+                                                <h1 className="text-right text-m-accent-ultralight">= {(game.deployTime ? (new Date().getTime() - game.deployTime.getTime()) / 1000 / 60 / 60 : 0).toFixed(2)} hrs</h1>
+                                                <h1>Tokens Used</h1>
+                                                <h1 className="text-right text-m-accent-ultralight">= {currentDeployment.tokensUsed.toFixed(2)} tokens</h1>
+                                                <hr className="col-span-2" />
+                                                <h1>Projected Weekly Cost</h1>
+                                                <h1 className="text-right text-m-accent-ultralight">= {(CalculateTokensPerHour(currentDeployment.vcpu, currentDeployment.gbram) * 24 * 7).toFixed(2)} tokens/wk</h1>
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <div className="flex justify-between items-center">
+                                            <h1>No costs to display yet</h1>
+                                        </div>
+                                    )}
                                 </CardContent>
                             </Card>
                         </div>

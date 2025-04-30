@@ -97,7 +97,7 @@ export function GamePage({ game, owner, deployment }: { game: Game, owner: boole
                 <div className="flex flex-col gap-4">
                     <h1 className="text-xl font-bold">Description</h1>
                     <div className="space-y-4">
-                        <p className={`dark:text-m-white/80 text-m-black/80 ${!showFullDescription ? 'line-clamp-4' : ''}`}>{game.description}</p>
+                        <p className={`dark:text-m-white/80 text-m-black/80 ${!showFullDescription ? 'line-clamp-2' : ''}`}>{game.description}</p>
                         {game.description && (
                             <Button 
                                 variant="ghost"
