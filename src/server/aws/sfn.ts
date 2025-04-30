@@ -15,7 +15,7 @@ const ExecutionArnMap: Map<number, string> = new Map();
 
 export async function StartDeployFlow(config: DeploymentConfiguration, buildServer: boolean) {
     const gameData = await GetRunningGameData(config.gameId);
-    if(gameData?.status == "running") await StartUndeployFlow(config.gameId, true);
+    if(gameData) await StartUndeployFlow(config.gameId, true);
 
     const sfnInput = {
         gameId: config.gameId,

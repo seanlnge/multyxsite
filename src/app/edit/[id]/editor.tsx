@@ -320,6 +320,7 @@ export function CodeEditor({ workspace }: {
 
     // Add multyx autofill and type definitions into editor
     const addMultyxLibs = (_: any, monaco: Monaco) => {
+        monaco.languages.typescript.javascriptDefaults.addExtraLib(MultyxTypeDeclaration, 'inmemory://model/multyx.d.ts');
         monaco.languages.typescript.typescriptDefaults.addExtraLib(MultyxTypeDeclaration, 'inmemory://model/multyx.d.ts');
         monaco.editor.defineTheme('nightowl', nightOwl as any);
         monaco.editor.setTheme(theme === "dark" ? "nightowl" : "vs");
