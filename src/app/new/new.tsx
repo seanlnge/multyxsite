@@ -13,6 +13,7 @@ import { ToastAction } from "~/app/components/ui/toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/app/components/ui/select";
 import { Separator } from "~/app/components/ui/separator";
 import { Template } from "~/server/aws/s3";
+import { Textarea } from "~/app/components/ui/textarea";
 
 export default function() {
     const router = useRouter();
@@ -24,6 +25,7 @@ export default function() {
     const [githubClientPath, setGithubClientPath] = useState("");
     const [githubServerPath, setGithubServerPath] = useState("");
     const [githubBranch, setGithubBranch] = useState("main");
+    const [tagline, setTagline] = useState("");
     const [description, setDescription] = useState("");
 
     const [loadingStatus, setLoadingStatus] = useState("");
@@ -61,6 +63,13 @@ export default function() {
         if(gameName.length > 256) return toast({
             title: "Uh oh!",
             description: "Your game name cannot be that long",
+            variant: "destructive",
+            duration: 5000
+        });
+
+        if(tagline.length > 256) return toast({
+            title: "Uh oh!",
+            description: "Your game tagline cannot be that long",
             variant: "destructive",
             duration: 5000
         });
@@ -112,6 +121,7 @@ export default function() {
 
         createGame({
             name: gameName,
+            tagline,
             description,
             template: workspaceConfig.template as Template,
             githubRepo: workspaceConfig.githubRepo
@@ -137,14 +147,26 @@ export default function() {
                 </div>
 
                 <div>
-                    <p>What does your game do?</p>
+                    <p>What's your game's tagline?</p>
                     <Input
                         type="text"
+                        name="tagline"
+                        placeholder="A short, catchy description"
+                        value={tagline}
+                        max={256}
+                        onChange={e => setTagline(e.target.value)}
+                    />
+                </div>
+
+                <div>
+                    <p>What does your game do?</p>
+                    <Textarea
                         name="gamedesc"
-                        placeholder="Description"
+                        placeholder="Full description of your game"
                         value={description}
-                        max={4096}
+                        maxLength={4096}
                         onChange={e => setDescription(e.target.value)}
+                        className="resize-none h-24"
                     />
                 </div>
 

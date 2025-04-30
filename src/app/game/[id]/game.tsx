@@ -11,10 +11,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "~/app/components/ui/ca
 import { Badge } from "~/app/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "~/app/components/ui/tooltip";
 import { api } from "~/trpc/react";
+import { useState } from "react";
 
 export function GamePage({ game, owner, deployment }: { game: Game, owner: boolean, deployment: DeploymentCache | null }) {
     const router = useRouter();
     const { data: imageUrl } = api.game.getPresignedImageGetUrl.useQuery({ gameId: game.id });
+    const [showFullDescription, setShowFullDescription] = useState(false);
 
     return (
         <div className="min-h-screen">
@@ -58,7 +60,7 @@ export function GamePage({ game, owner, deployment }: { game: Game, owner: boole
                                     </Link>
                                 </div>
                             </div>
-                            <p className="text-m-black opacity-80 max-w-2xl line-clamp-4 leading-loose">{game.description}</p>
+                            <p className="text-m-black opacity-80 max-w-2xl line-clamp-2 leading-loose">{game.tagline}</p>
                             <div className="flex gap-4 items-center">
                                 { game?.status == "running" && <Link href={"/play/" + game.id}>
                                     <Button className="w-48 bg-m-accent-light hover:bg-m-accent-ultralight text-m-black px-8 py-6 text-lg">
@@ -90,8 +92,25 @@ export function GamePage({ game, owner, deployment }: { game: Game, owner: boole
             </div>
 
             {/* Main Content */}
-            <div className="container mx-auto px-4 py-8 dark:bg-m-primary-blueshift dark:text-m-white">
-                <div className="flex flex-row gap-10 p-10">
+            <div className="container mx-auto px-14 py-20 dark:bg-m-primary-blueshift dark:text-m-white">
+                {/* Description Box */}
+                <div className="flex flex-col gap-4">
+                    <h1 className="text-xl font-bold">Description</h1>
+                    <div className="space-y-4">
+                        <p className={`dark:text-m-white/80 text-m-black/80 ${!showFullDescription ? 'line-clamp-4' : ''}`}>{game.description}</p>
+                        {game.description && (
+                            <Button 
+                                variant="ghost"
+                                onClick={() => setShowFullDescription(!showFullDescription)}
+                                className="text-m-accent hover:text-m-accent-light hover:bg-transparent p-0 m-0"
+                            >
+                                {showFullDescription ? 'Show Less' : 'Show More'}
+                            </Button>
+                        )}
+                    </div>
+                </div>
+
+                <div className="flex flex-row gap-10 py-10">
                     <Card className="flex-1 dark:bg-m-white/10 dark:text-m-white">
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">

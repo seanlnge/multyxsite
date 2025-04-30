@@ -135,7 +135,8 @@ export const deploymentStatus = pgEnum("status", ["building", "running", "stoppe
 export const games = createTable("game", {
     id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
     name: text("name").notNull(),
-    description: text("description").notNull().$default(() => "My Multyx game"),
+    tagline: text("tagline").default("My Multyx game"),
+    description: text("description"),
     createdById: varchar("created_by", { length: 256 }).notNull().references(() => creators.id),
     createdAt: timestamp("created_at", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull(),
@@ -148,7 +149,8 @@ export const games = createTable("game", {
         'gin',
         sql`(
             setweight(to_tsvector('english', ${example.name}), 'A') ||
-            setweight(to_tsvector('english', ${example.description}), 'B')
+            setweight(to_tsvector('english', ${example.tagline}), 'B') ||
+            setweight(to_tsvector('english', ${example.description}), 'C')
         )`,
     ),
 }));

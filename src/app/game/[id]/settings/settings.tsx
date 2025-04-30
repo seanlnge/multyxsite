@@ -22,6 +22,7 @@ import { TimeToString } from "~/lib/utils";
 
 type SettingsState = {
     name: string;
+    tagline: string;
     description: string;
     forceSignIn: boolean;
     maxPlayers: number;
@@ -35,6 +36,7 @@ type SettingsState = {
 
 type SettingsAction = 
     | { type: 'SET_NAME'; payload: string }
+    | { type: 'SET_TAGLINE'; payload: string }
     | { type: 'SET_DESCRIPTION'; payload: string }
     | { type: 'SET_FORCE_SIGN_IN'; payload: boolean }
     | { type: 'SET_MAX_PLAYERS'; payload: number }
@@ -50,7 +52,8 @@ type SettingsAction =
 
 const initialState = (game: Game, deployment: Deployment | null): SettingsState => ({
     name: game.name,
-    description: game.description,
+    tagline: game.tagline ?? "",
+    description: game.description ?? "",
     forceSignIn: deployment?.forceSignIn ?? false,
     maxPlayers: deployment?.maxPlayers ?? 0,
     terminationMinutes: deployment?.terminationMinutes ?? 0,
@@ -65,6 +68,8 @@ const settingsReducer = (state: SettingsState, action: SettingsAction): Settings
     switch (action.type) {
         case 'SET_NAME':
             return { ...state, name: action.payload, changed: true };
+        case 'SET_TAGLINE':
+            return { ...state, tagline: action.payload, changed: true };
         case 'SET_DESCRIPTION':
             return { ...state, description: action.payload, changed: true };
         case 'SET_FORCE_SIGN_IN':
@@ -146,6 +151,7 @@ export function Settings({ game, savedDeployment, currentDeployment }: { game: G
         await updateGame.mutateAsync({
             gameId: game.id,
             name: state.name,
+            tagline: state.tagline,
             description: state.description,
         });
 
@@ -471,6 +477,16 @@ export function Settings({ game, savedDeployment, currentDeployment }: { game: G
                                                 value={state.name}
                                                 maxLength={64}
                                                 onChange={e => dispatch({ type: 'SET_NAME', payload: e.target.value })} 
+                                                className="w-full border-m-primary-ultralight"
+                                            />
+                                        </div>
+                                        <div className="space-y-2">
+                                            <label className="text-sm font-medium">Tagline</label>
+                                            <Input 
+                                                autoComplete="off"
+                                                value={state.tagline}
+                                                maxLength={256}
+                                                onChange={e => dispatch({ type: 'SET_TAGLINE', payload: e.target.value })} 
                                                 className="w-full border-m-primary-ultralight"
                                             />
                                         </div>

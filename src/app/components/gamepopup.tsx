@@ -74,7 +74,7 @@ export default function GamePopup({ game, owner }: { game: Game, owner: boolean 
                                 </Button>
                             )}
                         </div>
-                        <p className="text-muted-foreground line-clamp-3">{game.description}</p>
+                        <p className="text-muted-foreground line-clamp-3">{game.tagline}</p>
                     </div>
                     
                     {/* Game preview image */}

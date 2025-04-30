@@ -105,7 +105,8 @@ export const gameRouter = createTRPCRouter({
 
             const matchQuery = sql`(
                 setweight(to_tsvector('english', ${games.name}), 'A') ||
-                setweight(to_tsvector('english', ${games.description}), 'B')
+                setweight(to_tsvector('english', ${games.tagline}), 'B') ||
+                setweight(to_tsvector('english', ${games.description}), 'C')
             ), to_tsquery('english', ${input.search})`;
 
             return await ctx.db.select({
@@ -117,7 +118,8 @@ export const gameRouter = createTRPCRouter({
                     eq(games.status, "running"),
                     sql`(
                         setweight(to_tsvector('english', ${games.name}), 'A') ||
-                        setweight(to_tsvector('english', ${games.description}), 'B')
+                        setweight(to_tsvector('english', ${games.tagline}), 'B') ||
+                        setweight(to_tsvector('english', ${games.description}), 'C')
                     ) @@ to_tsquery('english', ${input.search})`,
                 )).orderBy((t) => [order, desc(t.rank)]);
         }),
@@ -146,6 +148,7 @@ export const gameRouter = createTRPCRouter({
     create: protectedProcedure
         .input(z.object({
             name: z.string().max(64),
+            tagline: z.string().max(256).optional(),
             description: z.string().max(4096).optional(),
             githubRepo: z.object({
                 repo: z.string(),
@@ -170,6 +173,7 @@ export const gameRouter = createTRPCRouter({
             const inserted = await ctx.db.insert(games).values({
                 name: input.name,
                 createdById: user.id,
+                tagline: input.tagline,
                 description: input.description
             }).returning();
             const gameId = inserted[0]?.id;
@@ -236,7 +240,12 @@ export const gameRouter = createTRPCRouter({
         }),
 
     update: protectedProcedure
-        .input(z.object({ gameId: z.number().int(), name: z.string().max(256), description: z.string().max(4096).optional() }))
+        .input(z.object({
+            gameId: z.number().int(),
+            name: z.string().max(64).optional(),
+            tagline: z.string().max(256).optional(),
+            description: z.string().max(4096).optional()
+        }))
         .mutation(async ({ ctx, input }) => {
             const user = ctx.session.user;  
 
@@ -250,6 +259,7 @@ export const gameRouter = createTRPCRouter({
 
             await ctx.db.update(games).set({
                 name: input.name,
+                tagline: input.tagline,
                 description: input.description
             }).where(eq(games.id, input.gameId));
 
