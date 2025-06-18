@@ -7,12 +7,13 @@ import {
     publicProcedure
 } from "~/server/api/trpc";
 
-import { deployments, Game, games, tags, workspaces } from "~/server/db/schema";
+import { deployments, Game, games, tags, workspaceNodes, workspaces } from "~/server/db/schema";
 import { TRPCError } from "@trpc/server";
 import { aws } from "~/server/aws";
 import { Template } from "~/server/aws/s3";
 import { TRPCClientError } from "@trpc/client";
 import { getTableColumns } from "drizzle-orm";
+import { Templates } from "~/lib/templates";
 
 export const gameRouter = createTRPCRouter({
     get: publicProcedure
@@ -144,8 +145,60 @@ export const gameRouter = createTRPCRouter({
 
             return await ctx.db.query.games.findMany(config) as Game[];
         }),
-    
+
     create: protectedProcedure
+        .input(z.object({
+            name: z.string().max(64),
+            tagline: z.string().max(256).optional(),
+            description: z.string().max(4096).optional(),
+            template: z.enum(Object.keys(Templates) as [keyof typeof Templates]).default("basic")
+        }))
+        .mutation(async ({ ctx, input }) => {
+            const user = ctx.session.user;
+            
+            const exists = await ctx.db.query.games.findFirst({
+                where: and(
+                    eq(games.createdById, user.id),
+                    eq(games.name, input.name)
+                )
+            });
+            if(exists) throw new TRPCClientError("You already have a game with this name");
+
+            const inserted = await ctx.db.insert(games).values({
+                name: input.name,
+                createdById: user.id,
+                tagline: input.tagline,
+                description: input.description
+            }).returning();
+            const gameId = inserted[0]?.id;
+
+            if(!gameId) throw new TRPCError({
+                code: "BAD_REQUEST",
+                message: "Failed to create game"
+            });
+
+            const template = Templates[input.template as keyof typeof Templates];
+            //await aws.s3.CopyTemplate(gameId, template);
+
+            await ctx.db.insert(workspaces).values({
+                gameId,
+                createdById: user.id,
+                nodeFlow: template.flow
+            });
+
+            const nodes = template.nodes.map((node) => {
+                const { code, ...rest } = node;
+                return {
+                    ...rest,
+                    workspaceId: gameId
+                }
+            });
+            await ctx.db.insert(workspaceNodes).values(nodes);
+
+            return { id: gameId };
+        }),
+    
+    /* create: protectedProcedure
         .input(z.object({
             name: z.string().max(64),
             tagline: z.string().max(256).optional(),
@@ -218,7 +271,8 @@ export const gameRouter = createTRPCRouter({
 
                     await ctx.db.insert(workspaces).values({
                         gameId,
-                        createdById: user.id
+                        createdById: user.id,
+                        nodeFlow: []
                     });
                 } catch (error) {
                     throw new TRPCError({
@@ -232,12 +286,13 @@ export const gameRouter = createTRPCRouter({
 
                 await ctx.db.insert(workspaces).values({
                     gameId,
-                    createdById: user.id
-                });  
+                    createdById: user.id,
+                    nodeFlow: []
+                });
             }
 
             return { id: gameId };
-        }),
+        }), */
 
     update: protectedProcedure
         .input(z.object({

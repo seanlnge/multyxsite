@@ -164,7 +164,22 @@ export const tags = createTable("tag", {
 export const workspaces = createTable("workspace", {
     gameId: integer("game_id").references(() => games.id).notNull().primaryKey(),
     createdById: varchar("created_by", { length: 256 }).notNull().references(() => creators.id),
+    nodeFlow: jsonb("node_flow").notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull()
+});
+
+export const workspaceNodeTypes = pgEnum("node_type", ["function", "event", "plugin", "trigger", "variable"]);
+
+export const workspaceNodes = createTable("workspace_node", {
+    workspaceId: integer("workspace_id").references(() => workspaces.gameId).notNull().primaryKey(),
+    nodeId: varchar("node_id", { length: 256 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
+    nodeType: workspaceNodeTypes("node_type").notNull(),
+    nodeSettings: jsonb("node_settings").notNull(),
+    nodeX: integer("node_x").notNull(),
+    nodeY: integer("node_y").notNull(),
+    localId: varchar("local_id", { length: 256 }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull(),
 });
 
 export const deploymentVCPU = pgEnum("vcpu", ["0.125", "0.25", "0.5", "1", "2"]);
@@ -221,8 +236,13 @@ export const gamesRelations = relations(games, ({ one, many }) => ({
     tags: many(gamesToTags)
 }));
 
-export const workspacesRelations = relations(workspaces, ({ one }) => ({
-    game: one(games, { fields: [workspaces.gameId], references: [games.id] })
+export const workspacesRelations = relations(workspaces, ({ one, many }) => ({
+    game: one(games, { fields: [workspaces.gameId], references: [games.id] }),
+    nodes: many(workspaceNodes)
+}));
+
+export const workspaceNodeRelations = relations(workspaceNodes, ({ one }) => ({
+    workspace: one(workspaces, { fields: [workspaceNodes.workspaceId], references: [workspaces.gameId] }),
 }));
 
 export const deploymentsRelations = relations(deployments, ({ one }) => ({
@@ -266,7 +286,8 @@ export type Player = typeof players.$inferSelect;
 export type Tag = typeof tags.$inferSelect;
 export type Creator = Merge<typeof creators.$inferSelect & { games?: Game[] }>;
 export type Game = Merge<typeof games.$inferSelect & { deployment?: Deployment, workspace?: Workspace, creator?: Creator, tags?: Tag[] }>;
-export type Workspace = Merge<typeof workspaces.$inferSelect & { game?: Game }>;
+export type Workspace = Merge<typeof workspaces.$inferSelect & { game?: Game, nodes?: WorkspaceNodes[] }>;
+export type WorkspaceNodes = Merge<typeof workspaceNodes.$inferSelect>;
 export type Deployment = Merge<typeof deployments.$inferSelect & { game?: Game }>;
 export const VCPUOptions = deploymentVCPU.enumValues;
 export type CheckoutSession = typeof checkoutSessions.$inferSelect;
