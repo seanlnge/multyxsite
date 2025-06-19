@@ -15,8 +15,8 @@ import crypto from "crypto";
 
 import { DeploymentConfiguration } from ".";
 import { GenerateBuildspec, GenerateDockerImage } from "./buildfiles";
-
-export type Template = "basic" | "shooter";
+import { WorkspaceNodes } from "../db/schema";
+import { GenerateTemplate, Template } from "~/lib/templates";
 
 // Initialize AWS client
 const s3Client = new S3Client({
@@ -248,5 +248,20 @@ export async function StoreDefaultAvatar(userId: string) {
         CopySource: `${env.S3_BUCKET}/images/default_avatar.png`,
         Key: `images/${userId}`,
         ContentType: "image/png"
+    }));
+}
+
+export async function StoreTemplate(gameId: number, template: ReturnType<typeof GenerateTemplate>) {
+    const workspacePrefix = `workspace/${gameId}/0/`;
+
+    await Promise.all(template.nodes.map(async node => {
+        if(!node.code) return Promise.resolve();
+
+        return await s3Client.send(new PutObjectCommand({
+            Bucket: env.S3_BUCKET,
+            Key: workspacePrefix + node.nodeId,
+            Body: node.code,
+            ContentType: "text/javascript"
+        }));
     }));
 }

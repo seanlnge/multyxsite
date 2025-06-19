@@ -10,10 +10,9 @@ import {
 import { deployments, Game, games, tags, workspaceNodes, workspaces } from "~/server/db/schema";
 import { TRPCError } from "@trpc/server";
 import { aws } from "~/server/aws";
-import { Template } from "~/server/aws/s3";
 import { TRPCClientError } from "@trpc/client";
 import { getTableColumns } from "drizzle-orm";
-import { Templates } from "~/lib/templates";
+import { Templates, Template, GenerateTemplate } from "~/lib/templates";
 
 export const gameRouter = createTRPCRouter({
     get: publicProcedure
@@ -177,8 +176,7 @@ export const gameRouter = createTRPCRouter({
                 message: "Failed to create game"
             });
 
-            const template = Templates[input.template as keyof typeof Templates];
-            //await aws.s3.CopyTemplate(gameId, template);
+            const template = GenerateTemplate(input.template);
 
             await ctx.db.insert(workspaces).values({
                 gameId,
@@ -186,6 +184,7 @@ export const gameRouter = createTRPCRouter({
                 nodeFlow: template.flow
             });
 
+            // Parse nodes to match db schema
             const nodes = template.nodes.map((node) => {
                 const { code, ...rest } = node;
                 return {
@@ -193,6 +192,11 @@ export const gameRouter = createTRPCRouter({
                     workspaceId: gameId
                 }
             });
+            
+            // Store template to s3
+            await aws.s3.StoreTemplate(gameId, template);
+
+            // Store nodes to db
             await ctx.db.insert(workspaceNodes).values(nodes);
 
             return { id: gameId };

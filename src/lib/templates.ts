@@ -1,9 +1,12 @@
-import { Merge, WorkspaceNode } from "~/server/db/schema";
+import { Merge, WorkspaceNodes } from "~/server/db/schema";
+import crypto from "crypto";
 
-const BasicTemplate: {
-    nodes: Merge<Omit<WorkspaceNode, "nodeId" | "createdAt" | "updatedAt" | "workspaceId"> & { code?: string }>[],
-    flow: { [key: string]: string[] }
-} = {
+type TemplateNode = {
+    nodes: Merge<Omit<WorkspaceNodes, "nodeId" | "createdAt" | "updatedAt" | "workspaceId"> & { code?: string }>[];
+    flow: { [key: string]: string[] };
+};
+
+const BasicTemplate: TemplateNode = {
     nodes: [
         {
             nodeType: "function",
@@ -17,10 +20,7 @@ const BasicTemplate: {
     flow: {}
 }
 
-const ShooterTemplate: {
-    nodes: Merge<Omit<WorkspaceNode, "nodeId" | "createdAt" | "updatedAt" | "workspaceId"> & { code?: string }>[],
-    flow: { [key: string]: string[] }
-} = {
+const ShooterTemplate: TemplateNode = {
     nodes: [
         {
             nodeType: "function",
@@ -34,10 +34,7 @@ const ShooterTemplate: {
     flow: {}
 }
 
-const BlackjackTemplate: {
-    nodes: Merge<Omit<WorkspaceNode, "nodeId" | "createdAt" | "updatedAt" | "workspaceId"> & { code?: string }>[],
-    flow: { [key: string]: string[] }
-} = {
+const BlackjackTemplate: TemplateNode = {
     nodes:[
         {
             nodeType: "function",
@@ -160,8 +157,16 @@ const BlackjackTemplate: {
     }
 };
 
+export function GenerateTemplate(template: Template) {
+    const { nodes, flow } = Templates[template];
+    const newNodes = nodes.map(n => ({ ...n, nodeId: crypto.randomUUID() }));
+    return { nodes: newNodes, flow };
+}
+
 export const Templates = {
     basic: BasicTemplate,
     shooter: ShooterTemplate,
     blackjack: BlackjackTemplate
 };
+
+export type Template = keyof typeof Templates;
