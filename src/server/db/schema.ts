@@ -171,7 +171,7 @@ export const workspaces = createTable("workspace", {
 export const workspaceNodeTypes = pgEnum("node_type", ["function", "event", "plugin", "trigger", "variable"]);
 
 export const workspaceNodes = createTable("workspace_node", {
-    workspaceId: integer("workspace_id").references(() => workspaces.gameId).notNull().primaryKey(),
+    workspaceId: integer("workspace_id").references(() => workspaces.gameId).notNull(),
     nodeId: varchar("node_id", { length: 256 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
     nodeType: workspaceNodeTypes("node_type").notNull(),
     nodeSettings: jsonb("node_settings").notNull(),
