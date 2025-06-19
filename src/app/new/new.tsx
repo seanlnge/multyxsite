@@ -301,7 +301,29 @@ export default function() {
     const [currentStep, setCurrentStep] = useState(1);
     const [loadingStatus, setLoadingStatus] = useState("");
 
-    const { mutate: createGame } = api.game.create.useMutation({
+    const { mutate: createGameMultyx } = api.game.createMultyx.useMutation({
+        onMutate: () => setLoadingStatus("Creating your game..."),
+
+        onSuccess: (response) => {
+            const id = response?.id;
+
+            setLoadingStatus("Complete! Sending you to the workspace...");
+            router.push("/edit/" + id);
+        },
+
+        onError: (response) => {
+            setLoadingStatus("");
+
+            return toast({
+                title: "Uh oh!",
+                description: response?.message ?? "Unknown error occured, please try again",
+                variant: "destructive",
+                duration: 3000
+            });
+        }
+    });
+
+    const { mutate: createGameTraditional } = api.game.createTraditional.useMutation({
         onMutate: () => setLoadingStatus("Creating your game..."),
 
         onSuccess: (response) => {
@@ -387,12 +409,30 @@ export default function() {
             }
             
             // Handle final step and create game
-            createGame({
+            if(state.ideChoice === 'multyx') return createGameMultyx({
                 name: state.name,
                 tagline: state.tagline,
                 description: state.description,
                 template: state.template as Template
             });
+
+            const body: Parameters<typeof createGameTraditional>[0] = {
+                name: state.name,
+                tagline: state.tagline,
+                description: state.description,
+                template: state.template as Template
+            }
+
+            if(state.template === 'github') {
+                body.githubRepo = {
+                    repo: state.githubRepo,
+                    githubUsername: state.githubUsername,
+                    clientPath: state.githubClientPath,
+                    serverPath: state.githubServerPath,
+                    githubBranch: state.githubBranch
+                }
+            }
+            return createGameTraditional(body);
         }
     };
 

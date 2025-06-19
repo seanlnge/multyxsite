@@ -161,10 +161,12 @@ export const tags = createTable("tag", {
     tagIdx: index("tag_idx").on(example.tag)
 }));
 
+export const ideTypes = pgEnum("ide_type", ["multyx", "traditional"]);
 export const workspaces = createTable("workspace", {
     gameId: integer("game_id").references(() => games.id).notNull().primaryKey(),
     createdById: varchar("created_by", { length: 256 }).notNull().references(() => creators.id),
     nodeFlow: jsonb("node_flow").notNull(),
+    ide: ideTypes("ide").notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull()
 });
 

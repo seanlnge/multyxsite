@@ -12,6 +12,21 @@ import { TRPCError } from "@trpc/server";
 import { aws } from "~/server/aws";
 
 export const workspaceRouter = createTRPCRouter({
+    get: protectedProcedure
+        .input(z.object({ gameId: z.number().int().positive() }))
+        .query(async ({ ctx, input }) => {
+            const workspace = await ctx.db.query.workspaces.findFirst({
+                where: and(eq(workspaces.gameId, input.gameId), eq(workspaces.createdById, ctx.session.user.id))
+            });
+
+            if(!workspace) throw new TRPCError({
+                code: "BAD_REQUEST",
+                message: "Workspace does not exist in your games"
+            });
+
+            return workspace;
+        }),
+
     getFileStore: protectedProcedure
         .input(z.object({ gameId: z.number().int().positive() }))
         .query(async ({ ctx, input }) => {

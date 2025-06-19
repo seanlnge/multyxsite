@@ -145,64 +145,7 @@ export const gameRouter = createTRPCRouter({
             return await ctx.db.query.games.findMany(config) as Game[];
         }),
 
-    create: protectedProcedure
-        .input(z.object({
-            name: z.string().max(64),
-            tagline: z.string().max(256).optional(),
-            description: z.string().max(4096).optional(),
-            template: z.enum(Object.keys(Templates) as [keyof typeof Templates]).default("basic")
-        }))
-        .mutation(async ({ ctx, input }) => {
-            const user = ctx.session.user;
-            
-            const exists = await ctx.db.query.games.findFirst({
-                where: and(
-                    eq(games.createdById, user.id),
-                    eq(games.name, input.name)
-                )
-            });
-            if(exists) throw new TRPCClientError("You already have a game with this name");
-
-            const inserted = await ctx.db.insert(games).values({
-                name: input.name,
-                createdById: user.id,
-                tagline: input.tagline,
-                description: input.description
-            }).returning();
-            const gameId = inserted[0]?.id;
-
-            if(!gameId) throw new TRPCError({
-                code: "BAD_REQUEST",
-                message: "Failed to create game"
-            });
-
-            const template = GenerateTemplate(input.template);
-
-            await ctx.db.insert(workspaces).values({
-                gameId,
-                createdById: user.id,
-                nodeFlow: template.flow
-            });
-
-            // Parse nodes to match db schema
-            const nodes = template.nodes.map((node) => {
-                const { code, ...rest } = node;
-                return {
-                    ...rest,
-                    workspaceId: gameId
-                }
-            });
-            
-            // Store template to s3
-            await aws.s3.StoreTemplate(gameId, template);
-
-            // Store nodes to db
-            await ctx.db.insert(workspaceNodes).values(nodes);
-
-            return { id: gameId };
-        }),
-    
-    /* create: protectedProcedure
+    createTraditional: protectedProcedure
         .input(z.object({
             name: z.string().max(64),
             tagline: z.string().max(256).optional(),
@@ -214,7 +157,7 @@ export const gameRouter = createTRPCRouter({
                 serverPath: z.string(),
                 githubBranch: z.string()
             }).optional(),
-            template: z.enum(["basic", "shooter"]).default("basic")
+            template: z.enum(Object.keys(Templates) as [keyof typeof Templates]).default("basic")
         }))
         .mutation(async ({ ctx, input }) => {
             const user = ctx.session.user;
@@ -276,6 +219,7 @@ export const gameRouter = createTRPCRouter({
                     await ctx.db.insert(workspaces).values({
                         gameId,
                         createdById: user.id,
+                        ide: "traditional",
                         nodeFlow: []
                     });
                 } catch (error) {
@@ -291,12 +235,71 @@ export const gameRouter = createTRPCRouter({
                 await ctx.db.insert(workspaces).values({
                     gameId,
                     createdById: user.id,
+                    ide: "traditional",
                     nodeFlow: []
                 });
             }
 
             return { id: gameId };
-        }), */
+        }),
+
+    createMultyx: protectedProcedure
+        .input(z.object({
+            name: z.string().max(64),
+            tagline: z.string().max(256).optional(),
+            description: z.string().max(4096).optional(),
+            template: z.enum(Object.keys(Templates) as [keyof typeof Templates]).default("basic")
+        }))
+        .mutation(async ({ ctx, input }) => {
+            const user = ctx.session.user;
+            
+            const exists = await ctx.db.query.games.findFirst({
+                where: and(
+                    eq(games.createdById, user.id),
+                    eq(games.name, input.name)
+                )
+            });
+            if(exists) throw new TRPCClientError("You already have a game with this name");
+
+            const inserted = await ctx.db.insert(games).values({
+                name: input.name,
+                createdById: user.id,
+                tagline: input.tagline,
+                description: input.description
+            }).returning();
+            const gameId = inserted[0]?.id;
+
+            if(!gameId) throw new TRPCError({
+                code: "BAD_REQUEST",
+                message: "Failed to create game"
+            });
+
+            const template = GenerateTemplate(input.template);
+
+            await ctx.db.insert(workspaces).values({
+                gameId,
+                createdById: user.id,
+                ide: "multyx",
+                nodeFlow: template.flow
+            });
+
+            // Parse nodes to match db schema
+            const nodes = template.nodes.map((node) => {
+                const { code, ...rest } = node;
+                return {
+                    ...rest,
+                    workspaceId: gameId
+                }
+            });
+            
+            // Store template to s3
+            await aws.s3.StoreTemplate(gameId, template);
+
+            // Store nodes to db
+            await ctx.db.insert(workspaceNodes).values(nodes);
+
+            return { id: gameId };
+        }),
 
     update: protectedProcedure
         .input(z.object({

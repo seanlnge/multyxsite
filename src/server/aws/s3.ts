@@ -52,29 +52,6 @@ export async function GetPresignedImagePutUrl(gameId: number) {
     }), { expiresIn: 3600 });
 }
 
-export async function CopyTemplate(gameId: number, template: Template = "basic") {
-    const templatePrefix = `templates/${template}/`;
-    const gamePrefix = `workspace/${gameId}/`;
-
-    const objects = await s3Client.send(new ListObjectsV2Command({
-        Bucket: env.S3_BUCKET,
-        Prefix: templatePrefix
-    }));
-    
-    const templateKeys = (objects.Contents ?? []).map(obj => obj.Key!);
-
-    await Promise.all(templateKeys.map(async key => {
-        const workspaceKey = key.split(templatePrefix)[1];
-        if(!workspaceKey) return;
-
-        return await s3Client.send(new CopyObjectCommand({
-            Bucket: env.S3_BUCKET,
-            CopySource: `${env.S3_BUCKET}/${key}`,
-            Key: gamePrefix + workspaceKey,
-        }))
-    }));
-}
-
 export async function CreatePresignedPut(gameId: number, workspace: "server" | "client", filename: string) {
     const key = `workspace/${gameId}/${workspace}/${filename}`;
 
@@ -251,8 +228,32 @@ export async function StoreDefaultAvatar(userId: string) {
     }));
 }
 
+
+export async function CopyTemplate(gameId: number, template: Template = "basic") {
+    const templatePrefix = `templates/${template}/`;
+    const gamePrefix = `workspace/${gameId}/`;
+
+    const objects = await s3Client.send(new ListObjectsV2Command({
+        Bucket: env.S3_BUCKET,
+        Prefix: templatePrefix
+    }));
+    
+    const templateKeys = (objects.Contents ?? []).map(obj => obj.Key!);
+
+    await Promise.all(templateKeys.map(async key => {
+        const workspaceKey = key.split(templatePrefix)[1];
+        if(!workspaceKey) return;
+
+        return await s3Client.send(new CopyObjectCommand({
+            Bucket: env.S3_BUCKET,
+            CopySource: `${env.S3_BUCKET}/${key}`,
+            Key: gamePrefix + workspaceKey,
+        }))
+    }));
+}
+
 export async function StoreTemplate(gameId: number, template: ReturnType<typeof GenerateTemplate>) {
-    const workspacePrefix = `workspace/${gameId}/0/`;
+    const workspacePrefix = `workspace/${gameId}/0/server/`;
 
     await Promise.all(template.nodes.map(async node => {
         if(!node.code) return Promise.resolve();
