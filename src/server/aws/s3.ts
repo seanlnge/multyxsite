@@ -15,7 +15,6 @@ import crypto from "crypto";
 
 import { DeploymentConfiguration } from ".";
 import { GenerateBuildspec, GenerateDockerImage } from "./buildfiles";
-import { WorkspaceNodes } from "../db/schema";
 import { GenerateTemplate, Template } from "~/lib/templates";
 
 // Initialize AWS client
@@ -255,14 +254,14 @@ export async function CopyTemplate(gameId: number, template: Template = "basic")
 export async function StoreTemplate(gameId: number, template: ReturnType<typeof GenerateTemplate>) {
     const workspacePrefix = `workspace/${gameId}/0/server/`;
 
-    await Promise.all(template.nodes.map(async node => {
-        if(!node.code) return Promise.resolve();
+    await Promise.all(Object.entries(template.code).map(async ([key, value]) => {
+        if(!value) return Promise.resolve();
 
         return await s3Client.send(new PutObjectCommand({
             Bucket: env.S3_BUCKET,
-            Key: workspacePrefix + node.nodeId,
-            Body: node.code,
-            ContentType: "text/javascript"
+            Key: workspacePrefix + key,
+            Body: value,
+            ContentType: "application/x-typescript"
         }));
     }));
 }

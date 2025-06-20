@@ -11,12 +11,12 @@ import { Popover, PopoverContent, PopoverTrigger, PopoverClose } from "@/compone
 import { Input } from "@/components/ui/input";
 
 import Editor, { Monaco } from '@monaco-editor/react';
-import nightOwl from "./nightowl.json";
+import nightOwl from "../nightowl.json";
 
 import { type Dispatch, useEffect, useReducer, useState } from "react";
 
 import { DirectoryBreadcrumb } from "./directory";
-import { MultyxTypeDeclaration } from "./multyx";
+import { MultyxTypeDeclaration } from "../multyx";
 import { FileIcon, FileNode } from "./filenode";
 import { FileStructure, EditorChanges, FolderStructure, isFile, LoadFile, SaveChanges } from './filestore';
 import { ExtensionToLanguage } from "~/lib/utils";

@@ -7,7 +7,7 @@ import {
     publicProcedure
 } from "~/server/api/trpc";
 
-import { deployments, Game, games, tags, workspaceNodes, workspaces } from "~/server/db/schema";
+import { deployments, Game, games, NodeFlow, tags, workspaceNodes, workspaces } from "~/server/db/schema";
 import { TRPCError } from "@trpc/server";
 import { aws } from "~/server/aws";
 import { TRPCClientError } from "@trpc/client";
@@ -220,7 +220,7 @@ export const gameRouter = createTRPCRouter({
                         gameId,
                         createdById: user.id,
                         ide: "traditional",
-                        nodeFlow: []
+                        nodeFlow: {} as NodeFlow
                     });
                 } catch (error) {
                     throw new TRPCError({
@@ -236,7 +236,7 @@ export const gameRouter = createTRPCRouter({
                     gameId,
                     createdById: user.id,
                     ide: "traditional",
-                    nodeFlow: []
+                    nodeFlow: {} as NodeFlow
                 });
             }
 
@@ -274,8 +274,9 @@ export const gameRouter = createTRPCRouter({
                 message: "Failed to create game"
             });
 
-            const template = GenerateTemplate(input.template);
+            const template = GenerateTemplate(gameId, input.template);
 
+            // Store workspace to db
             await ctx.db.insert(workspaces).values({
                 gameId,
                 createdById: user.id,
@@ -283,20 +284,11 @@ export const gameRouter = createTRPCRouter({
                 nodeFlow: template.flow
             });
 
-            // Parse nodes to match db schema
-            const nodes = template.nodes.map((node) => {
-                const { code, ...rest } = node;
-                return {
-                    ...rest,
-                    workspaceId: gameId
-                }
-            });
-            
             // Store template to s3
             await aws.s3.StoreTemplate(gameId, template);
 
             // Store nodes to db
-            await ctx.db.insert(workspaceNodes).values(nodes);
+            await ctx.db.insert(workspaceNodes).values(template.nodes);
 
             return { id: gameId };
         }),

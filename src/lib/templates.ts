@@ -1,8 +1,8 @@
-import { Merge, WorkspaceNodes } from "~/server/db/schema";
+import { Merge, NodeFlow, WorkspaceNode } from "~/server/db/schema";
 import crypto from "crypto";
 
 type TemplateNode = {
-    nodes: Merge<Omit<WorkspaceNodes, "nodeId" | "createdAt" | "updatedAt" | "workspaceId"> & { code?: string }>[];
+    nodes: Merge<Omit<WorkspaceNode, "nodeId" | "createdAt" | "updatedAt" | "workspaceId"> & { code?: string, localId: string }>[];
     flow: { [key: string]: string[] };
 };
 
@@ -157,10 +157,31 @@ const BlackjackTemplate: TemplateNode = {
     }
 };
 
-export function GenerateTemplate(template: Template) {
-    const { nodes, flow } = Templates[template];
-    const newNodes = nodes.map(n => ({ ...n, nodeId: crypto.randomUUID() }));
-    return { nodes: newNodes, flow };
+export function GenerateTemplate(workspaceId: number, template: Template): { nodes: WorkspaceNode[], code: { [key: string]: string }, flow: NodeFlow } {
+    const { nodes: templateNodes, flow: templateFlow } = Templates[template];
+    const nodes: WorkspaceNode[] = [];
+    const code: { [key: string]: string } = {};
+    const flow: { [key: string]: string[] } = {};
+
+    for(const templateNode of templateNodes) {
+        const id = crypto.randomUUID();
+
+        nodes.push({
+            nodeId: id,
+            nodeType: templateNode.nodeType,
+            nodeSettings: templateNode.nodeSettings,
+            nodeX: templateNode.nodeX,
+            nodeY: templateNode.nodeY,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+            workspaceId,
+        });
+
+        if(templateNode.code) code[id] = templateNode.code;
+        if(templateFlow[id]) flow[id] = templateFlow[id];
+    }
+
+    return { nodes, code, flow };
 }
 
 export const Templates = {

@@ -165,7 +165,7 @@ export const ideTypes = pgEnum("ide_type", ["multyx", "traditional"]);
 export const workspaces = createTable("workspace", {
     gameId: integer("game_id").references(() => games.id).notNull().primaryKey(),
     createdById: varchar("created_by", { length: 256 }).notNull().references(() => creators.id),
-    nodeFlow: jsonb("node_flow").notNull(),
+    nodeFlow: jsonb("node_flow").notNull().$type<{ [key: string]: string[] }>(),
     ide: ideTypes("ide").notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull()
 });
@@ -176,10 +176,9 @@ export const workspaceNodes = createTable("workspace_node", {
     workspaceId: integer("workspace_id").references(() => workspaces.gameId).notNull(),
     nodeId: varchar("node_id", { length: 256 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
     nodeType: workspaceNodeTypes("node_type").notNull(),
-    nodeSettings: jsonb("node_settings").notNull(),
+    nodeSettings: jsonb("node_settings").notNull().$type<{ [key: string]: any }>(),
     nodeX: integer("node_x").notNull(),
     nodeY: integer("node_y").notNull(),
-    localId: varchar("local_id", { length: 256 }).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull(),
 });
@@ -288,8 +287,9 @@ export type Player = typeof players.$inferSelect;
 export type Tag = typeof tags.$inferSelect;
 export type Creator = Merge<typeof creators.$inferSelect & { games?: Game[] }>;
 export type Game = Merge<typeof games.$inferSelect & { deployment?: Deployment, workspace?: Workspace, creator?: Creator, tags?: Tag[] }>;
-export type Workspace = Merge<typeof workspaces.$inferSelect & { game?: Game, nodes?: WorkspaceNodes[] }>;
-export type WorkspaceNodes = Merge<typeof workspaceNodes.$inferSelect>;
+export type Workspace = Merge<typeof workspaces.$inferSelect & { game?: Game, nodes?: WorkspaceNode[] }>;
+export type WorkspaceNode = Merge<typeof workspaceNodes.$inferSelect>;
+export type NodeFlow = { [key: string]: string[] };
 export type Deployment = Merge<typeof deployments.$inferSelect & { game?: Game }>;
 export const VCPUOptions = deploymentVCPU.enumValues;
 export type CheckoutSession = typeof checkoutSessions.$inferSelect;
