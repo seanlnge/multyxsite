@@ -47,6 +47,22 @@ export const workspaceRouter = createTRPCRouter({
             };
         }),
 
+    getPresignedNodeflow: protectedProcedure
+        .input(z.object({ gameId: z.number().int().positive() }))
+        .query(async ({ ctx, input }) => {
+            const workspace = await ctx.db.query.workspaces.findFirst({
+                where: and(
+                    eq(workspaces.gameId, input.gameId),
+                    eq(workspaces.createdById, ctx.session.user.id)
+                )
+            });
+            if(!workspace) throw new TRPCError({
+                code: "BAD_REQUEST",
+                message: "Workspace does not exist in your games"
+            });
+            return await aws.s3.PresignNodeflowGets(workspace);
+        }),
+
     getPresignedSaves: protectedProcedure
         .input(z.object({
             gameId: z.number().int().positive(),

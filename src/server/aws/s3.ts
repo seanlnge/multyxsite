@@ -16,6 +16,8 @@ import crypto from "crypto";
 import { DeploymentConfiguration } from ".";
 import { GenerateBuildspec, GenerateDockerImage } from "./buildfiles";
 import { GenerateTemplate, Template } from "~/lib/templates";
+import { Workspace } from "~/server/db/schema";
+import { ExtensionToContentType } from "~/lib/utils";
 
 // Initialize AWS client
 const s3Client = new S3Client({
@@ -139,16 +141,7 @@ export async function StoreServerFiles(config: DeploymentConfiguration) {
     return hash;
 }
 
-const ExtensionToContentType = {
-    "html": "text/html",
-    "css": "text/css",
-    "js": "text/javascript",
-    "json": "application/json",
-    "png": "image/png",
-    "jpg": "image/jpeg",
-    "jpeg": "image/jpeg",
-    "webp": "image/webp"
-};
+
 
 /**
  * Store client files inside an S3 bucket with key `{gameId}_{hash}/{file}`
@@ -264,4 +257,24 @@ export async function StoreTemplate(gameId: number, template: ReturnType<typeof 
             ContentType: "application/x-typescript"
         }));
     }));
+}
+
+/**
+ * Presign all the nodeflow nodes for a workspace
+ * @param workspace Workspace to presign files for
+ * @returns Presigned gets for all nodeflow nodes
+ */
+export async function PresignNodeflowGets(workspace: Workspace) {
+    const keyPrefix = `workspace/${workspace.gameId}/0/`;
+    if(!workspace.nodes) return [];
+
+    const presigns = workspace.nodes.map(async node => ({
+        nodeId: node.nodeId,
+        url: await getSignedUrl(s3Client, new GetObjectCommand({
+            Bucket: env.S3_BUCKET,
+            Key: keyPrefix + node.nodeId
+        }), { expiresIn: 60 * 60 * 24 })
+    }));
+
+    return await Promise.all(presigns);
 }

@@ -5,7 +5,7 @@ import { useToast } from "~/app/components/hooks/use-toast";
 
 export type EditorState = {
     gameId: number;
-    nodes: { [key: string]: { node: WorkspaceNode, code: string } };
+    nodes: { [key: string]: { node: WorkspaceNode, code?: string, url: string } };
     nodeFlow: NodeFlow;
 
     current: {
@@ -29,7 +29,7 @@ export type EditorStateDispatch = Dispatch<Omit<Parameters<typeof editorStateDis
 function editorStateDispatch(
     state: EditorState,
     { action, content, dispatch }: {
-        action: "error" | "success" | "clear" | "edit" | "open" | "opened" | "save" | "saved" | "delete" | "create" | "rename",
+        action: "error" | "success" | "clear" | "edit" | "open" | "opened" | "save" | "saved" | "delete" | "create" | "created" | "rename",
         content?: any,
         dispatch: EditorStateDispatch
     }
@@ -60,9 +60,29 @@ function editorStateDispatch(
         const node = typeof content == "string"
             ? state.nodes[content]
             : state.nodes[Object.keys(state.nodes)[0] ?? ""];
+        if(!node) return { ...state, error: "No nodes found" };
 
-        if(node) state.current = { node: node.node, code: node.code };
-        else state.error = "No nodes found";
+        if(node.code) return { ...state, current: { node: node.node, code: node.code } };
+
+        fetch(node.url, {
+            method: "GET"
+        }).then(res => res.text()).then(code => {
+            dispatch({
+                action: "opened",
+                content: { code, nodeId: node.node.nodeId }
+            });
+        });
+        
+        return { ...state, current: { node: node.node, code: "" } };
+    }
+    
+    if(action == "opened") {
+        if(!(typeof content == "object" && "code" in content && "nodeId" in content)) return state;
+        const node = state.nodes[content.nodeId];
+        if(!node) return state;
+        
+        node.code = content.code;
+        if(state.current.node.nodeId == content.nodeId) state.current.code = content.code;
         return { ...state };
     }
 
@@ -72,18 +92,36 @@ function editorStateDispatch(
     }
 
     if(action == "create") {
-        const node: WorkspaceNode = {
-            nodeId: crypto.randomUUID(),
-            nodeType: "function",
-            nodeSettings: {},
-            nodeX: 0,
-            nodeY: 0,
-            createdAt: new Date(),
-            updatedAt: new Date(),
-            workspaceId: state.gameId,
-        };
+        // Since we can't use hooks inside a reducer, we need to make the TRPC call directly
+        fetch("/api/trpc/workspace.createNode", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                json: {
+                    gameId: state.gameId
+                }
+            })
+        })
+        .then(res => res.json())
+        .then(res => {
+            if(res.result?.data) {
+                dispatch({
+                    action: "created",
+                    content: res.result.data
+                });
+            }
+        });
 
-        state.nodes[node.nodeId] = { node, code: "" };
+        return { ...state, loading: true };
+    }
+
+    if(action == "created") {
+        state.nodes[content.node.nodeId] = content;
+        state.current.node = content;
+        state.current.code = "";
+        return { ...state };
     }
 
     return state;
@@ -103,15 +141,20 @@ function useThunkReducer(initialState: EditorState): [EditorState, EditorStateDi
     return [state, thunkDispatch];
 }
 
-export function CodeEditor({ workspace }: { workspace: Workspace }) {
+export function CodeEditor({ workspace, nodes }: { workspace: Workspace, nodes: { nodeId: string, url: string }[] }) {
     if(!workspace.nodes || !workspace.nodeFlow) return null;
     
     const { toast } = useToast();
 
     const nodeMap = workspace.nodes.reduce((acc, node) => {
-        acc[node.nodeId] = { node, code: "" };
+        acc[node.nodeId] = { node, url: "" };
         return acc;
-    }, {} as { [key: string]: { node: WorkspaceNode, code: string } });
+    }, {} as { [key: string]: { node: WorkspaceNode, code?: string, url: string } });
+
+    for(const node of nodes) {
+        const nodeData = nodeMap[node.nodeId];
+        if(nodeData) nodeData.url = node.url;
+    }
 
     const [editorState, editorStateDispatch] = useThunkReducer({
         gameId: workspace.gameId,

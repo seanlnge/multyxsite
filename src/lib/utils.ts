@@ -58,3 +58,37 @@ export function ExtensionToLanguage(extension: string) {
 
     return "text";
 }
+
+/**
+ * Map file extension to content type
+ * @param extension File extension
+ * @returns Content type
+ */
+export const ExtensionToContentType: Record<string, string> = {
+    "html": "text/html",
+    "css": "text/css",
+    "js": "text/javascript",
+    "json": "application/json",
+    "png": "image/png",
+    "jpg": "image/jpeg",
+    "jpeg": "image/jpeg",
+    "webp": "image/webp",
+    "ts": "application/x-typescript",
+    "py": "text/x-python",
+    "rb": "text/x-ruby",
+    "php": "text/x-php",
+    "java": "text/x-java",
+    "c": "text/x-c",
+    "cpp": "text/x-c++",
+    "cs": "text/x-csharp",
+    "tsx": "application/x-typescript",
+    "jsx": "application/x-javascript",
+    "md": "text/markdown",
+    "txt": "text/plain",
+    "csv": "text/csv",
+    "xml": "application/xml",
+    "yaml": "text/yaml",
+    "yml": "text/yaml",
+    "toml": "text/toml",
+    "lock": "text/plain",
+};
