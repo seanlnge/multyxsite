@@ -7,7 +7,7 @@ import {
     publicProcedure
 } from "~/server/api/trpc";
 
-import { workspaces } from "~/server/db/schema";
+import { workspaceNodeTypes, workspaceNodes, workspaces } from "~/server/db/schema";
 import { TRPCError } from "@trpc/server";
 import { aws } from "~/server/aws";
 
@@ -27,25 +27,7 @@ export const workspaceRouter = createTRPCRouter({
             return workspace;
         }),
 
-    getFileStore: protectedProcedure
-        .input(z.object({ gameId: z.number().int().positive() }))
-        .query(async ({ ctx, input }) => {
-            const workspace = await ctx.db.query.workspaces.findFirst({
-                where: and(
-                    eq(workspaces.gameId, input.gameId),
-                    eq(workspaces.createdById, ctx.session.user.id)
-                )
-            });
-            if(!workspace) throw new TRPCError({
-                code: "BAD_REQUEST",
-                message: "Workspace does not exist in your games"
-            });
-
-            return {
-                server: await aws.s3.LoadPresignedGets(input.gameId, "server"),
-                client: await aws.s3.LoadPresignedGets(input.gameId, "client"),
-            };
-        }),
+    /* Multyx IDE */
 
     getPresignedNodeflow: protectedProcedure
         .input(z.object({ gameId: z.number().int().positive() }))
@@ -62,6 +44,57 @@ export const workspaceRouter = createTRPCRouter({
             });
             return await aws.s3.PresignNodeflowGets(workspace);
         }),
+
+
+        /* Traditional IDE */
+        createNode: protectedProcedure
+            .input(z.object({
+                gameId: z.number().int().positive(),
+                nodeType: z.enum(workspaceNodeTypes.enumValues),
+                nodeName: z.string(),
+                nodeX: z.number(),
+                nodeY: z.number(),
+            }))
+            .mutation(async ({ ctx, input }) => {
+                const workspace = await ctx.db.query.workspaces.findFirst({
+                    where: and(eq(workspaces.gameId, input.gameId), eq(workspaces.createdById, ctx.session.user.id))
+                });
+                if(!workspace) throw new TRPCError({
+                    code: "BAD_REQUEST",
+                    message: "Workspace does not exist in your games"
+                });
+
+                return await ctx.db.insert(workspaceNodes).values({
+                    nodeId: crypto.randomUUID(),
+                    workspaceId: workspace.gameId,
+                    nodeType: input.nodeType,
+                    nodeSettings: {
+                        name: input.nodeName
+                    },
+                    nodeX: input.nodeX,
+                    nodeY: input.nodeY,
+                }).returning();
+            }),
+
+        getFileStore: protectedProcedure
+            .input(z.object({ gameId: z.number().int().positive() }))
+            .query(async ({ ctx, input }) => {
+                const workspace = await ctx.db.query.workspaces.findFirst({
+                    where: and(
+                        eq(workspaces.gameId, input.gameId),
+                        eq(workspaces.createdById, ctx.session.user.id)
+                    )
+                });
+                if(!workspace) throw new TRPCError({
+                    code: "BAD_REQUEST",
+                    message: "Workspace does not exist in your games"
+                });
+    
+                return {
+                    server: await aws.s3.LoadPresignedGets(input.gameId, "server"),
+                    client: await aws.s3.LoadPresignedGets(input.gameId, "client"),
+                };
+            }),
 
     getPresignedSaves: protectedProcedure
         .input(z.object({

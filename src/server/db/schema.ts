@@ -177,8 +177,6 @@ export const workspaceNodes = createTable("workspace_node", {
     nodeId: varchar("node_id", { length: 256 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
     nodeType: workspaceNodeTypes("node_type").notNull(),
     nodeSettings: jsonb("node_settings").notNull().$type<{ [key: string]: any }>(),
-    nodeX: integer("node_x").notNull(),
-    nodeY: integer("node_y").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull(),
 });

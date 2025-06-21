@@ -92,6 +92,8 @@ function editorStateDispatch(
     }
 
     if(action == "create") {
+        if(!(typeof content == "object" && "nodeType" in content && "nodeName" in content)) return state;
+        
         // Since we can't use hooks inside a reducer, we need to make the TRPC call directly
         fetch("/api/trpc/workspace.createNode", {
             method: "POST",
@@ -100,7 +102,9 @@ function editorStateDispatch(
             },
             body: JSON.stringify({
                 json: {
-                    gameId: state.gameId
+                    gameId: state.gameId,
+                    nodeType: content.nodeType,
+                    nodeName: content.nodeName,
                 }
             })
         })
@@ -118,7 +122,8 @@ function editorStateDispatch(
     }
 
     if(action == "created") {
-        state.nodes[content.node.nodeId] = content;
+        if(!(typeof content == "object" && "nodeId" in content)) return state;
+        state.nodes[content.nodeId] = { node: content, code: "", url: "" };
         state.current.node = content;
         state.current.code = "";
         return { ...state };
