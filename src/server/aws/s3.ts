@@ -265,7 +265,7 @@ export async function StoreTemplate(gameId: number, template: ReturnType<typeof 
  * @returns Presigned gets for all nodeflow nodes
  */
 export async function PresignNodeflowGets(workspace: Workspace) {
-    const keyPrefix = `workspace/${workspace.gameId}/0/`;
+    const keyPrefix = `workspace/${workspace.gameId}/0/server/`;
     if(!workspace.nodes) return [];
 
     const presigns = workspace.nodes.map(async node => ({

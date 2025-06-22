@@ -16,7 +16,8 @@ export const workspaceRouter = createTRPCRouter({
         .input(z.object({ gameId: z.number().int().positive() }))
         .query(async ({ ctx, input }) => {
             const workspace = await ctx.db.query.workspaces.findFirst({
-                where: and(eq(workspaces.gameId, input.gameId), eq(workspaces.createdById, ctx.session.user.id))
+                where: and(eq(workspaces.gameId, input.gameId), eq(workspaces.createdById, ctx.session.user.id)),
+                with: { nodes: true }
             });
 
             if(!workspace) throw new TRPCError({
@@ -36,7 +37,8 @@ export const workspaceRouter = createTRPCRouter({
                 where: and(
                     eq(workspaces.gameId, input.gameId),
                     eq(workspaces.createdById, ctx.session.user.id)
-                )
+                ),
+                with: { nodes: true }
             });
             if(!workspace) throw new TRPCError({
                 code: "BAD_REQUEST",

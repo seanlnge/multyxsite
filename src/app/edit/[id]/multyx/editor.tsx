@@ -7,6 +7,7 @@ import { useToast } from "~/app/components/hooks/use-toast";
 import ListView from "./nodes/listview";
 import GraphView from "./nodes/graphview";
 import TableView from "./nodes/tableview";
+import { ResizablePanel, ResizablePanelGroup, ResizableHandle } from "~/app/components/ui/resizable";
 
 export type EditorState = {
     gameId: number;
@@ -67,7 +68,7 @@ function editorStateDispatch(
         const node = typeof content == "string"
             ? state.nodes[content]
             : state.nodes[Object.keys(state.nodes)[0] ?? ""];
-        if(!node) return { ...state, error: "No nodes found" };
+        if(!node || (!node.url && !node.code)) return { ...state, error: "No nodes found" };
 
         if(node.code) return { ...state, current: { node: node.node, code: node.code } };
 
@@ -155,7 +156,6 @@ function useThunkReducer(initialState: EditorState): [EditorState, EditorStateDi
 
 export function CodeEditor({ workspace, nodes }: { workspace: Workspace, nodes: { nodeId: string, url: string }[] }) {
     if(!workspace.nodes || !workspace.nodeFlow) return null;
-    
     const { toast } = useToast();
 
     const nodeMap = workspace.nodes.reduce((acc, node) => {
@@ -183,7 +183,7 @@ export function CodeEditor({ workspace, nodes }: { workspace: Workspace, nodes: 
         success: undefined,
     });
 
-    useEffect(() => editorStateDispatch({ action: "open" }), [editorStateDispatch]);
+    useEffect(() => editorStateDispatch({ action: "open" }), []);
 
     useEffect(() => {
         if(!editorState.error) return;
@@ -207,12 +207,17 @@ export function CodeEditor({ workspace, nodes }: { workspace: Workspace, nodes: 
     
     return (
         <main className="flex flex-row dark:bg-m-primary-blueshift dark:text-m-white">
-            <aside className="w-64 h-full">
-                <Sidebar editorState={editorState} editorStateDispatch={editorStateDispatch} />
-            </aside>
-            { editorState.nodeView == "list" && (<ListView editorState={editorState} editorStateDispatch={editorStateDispatch} />) }
-            { editorState.nodeView == "graph" && (<GraphView editorState={editorState} editorStateDispatch={editorStateDispatch} />) }
-            { editorState.nodeView == "table" && (<TableView editorState={editorState} editorStateDispatch={editorStateDispatch} />) }
+            <ResizablePanelGroup direction="horizontal" className="rounded-lg border w-full h-full">
+                <ResizablePanel defaultSize={50}>
+                    <Sidebar editorState={editorState} editorStateDispatch={editorStateDispatch} />
+                </ResizablePanel>
+                <ResizableHandle />
+                <ResizablePanel>
+                    { editorState.nodeView == "list" && (<ListView editorState={editorState} editorStateDispatch={editorStateDispatch} />) }
+                    { editorState.nodeView == "graph" && (<GraphView editorState={editorState} editorStateDispatch={editorStateDispatch} />) }
+                    { editorState.nodeView == "table" && (<TableView editorState={editorState} editorStateDispatch={editorStateDispatch} />) }  
+                </ResizablePanel>
+            </ResizablePanelGroup>
         </main>
     );
 }
