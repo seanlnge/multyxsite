@@ -1,7 +1,12 @@
+"use client";
+
 import { NodeFlow, Workspace, WorkspaceNode } from "~/server/db/schema";
 import Sidebar from "./nodes/sidebar";
 import { Dispatch, useEffect, useReducer } from "react";
 import { useToast } from "~/app/components/hooks/use-toast";
+import ListView from "./nodes/listview";
+import GraphView from "./nodes/graphview";
+import TableView from "./nodes/tableview";
 
 export type EditorState = {
     gameId: number;
@@ -19,6 +24,8 @@ export type EditorState = {
     cameraX: number; // x position of camera
     cameraY: number; // y position of camera
     cameraZoom: number; // zoom level of camera
+
+    nodeView: "list" | "graph" | "table"; // view of nodes
 
     error?: string;
     success?: string;
@@ -171,6 +178,7 @@ export function CodeEditor({ workspace, nodes }: { workspace: Workspace, nodes: 
         cameraX: 0,
         cameraY: 0,
         cameraZoom: 1,
+        nodeView: "list",
         error: undefined,
         success: undefined,
     });
@@ -202,6 +210,9 @@ export function CodeEditor({ workspace, nodes }: { workspace: Workspace, nodes: 
             <aside className="w-64 h-full">
                 <Sidebar editorState={editorState} editorStateDispatch={editorStateDispatch} />
             </aside>
+            { editorState.nodeView == "list" && (<ListView editorState={editorState} editorStateDispatch={editorStateDispatch} />) }
+            { editorState.nodeView == "graph" && (<GraphView editorState={editorState} editorStateDispatch={editorStateDispatch} />) }
+            { editorState.nodeView == "table" && (<TableView editorState={editorState} editorStateDispatch={editorStateDispatch} />) }
         </main>
     );
 }

@@ -149,8 +149,7 @@ export const games = createTable("game", {
         'gin',
         sql`(
             setweight(to_tsvector('english', ${example.name}), 'A') ||
-            setweight(to_tsvector('english', ${example.tagline}), 'B') ||
-            setweight(to_tsvector('english', ${example.description}), 'C')
+            setweight(to_tsvector('english', ${example.tagline}), 'B')
         )`,
     ),
 }));

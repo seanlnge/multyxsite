@@ -1,3 +1,5 @@
+"use client";
+
 import { Editor } from "@monaco-editor/react";
 import { WorkspaceNode } from "~/server/db/schema";
 import { MultyxTypeDeclaration } from "../../multyx";
