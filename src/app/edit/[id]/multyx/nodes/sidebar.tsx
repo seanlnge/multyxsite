@@ -12,30 +12,17 @@ import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "~/app/comp
 import { Button } from "~/app/components/ui/button";
 import { Trash2 } from "lucide-react";
 
+// @ts-ignore
+import { constrainedEditor } from 'constrained-editor-plugin';
+
 export default function Sidebar({ editorState, editorStateDispatch }: { editorState: EditorState, editorStateDispatch: EditorStateDispatch }) {
     if(!editorState.current.node) return <div>No node selected</div>;
 
     const [theme, setTheme] = useState("light");
     const [prefix, setPrefix] = useState("");
     const [suffix, setSuffix] = useState("");
-    const [columnNumberTypeHint, setColumnNumberTypeHint] = useState(1);
-    const editorValueRef = useRef<editor.IStandaloneCodeEditor | null>(null);
-    const monaco = useMonaco();
-    const isUpdatingRef = useRef(false);
-    
-    // Use refs to access current values without causing re-renders
-    const prefixRef = useRef("");
-    const suffixRef = useRef("");
-    const editorStateRef = useRef<EditorState | null>(null);
-    const columnNumberTypeHintRef = useRef(1);
-    
-    // Update refs when values change
-    useEffect(() => {
-        prefixRef.current = prefix;
-        suffixRef.current = suffix;
-        editorStateRef.current = editorState;
-        columnNumberTypeHintRef.current = columnNumberTypeHint;
-    }, [prefix, suffix, editorState, columnNumberTypeHint]);
+    const [code, setCode] = useState("");
+    const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
 
     // Open a random file to start
     useEffect(() => {
@@ -51,117 +38,95 @@ export default function Sidebar({ editorState, editorStateDispatch }: { editorSt
         setTheme(document.documentElement.classList.contains("dark") ? "dark" : "light");
     }, []);
 
+    const validate = useCallback((code: string) => {
+        if(code.slice(0, prefix.length) != prefix) return false;
+        if(code.slice(-suffix.length) != suffix) return false;
+        return true;
+    }, [prefix, suffix]);
+
+    useEffect(() => {
+        if(editorState.opening) return;
+        setCode(prefix + (editorState.current.code ?? "") + suffix);
+    }, [editorState.opening]);
+
     // Update the prefix and suffix based on the node type
     useEffect(() => {
         const node = editorState.current.node;
+        const addedCode: { prefix: string, suffix: string } = { prefix: "", suffix: "" };
 
         if(node.nodeType == "function") {
-            const newPrefix = `function ${node.nodeSettings.name}(${node.nodeSettings.arguments}) {\n`;
-            const newSuffix = "\n}";
-            setPrefix(newPrefix);
-            setSuffix(newSuffix);
-            setColumnNumberTypeHint(10);
+            addedCode.prefix = `function ${node.nodeSettings.name}(${node.nodeSettings.arguments}) {\n`;
+            addedCode.suffix = "\n}";
         } else if(node.nodeType == "variable") {
-            const newPrefix = `const ${node.nodeSettings.name} = `;
-            const newSuffix = ";";
-            setPrefix(newPrefix);
-            setSuffix(newSuffix);
-            setColumnNumberTypeHint(7);
-        } else {
-            setPrefix("");
-            setSuffix("");
-            setColumnNumberTypeHint(1);
+            addedCode.prefix = `const ${node.nodeSettings.name} = `;
+            addedCode.suffix = ";";
         }
+
+        setPrefix(addedCode.prefix);
+        setSuffix(addedCode.suffix);
+        setCode(addedCode.prefix + (editorState.current.code ?? "") + addedCode.suffix);
+/* 
+        const code = editorState.current.code ?? "";
+        const prefixLines = addedCode.prefix.split("\n");
+        const codeLines = code.split("\n");
+        const startLine = prefixLines.length;
+        const startColumn = prefixLines.slice(-1)[0]!.length+1;
+        const endLine = startLine + codeLines.length;
+        const addedEndLine = codeLines.slice(-1)[0]!.length+1;
+        const endColumn = startLine == endLine ? startColumn + addedEndLine : addedEndLine;
+
+        setPrefix(addedCode.prefix);
+        setSuffix(addedCode.suffix);
+
+        if(!editorRef.current) return;
+        const model = editorRef.current.getModel();
+
+        // Set the value of the model
+        model?.setValue(addedCode.prefix + code + addedCode.suffix);
+        console.log(addedCode.prefix + code + addedCode.suffix);
+        console.log(startLine, startColumn, endLine, endColumn);
+
+        // Add restrictions to the model
+        // @ts-ignore (constrained-editor-plugin adds method to model)
+        model?.updateRestrictions([{
+            range: [startLine, startColumn, endLine, endColumn],
+            allowMultiline: true,
+            label: 'definition'
+        }]); */
     }, [editorState.current.node]);
 
-    // Update the type hint, and ensure the code is always in the correct format
-    const UpdateEditorOnWrite = useCallback(async (e: editor.IModelContentChangedEvent, editor: editor.IStandaloneCodeEditor) => {
-        if (isUpdatingRef.current) return;
-        
-        const model = editor.getModel()!;
-        const text = model.getValue();
-        const currentPrefix = prefixRef.current;
-        const currentSuffix = suffixRef.current;
-        const currentEditorState = editorStateRef.current;
-        
-        // Guard against uninitialized refs
-        if (!currentEditorState) return;
-        
-        // Check if the refs match the current node - if not, skip this update
-        const expectedPrefix = currentEditorState.current.node.nodeType === "function" 
-            ? `function ${currentEditorState.current.node.nodeSettings.name}(${currentEditorState.current.node.nodeSettings.arguments}) {\n`
-            : currentEditorState.current.node.nodeType === "variable"
-            ? `const ${currentEditorState.current.node.nodeSettings.name} = `
-            : "";
-            
-        const expectedSuffix = currentEditorState.current.node.nodeType === "function" 
-            ? "\n}"
-            : currentEditorState.current.node.nodeType === "variable"
-            ? ";"
-            : "";
-            
-        if (currentPrefix !== expectedPrefix || currentSuffix !== expectedSuffix) {
-            return;
-        }
-
-        // If the text doesn't match our expected format, restore it
-        if(text.slice(0, currentPrefix.length) != currentPrefix || text.slice(text.length - currentSuffix.length) != currentSuffix) {
-            isUpdatingRef.current = true;
-            setTimeout(() => {
-                model.setValue(currentPrefix + currentEditorState.current.code + currentSuffix);
-                isUpdatingRef.current = false;
-            }, 0);
-            return;
-        }
-
-        // If the text matches our expected format, update the code
-        const code = text.slice(currentPrefix.length, text.length - currentSuffix.length);
-        if(code != currentEditorState.current.code) {
-            editorStateDispatch({
-                action: "edit",
-                content: code
-            });
-        }
-        
-        // Update the type hint
-        if(!monaco) return;
-        const uri = model.uri;
-        const worker = await monaco.languages.typescript.getTypeScriptWorker();
-        const client = await worker(uri);
-        const offset = model.getOffsetAt({ lineNumber: 1, column: columnNumberTypeHintRef.current });
-        const info = await client.getQuickInfoAtPosition(uri.toString(), offset);
-        if (!info || !info.displayParts) return;
-
-        // Update the type
-        if(currentEditorState.current.node.nodeType == "variable") {
-            return editorStateDispatch({
-                action: "type",
-                content: { type: info.displayParts.slice(5).map((p: any) => p.text).join('') }
-            });
-        }
-
-        // Update the return type
-        if(currentEditorState.current.node.nodeType == "function") {
-            const end = info.displayParts.reduce((a: number, p: any, i: number) => p.text == ")" ? i : a, -1);
-            const returnType = info.displayParts.slice(end+1).map((p: any) => p.text).join('');
-
-            return editorStateDispatch({
-                action: "type",
-                content: { returnType }
-            });
-        }
-    }, [monaco, editorStateDispatch]);
+    
 
     // Add multyx autofill and type definitions into editor
-    const monacoMount = useCallback((editor: editor.IStandaloneCodeEditor, monaco: Monaco) => {
+    const monacoMount = (editor: editor.IStandaloneCodeEditor, monaco: Monaco) => {
         monaco.languages.typescript.javascriptDefaults.addExtraLib(MultyxTypeDeclaration, 'inmemory://model/multyx.d.ts');
         monaco.languages.typescript.typescriptDefaults.addExtraLib(MultyxTypeDeclaration, 'inmemory://model/multyx.d.ts');
         monaco.editor.defineTheme('nightowl', nightOwl as any);
         monaco.editor.setTheme(theme === "dark" ? "nightowl" : "vs");
 
-        editorValueRef.current = editor;
-        editor.onDidChangeModelContent(e => UpdateEditorOnWrite(e, editor));
-    }, [theme, UpdateEditorOnWrite]);
+        editorRef.current = editor;
+        const constrainedInstance = constrainedEditor(monaco);
+        constrainedInstance.initializeIn(editor);
+        const model = editor.getModel();
+
+        // Have to add this line otherwise it doesn't initialize
+        constrainedInstance.addRestrictionsTo(model, [{
+            range: [1, 1, 1, 1],
+            allowMultiline: true,
+            validate,
+            label: "definition"
+        }]);
+
+        /* editor.onDidChangeModelContent(_ => {
+            const model = editor.getModel();
+            editorStateDispatch({
+                action: "edit",
+            
+                // @ts-ignore (constrained-editor-plugin adds method to model)
+                content: model?.getValueInEditableRanges()?.definition ?? ""
+            });
+        }); */
+    }
 
     return (
         <ResizablePanelGroup direction="vertical" className="h-full w-full">
@@ -213,7 +178,7 @@ export default function Sidebar({ editorState, editorStateDispatch }: { editorSt
                                     }
                                 }}
                                 language="typescript"
-                                value={prefix + (editorState.current.code ?? "") + suffix}
+                                value={code}
                                 onMount={monacoMount}
                             />
                         </div>

@@ -20,7 +20,7 @@ export type EditorState = {
     };
 
     saving: boolean; // true if going through saving logic / requests
-    loading: boolean; // true if opening a file and sending requests
+    opening: boolean; // true if opening a file and sending requests
 
     cameraX: number; // x position of camera
     cameraY: number; // y position of camera
@@ -55,6 +55,7 @@ function editorStateDispatch(
     if(action == "saved") return { ...state, saving: false, success: "Your code was saved successfully" };
 
     if(action == "edit" && typeof content == "string") {
+        console.log(content);
         return { 
             ...state, 
             current: { 
@@ -169,7 +170,7 @@ function editorStateDispatch(
             }
         });
 
-        return { ...state, loading: true };
+        return { ...state, opening: true };
     }
 
     if(action == "created") {
@@ -220,7 +221,7 @@ export function CodeEditor({ workspace, nodes }: { workspace: Workspace, nodes: 
         nodeFlow: workspace.nodeFlow,
         current: { node: workspace.nodes[0]!, code: "" },
         saving: false,
-        loading: false,
+        opening: false,
         cameraX: 0,
         cameraY: 0,
         cameraZoom: 1,
@@ -258,7 +259,7 @@ export function CodeEditor({ workspace, nodes }: { workspace: Workspace, nodes: 
                     <Sidebar editorState={editorState} editorStateDispatch={editorStateDispatch} />
                 </ResizablePanel>
                 <ResizableHandle />
-                <ResizablePanel className="h-full" minSize={20}>
+                <ResizablePanel className="h-full" minSize={20} defaultSize={75}>
                     { editorState.nodeView == "list" && (<ListView editorState={editorState} editorStateDispatch={editorStateDispatch} />) }
                     { editorState.nodeView == "graph" && (<GraphView editorState={editorState} editorStateDispatch={editorStateDispatch} />) }
                     { editorState.nodeView == "table" && (<TableView editorState={editorState} editorStateDispatch={editorStateDispatch} />) }  
