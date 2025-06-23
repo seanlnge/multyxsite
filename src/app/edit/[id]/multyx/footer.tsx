@@ -14,8 +14,8 @@ export function EditFooter(props: { game: Game }) {
     const [open, setOpen] = useState(false);
 
     return <footer className="transition-all duration-200 fixed border-t-2 bottom-0 w-full bg-m-accent-ultrashallow dark:bg-m-black dark:text-m-white flex flex-col text-sm">
-        <div className="cursor-pointer flex flex-row justify-between items-center h-20" onClick={() => setOpen(!open)}>
-            <div className="gap-6 ml-8 mr-auto flex flex-row">
+        <div className="cursor-pointer flex flex-row justify-between items-center h-12" onClick={() => setOpen(!open)}>
+            <div className="gap-6 ml-4 mr-auto flex flex-row">
                 <Button variant="ghost" onClick={e => {
                     e.preventDefault();
                     router.push("/game/" + game.id);
@@ -23,7 +23,7 @@ export function EditFooter(props: { game: Game }) {
                     <Dice5 /><span className="text-xl font-bold">{game.name}</span>
                 </Button>
             </div>
-            <div className="flex flex-row gap-8 ml-auto mr-8 items-center">
+            <div className="flex flex-row gap-4 ml-auto mr-4 items-center">
                 <Button onClick={e => {
                     e.preventDefault();
                     router.push("/deploy/" + game.id);

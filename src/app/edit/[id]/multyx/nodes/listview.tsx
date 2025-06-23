@@ -3,10 +3,11 @@
 import { Copy, MoveUp, Pencil, Trash2 } from "lucide-react";
 import { EditorState, EditorStateDispatch } from "../editor";
 import { Button } from "~/app/components/ui/button";
+import { ScrollArea } from "~/app/components/ui/scroll-area";
 
 export default function ListView({ editorState, editorStateDispatch }: { editorState: EditorState, editorStateDispatch: EditorStateDispatch }) {
     return (
-        <div>
+        <ScrollArea className="h-full">
             <div className="flex flex-col gap-2 p-2">
                 { Object.values(editorState.nodes).map(node => (
                     <div key={node.node.nodeId} className="flex flex-row gap-2 p-2 bg-black/10 dark:bg-white/10 rounded-md">
@@ -14,14 +15,15 @@ export default function ListView({ editorState, editorStateDispatch }: { editorS
                             <h1 className="truncate">{node.node.nodeSettings.name}</h1>
                             {
                                 node.node.nodeType == "function" && (
-                                    <p className="text-sm text-gray-500 truncate">{node.node.nodeSettings.arguments || "any"}: {node.node.nodeSettings.returnType || "auto"}</p>
+                                    <p className="text-sm text-gray-500 truncate">{node.node.nodeSettings.arguments || "any"} → {node.node.nodeSettings.returnType || "auto"}</p>
                                 )
                             }
                             {
                                 node.node.nodeType == "variable" && (
-                                    <p className="text-sm text-gray-500 truncate">{node.node.nodeSettings.type ?? "any"}</p>
+                                    <p className="text-sm text-gray-500 truncate">{node.node.nodeSettings.type || "any"}</p>
                                 )
                             }
+                            <p className="text-sm text-gray-500 font-medium truncate mt-auto capitalize">{node.node.nodeType}</p>
                         </div>
                         <div className="grid grid-cols-2 grid-rows-2 gap-2 ml-auto items-center justify-center">
                             <Button className="bg-red-500/10" size="icon" onClick={() => editorStateDispatch({ action: "delete", content: node.node.nodeId })}>
@@ -40,6 +42,6 @@ export default function ListView({ editorState, editorStateDispatch }: { editorS
                     </div>
                 )) }
             </div>
-        </div>
+        </ScrollArea>
     );
 }

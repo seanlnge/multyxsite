@@ -37,15 +37,16 @@ export type EditorStateDispatch = Dispatch<Omit<Parameters<typeof editorStateDis
 function editorStateDispatch(
     state: EditorState,
     { action, content, dispatch }: {
-        action: "error" | "success" | "clear" | "edit" | "open" | "opened" | "save" | "saved" | "delete" | "create" | "created" | "rename",
+        action: "error" | "success" | "clear" | "edit" | "open" | "opened" | "save" | "saved" | "delete" | "create" | "created" | "rename" | "type",
         content?: any,
         dispatch: EditorStateDispatch
     }
 ): EditorState {
     if(action == "clear") {
-        delete state["error"];
-        delete state["success"];
-        return { ...state }
+        const newState = { ...state };
+        delete newState["error"];
+        delete newState["success"];
+        return newState;
     }
 
     if(action == "error") return { ...state, error: content ?? "There was an error with that request" };
@@ -54,14 +55,38 @@ function editorStateDispatch(
     if(action == "saved") return { ...state, saving: false, success: "Your code was saved successfully" };
 
     if(action == "edit" && typeof content == "string") {
-        state.current.code = content;
-        return { ...state };
+        return { 
+            ...state, 
+            current: { 
+                ...state.current, 
+                code: content 
+            } 
+        };
     }
 
     if(action == "delete") {
-        delete state.nodes[state.current.node.nodeId];
+        const newNodes = { ...state.nodes };
+        delete newNodes[state.current.node.nodeId];
         dispatch({ action: "open" });
-        return { ...state };
+        return { ...state, nodes: newNodes };
+    }
+
+    if(action == "type") {
+        return {
+            ...state,
+            current: {
+                ...state.current,
+                node: {
+                    ...state.current.node,
+                    nodeSettings: {
+                        ...state.current.node.nodeSettings,
+                        ...(content.arguments && { arguments: content.arguments }),
+                        ...(content.returnType && { returnType: content.returnType }),
+                        ...(content.type && { type: content.type })
+                    }
+                }
+            }
+        };
     }
 
     if(action == "open") {
@@ -89,14 +114,32 @@ function editorStateDispatch(
         const node = state.nodes[content.nodeId];
         if(!node) return state;
         
-        node.code = content.code;
-        if(state.current.node.nodeId == content.nodeId) state.current.code = content.code;
-        return { ...state };
+        const newNodes = { ...state.nodes };
+        newNodes[content.nodeId] = { ...node, code: content.code };
+        
+        return { 
+            ...state, 
+            nodes: newNodes,
+            current: state.current.node.nodeId == content.nodeId 
+                ? { ...state.current, code: content.code }
+                : state.current
+        };
     }
 
     if(action == "rename") {
-        state.current.node.nodeSettings.name = content ?? "Node " + state.current.node.nodeId;
-        return { ...state };
+        return {
+            ...state,
+            current: {
+                ...state.current,
+                node: {
+                    ...state.current.node,
+                    nodeSettings: {
+                        ...state.current.node.nodeSettings,
+                        name: content ?? "Node " + state.current.node.nodeId
+                    }
+                }
+            }
+        };
     }
 
     if(action == "create") {
@@ -131,10 +174,13 @@ function editorStateDispatch(
 
     if(action == "created") {
         if(!(typeof content == "object" && "nodeId" in content)) return state;
-        state.nodes[content.nodeId] = { node: content, code: "", url: "" };
-        state.current.node = content;
-        state.current.code = "";
-        return { ...state };
+        const newNodes = { ...state.nodes };
+        newNodes[content.nodeId] = { node: content, code: "", url: "" };
+        return { 
+            ...state, 
+            nodes: newNodes,
+            current: { node: content, code: "" }
+        };
     }
 
     return state;
@@ -206,13 +252,13 @@ export function CodeEditor({ workspace, nodes }: { workspace: Workspace, nodes: 
     }, [editorState.success]);
     
     return (
-        <main className="flex flex-row dark:bg-m-primary-blueshift dark:text-m-white">
+        <main className="flex flex-row dark:bg-m-primary-blueshift dark:text-m-white h-[calc(100vh-112px)]">
             <ResizablePanelGroup direction="horizontal" className="rounded-lg border w-full h-full">
-                <ResizablePanel defaultSize={50}>
+                <ResizablePanel defaultSize={50} className="h-full" minSize={20}>
                     <Sidebar editorState={editorState} editorStateDispatch={editorStateDispatch} />
                 </ResizablePanel>
                 <ResizableHandle />
-                <ResizablePanel>
+                <ResizablePanel className="h-full" minSize={20}>
                     { editorState.nodeView == "list" && (<ListView editorState={editorState} editorStateDispatch={editorStateDispatch} />) }
                     { editorState.nodeView == "graph" && (<GraphView editorState={editorState} editorStateDispatch={editorStateDispatch} />) }
                     { editorState.nodeView == "table" && (<TableView editorState={editorState} editorStateDispatch={editorStateDispatch} />) }  
