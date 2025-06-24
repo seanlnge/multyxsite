@@ -55,7 +55,6 @@ function editorStateDispatch(
     if(action == "saved") return { ...state, saving: false, success: "Your code was saved successfully" };
 
     if(action == "edit" && typeof content == "string") {
-        console.log(content);
         return { 
             ...state, 
             current: { 
@@ -73,21 +72,13 @@ function editorStateDispatch(
     }
 
     if(action == "type") {
-        return {
-            ...state,
-            current: {
-                ...state.current,
-                node: {
-                    ...state.current.node,
-                    nodeSettings: {
-                        ...state.current.node.nodeSettings,
-                        ...(content.arguments && { arguments: content.arguments }),
-                        ...(content.returnType && { returnType: content.returnType }),
-                        ...(content.type && { type: content.type })
-                    }
-                }
-            }
-        };
+        if(typeof content != "string") return state;
+
+        const settings = state.current.node.nodeSettings;
+        if(settings.returnType !== content) settings.returnType = content;
+        if(settings.type !== content) settings.type = content;
+
+        return { ...state };
     }
 
     if(action == "open") {

@@ -12,18 +12,21 @@ import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "~/app/comp
 import { Button } from "~/app/components/ui/button";
 import { Trash2 } from "lucide-react";
 
+// Sidebar component
 export default function Sidebar({ editorState, editorStateDispatch }: { editorState: EditorState, editorStateDispatch: EditorStateDispatch }) {
-    if(!editorState.current.node) return <div>No node selected</div>;
-
-    const [theme, setTheme] = useState("light");
-    const [prefix, setPrefix] = useState("");
-    const [suffix, setSuffix] = useState("");
+    const [theme, setTheme] = useState("light"); // Theme of the editor
+    const [prefix, setPrefix] = useState(""); // Prefix of the code
+    const [suffix, setSuffix] = useState(""); // Suffix of the code
+    const [columnTypeHint, setColumnTypeHint] = useState(0); // Type hint for the current column
+    const monaco = useMonaco();
     const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
 
+    // Combine the prefix, code, and suffix
     const code = useMemo(() => {
         return prefix + (editorState.current.code ?? "") + suffix;
     }, [prefix, suffix, editorState.current.code]);
 
+    // Update the theme when the user toggles dark mode
     useEffect(() => {
         const observer = new MutationObserver(() => {
             if(document.documentElement.classList.contains("dark")) {
@@ -37,6 +40,7 @@ export default function Sidebar({ editorState, editorStateDispatch }: { editorSt
         setTheme(document.documentElement.classList.contains("dark") ? "dark" : "light");
     }, []);
 
+    // Update the editor when opening new code
     useEffect(() => {
         if(editorState.opening) return;
         editorRef.current?.setValue(code);
@@ -50,9 +54,11 @@ export default function Sidebar({ editorState, editorStateDispatch }: { editorSt
         if(node.nodeType == "function") {
             addedCode.prefix = `function ${node.nodeSettings.name}(${node.nodeSettings.arguments}) {\n`;
             addedCode.suffix = "\n}";
+            setColumnTypeHint(10);
         } else if(node.nodeType == "variable") {
             addedCode.prefix = `const ${node.nodeSettings.name} = `;
             addedCode.suffix = ";";
+            setColumnTypeHint(7);
         }
 
         setPrefix(addedCode.prefix);
@@ -60,11 +66,36 @@ export default function Sidebar({ editorState, editorStateDispatch }: { editorSt
         editorRef.current?.setValue(code);
     }, [editorState.current.node]);
 
-    const editorChange = useCallback((value: string | undefined) => {
+    // Validate and update the code being edited
+    const handleEditorChange = useCallback((value: string | undefined) => {
         if(value === undefined || value === code) return;
+        const model = editorRef.current?.getModel();
+        if(!model) return;
 
         const validPrefix = value.slice(0, prefix.length) == prefix;
         const validSuffix = value.slice(-suffix.length) == suffix;
+
+        const getTypeHint = async() => {
+            if(!model || !monaco || columnTypeHint == 0) return;
+
+            const worker = await monaco.languages.typescript.getTypeScriptWorker();
+            const client = await worker(model.uri);
+            const position = model.getPositionAt(columnTypeHint);
+
+            const info: { displayParts: { kind: string, text: string }[] } = await client.getQuickInfoAtPosition(
+                model.uri.toString(), model.getOffsetAt(position)
+            );
+
+            if(info?.displayParts) {
+                const last = info.displayParts.reduce((a, c, i) => c.text == ":" ? i : a, -1);
+                const type = info.displayParts.slice(last+1).filter(x => x.text.trim() != "").map(x => x.text).join("");
+                
+                editorStateDispatch({
+                    action: "type",
+                    content: type
+                });
+            }
+        }
 
         // Code is valid, send edit event to dispatch
         if(validPrefix && validSuffix) {
@@ -72,32 +103,27 @@ export default function Sidebar({ editorState, editorStateDispatch }: { editorSt
                 action: "edit",
                 content: value.slice(prefix.length, -suffix.length)
             });
+
+            getTypeHint();
             return;
         }
 
         // Code is invalid, reset the code
         editorRef.current?.setValue(code);
-
         // Prefix is invalid
         if(validSuffix) {
-            // Set the cursor to the start of the prefix
-            editorRef.current?.setPosition({
-                lineNumber: prefix.split("\n").length,
-                column: prefix.split("\n").slice(-1)[0]!.length+1
-            });
+            editorRef.current?.setPosition(
+                model.getPositionAt(prefix.length)
+            );
         }
         
         // Either ctrl+a and ctrl+x, or suffix is invalid
         else {
-            // Set the cursor to the beginning of the suffix
-            const codeLines = editorState.current.code!.split("\n");
-            const prefixLines = prefix.split("\n");
-            editorRef.current?.setPosition({
-                lineNumber: codeLines.length + prefixLines.length - 1,
-                column: codeLines.length > 1 ? codeLines.slice(-1)[0]!.length + 1 : codeLines[0]!.length + prefixLines.slice(-1)[0]!.length + 1
-            });
+            editorRef.current?.setPosition(
+                model.getPositionAt(editorState.current.code.length + prefix.length)
+            );
         }
-    }, [prefix, suffix, code, editorStateDispatch]);
+    }, [prefix, suffix, code, editorStateDispatch, columnTypeHint]);
 
     // Add multyx autofill and type definitions into editor
     const monacoMount = (editor: editor.IStandaloneCodeEditor, monaco: Monaco) => {
@@ -109,6 +135,7 @@ export default function Sidebar({ editorState, editorStateDispatch }: { editorSt
         editorRef.current = editor;
     }
 
+    // Render the sidebar
     return (
         <ResizablePanelGroup direction="vertical" className="h-full w-full">
             <ResizablePanel minSize={10}>
@@ -122,20 +149,13 @@ export default function Sidebar({ editorState, editorStateDispatch }: { editorSt
                     </Button>
                 </div>
                 {editorState.current.node.nodeType == "function" && (
-                    <>
                     <div className="flex flex-row gap-2 p-2 items-center justify-between">
-                        <span className="text-gray-500 font-medium capitalize">Arguments</span>
-                        <span className="text-gray-500 font-medium capitalize">{editorState.current.node.nodeSettings.arguments}</span>
+                        <span className="text-gray-500 font-medium">Returns <span className="font-semibold text-m-accent">{editorState.current.node.nodeSettings.returnType}</span></span>
                     </div>
-                    <div className="flex flex-row gap-2 p-2 items-center justify-between">
-                        <span className="text-gray-500 font-medium capitalize">Return Type</span>
-                    </div>
-                    </>
                 )}
                 {editorState.current.node.nodeType == "variable" && (
                     <div className="flex flex-row gap-2 p-2 items-center justify-between">
-                        <span className="text-gray-500 font-medium capitalize">Type</span>
-                        <span className="text-gray-500 font-medium capitalize">{editorState.current.node.nodeSettings.type}</span>
+                        <span className="text-gray-500 font-medium ">Returns <span className="font-semibold text-m-accent">{editorState.current.node.nodeSettings.type}</span></span>
                     </div>
                 )}
             </ResizablePanel>
@@ -161,7 +181,7 @@ export default function Sidebar({ editorState, editorStateDispatch }: { editorSt
                                 language="typescript"
                                 value={code}
                                 onMount={monacoMount}
-                                onChange={editorChange}
+                                onChange={handleEditorChange}
                             />
                         </div>
                     </TabsContent>
