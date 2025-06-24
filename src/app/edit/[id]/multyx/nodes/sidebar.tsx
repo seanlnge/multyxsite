@@ -4,7 +4,7 @@ import { Editor, Monaco, useMonaco } from "@monaco-editor/react";
 import { type editor } from "monaco-editor";
 import { MultyxTypeDeclaration } from "../../multyx";
 import nightOwl from "../../nightowl.json";
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { EditorState } from "../editor";
 import { EditorStateDispatch } from "../editor";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/app/components/ui/tabs";
@@ -12,19 +12,18 @@ import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "~/app/comp
 import { Button } from "~/app/components/ui/button";
 import { Trash2 } from "lucide-react";
 
-// @ts-ignore
-import { constrainedEditor } from 'constrained-editor-plugin';
-
 export default function Sidebar({ editorState, editorStateDispatch }: { editorState: EditorState, editorStateDispatch: EditorStateDispatch }) {
     if(!editorState.current.node) return <div>No node selected</div>;
 
     const [theme, setTheme] = useState("light");
     const [prefix, setPrefix] = useState("");
     const [suffix, setSuffix] = useState("");
-    const [code, setCode] = useState("");
     const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
 
-    // Open a random file to start
+    const code = useMemo(() => {
+        return prefix + (editorState.current.code ?? "") + suffix;
+    }, [prefix, suffix, editorState.current.code]);
+
     useEffect(() => {
         const observer = new MutationObserver(() => {
             if(document.documentElement.classList.contains("dark")) {
@@ -38,15 +37,9 @@ export default function Sidebar({ editorState, editorStateDispatch }: { editorSt
         setTheme(document.documentElement.classList.contains("dark") ? "dark" : "light");
     }, []);
 
-    const validate = useCallback((code: string) => {
-        if(code.slice(0, prefix.length) != prefix) return false;
-        if(code.slice(-suffix.length) != suffix) return false;
-        return true;
-    }, [prefix, suffix]);
-
     useEffect(() => {
         if(editorState.opening) return;
-        setCode(prefix + (editorState.current.code ?? "") + suffix);
+        editorRef.current?.setValue(code);
     }, [editorState.opening]);
 
     // Update the prefix and suffix based on the node type
@@ -64,38 +57,47 @@ export default function Sidebar({ editorState, editorStateDispatch }: { editorSt
 
         setPrefix(addedCode.prefix);
         setSuffix(addedCode.suffix);
-        setCode(addedCode.prefix + (editorState.current.code ?? "") + addedCode.suffix);
-/* 
-        const code = editorState.current.code ?? "";
-        const prefixLines = addedCode.prefix.split("\n");
-        const codeLines = code.split("\n");
-        const startLine = prefixLines.length;
-        const startColumn = prefixLines.slice(-1)[0]!.length+1;
-        const endLine = startLine + codeLines.length;
-        const addedEndLine = codeLines.slice(-1)[0]!.length+1;
-        const endColumn = startLine == endLine ? startColumn + addedEndLine : addedEndLine;
-
-        setPrefix(addedCode.prefix);
-        setSuffix(addedCode.suffix);
-
-        if(!editorRef.current) return;
-        const model = editorRef.current.getModel();
-
-        // Set the value of the model
-        model?.setValue(addedCode.prefix + code + addedCode.suffix);
-        console.log(addedCode.prefix + code + addedCode.suffix);
-        console.log(startLine, startColumn, endLine, endColumn);
-
-        // Add restrictions to the model
-        // @ts-ignore (constrained-editor-plugin adds method to model)
-        model?.updateRestrictions([{
-            range: [startLine, startColumn, endLine, endColumn],
-            allowMultiline: true,
-            label: 'definition'
-        }]); */
+        editorRef.current?.setValue(code);
     }, [editorState.current.node]);
 
-    
+    const editorChange = useCallback((value: string | undefined) => {
+        if(value === undefined || value === code) return;
+
+        const validPrefix = value.slice(0, prefix.length) == prefix;
+        const validSuffix = value.slice(-suffix.length) == suffix;
+
+        // Code is valid, send edit event to dispatch
+        if(validPrefix && validSuffix) {
+            editorStateDispatch({
+                action: "edit",
+                content: value.slice(prefix.length, -suffix.length)
+            });
+            return;
+        }
+
+        // Code is invalid, reset the code
+        editorRef.current?.setValue(code);
+
+        // Prefix is invalid
+        if(validSuffix) {
+            // Set the cursor to the start of the prefix
+            editorRef.current?.setPosition({
+                lineNumber: prefix.split("\n").length,
+                column: prefix.split("\n").slice(-1)[0]!.length+1
+            });
+        }
+        
+        // Either ctrl+a and ctrl+x, or suffix is invalid
+        else {
+            // Set the cursor to the beginning of the suffix
+            const codeLines = editorState.current.code!.split("\n");
+            const prefixLines = prefix.split("\n");
+            editorRef.current?.setPosition({
+                lineNumber: codeLines.length + prefixLines.length - 1,
+                column: codeLines.length > 1 ? codeLines.slice(-1)[0]!.length + 1 : codeLines[0]!.length + prefixLines.slice(-1)[0]!.length + 1
+            });
+        }
+    }, [prefix, suffix, code, editorStateDispatch]);
 
     // Add multyx autofill and type definitions into editor
     const monacoMount = (editor: editor.IStandaloneCodeEditor, monaco: Monaco) => {
@@ -105,27 +107,6 @@ export default function Sidebar({ editorState, editorStateDispatch }: { editorSt
         monaco.editor.setTheme(theme === "dark" ? "nightowl" : "vs");
 
         editorRef.current = editor;
-        const constrainedInstance = constrainedEditor(monaco);
-        constrainedInstance.initializeIn(editor);
-        const model = editor.getModel();
-
-        // Have to add this line otherwise it doesn't initialize
-        constrainedInstance.addRestrictionsTo(model, [{
-            range: [1, 1, 1, 1],
-            allowMultiline: true,
-            validate,
-            label: "definition"
-        }]);
-
-        /* editor.onDidChangeModelContent(_ => {
-            const model = editor.getModel();
-            editorStateDispatch({
-                action: "edit",
-            
-                // @ts-ignore (constrained-editor-plugin adds method to model)
-                content: model?.getValueInEditableRanges()?.definition ?? ""
-            });
-        }); */
     }
 
     return (
@@ -180,6 +161,7 @@ export default function Sidebar({ editorState, editorStateDispatch }: { editorSt
                                 language="typescript"
                                 value={code}
                                 onMount={monacoMount}
+                                onChange={editorChange}
                             />
                         </div>
                     </TabsContent>
