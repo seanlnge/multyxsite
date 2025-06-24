@@ -9,11 +9,17 @@ type TemplateNode = {
 const BasicTemplate: TemplateNode = {
     nodes: [
         {
-            nodeType: "function",
-            nodeSettings: {},
+            nodeType: "plugin",
+            nodeSettings: { name: "multyx" },
             localId: "0",
             code: "// bro pretend there is code here lol"
         },
+        {
+            nodeType: "event",
+            nodeSettings: { "parentId": "0", "event": "Connect", "arguments": ["self", "controller"] },
+            localId: "1",
+            code: "\tself.color = '#'\n\t\t+ Math.floor(Math.random() * 8)\n\t\t+ Math.floor(Math.random() * 8)\n\t\t+ Math.floor(Math.random() * 8);\n\n\tself.direction = 0;\n\tself.x = Math.round(Math.random() * 600);\n\tself.y = Math.round(Math.random() * 600);\n\n\tself.addPublic(multyx.all).disable();\n\tself.x.min(0).max(600);\n\tself.y.min(0).max(600);\n\n\tcontroller.listenTo(Multyx.Input.MouseMove);"
+        }
     ],
     flow: {}
 }
@@ -36,13 +42,13 @@ const BlackjackTemplate: TemplateNode = {
             nodeType: "function",
             nodeSettings: { name: "shuffle", description: "Shuffle the deck", arguments: "deck: any[]", returnType: "" },
             localId: "0",
-            code: "for(let i = 0; i < deck.length; i++) {\n\tconst j = Math.floor(Math.random() * (i + 1));\n\t[deck[i], deck[j]] = [deck[j], deck[i]];\n}"
+            code: "\tfor(let i = 0; i < deck.length; i++) {\n\t\tconst j = Math.floor(Math.random() * (i + 1));\n\t\t[deck[i], deck[j]] = [deck[j], deck[i]];\n\t}"
         },
         {
             nodeType: "function",
             nodeSettings: { name: "handValue", description: "Calculate the value of a hand", arguments: "hand: any[]", returnType: "" },
             localId: "1",
-            code: "let value = 0, aces = 0;\nfor(const card of hand) {\n\tif(card.number == 'A') { aces++; value += 11; }\n\telse if(card.number == 'J' || card.number == 'Q' || card.number == 'K') value += 10;\n\telse value += parseInt(card.number);\n}\n\nwhile(aces > 0 && value > 21) {\n\tvalue -= 10;\n\taces--;\n}\n\nreturn value;"
+            code: "\tlet value = 0, aces = 0;\n\tfor(const card of hand) {\n\t\tif(card.number == 'A') { aces++; value += 11; }\n\t\telse if(card.number == 'J' || card.number == 'Q' || card.number == 'K') value += 10;\n\t\telse value += parseInt(card.number);\n\t}\n\n\twhile(aces > 0 && value > 21) {\n\t\tvalue -= 10;\n\t\taces--;\n\t}\n\n\treturn value;"
         },
         {
             nodeType: "variable",
@@ -60,7 +66,7 @@ const BlackjackTemplate: TemplateNode = {
             nodeType: "function",
             nodeSettings: { name: "createDeck", description: "Create a deck of cards", arguments: "", returnType: "any[]" },
             localId: "4",
-            code: "const deck = [];\nfor(const suit of suits) for(const number of numbers) deck.push({ number, suit });\nreturn deck;"
+            code: "\tconst deck = [];\n\tfor(const suit of suits) for(const number of numbers) deck.push({ number, suit });\n\treturn deck;"
         },
         {
             nodeType: "plugin",
@@ -92,13 +98,13 @@ const BlackjackTemplate: TemplateNode = {
             nodeType: "event",
             nodeSettings: { "parentId": "6", "event": "GameStart" },
             localId: "7",
-            code: "// bro pretend there is code here lol"
+            code: '\n\t// Shuffle deck if low on cards\n\tif(blackjack.self.deck.length < 26) shuffle(blackjack.self.deck);\n\n\t// Deal cards to the dealer\n\tblackjack.self.cards = [blackjack.self.deck.pop(), blackjack.self.deck.pop()]; // Deal two cards to the dealer\n\tblackjack.self.cards[1].unrelay(); // Hide the second card from the clients\n\tblackjack.self.cardsValue = handValue([blackjack.self.cards[0]]); // Calculate the value of the first card\n\n\t// Deal cards to the clients\n\tfor(const client of clients) {\n\t\tclient.self.funds -= client.self.bet;\n\t\tclient.self.cards = [blackjack.self.deck.pop(), blackjack.self.deck.pop()]; // Deal two cards to the client\n\t\tclient.self.cardsValue = handValue(client.self.cards); // Calculate the value of the cards\n\t\tclient.self.cards.disable(); // Disable the cards from being changed\n\t\tclient.self.cardsValue.disable(); // Disable the value from being changed\n\t\tclient.self.bet.disable(); // Disable the bet from being changed\n\t\tclient.self.cards.addPublic(blackjack.team); // Let all clients on team see the cards\n\t\tclient.self.cardsValue.addPublic(blackjack.team); // Let all clients on team see the value\n\t\tclient.self.bet.addPublic(blackjack.team); // Let all clients on team see the bet\n\t}'
         },
         {
             nodeType: "event",
             nodeSettings: { "parentId": "6", "event": "TurnStart" },
             localId: "8",
-            code: "// bro pretend there is code here lol"
+            code: '\tconst data = await client.self.await("action"); // Wait for the client to send an action\n\n\tdelete client.self.action; // Delete the action from the client\n\t\n\tif(data == \'hit\' || data == \'double\') {\n\t\tclient.self.cards.push(blackjack.self.deck.pop()); // Deal a card to the client\n\t\tclient.self.cardsValue = handValue(client.self.cards); // Calculate the value of the cards\n\t\t\n\t\tif(client.self.cardsValue > 21) { // If the client has busted\n\t\t\tclient.self.result = \'lose\'; // Set the result to lose\n\t\t\treturn nextTurn(); // Move to the next turn\n\t\t}\n\t}\n\n\tif(data == \'double\') {\n\t\tclient.self.funds -= client.self.bet;\n\t\tclient.self.bet *= 2;\n\t}\n\n\tif(data == \'hit\') return repeatTurn(); // If the client hits, repeat the turn\n\treturn nextTurn(); // Move to the next turn'
         },
         {
             nodeType: "event",
@@ -108,15 +114,15 @@ const BlackjackTemplate: TemplateNode = {
         },
         {
             nodeType: "event",
-            nodeSettings: { "parentId": "5", "event": "AllReady" },
+            nodeSettings: { "parentId": "5", "event": "AllReady", "arguments": ["clients"] },
             localId: "10",
-            code: "// bro pretend there is code here lol"
+            code: "\tclients.forEach(client => {\n\t\twaitingRoom.removeClient(client);\n\t\tblackjack.addClient(client);\n\t});"
         },
         {
             nodeType: "event",
             nodeSettings: { "parentId": "5", "event": "ClientJoin" },
             localId: "11",
-            code: "// bro pretend there is code here lol"
+            code: "\tclient.self.funds = 1000;\n\n\t// Ensure the bet can only be a positive integer\n\tclient.self.bet = 1;\n\tclient.self.bet.int().min(1);"
         },
     ],
     flow: {
