@@ -6,13 +6,20 @@ import { Button } from "~/app/components/ui/button";
 import { ScrollArea } from "~/app/components/ui/scroll-area";
 
 export default function ListView({ editorState, editorStateDispatch }: { editorState: EditorState, editorStateDispatch: EditorStateDispatch }) {
+    console.log(editorState.nodes);
     return (
         <ScrollArea className="h-full">
             <div className="flex flex-col gap-2 p-2">
                 { Object.values(editorState.nodes).map(node => (
                     <div key={node.node.nodeId} className="flex flex-row gap-2 p-2 bg-black/10 dark:bg-white/10 rounded-md">
-                        <div className="flex flex-col gap-0 w-32 cursor-pointer" onClick={() => editorStateDispatch({ action: "open", content: node.node.nodeId })}>
-                            <h1 className="truncate">{node.node.nodeSettings.name}</h1>
+                        <div className="flex flex-col gap-0 w-64 cursor-pointer" onClick={() => editorStateDispatch({ action: "open", content: node.node.nodeId })}>
+                            <h1 className="truncate">
+                                {node.node.nodeType == "function" && node.node.nodeSettings.name}
+                                {node.node.nodeType == "variable" && node.node.nodeSettings.name}
+                                {node.node.nodeType == "event" && `${editorState.nodes[node.node.nodeSettings.parentId]!.node.nodeSettings.name} → ${node.node.nodeSettings.event}`}
+                                {node.node.nodeType == "plugin" && node.node.nodeSettings.name}
+                                {node.node.nodeType == "trigger" && node.node.nodeSettings.name}
+                            </h1>
                             {
                                 node.node.nodeType == "function" && (
                                     <p className="text-sm text-gray-500 truncate">{node.node.nodeSettings.arguments || "any"} → {node.node.nodeSettings.returnType || "auto"}</p>

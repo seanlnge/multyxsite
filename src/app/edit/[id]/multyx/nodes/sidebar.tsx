@@ -59,6 +59,11 @@ export default function Sidebar({ editorState, editorStateDispatch }: { editorSt
             addedCode.prefix = `const ${node.nodeSettings.name} = `;
             addedCode.suffix = ";";
             setColumnTypeHint(7);
+        } else if(node.nodeType == "event") {
+            const parent = editorState.nodes[node.nodeSettings.parentId]!.node;
+            addedCode.prefix = `${parent.nodeSettings.name}.on(${parent.nodeSettings.plugin}.Events.${node.nodeSettings.event}, ({ ${node.nodeSettings.arguments?.join(", ") ?? ""} }) => {\n`;
+            addedCode.suffix = "\n});";
+            setColumnTypeHint(0);
         }
 
         setPrefix(addedCode.prefix);
@@ -104,7 +109,7 @@ export default function Sidebar({ editorState, editorStateDispatch }: { editorSt
                 content: value.slice(prefix.length, -suffix.length)
             });
 
-            getTypeHint();
+            if(Math.random() < 0.3) getTypeHint();
             return;
         }
 
@@ -141,7 +146,13 @@ export default function Sidebar({ editorState, editorStateDispatch }: { editorSt
             <ResizablePanel minSize={10}>
                 <div className="flex flex-row gap-2 p-2 items-center justify-between">
                     <h1 className="flex flex-row gap-2 p-2 items-center truncate">
-                        <span className="text-2xl font-semibold">{editorState.current.node.nodeSettings.name}</span>
+                        <span className="text-2xl font-semibold">
+                            {editorState.current.node.nodeType == "function" && editorState.current.node.nodeSettings.name}
+                            {editorState.current.node.nodeType == "variable" && editorState.current.node.nodeSettings.name}
+                            {editorState.current.node.nodeType == "event" && `${editorState.nodes[editorState.current.node.nodeSettings.parentId]!.node.nodeSettings.name} → ${editorState.current.node.nodeSettings.event}`}
+                            {editorState.current.node.nodeType == "plugin" && editorState.current.node.nodeSettings.name}
+                            {editorState.current.node.nodeType == "trigger" && editorState.current.node.nodeSettings.name}
+                        </span>
                         <span className="text-gray-500 font-medium capitalize">{editorState.current.node.nodeType}</span>
                     </h1>
                     <Button variant="ghost" size="icon" onClick={() => editorStateDispatch({ action: "delete", content: editorState.current.node.nodeId })}>
@@ -150,12 +161,12 @@ export default function Sidebar({ editorState, editorStateDispatch }: { editorSt
                 </div>
                 {editorState.current.node.nodeType == "function" && (
                     <div className="flex flex-row gap-2 p-2 items-center justify-between">
-                        <span className="text-gray-500 font-medium">Returns <span className="font-semibold text-m-accent">{editorState.current.node.nodeSettings.returnType}</span></span>
+                        <span className="text-gray-500 font-medium">Returns <span className="text-m-accent">{editorState.current.node.nodeSettings.returnType}</span></span>
                     </div>
                 )}
                 {editorState.current.node.nodeType == "variable" && (
                     <div className="flex flex-row gap-2 p-2 items-center justify-between">
-                        <span className="text-gray-500 font-medium ">Returns <span className="font-semibold text-m-accent">{editorState.current.node.nodeSettings.type}</span></span>
+                        <span className="text-gray-500 font-medium ">Returns <span className="text-m-accent">{editorState.current.node.nodeSettings.type}</span></span>
                     </div>
                 )}
             </ResizablePanel>
