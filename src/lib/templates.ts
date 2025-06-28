@@ -132,19 +132,21 @@ const BlackjackTemplate: TemplateNode = {
         },
     ],
     flow: {
-        "6": ["11", "12"],
-        "7": ["8", "9", "10"],
-        "8": ["1", "2"],
-        "9": ["1"],
-        "10": ["1", "6"],
-        "11": ["7"],
+        "0": ["1", "5", "7"],
+        "5": ["3", "4"],
+        "8": ["1", "2", "7"],
+        "9": ["2", "7"],
+        "10": ["7"],
+        "11": ["6", "7"],
+        "12": ["6"]
     }
 };
 
 export function GenerateTemplate(workspaceId: number, template: Template): { nodes: WorkspaceNode[], code: { [key: string]: string }, flow: NodeFlow } {
     const { nodes: templateNodes, flow: templateFlow } = Templates[template];
     const nodes: WorkspaceNode[] = [];
-    const localToNode: { [key: string]: WorkspaceNode } = {};
+    const localIdToNode: { [key: string]: WorkspaceNode } = {};
+    const nodeIdToLocalId: { [key: string]: string } = {};
     const code: { [key: string]: string } = {};
     const flow: { [key: string]: string[] } = {};
 
@@ -161,17 +163,22 @@ export function GenerateTemplate(workspaceId: number, template: Template): { nod
         };
 
         nodes.push(node);
-        localToNode[templateNode.localId] = node;
+        localIdToNode[templateNode.localId] = node;
+        nodeIdToLocalId[id] = templateNode.localId;
 
         if(templateNode.code) code[id] = templateNode.code;
-        if(templateFlow[id]) flow[id] = templateFlow[id];
     }
 
     // Update references to local ids to node ids
     for(const node of nodes) {
         if(node.nodeSettings.parentId) {
-            const parent = localToNode[node.nodeSettings.parentId];
+            const parent = localIdToNode[node.nodeSettings.parentId];
             if(parent) node.nodeSettings.parentId = parent.nodeId;
+        }
+
+        const localId = nodeIdToLocalId[node.nodeId];
+        if(localId && templateFlow[localId]) {
+            flow[node.nodeId] = templateFlow[localId].map(id => localIdToNode[id]!.nodeId);
         }
     }
 

@@ -9,15 +9,22 @@ import GraphView from "./nodes/graphview";
 import TableView from "./nodes/tableview";
 import { ResizablePanel, ResizablePanelGroup, ResizableHandle } from "~/app/components/ui/resizable";
 
+export type EditorNode = {
+    node: WorkspaceNode;
+    code?: string;
+    url: string;
+    flow: {
+        references: string[];
+        referencedBy: string[];
+    }
+}
+
 export type EditorState = {
     gameId: number;
-    nodes: { [key: string]: { node: WorkspaceNode, code?: string, url: string } };
+    nodes: { [key: string]: EditorNode };
     nodeFlow: NodeFlow;
 
-    current: {
-        node: WorkspaceNode; // current node
-        code: string; // code of current node
-    };
+    current: EditorNode;
 
     saving: boolean; // true if going through saving logic / requests
     opening: boolean; // true if opening a file and sending requests
@@ -36,12 +43,14 @@ export type EditorStateDispatch = Dispatch<Omit<Parameters<typeof editorStateDis
 
 function editorStateDispatch(
     state: EditorState,
-    { action, content, dispatch }: {
-        action: "error" | "success" | "clear" | "edit" | "open" | "opened" | "save" | "saved" | "delete" | "create" | "created" | "rename" | "type",
+    { action, content, dispatch, callback }: {
+        action: "error" | "success" | "clear" | "edit" | "open" | "load" | "loaded"| "save" | "saved" | "delete" | "create" | "created" | "rename" | "type",
         content?: any,
-        dispatch: EditorStateDispatch
+        dispatch: EditorStateDispatch,
+        callback?: (...args: any[]) => void
     }
 ): EditorState {
+    console.log(action);
     if(action == "clear") {
         const newState = { ...state };
         delete newState["error"];
@@ -55,20 +64,36 @@ function editorStateDispatch(
     if(action == "saved") return { ...state, saving: false, success: "Your code was saved successfully" };
 
     if(action == "edit" && typeof content == "string") {
-        return { 
-            ...state, 
-            current: { 
-                ...state.current, 
-                code: content 
-            } 
-        };
+        state.current.code = content;
+        
+        return { ...state };
+    }
+
+    if(action == "load") {
+        const node = state.nodes[content];
+        if(!node) return state;
+        if(node.code) {
+            callback?.();
+            return state;
+        }
+
+        fetch(node.url).then(res => res.text()).then(code => {
+            dispatch({
+                action: "loaded",
+                content: { code, nodeId: node.node.nodeId }
+            });
+
+            callback?.();
+        });
+
+        return state;
     }
 
     if(action == "delete") {
-        const newNodes = { ...state.nodes };
-        delete newNodes[state.current.node.nodeId];
+        if(!(content in state.nodes)) return state;
+        delete state.nodes[content];
         dispatch({ action: "open" });
-        return { ...state, nodes: newNodes };
+        return { ...state };
     }
 
     if(action == "type") {
@@ -87,35 +112,19 @@ function editorStateDispatch(
             : state.nodes[Object.keys(state.nodes)[0] ?? ""];
         if(!node || (!node.url && !node.code)) return { ...state, error: "No nodes found" };
 
-        if(node.code) return { ...state, current: { node: node.node, code: node.code } };
+        if(node.code) return { ...state, current: node };
 
-        fetch(node.url, {
-            method: "GET"
-        }).then(res => res.text()).then(code => {
-            dispatch({
-                action: "opened",
-                content: { code, nodeId: node.node.nodeId }
-            });
-        });
+        dispatch({ action: "load", content: node.node.nodeId });
         
-        return { ...state, current: { node: node.node, code: "" } };
+        return { ...state, current: node };
     }
     
-    if(action == "opened") {
-        if(!(typeof content == "object" && "code" in content && "nodeId" in content)) return state;
-        const node = state.nodes[content.nodeId];
+    if(action == "loaded") {
+        const node = state.nodes[content?.nodeId ?? ""];
         if(!node) return state;
-        
-        const newNodes = { ...state.nodes };
-        newNodes[content.nodeId] = { ...node, code: content.code };
-        
-        return { 
-            ...state, 
-            nodes: newNodes,
-            current: state.current.node.nodeId == content.nodeId 
-                ? { ...state.current, code: content.code }
-                : state.current
-        };
+        node.code = content?.code ?? "";
+
+        return {  ...state };
     }
 
     if(action == "rename") {
@@ -167,11 +176,11 @@ function editorStateDispatch(
     if(action == "created") {
         if(!(typeof content == "object" && "nodeId" in content)) return state;
         const newNodes = { ...state.nodes };
-        newNodes[content.nodeId] = { node: content, code: "", url: "" };
+        newNodes[content.nodeId] = { node: content, code: "", url: "", flow: { references: [], referencedBy: [] } };
         return { 
             ...state, 
             nodes: newNodes,
-            current: { node: content, code: "" }
+            current: newNodes[content.nodeId]!
         };
     }
 
@@ -192,25 +201,52 @@ function useThunkReducer(initialState: EditorState): [EditorState, EditorStateDi
     return [state, thunkDispatch];
 }
 
+function buildEditorNodes(nodes: WorkspaceNode[], nodeUrls: { nodeId: string, url: string }[], nodeFlow: NodeFlow): { [key: string]: EditorNode } {
+    const nodeMap = nodes.reduce((acc, node) => {
+        acc[node.nodeId] = {
+            node,
+            code: "",
+            url: "",
+            flow: {
+                references: [],
+                referencedBy: []
+            }
+        };
+        return acc;
+    }, {} as { [key: string]: EditorNode });
+
+    for(const node of nodeUrls) {
+        const nodeData = nodeMap[node.nodeId];
+        if(nodeData) nodeData.url = node.url;
+    }
+
+    for(const [parentId, children] of Object.entries(nodeFlow ?? {})) {
+        const parent = nodeMap[parentId];
+        if(!parent) continue;
+
+        for(const childId of children) {
+            const child = nodeMap[childId];
+            if(!child) continue;
+
+            parent.flow.references.push(childId);
+            child.flow.referencedBy.push(parentId);
+        }
+    }
+
+    return nodeMap;
+}
+
 export function CodeEditor({ workspace, nodes }: { workspace: Workspace, nodes: { nodeId: string, url: string }[] }) {
     if(!workspace.nodes || !workspace.nodeFlow) return null;
     const { toast } = useToast();
 
-    const nodeMap = workspace.nodes.reduce((acc, node) => {
-        acc[node.nodeId] = { node, url: "" };
-        return acc;
-    }, {} as { [key: string]: { node: WorkspaceNode, code?: string, url: string } });
-
-    for(const node of nodes) {
-        const nodeData = nodeMap[node.nodeId];
-        if(nodeData) nodeData.url = node.url;
-    }
+    const nodeMap = buildEditorNodes(workspace.nodes, nodes, workspace.nodeFlow);
 
     const [editorState, editorStateDispatch] = useThunkReducer({
         gameId: workspace.gameId,
         nodes: nodeMap,
         nodeFlow: workspace.nodeFlow,
-        current: { node: workspace.nodes[0]!, code: "" },
+        current: nodeMap[workspace.nodes[0]!.nodeId]!,
         saving: false,
         opening: false,
         cameraX: 0,
@@ -244,7 +280,7 @@ export function CodeEditor({ workspace, nodes }: { workspace: Workspace, nodes: 
     }, [editorState.success]);
     
     return (
-        <main className="flex flex-row dark:bg-m-primary-blueshift dark:text-m-white h-[calc(100vh-112px)]">
+        <main className="flex flex-row dark:bg-slate-900 dark:text-m-white h-[calc(100vh-112px)]">
             <ResizablePanelGroup direction="horizontal" className="rounded-lg border w-full h-full">
                 <ResizablePanel defaultSize={50} className="h-full" minSize={20}>
                     <Sidebar editorState={editorState} editorStateDispatch={editorStateDispatch} />
