@@ -220,7 +220,8 @@ export const gameRouter = createTRPCRouter({
                         gameId,
                         createdById: user.id,
                         ide: "traditional",
-                        nodeFlow: {} as NodeFlow
+                        nodeFlow: {} as NodeFlow,
+                        codes: {}
                     });
                 } catch (error) {
                     throw new TRPCError({
@@ -236,7 +237,8 @@ export const gameRouter = createTRPCRouter({
                     gameId,
                     createdById: user.id,
                     ide: "traditional",
-                    nodeFlow: {} as NodeFlow
+                    nodeFlow: {} as NodeFlow,
+                    codes: {}
                 });
             }
 
@@ -281,14 +283,15 @@ export const gameRouter = createTRPCRouter({
                 gameId,
                 createdById: user.id,
                 ide: "multyx",
-                nodeFlow: template.flow
+                nodeFlow: {} as NodeFlow,
+                codes: template.backend.codes
             });
 
             // Store template to s3
-            await aws.s3.StoreTemplate(gameId, template);
+            await aws.s3.StoreTemplate(gameId, template.backend.codes);
 
             // Store nodes to db
-            await ctx.db.insert(workspaceNodes).values(template.nodes);
+            await ctx.db.insert(workspaceNodes).values(template.backend.nodes);
 
             return { id: gameId };
         }),

@@ -13,6 +13,7 @@ import {
     varchar,
 } from "drizzle-orm/pg-core";
 import { type AdapterAccount } from "next-auth/adapters";
+import { WorkspaceFunction, WorkspaceInteractive, WorkspaceTrigger } from "~/lib/templates";
 
 export const createTable = pgTableCreator((name) => `multyxsite_${name}`);
 
@@ -166,16 +167,18 @@ export const workspaces = createTable("workspace", {
     createdById: varchar("created_by", { length: 256 }).notNull().references(() => creators.id),
     nodeFlow: jsonb("node_flow").notNull().$type<{ [key: string]: string[] }>(),
     ide: ideTypes("ide").notNull(),
+    codes: jsonb("codes").notNull().$type<{ [key: string]: string }>(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull()
 });
 
-export const workspaceNodeTypes = pgEnum("node_type", ["function", "event", "plugin", "trigger", "variable"]);
+export const workspaceNodeTypes = pgEnum("node_type", ["interactive", "trigger", "function"]);
 
 export const workspaceNodes = createTable("workspace_node", {
     workspaceId: integer("workspace_id").references(() => workspaces.gameId).notNull(),
     nodeId: varchar("node_id", { length: 256 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
     nodeType: workspaceNodeTypes("node_type").notNull(),
-    nodeSettings: jsonb("node_settings").notNull().$type<{ [key: string]: any }>(),
+    nodeName: varchar("node_name", { length: 256 }).notNull(),
+    node: jsonb("node").notNull().$type<WorkspaceTrigger | WorkspaceInteractive | WorkspaceFunction>(),
     createdAt: timestamp("created_at", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull(),
 });

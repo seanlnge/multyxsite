@@ -244,10 +244,10 @@ export async function CopyTemplate(gameId: number, template: Template = "basic")
     }));
 }
 
-export async function StoreTemplate(gameId: number, template: ReturnType<typeof GenerateTemplate>) {
-    const workspacePrefix = `workspace/${gameId}/0/server/`;
+export async function StoreTemplate(gameId: number, code: { [key: string]: string }) {
+    const workspacePrefix = `workspace/${gameId}/0/backend/`;
 
-    await Promise.all(Object.entries(template.code).map(async ([key, value]) => {
+    await Promise.all(Object.entries(code).map(async ([key, value]) => {
         if(!value) return Promise.resolve();
 
         return await s3Client.send(new PutObjectCommand({

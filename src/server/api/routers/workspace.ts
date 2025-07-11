@@ -63,14 +63,14 @@ export const workspaceRouter = createTRPCRouter({
                 message: "Workspace does not exist in your games"
             });
 
-            return await ctx.db.insert(workspaceNodes).values({
+            /* return await ctx.db.insert(workspaceNodes).values({
                 nodeId: crypto.randomUUID(),
                 workspaceId: workspace.gameId,
                 nodeType: input.nodeType,
                 nodeSettings: {
                     name: input.nodeName
-                }
-            }).returning();
+                },
+            }).returning(); */
         }),
 
     /* Traditional IDE */
