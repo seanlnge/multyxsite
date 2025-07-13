@@ -7,10 +7,9 @@ import { Button } from "~/app/components/ui/button";
 import { Trash2 } from "lucide-react";
 import { WorkspaceNode } from "~/server/db/schema";
 
-export default function InteractiveModal({ node, editorState, editorStateDispatch }: { node: WorkspaceNode, editorState: EditorState, editorStateDispatch: EditorStateDispatch }) {
+export default function InteractiveModal({ node, editorState, editorStateDispatch }: { node: WorkspaceNode<"interactive">, editorState: EditorState, editorStateDispatch: EditorStateDispatch }) {
     // If the node is not a function or the current node is not the node, return null
-    if(!editorState.current || node.nodeType != "interactive") return null;
-    if(editorState.current.nodeId != node.nodeId) return null;
+    if(!editorState.current || editorState.current.nodeId != node.nodeId) return null;
     
     return (
         <ResizablePanelGroup direction="vertical" className="h-full w-full">

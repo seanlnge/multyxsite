@@ -1,14 +1,15 @@
 import { Merge, WorkspaceNode } from "~/server/db/schema";
 import crypto from "crypto";
 
+export type WorkspaceTriggerCondition = {
+    positive: boolean;
+    uuid: string;
+    state: string;
+    and: WorkspaceTriggerCondition | null;
+    or: WorkspaceTriggerCondition | null;
+}
 export type WorkspaceTrigger = {
-    condition: {
-        positive: boolean;
-        uuid: string;
-        state: string;
-        and: WorkspaceTrigger | null;
-        or: WorkspaceTrigger | null;
-    },
+    condition: WorkspaceTriggerCondition,
     code: string,
 }
 
@@ -80,7 +81,19 @@ const BasicTemplate: TemplateNode = {
                 },
                 code: "for(const client of clients) {\n\tclient.shared.direction = Math.atan2(client.controller.mouse.y - client.shared.y, client.controller.mouse.x - client.shared.x);\n\tclient.shared.x += Math.cos(client.shared.direction) * 100 * multyx.deltaTime;\n\tclient.shared.y += Math.sin(client.shared.direction) * 100 * multyx.deltaTime;\n}",
                 localId: "1"
-            }
+            },
+            {
+                nodeType: "interactive",
+                nodeName: "Game Chat",
+                states: ["paused", "active"],
+                methods: {
+                    initialize: "self.chat = [];",
+                    join: "self.chat.push({ message: client.uuid + 'joined the game', type: 'join' });",
+                    leave: "self.chat.push({ message: client.uuid + 'left the game', type: 'leave' });",
+                    update: "self.chat.slice(-100);",
+                },
+                localId: "2"
+            },
         ]
     },
     frontend: [
@@ -224,17 +237,8 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
     
     const nodes: WorkspaceNode[] = [];
     const localIdToNode: { [key: string]: WorkspaceNode } = {};
-    const nodeIdToLocalId: { [key: string]: string } = {};
 
     const uuidToCode: { [key: string]: string } = {};
-
-    const recurseTriggerCode = (trigger: WorkspaceTrigger) => {
-        const uuid = crypto.randomUUID();
-        uuidToCode[uuid] = trigger.code;
-        trigger.code = uuid;
-        if(trigger.condition.and) recurseTriggerCode(trigger.condition.and);
-        if(trigger.condition.or) recurseTriggerCode(trigger.condition.or);
-    }
 
     for(const templateNode of templateNodes) {
         const id = crypto.randomUUID();
@@ -264,7 +268,6 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
                 states: templateInteractive.states,
                 methods
             };
-            nodes.push(node as WorkspaceNode);
         } else if(templateNode.nodeType == "trigger") {
             const templateTrigger = templateNode as WorkspaceTrigger;
 
@@ -289,20 +292,19 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
 
         nodes.push(node as WorkspaceNode);
         localIdToNode[templateNode.localId] = node as WorkspaceNode;
-        nodeIdToLocalId[id] = templateNode.localId;
     }
 
     
-    const recurseTriggerId = (trigger: WorkspaceTrigger) => {
-        trigger.condition.uuid = localIdToNode[trigger.condition.uuid]?.nodeId ?? trigger.condition.uuid;
-        if(trigger.condition.and) recurseTriggerId(trigger.condition.and);
-        if(trigger.condition.or) recurseTriggerId(trigger.condition.or);
+    const recurseTriggerId = (condition: WorkspaceTriggerCondition) => {
+        condition.uuid = localIdToNode[condition.uuid]?.nodeId ?? condition.uuid;
+        if(condition.and) recurseTriggerId(condition.and);
+        if(condition.or) recurseTriggerId(condition.or);
     }
 
     // Update references to local ids to node ids
     for(const node of nodes) {
         if(node.nodeType == "trigger") {
-            recurseTriggerId(node.node as WorkspaceTrigger);
+            recurseTriggerId((node.node as WorkspaceTrigger).condition);
         }
     }
 

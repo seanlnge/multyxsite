@@ -4,11 +4,15 @@ import { EditorState, EditorStateDispatch } from "../editor";
 import { Button } from "~/app/components/ui/button";
 import { Trash2 } from "lucide-react";
 import { WorkspaceNode } from "~/server/db/schema";
+import { useEffect } from "react";
 
-export default function FunctionModal({ node, editorState, editorStateDispatch }: { node: WorkspaceNode, editorState: EditorState, editorStateDispatch: EditorStateDispatch }) {
+export default function FunctionModal({ node, editorState, editorStateDispatch }: { node: WorkspaceNode<"function">, editorState: EditorState, editorStateDispatch: EditorStateDispatch }) {
     // If the node is not a function or the current node is not the node, return null
-    if(!editorState.current || node.nodeType != "function") return null;
-    if(editorState.current.nodeId != node.nodeId) return null;
+    if(!editorState.current || editorState.current.nodeId != node.nodeId) return null;
+
+    useEffect(() => {
+        editorStateDispatch({ action: "openCode", content: node.node.code });
+    }, []);
     
     return (<div className="flex flex-row gap-2 p-4 items-center justify-between h-18">
         <h1 className="flex flex-row gap-2 items-center truncate">

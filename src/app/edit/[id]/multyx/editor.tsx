@@ -9,6 +9,7 @@ import TableView from "./views/tableview";
 import { ResizablePanel, ResizablePanelGroup, ResizableHandle } from "~/app/components/ui/resizable";
 import CodeEditor from "./code";
 import Modal from "./modals/modal";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/app/components/ui/tabs";
 
 export type EditorState = {
     gameId: number;
@@ -43,7 +44,7 @@ export type EditorStateDispatch = Dispatch<Omit<Parameters<typeof editorStateDis
 function editorStateDispatch(
     state: EditorState,
     { action, content, dispatch, callback }: {
-        action: "error" | "success" | "clear" | "edit" | "openNode" | "openCode" | "load" | "loaded" | "save" | "saved" | "delete" | "create" | "created" | "rename",
+        action: "error" | "success" | "clear" | "edit" | "openNode" | "openCode" | "load" | "loaded" | "save" | "saved" | "delete" | "create" | "created" | "rename" | "closeCode",
         content?: any,
         dispatch: EditorStateDispatch,
         callback?: (...args: any[]) => void
@@ -112,7 +113,22 @@ function editorStateDispatch(
 
     if(action == "openCode") {
         if(!(typeof content == "string")) return state;
+        if(state.openCodes.includes(content)) return { ...state, activeCode: content };
+
+        dispatch({ action: "load", content: content });
         return { ...state, openCodes: [...state.openCodes, content], activeCode: content };
+    }
+
+    if(action == "closeCode") {
+        if(!(typeof content == "string")) return state;
+        const newOpenCodes = state.openCodes.filter(id => id !== content);
+        return { 
+            ...state, 
+            openCodes: newOpenCodes,
+            activeCode: state.activeCode === content 
+                ? newOpenCodes[newOpenCodes.length - 1] || undefined
+                : state.activeCode
+        };
     }
 
     return state;
@@ -195,13 +211,67 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
                     { editorState.nodeView == "graph" && (<GraphView editorState={editorState} editorStateDispatch={editorStateDispatch} />) }
                     { editorState.nodeView == "table" && (<TableView editorState={editorState} editorStateDispatch={editorStateDispatch} />) }
                     
-                    { editorState.current && <Modal node={editorState.current} editorState={editorState} editorStateDispatch={editorStateDispatch} /> }  
                 </ResizablePanel>
 
                 <ResizableHandle />
 
+                { editorState.current && <Modal node={editorState.current} editorState={editorState} editorStateDispatch={editorStateDispatch} /> }
+
                 <ResizablePanel className="h-full" minSize={20} defaultSize={75}>
-                    <CodeEditor editorState={editorState} editorStateDispatch={editorStateDispatch} />
+                    <Tabs 
+                        value={editorState.activeCode} 
+                        onValueChange={(value) => editorStateDispatch({ action: "openCode", content: value })}
+                        className="h-full flex flex-col"
+                    >
+                        <TabsList className="w-full justify-start bg-m-primary/20 border-b border-m-primary/50 rounded-none">
+                            {editorState.openCodes.map((codeUuid) => {
+                                const node = Object.values(editorState.nodes).find(node => {
+                                    if (node.nodeType === "function") {
+                                        return (node.node as any).code === codeUuid;
+                                    } else if (node.nodeType === "trigger") {
+                                        return (node.node as any).code === codeUuid;
+                                    }
+                                    return false;
+                                });
+                                return (
+                                    <TabsTrigger 
+                                        key={codeUuid} 
+                                        value={codeUuid}
+                                        className="flex items-center gap-2"
+                                    >
+                                        <span>{node?.nodeName || 'Untitled'}</span>
+                                        <button
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                editorStateDispatch({ 
+                                                    action: "closeCode", 
+                                                    content: codeUuid
+                                                });
+                                            }}
+                                            className="ml-1 hover:bg-gray-200 dark:hover:bg-gray-700 rounded p-0.5"
+                                        >
+                                            ×
+                                        </button>
+                                    </TabsTrigger>
+                                );
+                            })}
+                        </TabsList>
+                        {editorState.openCodes.map((codeUuid) => (
+                            <TabsContent 
+                                key={codeUuid} 
+                                value={codeUuid} 
+                                className="flex-1 mt-0"
+                            >
+                                <CodeEditor editorState={editorState} editorStateDispatch={editorStateDispatch} />
+                            </TabsContent>
+                        ))}
+                        {editorState.openCodes.length === 0 && (
+                            <div className="flex flex-col items-center justify-center h-full w-full">
+                                <h1 className="text-2xl font-bold">No code selected</h1>
+                                <p className="text-sm text-gray-500">Select a code to edit</p>
+                            </div>
+                        )}
+                    </Tabs>
                 </ResizablePanel>
             </ResizablePanelGroup>
         </main>

@@ -164,6 +164,7 @@ export const workspaces = createTable("workspace", {
 });
 
 export const workspaceNodeTypes = pgEnum("node_type", ["interactive", "trigger", "function"]);
+export type WorkspaceNodeTypes = (typeof workspaceNodeTypes.enumValues)[number];
 
 export const workspaceNodes = createTable("workspace_node", {
     workspaceId: integer("workspace_id").references(() => workspaces.gameId).notNull(),
@@ -280,7 +281,10 @@ export type Tag = typeof tags.$inferSelect;
 export type Creator = Merge<typeof creators.$inferSelect & { games?: Game[] }>;
 export type Game = Merge<typeof games.$inferSelect & { deployment?: Deployment, workspace?: Workspace, creator?: Creator, tags?: Tag[] }>;
 export type Workspace = Merge<typeof workspaces.$inferSelect & { game?: Game, nodes?: WorkspaceNode[] }>;
-export type WorkspaceNode = Merge<typeof workspaceNodes.$inferSelect>;
+export type WorkspaceNode<T extends WorkspaceNodeTypes = WorkspaceNodeTypes> = Merge<
+    typeof workspaceNodes.$inferSelect & { nodeType: T } &
+    { node: T extends "trigger" ? WorkspaceTrigger : T extends "interactive" ? WorkspaceInteractive : WorkspaceFunction }
+>;
 export type NodeFlow = { [key: string]: string[] };
 export type Deployment = Merge<typeof deployments.$inferSelect & { game?: Game }>;
 export const VCPUOptions = deploymentVCPU.enumValues;
