@@ -5,11 +5,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/app/components/ui/ta
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "~/app/components/ui/resizable";
 import { Button } from "~/app/components/ui/button";
 import { Trash2 } from "lucide-react";
-import { WorkspaceInteractive } from "~/lib/templates";
+import { WorkspaceNode } from "~/server/db/schema";
 
-export default function InteractiveModal({ editorState, editorStateDispatch }: { editorState: EditorState, editorStateDispatch: EditorStateDispatch }) {
-    if(!editorState.current) return null;
-    const node = editorState.current.node as WorkspaceInteractive;
+export default function InteractiveModal({ node, editorState, editorStateDispatch }: { node: WorkspaceNode, editorState: EditorState, editorStateDispatch: EditorStateDispatch }) {
+    // If the node is not a function or the current node is not the node, return null
+    if(!editorState.current || node.nodeType != "interactive") return null;
+    if(editorState.current.nodeId != node.nodeId) return null;
     
     return (
         <ResizablePanelGroup direction="vertical" className="h-full w-full">

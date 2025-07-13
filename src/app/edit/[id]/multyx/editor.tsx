@@ -1,15 +1,14 @@
 "use client";
 
 import { Workspace, WorkspaceNode } from "~/server/db/schema";
-import Sidebar from "./nodes/sidebar";
 import { Dispatch, useEffect, useReducer } from "react";
 import { useToast } from "~/app/components/hooks/use-toast";
-import ListView from "./nodes/listview";
-import GraphView from "./nodes/graphview";
-import TableView from "./nodes/tableview";
+import ListView from "./views/listview";
+import GraphView from "./views/graphview";
+import TableView from "./views/tableview";
 import { ResizablePanel, ResizablePanelGroup, ResizableHandle } from "~/app/components/ui/resizable";
 import CodeEditor from "./code";
-
+import Modal from "./modals/modal";
 
 export type EditorState = {
     gameId: number;
@@ -191,10 +190,12 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
     return (
         <main className="flex flex-row bg-m-white dark:bg-m-black dark:text-m-white h-[calc(100vh-112px)]">
             <ResizablePanelGroup direction="horizontal" className="rounded-lg border w-full h-full bg-m-white/80 dark:bg-m-black/80">
-                <ResizablePanel className="h-full" minSize={20} defaultSize={75}>
+                <ResizablePanel className="h-full flex flex-row" minSize={20} defaultSize={75}>
                     { editorState.nodeView == "list" && (<ListView editorState={editorState} editorStateDispatch={editorStateDispatch} />) }
                     { editorState.nodeView == "graph" && (<GraphView editorState={editorState} editorStateDispatch={editorStateDispatch} />) }
-                    { editorState.nodeView == "table" && (<TableView editorState={editorState} editorStateDispatch={editorStateDispatch} />) }  
+                    { editorState.nodeView == "table" && (<TableView editorState={editorState} editorStateDispatch={editorStateDispatch} />) }
+                    
+                    { editorState.current && <Modal node={editorState.current} editorState={editorState} editorStateDispatch={editorStateDispatch} /> }  
                 </ResizablePanel>
 
                 <ResizableHandle />
