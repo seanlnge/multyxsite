@@ -1,20 +1,20 @@
 "use client";
 
-import { EditorState, EditorStateDispatch } from "../../editor";
+import { EditorState, EditorStateDispatch } from "../editor";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/app/components/ui/tabs";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "~/app/components/ui/resizable";
 import { Button } from "~/app/components/ui/button";
 import { Trash2 } from "lucide-react";
 import { WorkspaceTrigger } from "~/lib/templates";
-import CodeEditor from "./editor";
+import CodeEditor from "../code";
 
-export default function TriggerSidebar({ editorState, editorStateDispatch }: { editorState: EditorState, editorStateDispatch: EditorStateDispatch }) {
+export default function TriggerModal({ editorState, editorStateDispatch }: { editorState: EditorState, editorStateDispatch: EditorStateDispatch }) {
     if(!editorState.current) return null;
     const node = editorState.current.node as WorkspaceTrigger;
     
     return (
         <ResizablePanelGroup direction="vertical" className="h-full w-full">
-            <ResizablePanel minSize={10}>
+            <ResizablePanel minSize={10} defaultSize={10}>
                 <div className="flex flex-row gap-2 p-4 items-center justify-between h-18">
                     <h1 className="flex flex-row gap-2 items-center truncate">
                         <span className="text-2xl font-semibold">
@@ -29,22 +29,9 @@ export default function TriggerSidebar({ editorState, editorStateDispatch }: { e
             </ResizablePanel>
             <ResizableHandle />
             <ResizablePanel className="h-full" minSize={6}>
-                <Tabs defaultValue="code">
-                    <TabsList>
-                        <TabsTrigger value="condition">Condition</TabsTrigger>
-                        <TabsTrigger value="code">Code</TabsTrigger>
-                    </TabsList>
-                    <TabsContent value="condition">
-                        <div className="h-full w-full">
-                            hello
-                        </div>
-                    </TabsContent>
-                    <TabsContent value="code">
-                        <div className="h-full w-full">
-                            <CodeEditor codeUuid={node.code} editorState={editorState} editorStateDispatch={editorStateDispatch} />
-                        </div>
-                    </TabsContent>
-                </Tabs>
+                <div className="h-full w-full">
+                    <CodeEditor codeUuid={node.code} editorState={editorState} editorStateDispatch={editorStateDispatch} />
+                </div>
             </ResizablePanel>
         </ResizablePanelGroup>
     );

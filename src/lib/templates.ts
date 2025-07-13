@@ -1,4 +1,4 @@
-import { Merge, NodeFlow, WorkspaceNode } from "~/server/db/schema";
+import { Merge, WorkspaceNode } from "~/server/db/schema";
 import crypto from "crypto";
 
 export type WorkspaceTrigger = {
@@ -214,7 +214,7 @@ const BlackjackTemplate: TemplateNode = {
 export function GenerateTemplate(workspaceId: number, template: Template): {
     backend: {
         nodes: WorkspaceNode[],
-        code: { [key: string]: string },
+        codes: { [key: string]: string },
     }, 
     frontend: TemplateSpace[]
 } {
@@ -287,14 +287,14 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
             node.node = { code: node.nodeId };
         }
 
-
+        nodes.push(node as WorkspaceNode);
         localIdToNode[templateNode.localId] = node as WorkspaceNode;
         nodeIdToLocalId[id] = templateNode.localId;
     }
 
     
     const recurseTriggerId = (trigger: WorkspaceTrigger) => {
-        trigger.condition.uuid = localIdToNode[trigger.condition.uuid]!.nodeId;
+        trigger.condition.uuid = localIdToNode[trigger.condition.uuid]?.nodeId ?? trigger.condition.uuid;
         if(trigger.condition.and) recurseTriggerId(trigger.condition.and);
         if(trigger.condition.or) recurseTriggerId(trigger.condition.or);
     }

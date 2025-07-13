@@ -146,13 +146,6 @@ export const games = createTable("game", {
     deployTime: timestamp("deploy_time", { withTimezone: true }),
 }, (example) => ({
     createdByIdIdx: index("created_by_idx").on(example.createdById),
-    searchIndex: index('search_index').using(
-        'gin',
-        sql`(
-            setweight(to_tsvector('english', ${example.name}), 'A') ||
-            setweight(to_tsvector('english', ${example.tagline}), 'B')
-        )`,
-    ),
 }));
 
 export const tags = createTable("tag", {
@@ -165,9 +158,8 @@ export const ideTypes = pgEnum("ide_type", ["multyx", "traditional"]);
 export const workspaces = createTable("workspace", {
     gameId: integer("game_id").references(() => games.id).notNull().primaryKey(),
     createdById: varchar("created_by", { length: 256 }).notNull().references(() => creators.id),
-    nodeFlow: jsonb("node_flow").notNull().$type<{ [key: string]: string[] }>(),
     ide: ideTypes("ide").notNull(),
-    codes: jsonb("codes").notNull().$type<{ [key: string]: string }>(),
+    codes: jsonb("codes").notNull().$type<string[]>().default([]),
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull()
 });
 

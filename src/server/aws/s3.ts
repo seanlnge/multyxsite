@@ -260,21 +260,25 @@ export async function StoreTemplate(gameId: number, code: { [key: string]: strin
 }
 
 /**
- * Presign all the nodeflow nodes for a workspace
- * @param workspace Workspace to presign files for
- * @returns Presigned gets for all nodeflow nodes
+ * Get presigned urls for all the codes for a workspace
+ * @param workspace Workspace to get presigned urls for
+ * @returns Presigned urls for all codes
  */
-export async function PresignNodeflowGets(workspace: Workspace) {
-    const keyPrefix = `workspace/${workspace.gameId}/0/server/`;
-    if(!workspace.nodes) return [];
+export async function GetPresignedCodes(workspace: Workspace) {
+    const keyPrefix = `workspace/${workspace.gameId}/0/backend/`;
+    if(!workspace.codes) return {} as { [key: string]: string };
 
-    const presigns = workspace.nodes.map(async node => ({
-        nodeId: node.nodeId,
+    const presigns = workspace.codes.map(async uuid => ({
+        uuid,
         url: await getSignedUrl(s3Client, new GetObjectCommand({
             Bucket: env.S3_BUCKET,
-            Key: keyPrefix + node.nodeId
+            Key: keyPrefix + uuid
         }), { expiresIn: 60 * 60 * 24 })
     }));
 
-    return await Promise.all(presigns);
+    const codes = await Promise.all(presigns);
+    return codes.reduce((acc, code) => {
+        acc[code.uuid] = code.url;
+        return acc;
+    }, {} as { [key: string]: string });
 }

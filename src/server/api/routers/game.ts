@@ -219,9 +219,7 @@ export const gameRouter = createTRPCRouter({
                     await ctx.db.insert(workspaces).values({
                         gameId,
                         createdById: user.id,
-                        ide: "traditional",
-                        nodeFlow: {} as NodeFlow,
-                        codes: {}
+                        ide: "traditional"
                     });
                 } catch (error) {
                     throw new TRPCError({
@@ -236,9 +234,7 @@ export const gameRouter = createTRPCRouter({
                 await ctx.db.insert(workspaces).values({
                     gameId,
                     createdById: user.id,
-                    ide: "traditional",
-                    nodeFlow: {} as NodeFlow,
-                    codes: {}
+                    ide: "traditional"
                 });
             }
 
@@ -283,11 +279,10 @@ export const gameRouter = createTRPCRouter({
                 gameId,
                 createdById: user.id,
                 ide: "multyx",
-                nodeFlow: {} as NodeFlow,
-                codes: template.backend.codes
+                codes: Object.keys(template.backend.codes)
             });
 
-            // Store template to s3
+            // Store template code into to s3
             await aws.s3.StoreTemplate(gameId, template.backend.codes);
 
             // Store nodes to db
@@ -336,6 +331,7 @@ export const gameRouter = createTRPCRouter({
             });
             if(!exists) throw new TRPCClientError("You do not have permission to delete this game");
 
+            await ctx.db.delete(workspaceNodes).where(eq(workspaceNodes.workspaceId, input.gameId));
             await ctx.db.delete(deployments).where(eq(deployments.gameId, input.gameId));
             await ctx.db.delete(workspaces).where(eq(workspaces.gameId, input.gameId));
             await ctx.db.delete(games).where(eq(games.id, input.gameId));

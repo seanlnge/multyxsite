@@ -1,13 +1,12 @@
 "use client";
 
-import { EditorState, EditorStateDispatch } from "../../editor";
+import { EditorState, EditorStateDispatch } from "../editor";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "~/app/components/ui/resizable";
 import { Button } from "~/app/components/ui/button";
 import { Trash2 } from "lucide-react";
 import { WorkspaceFunction } from "~/lib/templates";
-import CodeEditor from "./editor";
 
-export default function FunctionSidebar({ editorState, editorStateDispatch }: { editorState: EditorState, editorStateDispatch: EditorStateDispatch }) {
+export default function FunctionModal({ editorState, editorStateDispatch }: { editorState: EditorState, editorStateDispatch: EditorStateDispatch }) {
     if(!editorState.current) return null;
     const node = editorState.current.node as WorkspaceFunction;
     
@@ -19,7 +18,7 @@ export default function FunctionSidebar({ editorState, editorStateDispatch }: { 
                         <span className="text-2xl font-semibold">
                             {editorState.current.nodeName}
                         </span>
-                        <span className="text-gray-500 font-medium capitalize">function</span>
+                        <span className="text-gray-500 font-medium capitalize">Function</span>
                     </h1>
                     <Button variant="ghost" size="icon" className="hover:bg-red-500/10" onClick={() => editorStateDispatch({ action: "delete", content: editorState.current!.nodeId })}>
                         <Trash2 className="w-4 h-4 text-red-500" />
@@ -29,7 +28,6 @@ export default function FunctionSidebar({ editorState, editorStateDispatch }: { 
             <ResizableHandle />
             <ResizablePanel className="h-full" minSize={6}>
                 <div className="h-full w-full">
-                    <CodeEditor codeUuid={node.code} editorState={editorState} editorStateDispatch={editorStateDispatch} />
                 </div>
             </ResizablePanel>
         </ResizablePanelGroup>

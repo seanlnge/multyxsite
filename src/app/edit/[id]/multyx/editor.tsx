@@ -1,6 +1,6 @@
 "use client";
 
-import { NodeFlow, Workspace, WorkspaceNode } from "~/server/db/schema";
+import { Workspace, WorkspaceNode } from "~/server/db/schema";
 import Sidebar from "./nodes/sidebar";
 import { Dispatch, useEffect, useReducer } from "react";
 import { useToast } from "~/app/components/hooks/use-toast";
@@ -8,18 +8,21 @@ import ListView from "./nodes/listview";
 import GraphView from "./nodes/graphview";
 import TableView from "./nodes/tableview";
 import { ResizablePanel, ResizablePanelGroup, ResizableHandle } from "~/app/components/ui/resizable";
+import CodeEditor from "./code";
 
 
 export type EditorState = {
     gameId: number;
     nodes: { [key: string]: WorkspaceNode };
-    nodeFlow: NodeFlow;
 
     codes: { [key: string]: {
         code: string | null;
         initialCode: string | null;
         url: string;
     } }; // uuid to code
+
+    openCodes: string[]; // uuids of codes that are open
+    activeCode: string | undefined; // uuid of the active code
 
     current: WorkspaceNode | undefined;
 
@@ -41,7 +44,7 @@ export type EditorStateDispatch = Dispatch<Omit<Parameters<typeof editorStateDis
 function editorStateDispatch(
     state: EditorState,
     { action, content, dispatch, callback }: {
-        action: "error" | "success" | "clear" | "edit" | "open" | "load" | "loaded" | "save" | "saved" | "delete" | "create" | "created" | "rename",
+        action: "error" | "success" | "clear" | "edit" | "openNode" | "openCode" | "load" | "loaded" | "save" | "saved" | "delete" | "create" | "created" | "rename",
         content?: any,
         dispatch: EditorStateDispatch,
         callback?: (...args: any[]) => void
@@ -95,17 +98,22 @@ function editorStateDispatch(
     if(action == "delete") {
         if(!(content in state.nodes)) return state;
         delete state.nodes[content];
-        dispatch({ action: "open" });
+        dispatch({ action: "openNode" });
         return { ...state };
     }
 
-    if(action == "open") {
+    if(action == "openNode") {
         const node = typeof content == "string"
             ? state.nodes[content]
             : state.nodes[Object.keys(state.nodes)[0] ?? ""];
 
         if(!node) return { ...state, error: "No nodes found" };
         return { ...state, current: node };
+    }
+
+    if(action == "openCode") {
+        if(!(typeof content == "string")) return state;
+        return { ...state, openCodes: [...state.openCodes, content], activeCode: content };
     }
 
     return state;
@@ -125,8 +133,8 @@ function useThunkReducer(initialState: EditorState): [EditorState, EditorStateDi
     return [state, thunkDispatch];
 }
 
-export function CodeEditor({ workspace, codes }: { workspace: Workspace, codes: { [key: string]: string } }) {
-    if(!workspace.nodes || !workspace.nodeFlow) return null;
+export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: { [key: string]: string } }) {
+    if(!workspace.nodes) return null;
     const { toast } = useToast();
 
     const parsedNodes = workspace.nodes.reduce((acc, node) => {
@@ -146,8 +154,9 @@ export function CodeEditor({ workspace, codes }: { workspace: Workspace, codes: 
     const [editorState, editorStateDispatch] = useThunkReducer({
         gameId: workspace.gameId,
         nodes: parsedNodes,
-        nodeFlow: workspace.nodeFlow,
         codes: parsedCodes,
+        openCodes: [],
+        activeCode: undefined,
         current: undefined,
         saving: false,
         opening: false,
@@ -180,19 +189,18 @@ export function CodeEditor({ workspace, codes }: { workspace: Workspace, codes: 
     }, [editorState.success]);
     
     return (
-        <main className="flex flex-row dark:bg-slate-900 dark:text-m-white h-[calc(100vh-112px)]">
-            <ResizablePanelGroup direction="horizontal" className="rounded-lg border w-full h-full">
-                { editorState.current && (<>
-                    <ResizablePanel defaultSize={50} className="h-full" minSize={20}>
-                        <Sidebar editorState={editorState} editorStateDispatch={editorStateDispatch} />
-                    </ResizablePanel>
-                    <ResizableHandle />
-                </>)}
-
+        <main className="flex flex-row bg-m-white dark:bg-m-black dark:text-m-white h-[calc(100vh-112px)]">
+            <ResizablePanelGroup direction="horizontal" className="rounded-lg border w-full h-full bg-m-white/80 dark:bg-m-black/80">
                 <ResizablePanel className="h-full" minSize={20} defaultSize={75}>
                     { editorState.nodeView == "list" && (<ListView editorState={editorState} editorStateDispatch={editorStateDispatch} />) }
                     { editorState.nodeView == "graph" && (<GraphView editorState={editorState} editorStateDispatch={editorStateDispatch} />) }
                     { editorState.nodeView == "table" && (<TableView editorState={editorState} editorStateDispatch={editorStateDispatch} />) }  
+                </ResizablePanel>
+
+                <ResizableHandle />
+
+                <ResizablePanel className="h-full" minSize={20} defaultSize={75}>
+                    <CodeEditor editorState={editorState} editorStateDispatch={editorStateDispatch} />
                 </ResizablePanel>
             </ResizablePanelGroup>
         </main>

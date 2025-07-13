@@ -1,14 +1,13 @@
 "use client";
 
-import { EditorState, EditorStateDispatch } from "../../editor";
+import { EditorState, EditorStateDispatch } from "../editor";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/app/components/ui/tabs";
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "~/app/components/ui/resizable";
 import { Button } from "~/app/components/ui/button";
 import { Trash2 } from "lucide-react";
 import { WorkspaceInteractive } from "~/lib/templates";
-import CodeEditor from "./editor";
 
-export default function InteractiveSidebar({ editorState, editorStateDispatch }: { editorState: EditorState, editorStateDispatch: EditorStateDispatch }) {
+export default function InteractiveModal({ editorState, editorStateDispatch }: { editorState: EditorState, editorStateDispatch: EditorStateDispatch }) {
     if(!editorState.current) return null;
     const node = editorState.current.node as WorkspaceInteractive;
     

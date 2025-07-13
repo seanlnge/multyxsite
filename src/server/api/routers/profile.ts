@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { createTRPCRouter, protectedProcedure, publicProcedure } from "../trpc";
 import { and, eq, inArray } from "drizzle-orm";
-import { type Creator, creators, deployments, games, workspaces, creatorAccounts, creatorSessions, notifications } from "~/server/db/schema";
+import { type Creator, creators, deployments, games, workspaces, creatorAccounts, creatorSessions, notifications, workspaceNodes } from "~/server/db/schema";
 import { aws } from "~/server/aws";
 import { TRPCClientError } from "@trpc/client";
 
@@ -91,6 +91,13 @@ export const profileRouter = createTRPCRouter({
         }),
 
     delete: protectedProcedure.mutation(async ({ ctx }) => {
+        const userWorkspaces = await ctx.db.query.workspaces.findMany({
+            where: eq(workspaces.createdById, ctx.session.user.id)
+        });
+        for(const workspace of userWorkspaces) {
+            await ctx.db.delete(workspaceNodes).where(eq(workspaceNodes.workspaceId, workspace.gameId));
+        }
+           
         await ctx.db.delete(deployments).where(eq(deployments.createdById, ctx.session.user.id));
         await ctx.db.delete(workspaces).where(eq(workspaces.createdById, ctx.session.user.id));
         await ctx.db.delete(games).where(eq(games.createdById, ctx.session.user.id));
