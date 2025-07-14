@@ -11,7 +11,6 @@ export async function MultyxEditor({ session, workspace, game }: { session: Sess
     return (
         <main className="overflow-hidden">
             <Navigation user={session.user} />
-            <div className="size-16"></div>
             <MainEditor workspace={workspace} codes={codes} />
             <EditFooter game={game} />
         </main>

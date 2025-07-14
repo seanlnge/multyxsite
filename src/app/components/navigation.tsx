@@ -8,7 +8,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetTrigger, SheetContent } from "@/components/ui/sheet";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Bell, CircleCheck, CircleSlash2, Grid2X2Plus, Menu, Moon, Sun } from "lucide-react";
+import { Bell, CircleCheck, CircleSlash2, Grid2X2Plus, Menu, Moon, Search, Sun } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 import {
@@ -76,9 +76,9 @@ export function SignedInNavigation(props: { user: Session['user'] }) {
         notifs.forEach(n => n.read = true);
     }
 
-    return (<nav className="fixed w-full !z-50 bg-m-black text-m-white shadow-md p-4 flex justify-between items-center border-b-2 border-m-primary-dark">
+    return (<><nav className="fixed w-full !z-50 h-12 bg-m-black text-m-white shadow-md p-4 flex justify-between items-center border-b-2 border-m-primary-dark">
         <Button variant="ghost" onClick={() => router.push("/")}>
-            <CircleSlash2 /><span className="text-xl font-bold"> Multyx<span className="text-m-accent">Create</span></span>
+            <CircleSlash2 /><span className="text-lg font-bold"> Multyx<span className="text-m-accent">Create</span></span>
         </Button>
 
         <div className="gap-6 mr-auto">
@@ -89,11 +89,14 @@ export function SignedInNavigation(props: { user: Session['user'] }) {
                 <Button variant="link" className="text-m-white">Explore</Button>
             </Link>
             <Link href="/pricing">
-                <Button variant="link" className="text-m-white">Pricing</Button>
+                <Button variant="link" className="text-m-white">New Game</Button>
             </Link>
         </div>
 
         <div className="hidden md:flex gap-6 ml-auto mr-8">
+            <Button variant="ghost" size="icon" className="text-m-white">
+                <Search />
+            </Button>
             <Button variant="ghost" size="icon" className="text-m-white" onClick={toggleTheme}>
                 {theme === 'light' ? <Sun /> : <Moon />}
             </Button>
@@ -182,7 +185,7 @@ export function SignedInNavigation(props: { user: Session['user'] }) {
                 </DropdownMenuContent>
             </DropdownMenu>
         </div>
-    </nav>);
+    </nav><div className="h-12" /></>);
 }
 
 export function SignedOutNavigation() {
