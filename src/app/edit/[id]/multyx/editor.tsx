@@ -1,7 +1,7 @@
 "use client";
 
 import { Workspace, WorkspaceNode } from "~/server/db/schema";
-import { useEffect, useReducer, useCallback } from "react";
+import { useEffect, useReducer, useCallback, useState } from "react";
 import { useToast } from "~/app/components/hooks/use-toast";
 import ListView from "./views/listview";
 import GraphView from "./views/graphview";
@@ -13,14 +13,20 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/app/components/ui/ta
 import { WorkspaceFunction, WorkspaceInteractive } from "~/lib/templates";
 import { WorkspaceTrigger } from "~/lib/templates";
 import { Button } from "~/app/components/ui/button";
-import { ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight, Check, Plus, ArrowRight, X } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "~/app/components/ui/popover";
+import { Badge } from "~/app/components/ui/badge";
+import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "~/app/components/ui/hover-card";
 
 type WorkspaceCode = {
     code: string | null;
     initialCode: string | null;
     url: string;
+    uuid: string;
     fromNode: string;
     persistent: boolean;
+    codeName: string;
 }
 
 export type EditorState = {
@@ -98,7 +104,8 @@ type EditorAction =
     | { type: "collapse"; payload: boolean }
     | { type: "setCamera"; payload: { x: number; y: number; zoom: number } }
     | { type: "setNodeView"; payload: "list" | "graph" | "table" }
-    | { type: "updateTriggerCondition"; payload: { nodeId: string; conditionPath: string[]; uuid: string; state: string } };
+    | { type: "updateTriggerCondition"; payload: { nodeId: string; conditionPath: string[]; uuid: string; state: string } }
+    | { type: "persist"; payload: string };
 
 // Internal reducer function
 function editorReducer(state: EditorState, action: EditorAction): EditorState {
@@ -162,7 +169,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             const openCodes = Array.from(state.openCodes).filter(codeUuid => state.codes[codeUuid]!.persistent);
             state.openCodes.clear();
             openCodes.forEach(codeUuid => state.openCodes.add(codeUuid));
-            getAllCodes(node).forEach(codeUuid => state.openCodes.add(codeUuid));
+            getAllCodes(node).forEach(({ codeUuid }) => state.openCodes.add(codeUuid));
 
             return { ...state, currentNode: node };
         }
@@ -239,6 +246,14 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             return { ...state, nodes: updatedNodes };
         }
         
+        case "persist": {
+            const codeUuid = action.payload;
+            if (!state.codes[codeUuid]) return state;
+
+            state.codes[codeUuid].persistent = !state.codes[codeUuid].persistent;
+            return { ...state };
+        }
+        
         default:
             return state;
     }
@@ -294,19 +309,7 @@ function useEditorState(
         
         openCode: useCallback((codeUuid: string) => {
             dispatch({ type: "openCode", payload: codeUuid });
-            
-            // Handle async loading if needed
-            const codeObject = state.codes[codeUuid];
-            if (codeObject && !codeObject.code) {
-                fetch(codeObject.url)
-                    .then(res => res.text())
-                    .then(code => {
-                        dispatch({ type: "loaded", payload: { codeUuid, code } });
-                    })
-                    .catch(() => {
-                        dispatch({ type: "error", payload: "Failed to load file" });
-                    });
-            }
+            editor.load(codeUuid);
         }, [dispatch, state.codes]),
         
         // Load code asynchronously
@@ -342,7 +345,10 @@ function useEditorState(
         
         // Trigger actions
         updateTriggerCondition: useCallback((nodeId: string, conditionPath: string[], uuid: string, state: string) => 
-            dispatch({ type: "updateTriggerCondition", payload: { nodeId, conditionPath, uuid, state } }), [dispatch])
+            dispatch({ type: "updateTriggerCondition", payload: { nodeId, conditionPath, uuid, state } }), [dispatch]),
+        
+        // Persist actions
+        persist: useCallback((codeUuid: string) => dispatch({ type: "persist", payload: codeUuid }), [dispatch])
     };
 
     return {
@@ -353,11 +359,11 @@ function useEditorState(
 
 function getAllCodes(node: WorkspaceNode) {
     if(node.nodeType == "function") {
-        return [(node.node as WorkspaceFunction).code];
+        return [{ codeUuid: (node.node as WorkspaceFunction).code, codeName: "function" }];
     } else if(node.nodeType == "trigger") {
-        return [(node.node as WorkspaceTrigger).code];
+        return [{ codeUuid: (node.node as WorkspaceTrigger).code, codeName: "trigger" }];
     } else if(node.nodeType == "interactive") {
-        return Object.values((node.node as WorkspaceInteractive).methods);
+        return Object.entries((node.node as WorkspaceInteractive).methods).map(([key, value]) => ({ codeUuid: value, codeName: key }));
     }
 
     return [];
@@ -380,12 +386,17 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
     }, {} as { [key: string]: WorkspaceNode });
 
     const parsedCodes = Object.entries(codes).reduce((acc, [uuid, url]) => {
+        const fromNode = Object.keys(parsedNodes).find(nodeId => getAllCodes(parsedNodes[nodeId]!).some(x => x.codeUuid == uuid)) ?? "";
+        const codeName = getAllCodes(parsedNodes[fromNode]!).find(x => x.codeUuid == uuid)?.codeName ?? "Untitled";
+        
         acc[uuid] = {
             code: null,
             initialCode: null,
             url: url,
-            fromNode: Object.keys(parsedNodes).find(nodeId => getAllCodes(parsedNodes[nodeId]!).includes(uuid)) ?? "",
-            persistent: false
+            uuid: uuid,
+            fromNode: fromNode,
+            persistent: false,
+            codeName: codeName
         };
         return acc;
     }, {} as { [key: string]: WorkspaceCode });
@@ -411,6 +422,17 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
             onOpenChange: (open) => { if(!open) editor.clear() }
         });
     }, [state.success]);
+
+    // Update the active unpersisted code when the current node changes
+    const [unpersistedOpen, setUnpersistedOpen] = useState(false);
+    const [activeUnpersistedCode, setActiveUnpersistedCode] = useState<string | null>(null);
+
+    useEffect(() => {
+        if(!state.currentNode) return;
+        const allCodes = getAllCodes(state.currentNode);
+        setActiveUnpersistedCode(allCodes[0]?.codeUuid ?? null);
+        editor.openCode(allCodes[0]?.codeUuid ?? "");
+    }, [state.currentNode]);
     
     return (
         <main className="flex flex-row bg-m-white dark:bg-m-black dark:text-m-white h-[calc(100vh-48px)]">
@@ -459,29 +481,91 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
                         onValueChange={(value) => editor.openCode(value)}
                         className="h-full flex flex-col"
                     >
-                        <TabsList className="w-full justify-start bg-m-primary/20 border-b border-m-primary/50 rounded-none">
-                            {Array.from(state.openCodes).map((codeUuid) => {
-                                const node = state.nodes[state.codes[codeUuid]!.fromNode];
-                                return (
-                                    <TabsTrigger 
-                                        key={codeUuid} 
-                                        value={codeUuid}
-                                        className="flex items-center gap-2 bg-m-primary/20 border-b border-m-primary/50 rounded-none hover:bg-m-primary/30"
-                                    >
-                                        <span>{node?.nodeName || 'Untitled'}</span>
-                                    </TabsTrigger>
-                                );
-                            })}
+                        <TabsList className="w-full justify-start rounded-none bg-transparent flex flex-row gap-2 h-auto">
+                            <div className="bg-m-primary-black/20 p-1 flex flex-row gap-2 items-center border-r border-gray-500">
+                                <TabsTrigger value={activeUnpersistedCode ?? ""} className="m-0 flex items-center h-6 w-32 gap-2 px-4 border border-m-primary rounded-sm bg-gradient-to-r from-m-primary/20 to-m-primary-ultralight/20 data-[state=active]:bg-gradient-to-br data-[state=active]:from-m-primary data-[state=active]:to-m-primary-ultralight">
+                                    <span className="flex flex-row items-center justify-between gap-1">
+                                        {state.codes[activeUnpersistedCode ?? ""]?.codeName}
+                                    </span>
+                                </TabsTrigger>
+
+                                <Popover open={unpersistedOpen} onOpenChange={setUnpersistedOpen}>
+                                    <PopoverTrigger asChild>
+                                        <span className="flex flex-row items-center justify-between gap-1 rounded-sm hover:bg-m-primary-white/20 p-1">
+                                            <ChevronDown className="w-4 h-4" />
+                                        </span>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-48 p-0" align="start">
+                                        <ScrollArea className="max-h-64 h-min">
+                                            <div className="p-1">
+                                                {state.currentNode && getAllCodes(state.currentNode).map(({ codeUuid }) => (
+                                                    <div
+                                                        key={codeUuid}
+                                                        className={`flex items-center justify-between p-2 rounded-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 ${
+                                                            codeUuid === activeUnpersistedCode ? "bg-blue-50 dark:bg-blue-900/20" : ""
+                                                        }`}
+                                                        onClick={() => {
+                                                            setActiveUnpersistedCode(codeUuid);
+                                                            editor.openCode(codeUuid);
+                                                        }}
+                                                    >
+                                                        <span className="text-sm">{state.codes[codeUuid]?.codeName}</span>
+                                                        {codeUuid === activeUnpersistedCode && <Check className="w-4 h-4 text-blue-600" />}
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </ScrollArea>
+                                    </PopoverContent>
+                                </Popover>
+
+                                { (activeUnpersistedCode == state.currentCode?.uuid && !state.codes[activeUnpersistedCode ?? ""]?.persistent) && (
+                                    <HoverCard>
+                                        <HoverCardTrigger asChild>
+                                            <Button variant="ghost" size="icon" className="h-6 text-m-white" onClick={() => editor.persist(activeUnpersistedCode ?? "")}>
+                                                {state.codes[activeUnpersistedCode ?? ""]?.persistent ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                                            </Button>
+                                        </HoverCardTrigger>
+                                        <HoverCardContent className="w-min p-0">
+                                            <p>Keep code open after closing node</p>
+                                        </HoverCardContent>
+                                    </HoverCard>
+                                )}
+                            </div>
+
+                            <ScrollArea className="ml-auto">
+                                <div className="p-1 flex flex-row gap-1">
+                                {Array.from(state.openCodes).filter(uuid => state.codes[uuid]!.persistent).map((codeUuid) => {
+                                    const node = state.nodes[state.codes[codeUuid]!.fromNode];
+                                    return (
+                                        <TabsTrigger 
+                                            key={codeUuid} 
+                                            value={codeUuid}
+                                            className="m-0 flex items-center justify-center h-6 w-40 gap-1 px-2 border border-m-primary rounded-sm bg-gradient-to-r from-m-primary/20 to-m-primary-ultralight/20 data-[state=active]:bg-gradient-to-br data-[state=active]:from-m-primary data-[state=active]:to-m-primary-ultralight"
+                                        >
+                                            <span className="text-sm font-header">
+                                                {node?.nodeName ? node.nodeName.length > 10 ? node.nodeName.slice(0, 7) + "..." : node.nodeName : "Untitled"}
+                                            </span>
+                                            <ArrowRight className="w-3 h-3" />
+                                            <span className="text-sm font-header">
+                                                {state.codes[codeUuid] ? (state.codes[codeUuid]?.codeName.length > 12 ? state.codes[codeUuid]?.codeName.slice(0, 9) + "..." : state.codes[codeUuid]?.codeName) : "Untitled"}
+                                            </span>
+                                            <div className="w-4 h-4 ml-auto flex items-center justify-center text-m-white hover:text-m-primary hover:bg-m-primary-black/70 rounded-sm" onClick={() => editor.persist(codeUuid)}>
+                                                <X className="w-3 h-3" />
+                                            </div>
+                                        </TabsTrigger>
+                                        );
+                                    })}
+                                </div>
+                                <ScrollBar orientation="horizontal" className="h-1 mt-1" />
+                            </ScrollArea>
                         </TabsList>
-                        {Array.from(state.openCodes).map((codeUuid) => (
-                            <TabsContent 
-                                key={codeUuid} 
-                                value={codeUuid} 
-                                className="flex-1 mt-0"
-                            >
-                                <CodeEditor state={state} editor={editor} />
-                            </TabsContent>
-                        ))}
+                        <TabsContent 
+                            value={state.currentCode?.uuid ?? ""}
+                            className="flex-1 mt-0"
+                        >
+                            <CodeEditor state={state} editor={editor} />
+                        </TabsContent>
+
                         {Array.from(state.openCodes).length === 0 && (
                             <div className="flex flex-col items-center justify-center h-full w-full">
                                 <h1 className="text-2xl font-bold">No code selected</h1>

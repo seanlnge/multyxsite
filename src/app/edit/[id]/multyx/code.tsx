@@ -31,7 +31,7 @@ export default function CodeEditor({ state, editor }: { state: EditorState, edit
         // Find the UUID for the current code and load it
         const codeUuid = Object.keys(state.codes).find(uuid => state.codes[uuid] === state.currentCode);
         if (codeUuid && !state.currentCode.code) {
-            editor.load(codeUuid);
+            editor.openCode(codeUuid);
         }
     }, [state.currentCode, state.codes]);
 
