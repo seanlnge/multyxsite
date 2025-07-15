@@ -94,6 +94,43 @@ const BasicTemplate: TemplateNode = {
                 },
                 localId: "2"
             },
+            {
+                nodeType: "interactive",
+                nodeName: "Waiting Room",
+                states: ["paused", "active", "ready"],
+                methods: {
+                    initialize: "// broo mfw",
+                    join: "",
+                    leave: "",
+                    update: "// this is update",
+                },
+                localId: "4"
+            },
+            {
+                nodeType: "trigger",
+                nodeName: "Test one with ands and ors",
+                condition: {
+                    positive: true,
+                    uuid: "client",
+                    state: "join",
+                    and: {
+                        positive: true,
+                        uuid: "2",
+                        state: "active",
+                        and: null,
+                        or: {
+                            positive: false,
+                            uuid: "4",
+                            state: "ready",
+                            and: null,
+                            or: null,
+                        }
+                    },
+                    or: null,
+                },
+                code: "// lmao there is no code here\n// this is just a test trigger that lowk does nothing",
+                localId: "3"
+            }
         ]
     },
     frontend: [
@@ -274,13 +311,7 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
             uuidToCode[node.nodeId] = templateTrigger.code;
 
             node.node = {
-                condition: {
-                    positive: templateTrigger.condition.positive,
-                    uuid: crypto.randomUUID(),
-                    state: templateTrigger.condition.state,
-                    and: templateTrigger.condition.and,
-                    or: templateTrigger.condition.or,
-                },
+                condition: templateTrigger.condition,
                 code: node.nodeId
             }
         } else if(templateNode.nodeType == "function") {

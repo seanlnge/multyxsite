@@ -10,7 +10,6 @@ export default async function () {
 
     return <main>
         <Navigation user={session.user} />
-        <div className="size-[72px]" />
         <NewGameFlow />
         <Footer user={session.user} />
     </main>

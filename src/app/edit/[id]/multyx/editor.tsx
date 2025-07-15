@@ -78,6 +78,9 @@ export type EditorStateAPI = {
     
     // View actions
     setNodeView: (view: "list" | "graph" | "table") => void;
+    
+    // Trigger actions
+    updateTriggerCondition: (nodeId: string, conditionPath: string[], uuid: string, state: string) => void;
 };
 
 // Internal dispatch action types
@@ -94,7 +97,8 @@ type EditorAction =
     | { type: "openCode"; payload: string }
     | { type: "collapse"; payload: boolean }
     | { type: "setCamera"; payload: { x: number; y: number; zoom: number } }
-    | { type: "setNodeView"; payload: "list" | "graph" | "table" };
+    | { type: "setNodeView"; payload: "list" | "graph" | "table" }
+    | { type: "updateTriggerCondition"; payload: { nodeId: string; conditionPath: string[]; uuid: string; state: string } };
 
 // Internal reducer function
 function editorReducer(state: EditorState, action: EditorAction): EditorState {
@@ -191,6 +195,49 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
         
         case "setNodeView":
             return { ...state, nodeView: action.payload };
+        
+        case "updateTriggerCondition": {
+            console.log(action.payload);
+            const { nodeId, conditionPath, uuid, state: newState } = action.payload;
+            const node = state.nodes[nodeId];
+            if (!node || node.nodeType !== "trigger") return state;
+            
+            // Deep clone the node to avoid mutating state directly
+            const updatedNode = { ...node };
+            const updatedTrigger = { ...updatedNode.node } as WorkspaceTrigger;
+            
+            // Navigate to the specific condition using the path
+            let currentCondition = updatedTrigger.condition;
+            for (let i = 0; i < conditionPath.length - 1; i++) {
+                const pathPart = conditionPath[i];
+                if (pathPart === "and" && currentCondition.and) {
+                    currentCondition = currentCondition.and;
+                } else if (pathPart === "or" && currentCondition.or) {
+                    currentCondition = currentCondition.or;
+                } else {
+                    return state; // Invalid path
+                }
+            }
+            
+            // Update the condition
+            const lastPathPart = conditionPath[conditionPath.length - 1];
+            if (lastPathPart === "and" && currentCondition.and) {
+                currentCondition.and.uuid = uuid;
+                currentCondition.and.state = newState;
+            } else if (lastPathPart === "or" && currentCondition.or) {
+                currentCondition.or.uuid = uuid;
+                currentCondition.or.state = newState;
+            } else {
+                // Root condition
+                currentCondition.uuid = uuid;
+                currentCondition.state = newState;
+            }
+            
+            const updatedNodes = { ...state.nodes };
+            updatedNodes[nodeId] = updatedNode;
+            
+            return { ...state, nodes: updatedNodes };
+        }
         
         default:
             return state;
@@ -291,7 +338,11 @@ function useEditorState(
         
         // View actions
         setNodeView: useCallback((view: "list" | "graph" | "table") => 
-            dispatch({ type: "setNodeView", payload: view }), [dispatch])
+            dispatch({ type: "setNodeView", payload: view }), [dispatch]),
+        
+        // Trigger actions
+        updateTriggerCondition: useCallback((nodeId: string, conditionPath: string[], uuid: string, state: string) => 
+            dispatch({ type: "updateTriggerCondition", payload: { nodeId, conditionPath, uuid, state } }), [dispatch])
     };
 
     return {
@@ -391,7 +442,7 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
                                     `}
                                     onClick={() => editor.openNode(nodeId)}
                                 >
-                                    {state.nodes[nodeId]?.nodeName.split(" ").slice(0, 3).map((word, i) =>
+                                    {state.nodes[nodeId]?.nodeName.split(" ").slice(0, 2).map((word, i) =>
                                         <span key={i} className="text-xs">{word.length > 6 ? word.slice(0, 5) + "-" : word}</span>
                                     )}
                                 </Button>
