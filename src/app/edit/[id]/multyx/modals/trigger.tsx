@@ -84,7 +84,7 @@ function ConditionBlock({ condition, nodes, editor, nodeId, conditionPath }: {
             }`}>
                 <div className="font-medium flex flex-row items-center gap-2 justify-between">
                     <Popover open={nodeNameOpen} onOpenChange={setNodeNameOpen}>
-                        <PopoverTrigger asChild className="flex-1">
+                        <PopoverTrigger asChild className="flex-1" onClick={e => e.stopPropagation()}>
                             <Badge 
                                 variant="outline" 
                                 className="font-header text-sm text-black dark:text-white cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 flex items-center justify-between gap-1"
@@ -116,7 +116,7 @@ function ConditionBlock({ condition, nodes, editor, nodeId, conditionPath }: {
                     <ArrowRight className="size-4" />
                     
                     <Popover open={stateOpen} onOpenChange={setStateOpen}>
-                        <PopoverTrigger asChild className="flex-1">
+                        <PopoverTrigger asChild className="flex-1" onClick={e => e.stopPropagation()}>
                             <Badge 
                                 variant="default" 
                                 className="font-header text-sm text-white cursor-pointer hover:bg-blue-600 flex items-center justify-between gap-1"
@@ -310,7 +310,7 @@ export default function TriggerModal({ node, state, editor }: { node: WorkspaceN
     }, [node.node.code]);
     
     return (
-        <div className="flex flex-col gap-4 p-4 h-full w-full overflow-y-scroll">
+        <div className="flex flex-col gap-4 p-4 h-full w-full">
             { /* Title for trigger */}
             <div className="flex flex-row gap-2 items-center justify-between h-18">
                 <h1 className="flex flex-row gap-2 items-center truncate">
@@ -329,6 +329,9 @@ export default function TriggerModal({ node, state, editor }: { node: WorkspaceN
                 <AccordionItem value="condition">
                     <AccordionTrigger>Condition</AccordionTrigger>
                     <AccordionContent>
+                        <div className="text-sm text-gray-600 mb-2">
+                            The trigger will call if this condition is true
+                        </div>
                         <ConditionBlock condition={node.node.condition} nodes={state.nodes} editor={editor} nodeId={node.nodeId} conditionPath={[]} />
                     </AccordionContent>
                 </AccordionItem>
