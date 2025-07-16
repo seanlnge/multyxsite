@@ -11,10 +11,10 @@ export default {
     				'var(--font-chocolate)',
                     ...fontFamily.sans
                 ],
-				header: [
-					'var(--font-chakra-petch)',
-					...fontFamily.sans
-				]
+    			header: [
+    				'var(--font-chakra-petch)',
+                    ...fontFamily.sans
+                ]
     		},
     		borderRadius: {
     			lg: 'var(--radius)',
@@ -72,41 +72,63 @@ export default {
     				border: 'hsl(var(--sidebar-border))',
     				ring: 'hsl(var(--sidebar-ring))'
     			},
-				m: {
-					primary: {
-						DEFAULT: 'hsl(var(--m-primary))',
-						light: 'hsl(var(--m-primary-light))',
-						ultralight: 'hsl(var(--m-primary-ultralight))',
-						white: 'hsl(var(--m-primary-white))',
-						dark: 'hsl(var(--m-primary-dark))',
-						ultradark: 'hsl(var(--m-primary-ultradark))',
-						black: 'hsl(var(--m-primary-black))',
-						shallow: 'hsl(var(--m-primary-shallow))',
-						ultrashallow: 'hsl(var(--m-primary-ultrashallow))',
-						shallowultralight: 'hsl(var(--m-primary-shallowultralight))',
-						shallowdark: 'hsl(var(--m-primary-shallowdark))',
-						blueshift: 'hsl(var(--m-primary-blueshift))'
-					},
-					accent: {
-						DEFAULT: 'hsl(var(--m-accent))',
-						light: 'hsl(var(--m-accent-light))',
-						ultralight: 'hsl(var(--m-accent-ultralight))',
-						dark: 'hsl(var(--m-accent-dark))',
-						ultradark: 'hsl(var(--m-accent-ultradark))',
-						shallow: 'hsl(var(--m-accent-shallow))',
-						ultrashallow: 'hsl(var(--m-accent-ultrashallow))'
-					},
-					white: {
-						DEFAULT: 'hsl(var(--m-white))',
-						hover: 'hsl(var(--m-white-hover))'
-					},
-					grey: {
-						DEFAULT: 'hsl(var(--m-grey))'
-					},
-					black: {
-						DEFAULT: 'hsl(var(--m-black))'
-					}
-				}
+    			m: {
+    				primary: {
+    					DEFAULT: 'hsl(var(--m-primary))',
+    					light: 'hsl(var(--m-primary-light))',
+    					ultralight: 'hsl(var(--m-primary-ultralight))',
+    					white: 'hsl(var(--m-primary-white))',
+    					dark: 'hsl(var(--m-primary-dark))',
+    					ultradark: 'hsl(var(--m-primary-ultradark))',
+    					black: 'hsl(var(--m-primary-black))',
+    					shallow: 'hsl(var(--m-primary-shallow))',
+    					ultrashallow: 'hsl(var(--m-primary-ultrashallow))',
+    					shallowultralight: 'hsl(var(--m-primary-shallowultralight))',
+    					shallowdark: 'hsl(var(--m-primary-shallowdark))',
+    					blueshift: 'hsl(var(--m-primary-blueshift))'
+    				},
+    				accent: {
+    					DEFAULT: 'hsl(var(--m-accent))',
+    					light: 'hsl(var(--m-accent-light))',
+    					ultralight: 'hsl(var(--m-accent-ultralight))',
+    					dark: 'hsl(var(--m-accent-dark))',
+    					ultradark: 'hsl(var(--m-accent-ultradark))',
+    					shallow: 'hsl(var(--m-accent-shallow))',
+    					ultrashallow: 'hsl(var(--m-accent-ultrashallow))'
+    				},
+    				white: {
+    					DEFAULT: 'hsl(var(--m-white))',
+    					hover: 'hsl(var(--m-white-hover))'
+    				},
+    				grey: {
+    					DEFAULT: 'hsl(var(--m-grey))'
+    				},
+    				black: {
+    					DEFAULT: 'hsl(var(--m-black))'
+    				}
+    			}
+    		},
+    		keyframes: {
+    			'accordion-down': {
+    				from: {
+    					height: '0'
+    				},
+    				to: {
+    					height: 'var(--radix-accordion-content-height)'
+    				}
+    			},
+    			'accordion-up': {
+    				from: {
+    					height: 'var(--radix-accordion-content-height)'
+    				},
+    				to: {
+    					height: '0'
+    				}
+    			}
+    		},
+    		animation: {
+    			'accordion-down': 'accordion-down 0.2s ease-out',
+    			'accordion-up': 'accordion-up 0.2s ease-out'
     		}
     	}
     },

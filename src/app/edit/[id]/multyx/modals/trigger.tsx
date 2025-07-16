@@ -7,7 +7,8 @@ import { WorkspaceNode } from "~/server/db/schema";
 import { useEffect, useState } from "react";
 import { Badge } from "~/app/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "~/app/components/ui/popover";
-import { ScrollArea } from "~/app/components/ui/scroll-area";
+import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
+import { Accordion, AccordionTrigger, AccordionContent, AccordionItem } from "~/app/components/ui/accordion";
 
 type Condition = WorkspaceNode<"trigger">["node"]["condition"];
 
@@ -88,7 +89,7 @@ function ConditionBlock({ condition, nodes, editor, nodeId, conditionPath }: {
                                 variant="outline" 
                                 className="font-header text-sm text-black dark:text-white cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 flex items-center justify-between gap-1"
                             >
-                                {NodeName(nodeUuid)}
+                                <span className="truncate">{NodeName(nodeUuid)}</span>
                                 <ChevronDown className="w-3 h-3" />
                             </Badge>
                         </PopoverTrigger>
@@ -167,6 +168,126 @@ function ConditionBlock({ condition, nodes, editor, nodeId, conditionPath }: {
     )
 }
 
+// Truth table component
+function TruthTable({ condition, nodes }: { condition: Condition, nodes: { [key: string]: WorkspaceNode } }) {
+    const NodeName = (uuid: string) => {
+        if(uuid == "client") return "Client";
+        if(uuid == "multyx") return "Multyx";
+        return nodes[uuid]?.nodeName ?? uuid;
+    }
+
+    // Extract all unique conditions from the condition tree
+    const extractConditions = (condition: Condition): Array<{ uuid: string, state: string, positive: boolean }> => {
+        const conditions: Array<{ uuid: string, state: string, positive: boolean }> = [];
+        
+        const traverse = (cond: Condition) => {
+            conditions.push({ uuid: cond.uuid, state: cond.state, positive: cond.positive });
+            if (cond.and) traverse(cond.and);
+            if (cond.or) traverse(cond.or);
+        };
+        
+        traverse(condition);
+        
+        // Remove duplicates based on uuid and state combination
+        const uniqueConditions = conditions.filter((condition, index, self) => 
+            index === self.findIndex(c => c.uuid === condition.uuid && c.state === condition.state)
+        );
+        
+        return uniqueConditions;
+    };
+
+    // Evaluate condition tree with given variable values
+    const evaluateCondition = (condition: Condition, variables: { [key: string]: boolean }): boolean => {
+        const conditionKey = `${condition.uuid}:${condition.state}`;
+        const value = variables[conditionKey] || false;
+        const result = condition.positive ? value : !value;
+        
+        if (condition.and) {
+            return result && evaluateCondition(condition.and, variables);
+        }
+        if (condition.or) {
+            return result || evaluateCondition(condition.or, variables);
+        }
+        
+        return result;
+    };
+
+    // Generate all possible combinations (up to 24)
+    const generateCombinations = (conditions: Array<{ uuid: string, state: string, positive: boolean }>) => {
+        const maxCombinations = Math.min(24, Math.pow(2, conditions.length));
+        const combinations: Array<{ [key: string]: boolean }> = [];
+        
+        for (let i = 0; i < maxCombinations; i++) {
+            const combination: { [key: string]: boolean } = {};
+            conditions.forEach((cond, index) => {
+                const conditionKey = `${cond.uuid}:${cond.state}`;
+                combination[conditionKey] = (i & (1 << index)) !== 0;
+            });
+            combinations.push(combination);
+        }
+        
+        return combinations;
+    };
+
+    const conditions = extractConditions(condition);
+    const combinations = generateCombinations(conditions);
+    
+    // Filter combinations that make the trigger true
+    const trueCombinations = combinations.filter(combo => evaluateCondition(condition, combo));
+
+    if (conditions.length === 0) {
+        return <div className="text-gray-500">No conditions to evaluate</div>;
+    }
+
+    if (trueCombinations.length === 0) {
+        return <div className="text-gray-500">No combinations make this trigger true</div>;
+    }
+
+    return (
+        <div className="flex flex-col gap-3">
+            <div className="text-sm text-gray-600">
+                Showing the {trueCombinations.length} combination{trueCombinations.length == 1 ? "" : "s"} that call the trigger
+            </div>
+            <div className="flex flex-col gap-2">
+                {trueCombinations.map((combo, index) => (
+                    <div key={index} className="bg-m-primary-ultrashallow/20 rounded-sm p-3">
+                        <div className="text-sm font-medium text-m-black dark:text-m-white mb-2">
+                            Combination {index + 1}
+                        </div>
+                        <div className="flex flex-col gap-1">
+                            {conditions.map((cond) => {
+                                const conditionKey = `${cond.uuid}:${cond.state}`;
+                                const isTrue = combo[conditionKey];
+                                return (
+                                    <div
+                                        key={conditionKey}
+                                        className={`border rounded-sm p-2 text-sm ${
+                                            isTrue
+                                                ? "border-green-500 bg-green-500/30"
+                                                : "border-red-500 bg-red-500/30"
+                                        }`}
+                                    >
+                                        <div className="flex items-center gap-2">
+                                            <span className="font-medium">{NodeName(cond.uuid)}</span>
+                                            <ArrowRight className="w-3 h-3" />
+                                            <span className="font-medium">{cond.state}</span>
+                                            <span className={`ml-auto text-xs font-medium ${
+                                                isTrue ? "text-green-700 dark:text-green-300" : "text-red-700 dark:text-red-300"
+                                            }`}>
+                                                {isTrue ? "TRUE" : "FALSE"}
+                                            </span>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+}
+
 export default function TriggerModal({ node, state, editor }: { node: WorkspaceNode<"trigger">, state: EditorState, editor: EditorStateAPI }) {
     // If the node is not a trigger or the current node is not the node, return null
     if(!state.currentNode || node.nodeType != "trigger") return null;
@@ -189,7 +310,7 @@ export default function TriggerModal({ node, state, editor }: { node: WorkspaceN
     }, [node.node.code]);
     
     return (
-        <div className="flex flex-col gap-4 p-4 h-full">
+        <div className="flex flex-col gap-4 p-4 h-full w-full overflow-y-scroll">
             { /* Title for trigger */}
             <div className="flex flex-row gap-2 items-center justify-between h-18">
                 <h1 className="flex flex-row gap-2 items-center truncate">
@@ -204,17 +325,20 @@ export default function TriggerModal({ node, state, editor }: { node: WorkspaceN
             </div>
 
             {/* Condition */}
-            <div className="flex flex-col gap-2">
-                <div className="flex flex-row gap-2 items-center">
-                    <span className="text-lg">Condition</span>
-                    <span className="text-gray-500 font-medium">{conditionQuantity} condition{conditionQuantity == 1 ? "" : "s"}</span>
-                </div>
-
-                <div>
-                    <ConditionBlock condition={node.node.condition} nodes={state.nodes} editor={editor} nodeId={node.nodeId} conditionPath={[]} />
-                </div>
-            </div>
+            <Accordion type="multiple" defaultValue={["condition"]}>
+                <AccordionItem value="condition">
+                    <AccordionTrigger>Condition</AccordionTrigger>
+                    <AccordionContent>
+                        <ConditionBlock condition={node.node.condition} nodes={state.nodes} editor={editor} nodeId={node.nodeId} conditionPath={[]} />
+                    </AccordionContent>
+                </AccordionItem>
+                <AccordionItem value="truthTable">
+                    <AccordionTrigger>Truth Table</AccordionTrigger>
+                    <AccordionContent>
+                        <TruthTable condition={node.node.condition} nodes={state.nodes} />
+                    </AccordionContent>
+                </AccordionItem>
+            </Accordion>
         </div>
-
     );
 }

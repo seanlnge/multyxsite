@@ -9,7 +9,7 @@ export async function MultyxEditor({ session, workspace, game }: { session: Sess
     const codes = await api.workspace.getPresignedCodes({ gameId: workspace.gameId }) as { [key: string]: string };
     console.log(codes, workspace);
     return (
-        <main className="overflow-hidden">
+        <main className="overflow-hidden flex flex-col h-screen">
             <Navigation user={session.user} />
             <MainEditor workspace={workspace} codes={codes} />
             <EditFooter game={game} />

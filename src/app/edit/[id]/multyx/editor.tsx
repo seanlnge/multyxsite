@@ -78,6 +78,7 @@ export type EditorStateAPI = {
     edit: (codeUuid: string, code: string) => void;
     openCode: (codeUuid: string) => void;
     load: (codeUuid: string, callback?: () => void) => Promise<void>;
+    persist: (codeUuid: string) => void;
     
     // Camera actions
     setCamera: (x: number, y: number, zoom: number) => void;
@@ -87,6 +88,7 @@ export type EditorStateAPI = {
     
     // Trigger actions
     updateTriggerCondition: (nodeId: string, conditionPath: string[], uuid: string, state: string) => void;
+    
 };
 
 // Internal dispatch action types
@@ -204,7 +206,6 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             return { ...state, nodeView: action.payload };
         
         case "updateTriggerCondition": {
-            console.log(action.payload);
             const { nodeId, conditionPath, uuid, state: newState } = action.payload;
             const node = state.nodes[nodeId];
             if (!node || node.nodeType !== "trigger") return state;
@@ -308,9 +309,10 @@ function useEditorState(
             dispatch({ type: "edit", payload: { codeUuid, code } }), [dispatch]),
         
         openCode: useCallback((codeUuid: string) => {
-            dispatch({ type: "openCode", payload: codeUuid });
-            editor.load(codeUuid);
-        }, [dispatch, state.codes]),
+            editor.load(codeUuid, () => {
+                dispatch({ type: "openCode", payload: codeUuid });
+            });
+        }, [dispatch]),
         
         // Load code asynchronously
         load: useCallback(async (codeUuid: string, callback?: () => void): Promise<void> => {
@@ -367,13 +369,6 @@ function getAllCodes(node: WorkspaceNode) {
     }
 
     return [];
-}
-
-function nodeTypeToColor(nodeType: WorkspaceNode["nodeType"]) {
-    if(nodeType == "function") return "green-500";
-    if(nodeType == "trigger") return "blue-500";
-    if(nodeType == "interactive") return "red-500";
-    return "gray-500";
 }
 
 export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: { [key: string]: string } }) {
@@ -433,9 +428,15 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
         setActiveUnpersistedCode(allCodes[0]?.codeUuid ?? null);
         editor.openCode(allCodes[0]?.codeUuid ?? "");
     }, [state.currentNode]);
+
+    useEffect(() => {
+        if(!state.currentCode) return;
+        if(state.currentCode.persistent) return;
+        setActiveUnpersistedCode(state.currentCode.uuid);
+    }, [state.currentCode]);
     
     return (
-        <main className="flex flex-row bg-m-white dark:bg-m-black dark:text-m-white h-[calc(100vh-48px)]">
+        <main className="flex-1 flex flex-row bg-m-white dark:bg-m-black dark:text-m-white h-[calc(100vh-96px)]">
             <ResizablePanelGroup direction="horizontal" className="w-full h-full bg-m-white/80 dark:bg-m-black/80">
                 <ResizablePanel className="h-full flex flex-row" minSize={20} defaultSize={75}>
                     { state.nodeView == "list" && (<ListView state={state} editor={editor} />) }
@@ -453,22 +454,51 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
                             >
                                 <ChevronRight className={`${state.modalOpen ? "rotate-180" : ""} duration-300`} />
                             </Button>
-                            {Array.from(state.openNodes).map((nodeId) => (
-                                <Button
-                                    key={nodeId}
-                                    size="icon"
-                                    className={`text-m-white flex flex-col justify-center items-center gap-0 rounded-none relative border
-                                        border-${nodeTypeToColor(state.nodes[nodeId]?.nodeType ?? "function")}
-                                        bg-${state.currentNode?.nodeId == nodeId ? nodeTypeToColor(state.nodes[nodeId]?.nodeType ?? "function") : "transparent"}
-                                        hover:bg-${nodeTypeToColor(state.nodes[nodeId]?.nodeType ?? "function")}
-                                    `}
-                                    onClick={() => editor.openNode(nodeId)}
-                                >
-                                    {state.nodes[nodeId]?.nodeName.split(" ").slice(0, 2).map((word, i) =>
-                                        <span key={i} className="text-xs">{word.length > 6 ? word.slice(0, 5) + "-" : word}</span>
-                                    )}
-                                </Button>
-                            ))}
+                            {Array.from(state.openNodes).map((nodeId) => {
+                                const nodeType = state.nodes[nodeId]?.nodeType ?? "function";
+                                const isCurrentNode = state.currentNode?.nodeId === nodeId;
+                                
+                                const getBorderClass = () => {
+                                    switch (nodeType) {
+                                        case "function": return "border-green-500";
+                                        case "trigger": return "border-blue-500";
+                                        case "interactive": return "border-teal-500";
+                                        default: return "border-gray-500";
+                                    }
+                                };
+                                
+                                const getBgClass = () => {
+                                    if (!isCurrentNode) return "bg-transparent";
+                                    switch (nodeType) {
+                                        case "function": return "bg-green-500";
+                                        case "trigger": return "bg-blue-500";
+                                        case "interactive": return "bg-teal-500";
+                                        default: return "bg-gray-500";
+                                    }
+                                };
+                                
+                                const getHoverClass = () => {
+                                    switch (nodeType) {
+                                        case "function": return "hover:bg-green-500";
+                                        case "trigger": return "hover:bg-blue-500";
+                                        case "interactive": return "hover:bg-teal-500";
+                                        default: return "hover:bg-gray-500";
+                                    }
+                                };
+                                
+                                return (
+                                    <Button
+                                        key={nodeId}
+                                        size="icon"
+                                        className={`text-m-white flex flex-col justify-center items-center gap-0 rounded-sm relative border ${getBorderClass()} ${getBgClass()} ${getHoverClass()}`}
+                                        onClick={() => editor.openNode(nodeId)}
+                                    >
+                                        {state.nodes[nodeId]?.nodeName.split(" ").slice(0, 2).map((word, i) =>
+                                            <span key={i} className="text-xs">{word.length > 6 ? word.slice(0, 5) + "-" : word}</span>
+                                        )}
+                                    </Button>
+                                );
+                            })}
                         </div>
                     </div> 
                 </ResizablePanel>
@@ -507,6 +537,7 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
                                                         onClick={() => {
                                                             setActiveUnpersistedCode(codeUuid);
                                                             editor.openCode(codeUuid);
+                                                            setUnpersistedOpen(false);
                                                         }}
                                                     >
                                                         <span className="text-sm">{state.codes[codeUuid]?.codeName}</span>
@@ -525,8 +556,8 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
                                                 {state.codes[activeUnpersistedCode ?? ""]?.persistent ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
                                             </Button>
                                         </HoverCardTrigger>
-                                        <HoverCardContent className="w-min p-0">
-                                            <p>Keep code open after closing node</p>
+                                        <HoverCardContent className="w-min px-1 py-0">
+                                            <p className="text-nowrap text-sm">Keep code open after closing node</p>
                                         </HoverCardContent>
                                     </HoverCard>
                                 )}
@@ -565,13 +596,6 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
                         >
                             <CodeEditor state={state} editor={editor} />
                         </TabsContent>
-
-                        {Array.from(state.openCodes).length === 0 && (
-                            <div className="flex flex-col items-center justify-center h-full w-full">
-                                <h1 className="text-2xl font-bold">No code selected</h1>
-                                <p className="text-sm text-gray-500">Select a code to edit</p>
-                            </div>
-                        )}
                     </Tabs>
                 </ResizablePanel>
             </ResizablePanelGroup>

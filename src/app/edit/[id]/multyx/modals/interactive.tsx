@@ -1,58 +1,76 @@
 "use client";
 
 import { EditorState, EditorStateAPI } from "../editor";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/app/components/ui/tabs";
-import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from "~/app/components/ui/resizable";
 import { Button } from "~/app/components/ui/button";
-import { Trash2 } from "lucide-react";
+import { Check, Pencil, Plus, Trash2 } from "lucide-react";
 import { WorkspaceNode } from "~/server/db/schema";
+import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "~/app/components/ui/accordion";
+import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 
 export default function InteractiveModal({ node, state, editor }: { node: WorkspaceNode<"interactive">, state: EditorState, editor: EditorStateAPI }) {
     // If the current node is not the node, return null
     if(!state.currentNode || state.currentNode.nodeId != node.nodeId) return null;
     
-    return (
-        <ResizablePanelGroup direction="vertical" className="h-full w-full">
-            <ResizablePanel minSize={10}>
-                <div className="flex flex-row gap-2 p-4 items-center justify-between h-18">
-                    <h1 className="flex flex-row gap-2 items-center truncate">
-                        <span className="text-2xl font-semibold">
-                            {state.currentNode.nodeName}
-                        </span>
-                        <span className="text-gray-500 font-medium capitalize">Interactive</span>
-                    </h1>
-                    <Button variant="ghost" size="icon" className="hover:bg-red-500/10" onClick={() => editor.delete(state.currentNode!.nodeId)}>
-                        <Trash2 className="w-4 h-4 text-red-500" />
-                    </Button>
-                </div>
-            </ResizablePanel>
-            <ResizableHandle />
-            <ResizablePanel className="h-full" minSize={6}>
-                <div className="h-full w-full">
-                    <Tabs defaultValue="overview">
-                        <TabsList>
-                            <TabsTrigger value="overview">Overview</TabsTrigger>
-                            <TabsTrigger value="methods">Methods</TabsTrigger>
-                            <TabsTrigger value="settings">Settings</TabsTrigger>
-                        </TabsList>
-                        <TabsContent value="overview">
-                            <div className="h-full w-full">
-                                hello
-                            </div>
-                        </TabsContent>
-                        <TabsContent value="methods">
-                            <div className="h-full w-full">
-                                hello2
-                            </div>
-                        </TabsContent>
-                        <TabsContent value="settings">
-                            <div className="h-full w-full">
-                                hello3
-                            </div>
-                        </TabsContent>
-                    </Tabs>
-                </div>
-            </ResizablePanel>
-        </ResizablePanelGroup>
-    );
+    return (<ScrollArea className="h-full w-full">
+        <div className="flex flex-col h-full w-full gap-2 p-4">
+            <div className="flex flex-row gap-2 items-center justify-between h-18">
+                <h1 className="flex flex-row gap-2 items-center truncate">
+                    <span className="text-2xl font-semibold">
+                        {state.currentNode.nodeName}
+                    </span>
+                    <span className="text-gray-500 font-medium capitalize">Interactive</span>
+                </h1>
+                <Button variant="ghost" size="icon" className="hover:bg-red-500/10" onClick={() => editor.delete(state.currentNode!.nodeId)}>
+                    <Trash2 className="w-4 h-4 text-red-500" />
+                </Button>
+            </div>
+            <div className="flex flex-col h-full w-full gap-2">
+                <Accordion type="multiple" className="w-full mt-auto">
+                    <AccordionItem value="states">
+                        <AccordionTrigger>States</AccordionTrigger>
+                        <AccordionContent>
+                            <ScrollArea>
+                                <div className="flex flex-col gap-2">
+                                    {node.node.states.map((state, index) => (
+                                        <div key={index} className="flex flex-row gap-2 items-center justify-between p-2 rounded-sm border border-gray-200">
+                                            <span className="text-sm font-medium">{state}</span>
+                                            <Button variant="ghost" size="icon" className="hover:bg-red-500/10">
+                                                <Trash2 className="w-4 h-4 text-red-500" />
+                                            </Button>
+                                        </div>
+                                    ))}
+                                    
+                                    <div className="flex flex-row gap-2 items-center justify-between p-2 rounded-sm border border-gray-200">
+                                        <span className="text-sm font-medium">New State</span>
+                                        <Button variant="ghost" size="icon" className="hover:bg-green-500/10">
+                                            <Plus className="w-4 h-4 text-green-500" />
+                                        </Button>
+                                    </div>
+                                </div>    
+                            </ScrollArea>
+                        </AccordionContent>
+                    </AccordionItem>
+                    <AccordionItem value="methods">
+                        <AccordionTrigger>Methods</AccordionTrigger>
+                        <AccordionContent>
+                                <div className="flex flex-col gap-2">
+                                    {Object.entries(node.node.methods).map(([key, value], index) => (
+                                        <div key={index} className="flex flex-row gap-1 items-center p-2 rounded-sm border border-gray-200">
+                                            <span className="text-sm font-medium">{key}</span>
+                                            <Button variant="ghost" size="icon" className="ml-auto hover:bg-black/10 dark:hover:bg-white/10" onClick={() => editor.persist(value)}>
+                                                {state.codes[value]?.persistent ? <Check className="w-4 h-4 text-black dark:text-white" /> : <Plus className="w-4 h-4 text-black dark:text-white" />}
+                                            </Button>
+                                            <Button variant="ghost" size="icon" className="hover:bg-blue-500/10" onClick={() => editor.openCode(value)}>
+                                                <Pencil className="w-4 h-4 text-blue-500" />
+                                            </Button>
+                                        </div>
+                                    ))}
+                                </div>
+                        </AccordionContent>
+                    </AccordionItem>
+                </Accordion>
+            </div>
+        </div>
+        <ScrollBar orientation="vertical" className="w-1" />
+    </ScrollArea>);
 }
