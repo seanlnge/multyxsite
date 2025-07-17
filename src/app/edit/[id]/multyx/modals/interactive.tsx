@@ -25,22 +25,22 @@ export default function InteractiveModal({ node, state, editor }: { node: Worksp
                 </Button>
             </div>
             <div className="flex flex-col h-full w-full gap-2">
-                <Accordion type="multiple" className="w-full mt-auto">
+                <Accordion type="multiple" className="w-full mt-auto" defaultValue={["states", "methods"]}>
                     <AccordionItem value="states">
                         <AccordionTrigger>States</AccordionTrigger>
                         <AccordionContent>
                             <ScrollArea>
-                                <div className="flex flex-col gap-2">
+                                <div className="flex flex-col gap-2 p-2 rounded-sm bg-m-primary-shallow/20">
                                     {node.node.states.map((state, index) => (
-                                        <div key={index} className="flex flex-row gap-2 items-center justify-between p-2 rounded-sm border border-gray-200">
+                                        <div key={index} className="flex flex-row gap-2 items-center justify-between p-1 pl-2 rounded-sm border bg-m-primary-light/20 border-m-primary-light/50">
                                             <span className="text-sm font-medium">{state}</span>
-                                            <Button variant="ghost" size="icon" className="hover:bg-red-500/10">
-                                                <Trash2 className="w-4 h-4 text-red-500" />
+                                            <Button variant="ghost" size="icon" className="m-0 p-1 hover:bg-red-500/10">
+                                                <Trash2 className="m-0 w-4 h-4 text-red-500" />
                                             </Button>
                                         </div>
                                     ))}
                                     
-                                    <div className="flex flex-row gap-2 items-center justify-between p-2 rounded-sm border border-gray-200">
+                                    <div className="flex flex-row gap-2 items-center justify-between p-1 pl-2 rounded-sm border border-m-accent-light/50 bg-m-accent-light/30">
                                         <span className="text-sm font-medium">New State</span>
                                         <Button variant="ghost" size="icon" className="hover:bg-green-500/10">
                                             <Plus className="w-4 h-4 text-green-500" />
@@ -53,9 +53,9 @@ export default function InteractiveModal({ node, state, editor }: { node: Worksp
                     <AccordionItem value="methods">
                         <AccordionTrigger>Methods</AccordionTrigger>
                         <AccordionContent>
-                                <div className="flex flex-col gap-2">
+                                <div className="flex flex-col gap-2 p-2 rounded-sm bg-m-primary-shallow/20">
                                     {Object.entries(node.node.methods).map(([key, value], index) => (
-                                        <div key={index} className="flex flex-row gap-1 items-center p-2 rounded-sm border border-gray-200">
+                                        <div key={index} className="flex flex-row gap-1 items-center p-1 pl-2 rounded-sm border border-m-primary-light/50 bg-m-primary-light/20">
                                             <span className="text-sm font-medium">{key}</span>
                                             <Button variant="ghost" size="icon" className="ml-auto hover:bg-black/10 dark:hover:bg-white/10" onClick={() => editor.persist(value)}>
                                                 {state.codes[value]?.persistent ? <Check className="w-4 h-4 text-black dark:text-white" /> : <Plus className="w-4 h-4 text-black dark:text-white" />}

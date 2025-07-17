@@ -87,7 +87,7 @@ export type EditorStateAPI = {
     setNodeView: (view: "list" | "graph" | "table") => void;
     
     // Trigger actions
-    updateTriggerCondition: (nodeId: string, conditionPath: string[], uuid: string, state: string) => void;
+    updateTriggerCondition: (nodeId: string, conditionPath: string[], uuid: string, state: string, positive?: boolean) => void;
     
 };
 
@@ -106,7 +106,7 @@ type EditorAction =
     | { type: "collapse"; payload: boolean }
     | { type: "setCamera"; payload: { x: number; y: number; zoom: number } }
     | { type: "setNodeView"; payload: "list" | "graph" | "table" }
-    | { type: "updateTriggerCondition"; payload: { nodeId: string; conditionPath: string[]; uuid: string; state: string } }
+    | { type: "updateTriggerCondition"; payload: { nodeId: string; conditionPath: string[]; uuid: string; state: string; positive?: boolean } }
     | { type: "persist"; payload: string };
 
 // Internal reducer function
@@ -180,14 +180,12 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             const codeUuid = action.payload;
             const codeObject = state.codes[codeUuid];
             if (!codeObject) return state;
-
-            const parentNode = state.nodes[codeObject.fromNode];
+            
             state.openCodes.add(codeUuid);
 
             return { 
                 ...state, 
-                currentCode: codeObject, 
-                currentNode: parentNode 
+                currentCode: codeObject,
             };
         }
         
@@ -206,7 +204,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             return { ...state, nodeView: action.payload };
         
         case "updateTriggerCondition": {
-            const { nodeId, conditionPath, uuid, state: newState } = action.payload;
+            const { nodeId, conditionPath, uuid, state: newState, positive } = action.payload;
             const node = state.nodes[nodeId];
             if (!node || node.nodeType !== "trigger") return state;
             
@@ -232,13 +230,22 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             if (lastPathPart === "and" && currentCondition.and) {
                 currentCondition.and.uuid = uuid;
                 currentCondition.and.state = newState;
+                if (positive !== undefined) {
+                    currentCondition.and.positive = positive;
+                }
             } else if (lastPathPart === "or" && currentCondition.or) {
                 currentCondition.or.uuid = uuid;
                 currentCondition.or.state = newState;
+                if (positive !== undefined) {
+                    currentCondition.or.positive = positive;
+                }
             } else {
                 // Root condition
                 currentCondition.uuid = uuid;
                 currentCondition.state = newState;
+                if (positive !== undefined) {
+                    currentCondition.positive = positive;
+                }
             }
             
             const updatedNodes = { ...state.nodes };
@@ -346,8 +353,8 @@ function useEditorState(
             dispatch({ type: "setNodeView", payload: view }), [dispatch]),
         
         // Trigger actions
-        updateTriggerCondition: useCallback((nodeId: string, conditionPath: string[], uuid: string, state: string) => 
-            dispatch({ type: "updateTriggerCondition", payload: { nodeId, conditionPath, uuid, state } }), [dispatch]),
+        updateTriggerCondition: useCallback((nodeId: string, conditionPath: string[], uuid: string, state: string, positive?: boolean) => 
+            dispatch({ type: "updateTriggerCondition", payload: { nodeId, conditionPath, uuid, state, positive } }), [dispatch]),
         
         // Persist actions
         persist: useCallback((codeUuid: string) => dispatch({ type: "persist", payload: codeUuid }), [dispatch])

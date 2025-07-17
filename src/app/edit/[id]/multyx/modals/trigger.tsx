@@ -81,7 +81,7 @@ function ConditionBlock({ condition, nodes, editor, nodeId, conditionPath }: {
                 condition.positive
                     ? "border-green-500 bg-green-500/30 hover:bg-green-500/60"
                     : "border-red-500 bg-red-500/30 hover:bg-red-500/60"
-            }`}>
+            }`} onClick={() => editor.updateTriggerCondition(nodeId, path, condition.uuid, condition.state, !condition.positive)}>
                 <div className="font-medium flex flex-row items-center gap-2 justify-between">
                     <Popover open={nodeNameOpen} onOpenChange={setNodeNameOpen}>
                         <PopoverTrigger asChild className="flex-1" onClick={e => e.stopPropagation()}>
