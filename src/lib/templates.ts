@@ -25,6 +25,11 @@ export type WorkspaceInteractive = {
 
 export type WorkspaceFunction = {
     code: string;
+    parameters: {
+        name: string;
+        typeString: string;
+    }[];
+    returnType: string;
 }
 
 
@@ -130,6 +135,23 @@ const BasicTemplate: TemplateNode = {
                 },
                 code: "// lmao there is no code here\n// this is just a test trigger that lowk does nothing",
                 localId: "3"
+            },
+            {
+                nodeType: "function",
+                nodeName: "Addition",
+                code: "return a + b;",
+                parameters: [
+                    {
+                        name: "a",
+                        typeString: "number"
+                    },
+                    {
+                        name: "b",
+                        typeString: "number"
+                    }
+                ],
+                returnType: "number",
+                localId: "5"
             }
         ]
     },
@@ -318,7 +340,7 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
             const templateFunction = templateNode as WorkspaceFunction;
 
             uuidToCode[node.nodeId] = templateFunction.code;
-            node.node = { code: node.nodeId };
+            node.node = { code: node.nodeId, parameters: templateFunction.parameters, returnType: templateFunction.returnType };
         }
 
         nodes.push(node as WorkspaceNode);

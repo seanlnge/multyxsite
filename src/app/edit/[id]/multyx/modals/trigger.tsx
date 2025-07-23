@@ -133,7 +133,10 @@ function ConditionBlock({ condition, nodes, editor, nodeId, conditionPath }: {
                                         className={`flex items-center justify-between p-2 rounded-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 ${
                                             stateName === condition.state ? "bg-blue-50 dark:bg-blue-900/20" : ""
                                         }`}
-                                        onClick={() => handleStateSelect(stateName, path)}
+                                        onClick={e => {
+                                            e.stopPropagation();
+                                            handleStateSelect(stateName, path);
+                                        }}
                                     >
                                         <span className="text-sm">{stateName}</span>
                                         {stateName === condition.state && <Check className="w-4 h-4 text-blue-600" />}

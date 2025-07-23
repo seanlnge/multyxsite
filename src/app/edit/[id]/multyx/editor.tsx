@@ -180,7 +180,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             const codeUuid = action.payload;
             const codeObject = state.codes[codeUuid];
             if (!codeObject) return state;
-            
+
             state.openCodes.add(codeUuid);
 
             return { 
@@ -520,10 +520,8 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
                     >
                         <TabsList className="w-full justify-start rounded-none bg-transparent flex flex-row gap-2 h-auto">
                             <div className="bg-m-primary-black/20 p-1 flex flex-row gap-2 items-center border-r border-gray-500">
-                                <TabsTrigger value={activeUnpersistedCode ?? ""} className="m-0 flex items-center h-6 w-32 gap-2 px-4 border border-m-primary rounded-sm bg-gradient-to-r from-m-primary/20 to-m-primary-ultralight/20 data-[state=active]:bg-gradient-to-br data-[state=active]:from-m-primary data-[state=active]:to-m-primary-ultralight">
-                                    <span className="flex flex-row items-center justify-between gap-1">
-                                        {state.codes[activeUnpersistedCode ?? ""]?.codeName}
-                                    </span>
+                                <TabsTrigger value={activeUnpersistedCode ?? ""} className="m-0 flex items-center h-6 w-32 gap-2 px-4 border border-m-primary rounded-sm bg-m-primary/35 data-[state=active]:bg-m-primary">
+                                    <span className="text-white font-medium">{state.codes[activeUnpersistedCode ?? ""]?.codeName}</span>
                                 </TabsTrigger>
 
                                 <Popover open={unpersistedOpen} onOpenChange={setUnpersistedOpen}>
@@ -578,13 +576,13 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
                                         <TabsTrigger 
                                             key={codeUuid} 
                                             value={codeUuid}
-                                            className="m-0 flex items-center justify-center h-6 w-40 gap-1 px-2 border border-m-primary rounded-sm bg-gradient-to-r from-m-primary/20 to-m-primary-ultralight/20 data-[state=active]:bg-gradient-to-br data-[state=active]:from-m-primary data-[state=active]:to-m-primary-ultralight"
+                                            className="m-0 flex items-center justify-center h-6 w-44 px-4 border border-m-primary rounded-sm bg-m-primary/35 text-gray-500 data-[state=active]:text-m-white data-[state=active]:bg-m-primary"
                                         >
                                             <span className="text-sm font-header">
                                                 {node?.nodeName ? node.nodeName.length > 10 ? node.nodeName.slice(0, 7) + "..." : node.nodeName : "Untitled"}
                                             </span>
-                                            <ArrowRight className="w-3 h-3" />
-                                            <span className="text-sm font-header">
+                                            <ChevronRight className="size-3" />
+                                            <span className="text-sm font-header text-m-accent">
                                                 {state.codes[codeUuid] ? (state.codes[codeUuid]?.codeName.length > 12 ? state.codes[codeUuid]?.codeName.slice(0, 9) + "..." : state.codes[codeUuid]?.codeName) : "Untitled"}
                                             </span>
                                             <div className="w-4 h-4 ml-auto flex items-center justify-center text-m-white hover:text-m-primary hover:bg-m-primary-black/70 rounded-sm" onClick={() => editor.persist(codeUuid)}>
