@@ -6,8 +6,6 @@ import { MultyxTypeDeclaration } from "../multyx";
 import nightOwl from "../nightowl.json";
 import { useEffect, useState, useRef } from "react";
 import { EditorState, EditorStateAPI } from "./editor";
-import { Button } from "~/app/components/ui/button";
-import { ChevronLeft } from "lucide-react";
 import { WorkspaceNode } from "~/server/db/schema";
 import { Badge } from "~/app/components/ui/badge";
 import { WorkspaceTriggerCondition } from "~/lib/templates";
@@ -123,31 +121,27 @@ function generateScopeItems(codeUuid: string, nodeUuid: string, nodes: { [key: s
 
 // Sidebar component
 export default function CodeEditor({ state, editor }: { state: EditorState, editor: EditorStateAPI }) {
-    const [theme, setTheme] = useState("light"); // Theme of the editor
+    const darkModeRef = useRef(false); // Theme of the editor
     const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
     const [scopeItems, setScopeItems] = useState<ScopeItem[]>([]);
 
     // Update the theme when the user toggles dark mode
     useEffect(() => {
-        setTheme(document.documentElement.classList.contains("dark") ? "dark" : "light");
-
         const observer = new MutationObserver(() => {
-            if(document.documentElement.classList.contains("dark")) {
-                setTheme("dark");
-            } else {
-                setTheme("light");
-            }
+            darkModeRef.current = document.documentElement.classList.contains("dark");
+            editorRef.current?.updateOptions({
+                theme: darkModeRef.current ? "nightowl" : "vs"
+            });
         });
         observer.observe(document.documentElement, { attributes: true });
-    }, [theme]);
+    }, []);
 
     useEffect(() => {
         if(!state.currentCode) return;
+
         // Find the UUID for the current code and load it
         const codeUuid = Object.keys(state.codes).find(uuid => state.codes[uuid] === state.currentCode) ?? "";
-        if (codeUuid && !state.currentCode.code) {
-            editor.openCode(codeUuid);
-        }
+        if (codeUuid && !state.currentCode.code) editor.openCode(codeUuid);
 
         // Update the scope items
         setScopeItems(generateScopeItems(codeUuid, state.currentCode.fromNode, state.nodes));
@@ -158,8 +152,9 @@ export default function CodeEditor({ state, editor }: { state: EditorState, edit
     const monacoMount = (editor: editor.IStandaloneCodeEditor, monaco: Monaco) => {
         monaco.languages.typescript.typescriptDefaults.addExtraLib(MultyxTypeDeclaration, 'inmemory://model/multyx.d.ts');
         monaco.editor.defineTheme('nightowl', nightOwl as any);
-        monaco.editor.setTheme(theme === "dark" ? "nightowl" : "vs");
-
+        
+        darkModeRef.current = document.documentElement.classList.contains("dark");
+        monaco.editor.setTheme(darkModeRef.current ? "nightowl" : "vs");
         editorRef.current = editor;
     }
 
@@ -181,7 +176,7 @@ export default function CodeEditor({ state, editor }: { state: EditorState, edit
         {/* Display the code editor */}
         {state.currentCode ? (<Editor
             className="shadow-transparent !z-0 flex-1 w-full h-full"
-            theme={theme == "dark" ? "nightowl" : "vs"}
+            theme={darkModeRef.current ? "nightowl" : "vs"}
             options={{
                 minimap: {
                     enabled: false
