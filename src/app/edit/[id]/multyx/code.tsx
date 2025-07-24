@@ -1,7 +1,7 @@
 "use client";
 
 import { Editor, Monaco } from "@monaco-editor/react";
-import { type editor } from "monaco-editor";
+import { type editor, type IDisposable } from "monaco-editor";
 import { MultyxTypeDeclaration } from "../multyx";
 import nightOwl from "../nightowl.json";
 import { useEffect, useState, useRef } from "react";
@@ -30,7 +30,7 @@ function generateScopeItems(codeUuid: string, nodeUuid: string, nodes: { [key: s
 
     const interactiveScopeItems = (node: WorkspaceNode<"interactive">): ScopeItem[] => {
         const scopeItemList: ScopeItem[] = [{
-            name: "this",
+            name: "current",
             typeString: "Interactive",
             colorString: "text-green-500"
         }, {
@@ -83,7 +83,7 @@ function generateScopeItems(codeUuid: string, nodeUuid: string, nodes: { [key: s
 
         return [
             {
-                name: "this",
+                name: "current",
                 typeString: "Trigger",
                 colorString: "text-red-500"
             },
@@ -94,7 +94,7 @@ function generateScopeItems(codeUuid: string, nodeUuid: string, nodes: { [key: s
     const functionScopeItems = (node: WorkspaceNode<"function">): ScopeItem[] => {
         return [
             {
-                name: "this",
+                name: "current",
                 typeString: "Function",
                 colorString: "text-blue-500"
             },
@@ -119,10 +119,26 @@ function generateScopeItems(codeUuid: string, nodeUuid: string, nodes: { [key: s
     return items;
 }
 
+function buildDeclarationString(scopeItems: ScopeItem[]) {
+    return "import * as Multyx from 'multyx';\ndeclare global {\n" + scopeItems.map(scopeItem => {
+        let typeString = scopeItem.typeString;
+
+        if(typeString == "Client") return `\tconst ${scopeItem.name}: Multyx.Client;`;
+        else if(typeString == "Client[]") return `\tconst ${scopeItem.name}: Multyx.Client[];`;
+        else if(typeString == "Interactive") return `\tconst ${scopeItem.name}: Multyx.MultyxTeam;`;
+        else if(typeString == "Trigger") return `\tfunction ${scopeItem.name}(): any;`;
+        else if(typeString == "Function") return `\tfunction ${scopeItem.name}(b: number): any;`;
+
+        return `\tconst ${scopeItem.name}: ${typeString};`;
+    }).join("\n") + "\n}\nexport {};";
+}
+
 // Sidebar component
 export default function CodeEditor({ state, editor }: { state: EditorState, editor: EditorStateAPI }) {
     const darkModeRef = useRef(false); // Theme of the editor
     const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
+    const disposableRef = useRef<IDisposable | null>(null);
+    const monacoRef = useRef<Monaco | null>(null);
     const [scopeItems, setScopeItems] = useState<ScopeItem[]>([]);
 
     // Update the theme when the user toggles dark mode
@@ -144,13 +160,22 @@ export default function CodeEditor({ state, editor }: { state: EditorState, edit
         if (codeUuid && !state.currentCode.code) editor.openCode(codeUuid);
 
         // Update the scope items
-        setScopeItems(generateScopeItems(codeUuid, state.currentCode.fromNode, state.nodes));
+        const scopeItems = generateScopeItems(codeUuid, state.currentCode.fromNode, state.nodes);
+        setScopeItems(scopeItems);
+        
+        // Add scope item references to the editor
+        disposableRef.current?.dispose();
+        const declarationString = buildDeclarationString(scopeItems);
+        console.log(declarationString, monacoRef.current);
+        const disposable = monacoRef.current?.languages.typescript.typescriptDefaults.addExtraLib(declarationString, 'file:///scope.d.ts');
+        if(disposable) disposableRef.current = disposable;
     }, [state.currentCode, state.codes]);
 
 
     // Add multyx autofill and type definitions into editor
     const monacoMount = (editor: editor.IStandaloneCodeEditor, monaco: Monaco) => {
-        monaco.languages.typescript.typescriptDefaults.addExtraLib(MultyxTypeDeclaration, 'inmemory://model/multyx.d.ts');
+        monacoRef.current = monaco;
+        monaco.languages.typescript.typescriptDefaults.addExtraLib(MultyxTypeDeclaration, 'file:///multyx.d.ts');
         monaco.editor.defineTheme('nightowl', nightOwl as any);
         
         darkModeRef.current = document.documentElement.classList.contains("dark");
