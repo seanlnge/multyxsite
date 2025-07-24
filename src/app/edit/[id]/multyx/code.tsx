@@ -116,24 +116,26 @@ function generateScopeItems(codeUuid: string, nodeUuid: string, nodes: { [key: s
         colorString: "text-purple-500"
     });
 
+    console.log(node.nodeType, items);
+
     return items;
 }
 
 function buildDeclarationString(scopeItems: ScopeItem[]) {
-    return "import * as Multyx from 'multyx';\ndeclare global {\n" + scopeItems.map(scopeItem => {
+    return "import * as Multyx from 'multyx/src/index';\ndeclare global {\n" + scopeItems.map(scopeItem => {
         let typeString = scopeItem.typeString;
 
         if(typeString == "Client") return `\tconst ${scopeItem.name}: Multyx.Client;`;
         else if(typeString == "Client[]") return `\tconst ${scopeItem.name}: Multyx.Client[];`;
         else if(typeString == "Interactive") return `\tconst ${scopeItem.name}: Multyx.MultyxTeam;`;
-        else if(typeString == "Trigger") return `\tfunction ${scopeItem.name}(): any;`;
-        else if(typeString == "Function") return `\tfunction ${scopeItem.name}(b: number): any;`;
+        else if(typeString == "Trigger") return `\tconst ${scopeItem.name}: (() => void) => void;`;
+        else if(typeString == "Function") return `\tconst ${scopeItem.name}: (b: number) => any;`;
+        else if(typeString == "Multyx") return `\tconst multyx: Multyx.MultyxServer;`;
 
         return `\tconst ${scopeItem.name}: ${typeString};`;
     }).join("\n") + "\n}\nexport {};";
 }
 
-// Sidebar component
 export default function CodeEditor({ state, editor }: { state: EditorState, editor: EditorStateAPI }) {
     const darkModeRef = useRef(false); // Theme of the editor
     const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
@@ -152,6 +154,7 @@ export default function CodeEditor({ state, editor }: { state: EditorState, edit
         observer.observe(document.documentElement, { attributes: true });
     }, []);
 
+    // When file is changing, update the current code and scope items
     useEffect(() => {
         if(!state.currentCode) return;
 
@@ -162,24 +165,56 @@ export default function CodeEditor({ state, editor }: { state: EditorState, edit
         // Update the scope items
         const scopeItems = generateScopeItems(codeUuid, state.currentCode.fromNode, state.nodes);
         setScopeItems(scopeItems);
-        
-        // Add scope item references to the editor
+    }, [state.currentCode, state.codes, monacoRef.current]);
+
+    // Add scope item references to the editor
+    useEffect(() => {
+        if(!monacoRef.current) return;
         disposableRef.current?.dispose();
         const declarationString = buildDeclarationString(scopeItems);
-        console.log(declarationString, monacoRef.current);
-        const disposable = monacoRef.current?.languages.typescript.typescriptDefaults.addExtraLib(declarationString, 'file:///scope.d.ts');
+        const disposable = monacoRef.current?.languages.typescript.typescriptDefaults.addExtraLib(declarationString, 'file:///globals.d.ts');
         if(disposable) disposableRef.current = disposable;
-    }, [state.currentCode, state.codes]);
+    }, [scopeItems]);
 
+    // Update the scope items if parameters change in the function node
+    const currentNodeParamsRef = useRef<{ name: string; typeString: string; }[]>([]);
+    useEffect(() => {
+        // Only update scopeItems if the current node is a WorkspaceNode<"function">
+        if (state.currentNode?.nodeType === "function") {
+            const codeUuid = state.currentCode?.uuid ?? "";
+            const newScopeItems = generateScopeItems(
+                codeUuid,
+                state.currentNode.nodeId,
+                state.nodes
+            );
+            setScopeItems(newScopeItems);
+        }
+    }, [currentNodeParamsRef.current, state.currentNode, state.currentCode, state.nodes]);
 
-    // Add multyx autofill and type definitions into editor
+    // Update the current node parameters
+    useEffect(() => {
+        if(state.currentNode?.nodeType === "function") {
+            currentNodeParamsRef.current = (state.currentNode as WorkspaceNode<"function">).node.parameters;
+        } else {
+            currentNodeParamsRef.current = [];
+        }
+    }, [state.currentNode]);
+
+    // When the editor is mounted, add multyx autofill and type definitions
     const monacoMount = (editor: editor.IStandaloneCodeEditor, monaco: Monaco) => {
-        monacoRef.current = monaco;
+        // Add multyx type definitions
         monaco.languages.typescript.typescriptDefaults.addExtraLib(MultyxTypeDeclaration, 'file:///multyx.d.ts');
+
+        // Ignore the "return outside function" error TS1108
+        monaco.languages.typescript.typescriptDefaults.setDiagnosticsOptions({ diagnosticCodesToIgnore: [1108] });
+
+        // Set the theme
         monaco.editor.defineTheme('nightowl', nightOwl as any);
-        
         darkModeRef.current = document.documentElement.classList.contains("dark");
         monaco.editor.setTheme(darkModeRef.current ? "nightowl" : "vs");
+        
+        // Store monaco and editor references for useEffects above
+        monacoRef.current = monaco;
         editorRef.current = editor;
     }
 

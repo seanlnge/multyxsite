@@ -89,6 +89,8 @@ export type EditorStateAPI = {
     // Trigger actions
     updateTriggerCondition: (nodeId: string, conditionPath: string[], uuid: string, state: string, positive?: boolean) => void;
     
+    // Function actions
+    updateFunctionParameters: (nodeId: string, parameters: { name: string; typeString: string }[]) => void;
 };
 
 // Internal dispatch action types
@@ -107,7 +109,8 @@ type EditorAction =
     | { type: "setCamera"; payload: { x: number; y: number; zoom: number } }
     | { type: "setNodeView"; payload: "list" | "graph" | "table" }
     | { type: "updateTriggerCondition"; payload: { nodeId: string; conditionPath: string[]; uuid: string; state: string; positive?: boolean } }
-    | { type: "persist"; payload: string };
+    | { type: "persist"; payload: string }
+    | { type: "updateFunctionParameters"; payload: { nodeId: string; parameters: { name: string; typeString: string }[] } };
 
 // Internal reducer function
 function editorReducer(state: EditorState, action: EditorAction): EditorState {
@@ -262,6 +265,16 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             return { ...state };
         }
         
+        case "updateFunctionParameters": {
+            const { nodeId, parameters } = action.payload;
+            const node = state.nodes[nodeId];
+            if (!node || node.nodeType !== "function") return state;
+            // Deep clone node
+            const updatedNode = { ...node, node: { ...node.node, parameters } };
+            const updatedNodes = { ...state.nodes, [nodeId]: updatedNode };
+            return { ...state, nodes: updatedNodes };
+        }
+        
         default:
             return state;
     }
@@ -357,7 +370,12 @@ function useEditorState(
             dispatch({ type: "updateTriggerCondition", payload: { nodeId, conditionPath, uuid, state, positive } }), [dispatch]),
         
         // Persist actions
-        persist: useCallback((codeUuid: string) => dispatch({ type: "persist", payload: codeUuid }), [dispatch])
+        persist: useCallback((codeUuid: string) => dispatch({ type: "persist", payload: codeUuid }), [dispatch]),
+
+        // Function actions
+        updateFunctionParameters: useCallback((nodeId: string, parameters: { name: string; typeString: string }[]) => {
+            dispatch({ type: "updateFunctionParameters", payload: { nodeId, parameters } });
+        }, []),
     };
 
     return {

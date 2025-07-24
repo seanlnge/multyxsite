@@ -330,7 +330,7 @@ export default function TriggerModal({ node, state, editor }: { node: WorkspaceN
             {/* Condition */}
             <Accordion type="multiple" defaultValue={["condition"]}>
                 <AccordionItem value="condition">
-                    <AccordionTrigger>Condition</AccordionTrigger>
+                    <AccordionTrigger className="font-semibold text-lg">Condition</AccordionTrigger>
                     <AccordionContent>
                         <div className="text-sm text-gray-600 mb-2">
                             The trigger will call if this condition is true
@@ -339,7 +339,7 @@ export default function TriggerModal({ node, state, editor }: { node: WorkspaceN
                     </AccordionContent>
                 </AccordionItem>
                 <AccordionItem value="truthTable">
-                    <AccordionTrigger>Truth Table</AccordionTrigger>
+                    <AccordionTrigger className="font-semibold text-lg">Truth Table</AccordionTrigger>
                     <AccordionContent>
                         <TruthTable condition={node.node.condition} nodes={state.nodes} />
                     </AccordionContent>

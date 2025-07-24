@@ -27,7 +27,7 @@ export default function InteractiveModal({ node, state, editor }: { node: Worksp
             <div className="flex flex-col h-full w-full gap-2">
                 <Accordion type="multiple" className="w-full mt-auto" defaultValue={["states", "methods"]}>
                     <AccordionItem value="states">
-                        <AccordionTrigger>States</AccordionTrigger>
+                        <AccordionTrigger className="font-semibold text-lg">States</AccordionTrigger>
                         <AccordionContent>
                             <ScrollArea>
                                 <div className="flex flex-col gap-2 p-2 rounded-sm bg-m-primary-shallow/20">
@@ -51,7 +51,7 @@ export default function InteractiveModal({ node, state, editor }: { node: Worksp
                         </AccordionContent>
                     </AccordionItem>
                     <AccordionItem value="methods">
-                        <AccordionTrigger>Methods</AccordionTrigger>
+                        <AccordionTrigger className="font-semibold text-lg">Methods</AccordionTrigger>
                         <AccordionContent>
                                 <div className="flex flex-col gap-2 p-2 rounded-sm bg-m-primary-shallow/20">
                                     {Object.entries(node.node.methods).map(([key, value], index) => (
