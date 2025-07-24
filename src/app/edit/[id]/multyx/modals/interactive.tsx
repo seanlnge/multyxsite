@@ -32,7 +32,7 @@ export default function InteractiveModal({ node, state, editor }: { node: Worksp
                             <ScrollArea>
                                 <div className="flex flex-col gap-2 p-2 rounded-sm bg-m-primary-shallow/20">
                                     {node.node.states.map((state, index) => (
-                                        <div key={index} className="flex flex-row gap-2 items-center justify-between p-1 pl-2 rounded-sm border bg-m-primary-light/20 border-m-primary-light/50">
+                                        <div key={index} className="flex flex-row gap-2 items-center justify-between p-1 pl-2 rounded-sm border bg-m-primary-shallow/20 border-m-primary-light/50">
                                             <span className="text-sm font-medium">{state}</span>
                                             <Button variant="ghost" size="icon" className="m-0 p-1 hover:bg-red-500/10">
                                                 <Trash2 className="m-0 w-4 h-4 text-red-500" />
@@ -55,7 +55,7 @@ export default function InteractiveModal({ node, state, editor }: { node: Worksp
                         <AccordionContent>
                                 <div className="flex flex-col gap-2 p-2 rounded-sm bg-m-primary-shallow/20">
                                     {Object.entries(node.node.methods).map(([key, value], index) => (
-                                        <div key={index} className="flex flex-row gap-1 items-center p-1 pl-2 rounded-sm border border-m-primary-light/50 bg-m-primary-light/20">
+                                        <div key={index} className="flex flex-row gap-1 items-center p-1 pl-2 rounded-sm border border-m-primary-light/50 bg-m-primary-shallow/20">
                                             <span className="text-sm font-medium">{key}</span>
                                             <Button variant="ghost" size="icon" className="ml-auto hover:bg-black/10 dark:hover:bg-white/10" onClick={() => editor.persist(value)}>
                                                 {state.codes[value]?.persistent ? <Check className="w-4 h-4 text-black dark:text-white" /> : <Plus className="w-4 h-4 text-black dark:text-white" />}

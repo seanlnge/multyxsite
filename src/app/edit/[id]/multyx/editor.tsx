@@ -469,12 +469,11 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
                     { state.nodeView == "table" && (<TableView state={state} editor={editor} />) }
 
                     <div className="ml-auto flex flex-row">
-                        { state.currentNode && !state.modalOpen && <Modal node={state.currentNode} state={state} editor={editor} /> }
-                        <div className="flex flex-col items-center gap-2 w-10 p-2 h-full border-l border-m-primary/50">
+                        <div className="flex flex-col items-center gap-2 w-12 p-2 h-full border-l border-m-primary/50">
                             <Button
                                 variant="ghost"
                                 size="icon"
-                                className="text-m-white"
+                                className="text-m-black dark:text-m-white bg-m-grey/20 hover:bg-m-grey/30"
                                 onClick={() => editor.collapse(!state.modalOpen)}
                             >
                                 <ChevronRight className={`${state.modalOpen ? "rotate-180" : ""} duration-300`} />
@@ -515,7 +514,7 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
                                     <Button
                                         key={nodeId}
                                         size="icon"
-                                        className={`text-m-white flex flex-col justify-center items-center gap-0 rounded-sm relative border ${getBorderClass()} ${getBgClass()} ${getHoverClass()}`}
+                                        className={`text-m-black dark:text-m-white flex flex-col justify-center items-center gap-0 rounded-sm relative border ${getBorderClass()} ${getBgClass()} ${getHoverClass()}`}
                                         onClick={() => editor.openNode(nodeId)}
                                     >
                                         {state.nodes[nodeId]?.nodeName.split(" ").slice(0, 2).map((word, i) =>
@@ -525,6 +524,7 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
                                 );
                             })}
                         </div>
+                        { state.currentNode && !state.modalOpen && <Modal node={state.currentNode} state={state} editor={editor} /> }
                     </div> 
                 </ResizablePanel>
 
@@ -534,10 +534,10 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
                     <Tabs 
                         value={Array.from(state.openCodes).find(uuid => state.codes[uuid] === state.currentCode) ?? ""} 
                         onValueChange={(value) => editor.openCode(value)}
-                        className="h-full flex flex-col"
+                        className="h-full flex flex-col bg-m-primary/50"
                     >
                         <TabsList className="w-full justify-start rounded-none bg-transparent flex flex-row gap-2 h-auto">
-                            <div className="bg-m-primary-black/20 p-1 flex flex-row gap-2 items-center border-r border-gray-500">
+                            <div className="p-1 flex flex-row gap-2 items-center border-r border-gray-500">
                                 <TabsTrigger value={activeUnpersistedCode ?? ""} className="m-0 flex items-center h-6 w-32 gap-2 px-4 border border-m-primary rounded-sm bg-m-primary/35 data-[state=active]:bg-m-primary">
                                     <span className="text-white font-medium">{state.codes[activeUnpersistedCode ?? ""]?.codeName}</span>
                                 </TabsTrigger>

@@ -24,7 +24,7 @@ const TypeDisplay = ({ type }: { type: string }) => {
         if(type === "Interactive") return "text-blue-500";
         if(type === "Trigger") return "text-red-500";
         if(type === "Multyx") return "text-purple-500";
-        return "text-gray-700";
+        return "text-m-black dark:text-m-white";
     };
 
     return (
@@ -170,12 +170,12 @@ export default function FunctionModal({ node, state, editor }: { node: Workspace
                 </div>
                 
                 {/* Display current parameters */}
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-2 p-2 rounded-sm bg-m-primary-shallow/20">
                     {parameters.length === 0 ? (
                         <div className="text-gray-500 text-sm italic">No parameters defined</div>
                     ) : (
                         parameters.map((param, idx) => (
-                            <div key={idx} className="flex flex-row gap-2 items-center rounded-sm p-2 border-gray-200 border">
+                            <div key={idx} className="flex flex-row gap-2 items-center rounded-sm p-2 bg-m-primary-shallow/20 border border-m-primary-shallow/50">
                                 <span className="font-medium mr-auto">{param.name}</span>
                                 <TypeDisplay type={param.typeString} />
                             </div>
