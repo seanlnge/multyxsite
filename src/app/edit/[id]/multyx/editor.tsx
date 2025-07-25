@@ -1,6 +1,6 @@
 "use client";
 
-import { Workspace, WorkspaceNode } from "~/server/db/schema";
+import { type Workspace, type WorkspaceNode } from "~/server/db/schema";
 import { useEffect, useReducer, useCallback, useState } from "react";
 import { useToast } from "~/app/components/hooks/use-toast";
 import ListView from "./views/listview";
@@ -10,8 +10,8 @@ import { ResizablePanel, ResizablePanelGroup, ResizableHandle } from "~/app/comp
 import CodeEditor from "./code";
 import Modal from "./modals/modal";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/app/components/ui/tabs";
-import { WorkspaceFunction, WorkspaceInteractive } from "~/lib/templates";
-import { WorkspaceTrigger } from "~/lib/templates";
+import { type WorkspaceFunction, type WorkspaceInteractive } from "~/lib/templates";
+import { type WorkspaceTrigger } from "~/lib/templates";
 import { Button } from "~/app/components/ui/button";
 import { ChevronDown, ChevronRight, Check, Plus, ArrowRight, X } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "~/app/components/ui/popover";
@@ -32,15 +32,15 @@ type WorkspaceCode = {
 export type EditorState = {
     gameId: number;
 
-    nodes: { [key: string]: WorkspaceNode };
-    codes: { [key: string]: WorkspaceCode }; // uuid to code
+    nodes: Record<string, WorkspaceNode>;
+    codes: Record<string, WorkspaceCode>; // uuid to code
 
     openCodes: Set<string>; // uuids of codes that are open
     currentCode: WorkspaceCode | undefined; // the active code
     openNodes: Set<string>; // uuids of nodes that are open
     currentNode: WorkspaceNode | undefined; // the active node
 
-    modalOpen: boolean;
+    modalClosed: boolean;
 
     saving: boolean; // true if going through saving logic / requests
     opening: boolean; // true if opening a file and sending requests
@@ -88,6 +88,9 @@ export type EditorStateAPI = {
     
     // Trigger actions
     updateTriggerCondition: (nodeId: string, conditionPath: string[], uuid: string, state: string, positive?: boolean) => void;
+    toggleTriggerConditionOperator: (nodeId: string, conditionPath: string[]) => void;
+    removeTriggerCondition: (nodeId: string, conditionPath: string[]) => void;
+    addTriggerCondition: (nodeId: string, conditionPath: string[]) => void;
     
     // Function actions
     updateFunctionParameters: (nodeId: string, parameters: { name: string; typeString: string }[]) => void;
@@ -109,6 +112,9 @@ type EditorAction =
     | { type: "setCamera"; payload: { x: number; y: number; zoom: number } }
     | { type: "setNodeView"; payload: "list" | "graph" | "table" }
     | { type: "updateTriggerCondition"; payload: { nodeId: string; conditionPath: string[]; uuid: string; state: string; positive?: boolean } }
+    | { type: "toggleTriggerConditionOperator"; payload: { nodeId: string; conditionPath: string[] } }
+    | { type: "removeTriggerCondition"; payload: { nodeId: string; conditionPath: string[] } }
+    | { type: "addTriggerCondition"; payload: { nodeId: string; conditionPath: string[] } }
     | { type: "persist"; payload: string }
     | { type: "updateFunctionParameters"; payload: { nodeId: string; parameters: { name: string; typeString: string }[] } };
 
@@ -193,7 +199,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
         }
         
         case "collapse":
-            return { ...state, modalOpen: action.payload };
+            return { ...state, modalClosed: action.payload };
         
         case "setCamera":
             return { 
@@ -257,6 +263,161 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             return { ...state, nodes: updatedNodes };
         }
         
+        case "toggleTriggerConditionOperator": {
+            const { nodeId, conditionPath } = action.payload;
+            const node = state.nodes[nodeId];
+            if (!node || node.nodeType !== "trigger") return state;
+            
+            // Deep clone the node to avoid mutating state directly
+            const updatedNode = { ...node };
+            const updatedTrigger = { ...updatedNode.node } as WorkspaceTrigger;
+            
+            // Navigate to the specific condition using the path
+            let currentCondition = updatedTrigger.condition;
+            for (let i = 0; i < conditionPath.length - 1; i++) {
+                const pathPart = conditionPath[i];
+                if (pathPart === "and" && currentCondition.and) {
+                    currentCondition = currentCondition.and;
+                } else if (pathPart === "or" && currentCondition.or) {
+                    currentCondition = currentCondition.or;
+                } else {
+                    return state; // Invalid path
+                }
+            }
+            
+            // Toggle between and/or
+            const lastPathPart = conditionPath[conditionPath.length - 1];
+            if (lastPathPart === "and" && currentCondition.and) {
+                // Convert and to or
+                const andCondition = currentCondition.and;
+                currentCondition.or = andCondition;
+                currentCondition.and = null;
+            } else if (lastPathPart === "or" && currentCondition.or) {
+                // Convert or to and
+                const orCondition = currentCondition.or;
+                currentCondition.and = orCondition;
+                currentCondition.or = null;
+            }
+            
+            const updatedNodes = { ...state.nodes };
+            updatedNodes[nodeId] = updatedNode;
+            
+            return { ...state, nodes: updatedNodes };
+        }
+        
+        case "removeTriggerCondition": {
+            const { nodeId, conditionPath } = action.payload;
+            const node = state.nodes[nodeId];
+            if (!node || node.nodeType !== "trigger") return state;
+            
+            // Deep clone the node to avoid mutating state directly
+            const updatedNode = { ...node };
+            const updatedTrigger = { ...updatedNode.node } as WorkspaceTrigger;
+            
+            // If it's the root condition, we can't remove it - just reset it
+            if (conditionPath.length === 0) {
+                updatedTrigger.condition = {
+                    uuid: "client",
+                    state: "join",
+                    positive: true,
+                    and: null,
+                    or: null
+                };
+            } else {
+                // Navigate to the parent condition using the path
+                let currentCondition = updatedTrigger.condition;
+                for (let i = 0; i < conditionPath.length - 1; i++) {
+                    const pathPart = conditionPath[i];
+                    if (pathPart === "and" && currentCondition.and) {
+                        currentCondition = currentCondition.and;
+                    } else if (pathPart === "or" && currentCondition.or) {
+                        currentCondition = currentCondition.or;
+                    } else {
+                        return state; // Invalid path
+                    }
+                }
+                
+                // Remove the condition by setting it to null
+                const lastPathPart = conditionPath[conditionPath.length - 1];
+                if (lastPathPart === "and") {
+                    currentCondition.and = null;
+                } else if (lastPathPart === "or") {
+                    currentCondition.or = null;
+                }
+            }
+            
+            const updatedNodes = { ...state.nodes };
+            updatedNodes[nodeId] = updatedNode;
+            
+            return { ...state, nodes: updatedNodes };
+        }
+        
+        case "addTriggerCondition": {
+            const { nodeId, conditionPath } = action.payload;
+            const node = state.nodes[nodeId];
+            if (!node || node.nodeType !== "trigger") return state;
+            
+            // Deep clone the node to avoid mutating state directly
+            const updatedNode = { ...node };
+            const updatedTrigger = { ...updatedNode.node } as WorkspaceTrigger;
+            
+            // Navigate to the specific condition using the path
+            let currentCondition = updatedTrigger.condition;
+            for (let i = 0; i < conditionPath.length; i++) {
+                const pathPart = conditionPath[i];
+                if (pathPart === "and" && currentCondition.and) {
+                    currentCondition = currentCondition.and;
+                } else if (pathPart === "or" && currentCondition.or) {
+                    currentCondition = currentCondition.or;
+                } else {
+                    return state; // Invalid path
+                }
+            }
+            
+            // Add a new "and" condition with random node and state
+            const availableNodes = Object.keys(state.nodes).filter(uuid => 
+                state.nodes[uuid]?.nodeType === "interactive" || uuid === "client" || uuid === "multyx"
+            );
+            const randomNode = availableNodes[Math.floor(Math.random() * availableNodes.length)] || "client";
+            
+            const getAvailableStates = (uuid: string) => {
+                if(uuid === "client" || uuid === "multyx") {
+                    return ["join", "leave", "update"];
+                }
+                const node = state.nodes[uuid];
+                if(node?.nodeType === "interactive") {
+                    return (node.node as any).states || ["join"];
+                }
+                return ["join"];
+            };
+            
+            const availableStates = getAvailableStates(randomNode);
+            const randomState = availableStates[Math.floor(Math.random() * availableStates.length)] || "join";
+            
+            // Create a new condition with random node and state
+            const newCondition = {
+                uuid: randomNode,
+                state: randomState,
+                positive: true,
+                and: null,
+                or: null
+            };
+            
+            // Simply add the new condition as an "and" condition
+            if(currentCondition.and) {
+                currentCondition.and.and = newCondition;
+            } else if(currentCondition.or) {
+                currentCondition.or.and = newCondition;
+            } else {
+                currentCondition.and = newCondition;
+            }
+            
+            const updatedNodes = { ...state.nodes };
+            updatedNodes[nodeId] = updatedNode;
+            
+            return { ...state, nodes: updatedNodes };
+        }
+        
         case "persist": {
             const codeUuid = action.payload;
             if (!state.codes[codeUuid]) return state;
@@ -282,8 +443,8 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
 
 // Custom hook that provides class-like API
 function useEditorState(
-    parsedNodes: { [key: string]: WorkspaceNode },
-    parsedCodes: { [key: string]: WorkspaceCode },
+    parsedNodes: Record<string, WorkspaceNode>,
+    parsedCodes: Record<string, WorkspaceCode>,
     gameId: number
 ) {
     const [state, dispatch] = useReducer(editorReducer, {
@@ -302,7 +463,7 @@ function useEditorState(
         nodeView: "list" as const,
         error: undefined,
         success: undefined,
-        modalOpen: false,
+        modalClosed: false,
     });
 
     // Class-like API methods
@@ -368,6 +529,12 @@ function useEditorState(
         // Trigger actions
         updateTriggerCondition: useCallback((nodeId: string, conditionPath: string[], uuid: string, state: string, positive?: boolean) => 
             dispatch({ type: "updateTriggerCondition", payload: { nodeId, conditionPath, uuid, state, positive } }), [dispatch]),
+        toggleTriggerConditionOperator: useCallback((nodeId: string, conditionPath: string[]) => 
+            dispatch({ type: "toggleTriggerConditionOperator", payload: { nodeId, conditionPath } }), [dispatch]),
+        removeTriggerCondition: useCallback((nodeId: string, conditionPath: string[]) => 
+            dispatch({ type: "removeTriggerCondition", payload: { nodeId, conditionPath } }), [dispatch]),
+        addTriggerCondition: useCallback((nodeId: string, conditionPath: string[]) => 
+            dispatch({ type: "addTriggerCondition", payload: { nodeId, conditionPath } }), [dispatch]),
         
         // Persist actions
         persist: useCallback((codeUuid: string) => dispatch({ type: "persist", payload: codeUuid }), [dispatch]),
@@ -396,14 +563,14 @@ function getAllCodes(node: WorkspaceNode) {
     return [];
 }
 
-export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: { [key: string]: string } }) {
+export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: Record<string, string> }) {
     if(!workspace.nodes) return null;
     const { toast } = useToast();
 
     const parsedNodes = workspace.nodes.reduce((acc, node) => {
         acc[node.nodeId] = node;
         return acc;
-    }, {} as { [key: string]: WorkspaceNode });
+    }, {} as Record<string, WorkspaceNode>);
 
     const parsedCodes = Object.entries(codes).reduce((acc, [uuid, url]) => {
         const fromNode = Object.keys(parsedNodes).find(nodeId => getAllCodes(parsedNodes[nodeId]!).some(x => x.codeUuid == uuid)) ?? "";
@@ -419,7 +586,7 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
             codeName: codeName
         };
         return acc;
-    }, {} as { [key: string]: WorkspaceCode });
+    }, {} as Record<string, WorkspaceCode>);
 
     const { state, editor } = useEditorState(parsedNodes, parsedCodes, workspace.gameId);
 
@@ -467,16 +634,20 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
                     { state.nodeView == "list" && (<ListView state={state} editor={editor} />) }
                     { state.nodeView == "graph" && (<GraphView state={state} editor={editor} />) }
                     { state.nodeView == "table" && (<TableView state={state} editor={editor} />) }
+                </ResizablePanel>
 
+                <ResizableHandle />
+
+                <ResizablePanel className="h-full flex flex-row" minSize={20} defaultSize={75}>
                     <div className="ml-auto flex flex-row">
                         <div className="flex flex-col items-center gap-2 w-12 p-2 h-full border-l border-m-primary/50">
                             <Button
                                 variant="ghost"
                                 size="icon"
                                 className="text-m-black dark:text-m-white bg-m-grey/20 hover:bg-m-grey/30"
-                                onClick={() => editor.collapse(!state.modalOpen)}
+                                onClick={() => editor.collapse(!state.modalClosed)}
                             >
-                                <ChevronRight className={`${state.modalOpen ? "rotate-180" : ""} duration-300`} />
+                                <ChevronRight className={`${state.modalClosed ? "rotate-180" : ""} duration-300`} />
                             </Button>
                             {Array.from(state.openNodes).map((nodeId) => {
                                 const nodeType = state.nodes[nodeId]?.nodeType ?? "function";
@@ -524,17 +695,12 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
                                 );
                             })}
                         </div>
-                        { state.currentNode && !state.modalOpen && <Modal node={state.currentNode} state={state} editor={editor} /> }
-                    </div> 
-                </ResizablePanel>
-
-                <ResizableHandle />
-
-                <ResizablePanel className="h-full" minSize={20} defaultSize={75}>
+                        { state.currentNode && !state.modalClosed && <Modal node={state.currentNode} state={state} editor={editor} /> }
+                    </div>
                     <Tabs 
                         value={Array.from(state.openCodes).find(uuid => state.codes[uuid] === state.currentCode) ?? ""} 
                         onValueChange={(value) => editor.openCode(value)}
-                        className="h-full flex flex-col bg-m-primary/50"
+                        className={`h-full flex flex-col bg-m-primary/50 ${state.modalClosed ? "w-full" : "w-[calc(100%-432px)]"}`}
                     >
                         <TabsList className="w-full justify-start rounded-none bg-transparent flex flex-row gap-2 h-auto">
                             <div className="p-1 flex flex-row gap-2 items-center border-r border-gray-500">

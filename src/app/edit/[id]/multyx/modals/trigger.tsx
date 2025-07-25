@@ -2,7 +2,7 @@
 
 import { EditorState, EditorStateAPI } from "../editor";
 import { Button } from "~/app/components/ui/button";
-import { ArrowRight, Trash2, Check, ChevronDown } from "lucide-react";
+import { ArrowRight, Trash2, Check, ChevronDown, Plus } from "lucide-react";
 import { WorkspaceNode } from "~/server/db/schema";
 import { useEffect, useState } from "react";
 import { Badge } from "~/app/components/ui/badge";
@@ -42,6 +42,7 @@ function ConditionBlock({ condition, nodes, editor, nodeId, conditionPath }: {
     const SingleCondition = ({ condition, nodeUuid, path }: { condition: Condition, nodeUuid: string, path: string[] }) => {
         const [nodeNameOpen, setNodeNameOpen] = useState(false);
         const [stateOpen, setStateOpen] = useState(false);
+        const [isHovered, setIsHovered] = useState(false);
         
         const availableStates = getAvailableStates(nodeUuid);
         
@@ -77,11 +78,15 @@ function ConditionBlock({ condition, nodes, editor, nodeId, conditionPath }: {
 
         return (
             <div
-                className={`border rounded-sm p-2 transition-colors cursor-pointer ${
+                className={`border rounded-sm p-2 transition-colors cursor-pointer relative ${
                 condition.positive
                     ? "border-green-500 bg-green-500/30 hover:bg-green-500/60"
                     : "border-red-500 bg-red-500/30 hover:bg-red-500/60"
-            }`} onClick={() => editor.updateTriggerCondition(nodeId, path, condition.uuid, condition.state, !condition.positive)}>
+            }`} 
+                onClick={() => editor.updateTriggerCondition(nodeId, path, condition.uuid, condition.state, !condition.positive)}
+                onMouseEnter={() => setIsHovered(true)}
+                onMouseLeave={() => setIsHovered(false)}
+            >
                 <div className="font-medium flex flex-row items-center gap-2 justify-between">
                     <Popover open={nodeNameOpen} onOpenChange={setNodeNameOpen}>
                         <PopoverTrigger asChild className="flex-1" onClick={e => e.stopPropagation()}>
@@ -102,7 +107,10 @@ function ConditionBlock({ condition, nodes, editor, nodeId, conditionPath }: {
                                             className={`flex items-center justify-between p-2 rounded-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 ${
                                                 node.uuid === nodeUuid ? "bg-blue-50 dark:bg-blue-900/20" : ""
                                             }`}
-                                            onClick={() => handleNodeSelect(node.uuid, path)}
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleNodeSelect(node.uuid, path);
+                                            }}
                                         >
                                             <span className="text-sm">{node.name}</span>
                                             {node.uuid === nodeUuid && <Check className="w-4 h-4 text-blue-600" />}
@@ -146,6 +154,23 @@ function ConditionBlock({ condition, nodes, editor, nodeId, conditionPath }: {
                         </PopoverContent>
                     </Popover>
                 </div>
+                
+                {/* Trash can button - only visible on hover and not for single conditions */}
+                {isHovered && path.length > 0 && (
+                    <div className="absolute -bottom-2 -right-2">
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6 rounded-full bg-red-500/35 hover:bg-red-500 transition-colors duration-300 hover:text-white text-white/35"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                editor.removeTriggerCondition(nodeId, path);
+                            }}
+                        >
+                            <Trash2 className="w-3 h-3" />
+                        </Button>
+                    </div>
+                )}
             </div>
         );
     };
@@ -154,19 +179,47 @@ function ConditionBlock({ condition, nodes, editor, nodeId, conditionPath }: {
         <div className="w-full p-2 rounded-sm bg-m-primary-ultrashallow/20">
             <SingleCondition condition={condition} nodeUuid={condition.uuid} path={conditionPath} />
             {condition.and && (<>
-                <div className="w-full flex flex-row items-center justify-center"><span className="my-2 text-lg text-center w-full font-header">and</span></div>
+                <div className="w-full flex flex-row items-center justify-center">
+                    <span 
+                        className="my-2 text-lg text-center w-full font-header cursor-pointer hover:underline"
+                        onClick={() => editor.toggleTriggerConditionOperator(nodeId, [...conditionPath, "and"])}
+                    >
+                        and
+                    </span>
+                </div>
                 {condition.and.and || condition.and.or
                     ? <ConditionBlock condition={condition.and} nodes={nodes} editor={editor} nodeId={nodeId} conditionPath={[...conditionPath, "and"]} />
                     : <SingleCondition condition={condition.and} nodeUuid={condition.and.uuid} path={[...conditionPath, "and"]} />
                 }
             </>)}
             {condition.or && (<>
-                <div className="w-full flex flex-row items-center justify-center"><span className="my-2 text-lg text-center w-full font-header">or</span></div>
+                <div className="w-full flex flex-row items-center justify-center">
+                    <span 
+                        className="my-2 text-lg text-center w-full font-header cursor-pointer hover:underline"
+                        onClick={() => editor.toggleTriggerConditionOperator(nodeId, [...conditionPath, "or"])}
+                    >
+                        or
+                    </span>
+                </div>
                 {condition.or.and || condition.or.or
                     ? <ConditionBlock condition={condition.or} nodes={nodes} editor={editor} nodeId={nodeId} conditionPath={[...conditionPath, "or"]} />
                     : <SingleCondition condition={condition.or} nodeUuid={condition.or.uuid} path={[...conditionPath, "or"]} />
                 }
             </>)}
+            
+            {/* Plus button to add new condition - only show at deepest layer */}
+            {!(condition.or ? condition.or.or || condition.or.and : condition.and ? condition.and.and || condition.and.or : false) && (
+                <div className="w-full flex flex-row items-center justify-center mt-2">
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        className="px-3 w-full rounded-sm bg-m-primary-ultrashallow/20 border-m-primary-ultrashallow text-m-primary-ultrashallow hover:bg-m-primary-ultrashallow/30"
+                        onClick={() => editor.addTriggerCondition(nodeId, conditionPath)}
+                    >
+                        <Plus className="w-4 h-4" />
+                    </Button>
+                </div>
+            )}
         </div>
     )
 }
