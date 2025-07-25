@@ -9,6 +9,7 @@ import { EditorState, EditorStateAPI } from "./editor";
 import { WorkspaceNode } from "~/server/db/schema";
 import { Badge } from "~/app/components/ui/badge";
 import { WorkspaceTriggerCondition } from "~/lib/templates";
+import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 
 type ScopeItem = {
     name: string;
@@ -223,13 +224,16 @@ export default function CodeEditor({ state, editor }: { state: EditorState, edit
         {/* Display the variables in scope */}
         <div className="w-full h-10 bg-m-primary-light/20 border-b border-m-primary-light/50">
             <div className="flex flex-row items-center justify-between w-full h-full">
-                <div className="flex flex-row items-center gap-2 px-2">
-                    {
-                        scopeItems.map((scopeItem, index) => (
-                            <ScopeItem key={index} item={scopeItem} />
-                        ))
-                    }
-                </div>
+                <ScrollArea className="w-full">
+                    <div className="flex flex-row items-center gap-2 px-2">
+                        {
+                            scopeItems.map((scopeItem, index) => (
+                                <ScopeItem key={index} item={scopeItem} />
+                            ))
+                        }
+                    </div>
+                    <ScrollBar orientation="horizontal" />
+                </ScrollArea>
             </div>
         </div>
 

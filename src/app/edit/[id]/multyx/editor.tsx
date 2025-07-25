@@ -13,11 +13,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/app/components/ui/ta
 import { type WorkspaceFunction, type WorkspaceInteractive } from "~/lib/templates";
 import { type WorkspaceTrigger } from "~/lib/templates";
 import { Button } from "~/app/components/ui/button";
-import { ChevronDown, ChevronRight, Check, Plus, ArrowRight, X } from "lucide-react";
+import { ChevronDown, ChevronRight, Check, Plus, X, List, Table, Network } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "~/app/components/ui/popover";
-import { Badge } from "~/app/components/ui/badge";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "~/app/components/ui/hover-card";
+import useWindowDimensions from "~/app/components/hooks/use-window";
 
 type WorkspaceCode = {
     code: string | null;
@@ -627,10 +627,12 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
         setActiveUnpersistedCode(state.currentCode.uuid);
     }, [state.currentCode]);
     
+    const { width } = useWindowDimensions();
+
     return (
         <main className="flex-1 flex flex-row bg-m-white dark:bg-m-black dark:text-m-white h-[calc(100vh-96px)]">
             <ResizablePanelGroup direction="horizontal" className="w-full h-full bg-m-white/80 dark:bg-m-black/80">
-                <ResizablePanel className="h-full flex flex-row" minSize={20} defaultSize={75}>
+                <ResizablePanel className="h-full flex flex-row">
                     { state.nodeView == "list" && (<ListView state={state} editor={editor} />) }
                     { state.nodeView == "graph" && (<GraphView state={state} editor={editor} />) }
                     { state.nodeView == "table" && (<TableView state={state} editor={editor} />) }
@@ -638,7 +640,7 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
 
                 <ResizableHandle />
 
-                <ResizablePanel className="h-full flex flex-row" minSize={20} defaultSize={75}>
+                <ResizablePanel className="h-full flex flex-row" minSize={Math.round((state.modalClosed ? 48 : 432) / width * 100)} defaultSize={25}>
                     <div className="ml-auto flex flex-row">
                         <div className="flex flex-col items-center gap-2 w-12 p-2 h-full border-l border-m-primary/50">
                             <Button
@@ -649,6 +651,7 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
                             >
                                 <ChevronRight className={`${state.modalClosed ? "rotate-180" : ""} duration-300`} />
                             </Button>
+
                             {Array.from(state.openNodes).map((nodeId) => {
                                 const nodeType = state.nodes[nodeId]?.nodeType ?? "function";
                                 const isCurrentNode = state.currentNode?.nodeId === nodeId;
@@ -694,6 +697,18 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
                                     </Button>
                                 );
                             })}
+
+                            <div className="mt-auto flex flex-col items-center gap-2 w-12 p-2 border-l border-m-primary/50">
+                                <Button variant="ghost" size="icon" className="text-m-black dark:text-m-white bg-m-grey/20 hover:bg-m-grey/30" onClick={() => editor.setNodeView("list")}>
+                                    <List className="w-4 h-4" />
+                                </Button>
+                                <Button variant="ghost" size="icon" className="text-m-black dark:text-m-white bg-m-grey/20 hover:bg-m-grey/30" onClick={() => editor.setNodeView("table")}>
+                                    <Table className="w-4 h-4" />
+                                </Button>
+                                <Button variant="ghost" size="icon" className="text-m-black dark:text-m-white bg-m-grey/20 hover:bg-m-grey/30" onClick={() => editor.setNodeView("graph")}>
+                                    <Network className="w-4 h-4" />
+                                </Button>
+                            </div>
                         </div>
                         { state.currentNode && !state.modalClosed && <Modal node={state.currentNode} state={state} editor={editor} /> }
                     </div>
