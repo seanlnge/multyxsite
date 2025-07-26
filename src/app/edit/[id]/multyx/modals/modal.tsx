@@ -2,7 +2,7 @@ import { WorkspaceNode } from "~/server/db/schema";
 import FunctionModal from "./function";
 import InteractiveModal from "./interactive";
 import TriggerModal from "./trigger";
-import { EditorState, EditorStateAPI } from "../editor";
+import type { EditorState, EditorStateAPI } from "../reducer/types";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 
 export default function Modal({ node, state, editor }: { node: WorkspaceNode, state: EditorState, editor: EditorStateAPI }) {

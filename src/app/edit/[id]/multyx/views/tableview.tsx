@@ -1,6 +1,6 @@
 "use client";
 
-import { EditorState, EditorStateAPI } from "../editor";
+import type { EditorState, EditorStateAPI } from "../reducer/types";
 
 export default function TableView({ state, editor }: { state: EditorState, editor: EditorStateAPI }) {
     return (

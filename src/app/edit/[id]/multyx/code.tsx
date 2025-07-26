@@ -5,7 +5,7 @@ import { type editor, type IDisposable } from "monaco-editor";
 import { MultyxTypeDeclaration } from "../multyx";
 import nightOwl from "../nightowl.json";
 import { useEffect, useState, useRef } from "react";
-import { EditorState, EditorStateAPI } from "./editor";
+import { EditorState, EditorStateAPI } from "./reducer/types";
 import { WorkspaceNode } from "~/server/db/schema";
 import { Badge } from "~/app/components/ui/badge";
 import { WorkspaceTriggerCondition } from "~/lib/templates";

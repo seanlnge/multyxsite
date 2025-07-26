@@ -1,14 +1,14 @@
 "use client";
 
-import { EditorState, EditorStateAPI } from "../editor";
 import { Button } from "~/app/components/ui/button";
 import { ArrowRight, Trash2, Check, ChevronDown, Plus } from "lucide-react";
 import { WorkspaceNode } from "~/server/db/schema";
 import { useEffect, useState } from "react";
 import { Badge } from "~/app/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "~/app/components/ui/popover";
-import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
+import { ScrollArea } from "~/app/components/ui/scroll-area";
 import { Accordion, AccordionTrigger, AccordionContent, AccordionItem } from "~/app/components/ui/accordion";
+import type { EditorState, EditorStateAPI } from "../reducer/types";
 
 type Condition = WorkspaceNode<"trigger">["node"]["condition"];
 

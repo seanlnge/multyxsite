@@ -1,0 +1,100 @@
+import { WorkspaceNode } from "~/server/db/schema";
+
+export type WorkspaceCode = {
+    code: string | null;
+    initialCode: string | null;
+    url: string;
+    uuid: string;
+    fromNode: string;
+    persistent: boolean;
+    codeName: string;
+}
+
+export type EditorState = {
+    gameId: number;
+
+    nodes: Record<string, WorkspaceNode>;
+    codes: Record<string, WorkspaceCode>; // uuid to code
+
+    openCodes: Set<string>; // uuids of codes that are open
+    currentCode: WorkspaceCode | undefined; // the active code
+    openNodes: Set<string>; // uuids of nodes that are open
+    currentNode: WorkspaceNode | undefined; // the active node
+
+    modalClosed: boolean;
+
+    saving: boolean; // true if going through saving logic / requests
+    opening: boolean; // true if opening a file and sending requests
+
+    cameraX: number; // x position of camera
+    cameraY: number; // y position of camera
+    cameraZoom: number; // zoom level of camera
+
+    nodeView: "list" | "graph" | "table"; // view of nodes
+
+    error?: string;
+    success?: string;
+};
+
+// Type for the new class-like API
+export type EditorStateAPI = {
+    // State getters
+    getState: () => EditorState;
+    getCurrentNode: () => WorkspaceNode | undefined;
+    getCurrentCode: () => WorkspaceCode | undefined;
+    
+    // Simple actions
+    clear: () => void;
+    error: (message?: string) => void;
+    success: (message?: string) => void;
+    save: () => void;
+    saved: () => void;
+    collapse: (value: boolean) => void;
+    
+    // Node actions
+    openNode: (nodeId?: string) => void;
+    delete: (nodeId: string) => void;
+    
+    // Code actions
+    edit: (codeUuid: string, code: string) => void;
+    openCode: (codeUuid: string) => void;
+    load: (codeUuid: string, callback?: () => void) => Promise<void>;
+    persist: (codeUuid: string) => void;
+    
+    // Camera actions
+    setCamera: (x: number, y: number, zoom: number) => void;
+    
+    // View actions
+    setNodeView: (view: "list" | "graph" | "table") => void;
+    
+    // Trigger actions
+    updateTriggerCondition: (nodeId: string, conditionPath: string[], uuid: string, state: string, positive?: boolean) => void;
+    toggleTriggerConditionOperator: (nodeId: string, conditionPath: string[]) => void;
+    removeTriggerCondition: (nodeId: string, conditionPath: string[]) => void;
+    addTriggerCondition: (nodeId: string, conditionPath: string[]) => void;
+    
+    // Function actions
+    updateFunctionParameters: (nodeId: string, parameters: { name: string; typeString: string }[]) => void;
+};
+
+// Internal dispatch action types
+export type EditorAction = 
+    | { type: "clear" }
+    | { type: "error"; payload?: string }
+    | { type: "success"; payload?: string }
+    | { type: "save" }
+    | { type: "saved" }
+    | { type: "edit"; payload: { codeUuid: string; code: string } }
+    | { type: "loaded"; payload: { codeUuid: string; code: string } }
+    | { type: "delete"; payload: string }
+    | { type: "openNode"; payload?: string }
+    | { type: "openCode"; payload: string }
+    | { type: "collapse"; payload: boolean }
+    | { type: "setCamera"; payload: { x: number; y: number; zoom: number } }
+    | { type: "setNodeView"; payload: "list" | "graph" | "table" }
+    | { type: "updateTriggerCondition"; payload: { nodeId: string; conditionPath: string[]; uuid: string; state: string; positive?: boolean } }
+    | { type: "toggleTriggerConditionOperator"; payload: { nodeId: string; conditionPath: string[] } }
+    | { type: "removeTriggerCondition"; payload: { nodeId: string; conditionPath: string[] } }
+    | { type: "addTriggerCondition"; payload: { nodeId: string; conditionPath: string[] } }
+    | { type: "persist"; payload: string }
+    | { type: "updateFunctionParameters"; payload: { nodeId: string; parameters: { name: string; typeString: string }[] } };

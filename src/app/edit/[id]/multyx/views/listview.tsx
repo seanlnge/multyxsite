@@ -1,7 +1,7 @@
 "use client";
 
 import { Copy, MoveUp, Pencil, Trash2 } from "lucide-react";
-import { EditorState, EditorStateAPI } from "../editor";
+import type { EditorState, EditorStateAPI } from "../reducer/types";
 import { Button } from "~/app/components/ui/button";
 import { ScrollArea } from "~/app/components/ui/scroll-area";
 
