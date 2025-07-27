@@ -95,7 +95,7 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
                     { state.nodeView == "table" && (<TableView state={state} editor={editor} />) }
                 </ResizablePanel>
 
-                <ResizableHandle />
+                <ResizableHandle className="opacity-0" />
 
                 <ResizablePanel className="h-full flex flex-row" minSize={Math.round((state.modalClosed ? 48 : 432) / width * 100)} defaultSize={25}>
                     <div className="ml-auto flex flex-row">

@@ -14,9 +14,9 @@ export function getAllCodes(node: WorkspaceNode) {
 }
 
 function TypeToBorderColor(type: string) {
-    if(type === "Client") return "border-yellow-500";
-    if(type === "Client[]") return "border-yellow-500";
-    if(type === "Interactive") return "border-green-500";
+    if(type === "Client") return "border-green-500";
+    if(type === "Client[]") return "border-green-500";
+    if(type === "Interactive") return "border-yellow-500";
     if(type === "Function") return "border-blue-500";
     if(type === "Trigger") return "border-red-500";
     if(type === "Multyx") return "border-purple-500";
@@ -24,9 +24,9 @@ function TypeToBorderColor(type: string) {
 }
 
 function TypeToBgColor(type: string) {
-    if(type === "Client") return "bg-yellow-500/50";
-    if(type === "Client[]") return "bg-yellow-500/50";
-    if(type === "Interactive") return "bg-green-500/50";
+    if(type === "Client") return "bg-green-500/50";
+    if(type === "Client[]") return "bg-green-500/50";
+    if(type === "Interactive") return "bg-yellow-500/50";
     if(type === "Function") return "bg-blue-500/50";
     if(type === "Trigger") return "bg-red-500/50";
     if(type === "Multyx") return "bg-purple-500/50";
@@ -34,9 +34,9 @@ function TypeToBgColor(type: string) {
 }
 
 function TypeToTextColor(type: string) {
-    if(type === "Client") return "text-yellow-500";
-    if(type === "Client[]") return "text-yellow-500";
-    if(type === "Interactive") return "text-green-500";
+    if(type === "Client") return "text-green-500";
+    if(type === "Client[]") return "text-green-500";
+    if(type === "Interactive") return "text-yellow-500";
     if(type === "Function") return "text-blue-500";
     if(type === "Trigger") return "text-red-500";
     if(type === "Multyx") return "text-purple-500";
@@ -44,9 +44,9 @@ function TypeToTextColor(type: string) {
 } 
 
 function TypeToHoverTextColor(type: string) {
-    if(type === "Client") return "hover:text-yellow-500";
-    if(type === "Client[]") return "hover:text-yellow-500";
-    if(type === "Interactive") return "hover:text-green-500";
+    if(type === "Client") return "hover:text-green-500";
+    if(type === "Client[]") return "hover:text-green-500";
+    if(type === "Interactive") return "hover:text-yellow-500";
     if(type === "Function") return "hover:text-blue-500";
     if(type === "Trigger") return "hover:text-red-500";
     if(type === "Multyx") return "hover:text-purple-500";
@@ -55,9 +55,9 @@ function TypeToHoverTextColor(type: string) {
 // Note: Tailwind JIT classes are now defined in tailwind-jit.tsx
 
 function TypeToHoverBorderColor(type: string) {
-    if(type === "Client") return "hover:border-yellow-500";
-    if(type === "Client[]") return "hover:border-yellow-500";
-    if(type === "Interactive") return "hover:border-green-500";
+    if(type === "Client") return "hover:border-green-500";
+    if(type === "Client[]") return "hover:border-green-500";
+    if(type === "Interactive") return "hover:border-yellow-500";
     if(type === "Function") return "hover:border-blue-500";
     if(type === "Trigger") return "hover:border-red-500";
     if(type === "Multyx") return "hover:border-purple-500";
@@ -65,9 +65,9 @@ function TypeToHoverBorderColor(type: string) {
 }
 
 function TypeToHoverBgColor(type: string) {
-    if(type === "Client") return "hover:bg-yellow-500";
-    if(type === "Client[]") return "hover:bg-yellow-500";
-    if(type === "Interactive") return "hover:bg-green-500";
+    if(type === "Client") return "hover:bg-green-500";
+    if(type === "Client[]") return "hover:bg-green-500";
+    if(type === "Interactive") return "hover:bg-yellow-500";
     if(type === "Function") return "hover:bg-blue-500";
     if(type === "Trigger") return "hover:bg-red-500";
     if(type === "Multyx") return "hover:bg-purple-500";

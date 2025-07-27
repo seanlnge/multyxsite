@@ -381,7 +381,7 @@ export default function TriggerModal({ node, state, editor }: { node: WorkspaceN
             </div>
 
             {/* Condition */}
-            <Accordion type="multiple" defaultValue={["condition"]}>
+            <Accordion type="multiple" defaultValue={["condition", "truthTable"]}>
                 <AccordionItem value="condition">
                     <AccordionTrigger className="font-semibold text-lg">Condition</AccordionTrigger>
                     <AccordionContent>

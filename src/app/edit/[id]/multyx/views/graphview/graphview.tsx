@@ -26,12 +26,17 @@ import { TypeToColor } from "../../utils";
 // Custom node component
 const CustomNode = ({ data, id }: { data: { label: string; nodeType: string; onNodeClick?: (nodeId: string) => void }, id: string }) => {
     const isSystemNode = data.nodeType === 'system';
+    const { setCenter, getInternalNode } = useReactFlow();
     
     const handleNodeClick = () => {
-        // Only open nodes that are not system nodes (multyx and client)
-        if (!isSystemNode && data.onNodeClick) {
-            data.onNodeClick(id);
+        // Center the node on the screen
+        const internalNode = getInternalNode(id);
+        if(internalNode) {
+            const x = internalNode.position.x + (internalNode.measured?.width ?? 0) / 2;
+            const y = internalNode.position.y + (internalNode.measured?.height ?? 0) / 2;
+            setCenter(x, y, { duration: 800, zoom: 1.5 });
         }
+        if(data.onNodeClick) data.onNodeClick(id);
     };
 
     const sysType = data.nodeType.charAt(0).toUpperCase() + data.nodeType.slice(1);
@@ -71,6 +76,7 @@ const nodeTypes: NodeTypes = {
 // Function to extract all edges from trigger conditions
 const extractEdgesFromTriggers = (state: EditorState): Edge[] => {
     const edges: Edge[] = [];
+    const edgeIds: Set<string> = new Set();
     
     // Iterate through all nodes to find triggers
     Object.values(state.nodes).forEach((node) => {
@@ -106,8 +112,12 @@ const extractEdgesFromTriggers = (state: EditorState): Edge[] => {
             // Create edges from trigger to each referenced node
             const randomColor = '#' + Math.floor(Math.random()*16777215).toString(16);
             referencedNodeIds.forEach((referencedNodeId, index) => {
+                const edgeId = `${triggerNodeId}-${referencedNodeId}`;
+                if(edgeIds.has(edgeId)) return;
+                edgeIds.add(edgeId);
+                
                 edges.push({
-                    id: `${triggerNodeId}-${referencedNodeId}`,
+                    id: edgeId,
                     source: triggerNodeId,
                     sourceHandle: 'source',
                     target: referencedNodeId,
