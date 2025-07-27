@@ -4,21 +4,19 @@ import { type Workspace, type WorkspaceNode } from "~/server/db/schema";
 import { useEffect, useReducer, useCallback, useState } from "react";
 import { useToast } from "~/app/components/hooks/use-toast";
 import ListView from "./views/listview";
-import GraphView from "./views/graphview";
+import GraphView from "./views/graphview/graphview";
 import TableView from "./views/tableview";
 import { ResizablePanel, ResizablePanelGroup, ResizableHandle } from "~/app/components/ui/resizable";
 import CodeEditor from "./code";
 import Modal from "./modals/modal";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/app/components/ui/tabs";
-import { type WorkspaceFunction, type WorkspaceInteractive } from "~/lib/templates";
-import { type WorkspaceTrigger } from "~/lib/templates";
 import { Button } from "~/app/components/ui/button";
 import { ChevronDown, ChevronRight, Check, Plus, X, List, Table, Network } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "~/app/components/ui/popover";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "~/app/components/ui/hover-card";
 import useWindowDimensions from "~/app/components/hooks/use-window";
-import { getAllCodes } from "./utils";
+import { getAllCodes, TypeToColor } from "./utils";
 import { useEditorState } from "./reducer/useeditor";
 import { WorkspaceCode } from "./reducer/types";
 
@@ -101,7 +99,7 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
 
                 <ResizablePanel className="h-full flex flex-row" minSize={Math.round((state.modalClosed ? 48 : 432) / width * 100)} defaultSize={25}>
                     <div className="ml-auto flex flex-row">
-                        <div className="flex flex-col items-center gap-2 w-12 p-2 h-full border-l border-m-primary/50">
+                        <div className="flex flex-col items-center gap-2 w-12 p-2 h-full bg-m-primary-ultralight dark:bg-m-primary-ultradark">
                             <Button
                                 variant="ghost"
                                 size="icon"
@@ -113,42 +111,17 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
 
                             {Array.from(state.openNodes).map((nodeId) => {
                                 const nodeType = state.nodes[nodeId]?.nodeType ?? "function";
-                                const isCurrentNode = state.currentNode?.nodeId === nodeId;
-                                
-                                const getBorderClass = () => {
-                                    switch (nodeType) {
-                                        case "function": return "border-green-500";
-                                        case "trigger": return "border-blue-500";
-                                        case "interactive": return "border-teal-500";
-                                        default: return "border-gray-500";
-                                    }
-                                };
-                                
-                                const getBgClass = () => {
-                                    if (!isCurrentNode) return "bg-transparent";
-                                    switch (nodeType) {
-                                        case "function": return "bg-green-500";
-                                        case "trigger": return "bg-blue-500";
-                                        case "interactive": return "bg-teal-500";
-                                        default: return "bg-gray-500";
-                                    }
-                                };
-                                
-                                const getHoverClass = () => {
-                                    switch (nodeType) {
-                                        case "function": return "hover:bg-green-500";
-                                        case "trigger": return "hover:bg-blue-500";
-                                        case "interactive": return "hover:bg-teal-500";
-                                        default: return "hover:bg-gray-500";
-                                    }
-                                };
+                                const sysType = nodeType.charAt(0).toUpperCase() + nodeType.slice(1);
                                 
                                 return (
                                     <Button
                                         key={nodeId}
                                         size="icon"
-                                        className={`text-m-black dark:text-m-white flex flex-col justify-center items-center gap-0 rounded-sm relative border ${getBorderClass()} ${getBgClass()} ${getHoverClass()}`}
-                                        onClick={() => editor.openNode(nodeId)}
+                                        className={`text-m-black dark:text-m-white flex flex-col justify-center items-center gap-0 rounded-sm relative border ${TypeToColor(sysType, ["bg", "border"])} ${state.currentNode?.nodeId === nodeId ? "scale-110" : ""}`}
+                                        onClick={() => {
+                                            editor.openNode(nodeId);
+                                            editor.collapse(false);
+                                        }}
                                     >
                                         {state.nodes[nodeId]?.nodeName.split(" ").slice(0, 2).map((word, i) =>
                                             <span key={i} className="text-xs">{word.length > 6 ? word.slice(0, 5) + "-" : word}</span>

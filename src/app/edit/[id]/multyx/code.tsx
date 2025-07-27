@@ -10,6 +10,7 @@ import { WorkspaceNode } from "~/server/db/schema";
 import { Badge } from "~/app/components/ui/badge";
 import { WorkspaceTriggerCondition } from "~/lib/templates";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
+import { TypeToColor } from "./utils";
 
 type ScopeItem = {
     name: string;
@@ -33,11 +34,11 @@ function generateScopeItems(codeUuid: string, nodeUuid: string, nodes: { [key: s
         const scopeItemList: ScopeItem[] = [{
             name: "current",
             typeString: "Interactive",
-            colorString: "text-green-500"
+            colorString: TypeToColor("Interactive", ["text"])
         }, {
             name: "clients",
             typeString: "Client[]",
-            colorString: "text-yellow-500"
+            colorString: TypeToColor("Client", ["text"])
         }];
 
         // Find the method that the code is in
@@ -51,7 +52,7 @@ function generateScopeItems(codeUuid: string, nodeUuid: string, nodes: { [key: s
             scopeItemList.push({
                 name: "client",
                 typeString: "Client",
-                colorString: "text-yellow-500"
+                colorString: TypeToColor("Client", ["text"])
             });
         }
 
@@ -86,7 +87,7 @@ function generateScopeItems(codeUuid: string, nodeUuid: string, nodes: { [key: s
             {
                 name: "current",
                 typeString: "Trigger",
-                colorString: "text-red-500"
+                colorString: TypeToColor("Trigger", ["text"])
             },
             ...scopeItemList
         ];
@@ -97,12 +98,12 @@ function generateScopeItems(codeUuid: string, nodeUuid: string, nodes: { [key: s
             {
                 name: "current",
                 typeString: "Function",
-                colorString: "text-blue-500"
+                colorString: TypeToColor("Function", ["text"])
             },
             ...node.node.parameters.map(parameter => ({
                 name: parameter.name,
                 typeString: parameter.typeString,
-                colorString: "text-blue-500"
+                colorString: TypeToColor("Function", ["text"])
             }))
         ];
     }
@@ -114,10 +115,8 @@ function generateScopeItems(codeUuid: string, nodeUuid: string, nodes: { [key: s
     items.push({
         name: "multyx",
         typeString: "Multyx",
-        colorString: "text-purple-500"
+        colorString: TypeToColor("Multyx", ["text"])
     });
-
-    console.log(node.nodeType, items);
 
     return items;
 }

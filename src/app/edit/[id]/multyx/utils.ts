@@ -12,3 +12,72 @@ export function getAllCodes(node: WorkspaceNode) {
 
     return [];
 }
+
+function TypeToBorderColor(type: string) {
+    if(type === "Client") return "border-yellow-500";
+    if(type === "Client[]") return "border-yellow-500";
+    if(type === "Interactive") return "border-green-500";
+    if(type === "Function") return "border-blue-500";
+    if(type === "Trigger") return "border-red-500";
+    if(type === "Multyx") return "border-purple-500";
+    return "border-m-black dark:border-m-white";
+}
+
+function TypeToBgColor(type: string) {
+    if(type === "Client") return "bg-yellow-500/50";
+    if(type === "Client[]") return "bg-yellow-500/50";
+    if(type === "Interactive") return "bg-green-500/50";
+    if(type === "Function") return "bg-blue-500/50";
+    if(type === "Trigger") return "bg-red-500/50";
+    if(type === "Multyx") return "bg-purple-500/50";
+    return "bg-m-black dark:bg-m-white";
+}
+
+function TypeToTextColor(type: string) {
+    if(type === "Client") return "text-yellow-500";
+    if(type === "Client[]") return "text-yellow-500";
+    if(type === "Interactive") return "text-green-500";
+    if(type === "Function") return "text-blue-500";
+    if(type === "Trigger") return "text-red-500";
+    if(type === "Multyx") return "text-purple-500";
+    return "text-m-black dark:text-m-white";
+} 
+
+function TypeToHoverTextColor(type: string) {
+    if(type === "Client") return "hover:text-yellow-500";
+    if(type === "Client[]") return "hover:text-yellow-500";
+    if(type === "Interactive") return "hover:text-green-500";
+    if(type === "Function") return "hover:text-blue-500";
+    if(type === "Trigger") return "hover:text-red-500";
+    if(type === "Multyx") return "hover:text-purple-500";
+    return "hover:text-m-black dark:hover:text-m-white";
+}
+// Note: Tailwind JIT classes are now defined in tailwind-jit.tsx
+
+function TypeToHoverBorderColor(type: string) {
+    if(type === "Client") return "hover:border-yellow-500";
+    if(type === "Client[]") return "hover:border-yellow-500";
+    if(type === "Interactive") return "hover:border-green-500";
+    if(type === "Function") return "hover:border-blue-500";
+    if(type === "Trigger") return "hover:border-red-500";
+    if(type === "Multyx") return "hover:border-purple-500";
+    return "hover:border-m-black dark:hover:border-m-white";
+}
+
+function TypeToHoverBgColor(type: string) {
+    if(type === "Client") return "hover:bg-yellow-500";
+    if(type === "Client[]") return "hover:bg-yellow-500";
+    if(type === "Interactive") return "hover:bg-green-500";
+    if(type === "Function") return "hover:bg-blue-500";
+    if(type === "Trigger") return "hover:bg-red-500";
+    if(type === "Multyx") return "hover:bg-purple-500";
+    return "hover:bg-m-black dark:hover:bg-m-white";
+}
+
+export function TypeToColor(type: string, styles: string[]) {
+    const colors = [];
+    if(styles.includes("bg")) colors.push(TypeToBgColor(type), TypeToHoverBgColor(type));
+    if(styles.includes("text")) colors.push(TypeToTextColor(type), TypeToHoverTextColor(type));
+    if(styles.includes("border")) colors.push(TypeToBorderColor(type), TypeToHoverBorderColor(type));
+    return colors.join(" ");
+}

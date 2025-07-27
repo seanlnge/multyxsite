@@ -1,6 +1,6 @@
 "use client";
 
-import type { EditorState, EditorStateAPI } from "../reducer/types";
+import type { EditorState, EditorStateAPI } from "../../reducer/types";
 import { useMemo, useEffect } from "react";
 import { 
     ReactFlow,
@@ -11,13 +11,17 @@ import {
     NodeTypes,
     useReactFlow,
     ReactFlowProvider,
-    BackgroundVariant,
-    useUpdateNodeInternals,
+    BackgroundVariant,  
+    MarkerType,
+    EdgeTypes,
     Handle,
-    Position
+    Position,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { WorkspaceNode } from "~/server/db/schema";
+import FloatingEdge from "./floatingedge";
+import FloatingConnectionLine from "./floatingconnection";
+import { TypeToColor } from "../../utils";
 
 // Custom node component
 const CustomNode = ({ data, id }: { data: { label: string; nodeType: string; onNodeClick?: (nodeId: string) => void }, id: string }) => {
@@ -29,41 +33,31 @@ const CustomNode = ({ data, id }: { data: { label: string; nodeType: string; onN
             data.onNodeClick(id);
         }
     };
+
+    const sysType = data.nodeType.charAt(0).toUpperCase() + data.nodeType.slice(1);
     
     return (
         <div 
-            className={`px-4 py-2 shadow-lg rounded-lg min-w-[120px] relative cursor-pointer hover:shadow-xl transition-shadow ${
-                isSystemNode 
-                    ? 'bg-blue-50 border-2 border-blue-300' 
-                    : 'bg-white border-2 border-gray-200'
-            }`}
+            className={`px-4 py-2 font-header shadow-lg rounded-lg min-w-[120px] relative cursor-pointer hover:shadow-xl transition-shadow ${TypeToColor(sysType, ["bg", "border"])}`}
             onClick={handleNodeClick}
-        >
-            {/* Source handle (for outgoing connections) */}
-            <Handle
-                type="source"
-                position={Position.Right}
-                id="source"
-                style={{ background: '#3b82f6' }}
-            />
-            
-            {/* Target handle (for incoming connections) */}
-            <Handle
-                type="target"
-                position={Position.Left}
-                id="target"
-                style={{ background: '#3b82f6' }}
-            />
-            
-            <div className={`text-sm font-medium ${
-                isSystemNode ? 'text-blue-900' : 'text-gray-900'
-            }`}>
+        >   
+            <div className={`text-sm font-medium`}>
                 {data.label}
             </div>
-            <div className={`text-xs mt-1 ${
-                isSystemNode ? 'text-blue-600' : 'text-gray-500'
-            }`}>
-                {data.nodeType}
+            <Handle
+                type="source"
+                position={Position.Bottom}
+                id="source"
+                style={{ opacity: 0 }}
+            />
+            <Handle
+                type="target"
+                position={Position.Top}
+                id="target"
+                style={{ opacity: 0 }}
+            />
+            <div className={`ml-auto text-xs ${TypeToColor(sysType, ["text"])}`}>
+                {sysType}
             </div>
         </div>
     );
@@ -118,14 +112,8 @@ const extractEdgesFromTriggers = (state: EditorState): Edge[] => {
                     sourceHandle: 'source',
                     target: referencedNodeId,
                     targetHandle: 'target',
-                    type: 'straight',
-                    animated: false,
-                    style: { stroke: randomColor, strokeWidth: 2 },
-                    label: `Condition ${index + 1}`,
-                    labelStyle: { fill: randomColor, fontWeight: 600 },
-                    labelBgStyle: { fill: '#ffffff', fillOpacity: 0.8 },
-                    labelBgPadding: [4, 4],
-                    labelBgBorderRadius: 4,
+                    type: 'floating',
+                    markerEnd: { type: MarkerType.ArrowClosed }
                 });
             });
         }
@@ -224,7 +212,7 @@ const extractNodesFromWorkflow = (state: EditorState, onNodeClick?: (nodeId: str
             },
             data: {
                 label: 'Client',
-                nodeType: 'system',
+                nodeType: 'client',
             },
         },
         {
@@ -236,7 +224,7 @@ const extractNodesFromWorkflow = (state: EditorState, onNodeClick?: (nodeId: str
             },
             data: {
                 label: 'Multyx',
-                nodeType: 'system',
+                nodeType: 'multyx',
             },
         },
     ];
@@ -257,6 +245,11 @@ function GraphViewContent({ state, editor }: { state: EditorState, editor: Edito
         return extractEdgesFromTriggers(state);
     }, [state.nodes]);
 
+    const edgeTypes: EdgeTypes = {
+        floating: FloatingEdge as EdgeTypes["floating"],
+    };
+      
+
     // Set camera position when component mounts or camera changes
     useEffect(() => {
         setViewport({
@@ -273,6 +266,8 @@ function GraphViewContent({ state, editor }: { state: EditorState, editor: Edito
                 edges={edges}
                 nodeTypes={nodeTypes}
                 fitView
+                edgeTypes={edgeTypes}
+                connectionLineComponent={FloatingConnectionLine}
                 className="bg-gray-50"
             >
                 <Background 
@@ -289,7 +284,7 @@ function GraphViewContent({ state, editor }: { state: EditorState, editor: Edito
 
 export default function GraphView({ state, editor }: { state: EditorState, editor: EditorStateAPI }) {
     return (
-        <div className="w-full h-full">
+        <div className="w-full h-full bg-m-primary-ultrashallow/20">
             <ReactFlowProvider>
                 <GraphViewContent state={state} editor={editor} />
             </ReactFlowProvider>
