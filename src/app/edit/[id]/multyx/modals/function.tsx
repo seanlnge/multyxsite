@@ -41,8 +41,8 @@ export default function FunctionModal({ node, state, editor }: { node: Workspace
     if(!state.currentNode || state.currentNode.nodeId != node.nodeId) return null;
 
     useEffect(() => {
-        editor.openCode(node.node.code);
-    }, [node.node.code]);
+        editor.openCode(node.node.code.uuid);
+    }, [node.node.code.uuid]);
     
     // Local state for editing parameters
     const [parameters, setParameters] = useState(node.node.parameters || []);

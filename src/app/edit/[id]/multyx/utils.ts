@@ -3,11 +3,11 @@ import type { WorkspaceNode } from "~/server/db/schema";
 
 export function getAllCodes(node: WorkspaceNode) {
     if(node.nodeType == "function") {
-        return [{ codeUuid: (node.node as WorkspaceFunction).code, codeName: "function" }];
+        return [{ uuid: (node.node as WorkspaceFunction).code.uuid, codeName: "function" }];
     } else if(node.nodeType == "trigger") {
-        return [{ codeUuid: (node.node as WorkspaceTrigger).code, codeName: "trigger" }];
+        return [{ uuid: (node.node as WorkspaceTrigger).code.uuid, codeName: "trigger" }];
     } else if(node.nodeType == "interactive") {
-        return Object.entries((node.node as WorkspaceInteractive).methods).map(([key, value]) => ({ codeUuid: value, codeName: key }));
+        return Object.entries((node.node as WorkspaceInteractive).events).map(([key, value]) => ({ uuid: value, codeName: key }));
     }
 
     return [];

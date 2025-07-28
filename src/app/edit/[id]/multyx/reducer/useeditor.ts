@@ -63,10 +63,10 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
 
             state.openNodes.add(node.nodeId);
 
-            const openCodes = Array.from(state.openCodes).filter(codeUuid => state.codes[codeUuid]!.persistent);
+            const openCodes = Array.from(state.openCodes).filter(uuid => state.codes[uuid]!.persistent);
             state.openCodes.clear();
-            openCodes.forEach(codeUuid => state.openCodes.add(codeUuid));
-            getAllCodes(node).forEach(({ codeUuid }) => state.openCodes.add(codeUuid));
+            openCodes.forEach(uuid => state.openCodes.add(uuid));
+            getAllCodes(node).forEach(({ uuid }) => state.openCodes.add(uuid));
 
             return { ...state, currentNode: node };
         }

@@ -30,8 +30,8 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
     }, {} as Record<string, WorkspaceNode>);
 
     const parsedCodes = Object.entries(codes).reduce((acc, [uuid, url]) => {
-        const fromNode = Object.keys(parsedNodes).find(nodeId => getAllCodes(parsedNodes[nodeId]!).some(x => x.codeUuid == uuid)) ?? "";
-        const codeName = getAllCodes(parsedNodes[fromNode]!).find(x => x.codeUuid == uuid)?.codeName ?? "Untitled";
+        const fromNode = Object.keys(parsedNodes).find(nodeId => getAllCodes(parsedNodes[nodeId]!).some(x => x.uuid == uuid)) ?? "";
+        const codeName = getAllCodes(parsedNodes[fromNode]!).find(x => x.uuid == uuid)?.codeName ?? "Untitled";
         
         acc[uuid] = {
             code: null,
@@ -74,8 +74,8 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
     useEffect(() => {
         if(!state.currentNode) return;
         const allCodes = getAllCodes(state.currentNode);
-        setActiveUnpersistedCode(allCodes[0]?.codeUuid ?? null);
-        editor.openCode(allCodes[0]?.codeUuid ?? "");
+        setActiveUnpersistedCode(allCodes[0]?.uuid ?? null);
+        editor.openCode(allCodes[0]?.uuid ?? "");
     }, [state.currentNode]);
 
     useEffect(() => {
@@ -164,20 +164,20 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
                                     <PopoverContent className="w-48 p-0" align="start">
                                         <ScrollArea className="max-h-64 h-min">
                                             <div className="p-1">
-                                                {state.currentNode && getAllCodes(state.currentNode).map(({ codeUuid }) => (
+                                                {state.currentNode && getAllCodes(state.currentNode).map(({ uuid }) => (
                                                     <div
-                                                        key={codeUuid}
+                                                        key={uuid}
                                                         className={`flex items-center justify-between p-2 rounded-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 ${
-                                                            codeUuid === activeUnpersistedCode ? "bg-blue-50 dark:bg-blue-900/20" : ""
+                                                            uuid === activeUnpersistedCode ? "bg-blue-50 dark:bg-blue-900/20" : ""
                                                         }`}
                                                         onClick={() => {
-                                                            setActiveUnpersistedCode(codeUuid);
-                                                            editor.openCode(codeUuid);
+                                                            setActiveUnpersistedCode(uuid);
+                                                            editor.openCode(uuid);
                                                             setUnpersistedOpen(false);
                                                         }}
                                                     >
-                                                        <span className="text-sm">{state.codes[codeUuid]?.codeName}</span>
-                                                        {codeUuid === activeUnpersistedCode && <Check className="w-4 h-4 text-blue-600" />}
+                                                        <span className="text-sm">{state.codes[uuid]?.codeName}</span>
+                                                        {uuid === activeUnpersistedCode && <Check className="w-4 h-4 text-blue-600" />}
                                                     </div>
                                                 ))}
                                             </div>

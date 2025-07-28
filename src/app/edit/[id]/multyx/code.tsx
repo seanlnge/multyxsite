@@ -16,6 +16,7 @@ type ScopeItem = {
     name: string;
     typeString: string;
     colorString?: string;
+    uuid?: string;
 }
 
 function ScopeItem({ item }: { item: ScopeItem }) {
@@ -40,21 +41,6 @@ function generateScopeItems(codeUuid: string, nodeUuid: string, nodes: { [key: s
             typeString: "Client[]",
             colorString: TypeToColor("Client", ["text"])
         }];
-
-        // Find the method that the code is in
-        const method = Object.keys(node.node.methods).find(method =>
-            node.node.methods[method as keyof typeof node.node.methods] === codeUuid
-        ) as keyof typeof node.node.methods;
-        if(!method) return scopeItemList;
-
-        // Add the client to the scope if the method is join or leave
-        if(method == "join" || method == "leave") {
-            scopeItemList.push({
-                name: "client",
-                typeString: "Client",
-                colorString: TypeToColor("Client", ["text"])
-            });
-        }
 
         return scopeItemList;
     };
@@ -112,6 +98,25 @@ function generateScopeItems(codeUuid: string, nodeUuid: string, nodes: { [key: s
     else if(node.nodeType === "interactive") items.push(...interactiveScopeItems(node as WorkspaceNode<"interactive">))
     else if(node.nodeType === "trigger") items.push(...triggerScopeItems(node as WorkspaceNode<"trigger">))
 
+    // Add references from the node's code
+    if (node.nodeType === "function" || node.nodeType === "trigger") {
+        const code = node.nodeType === "function" 
+            ? (node as WorkspaceNode<"function">).node.code
+            : (node as WorkspaceNode<"trigger">).node.code;
+        
+        code.references.forEach((referenceId) => {
+            const referencedNode = nodes[referenceId];
+            if (referencedNode) {
+                items.push({
+                    name: referencedNode.nodeName.replaceAll(" ", "_"),
+                    typeString: referencedNode.nodeType.charAt(0).toUpperCase() + referencedNode.nodeType.slice(1),
+                    colorString: TypeToColor(referencedNode.nodeType.charAt(0).toUpperCase() + referencedNode.nodeType.slice(1), ["text"]),
+                    uuid: referencedNode.nodeId
+                });
+            }
+        });
+    }
+
     items.push({
         name: "multyx",
         typeString: "Multyx",
@@ -121,18 +126,30 @@ function generateScopeItems(codeUuid: string, nodeUuid: string, nodes: { [key: s
     return items;
 }
 
-function buildDeclarationString(scopeItems: ScopeItem[]) {
+function buildDeclarationString(scopeItems: ScopeItem[], nodes: { [key: string]: WorkspaceNode }) {
     return "import * as Multyx from 'multyx/src/index';\ndeclare global {\n" + scopeItems.map(scopeItem => {
         let typeString = scopeItem.typeString;
 
         if(typeString == "Client") return `\tconst ${scopeItem.name}: Multyx.Client;`;
-        else if(typeString == "Client[]") return `\tconst ${scopeItem.name}: Multyx.Client[];`;
-        else if(typeString == "Interactive") return `\tconst ${scopeItem.name}: Multyx.MultyxTeam;`;
-        else if(typeString == "Trigger") return `\tconst ${scopeItem.name}: (() => void) => void;`;
-        else if(typeString == "Function") return `\tconst ${scopeItem.name}: (b: number) => any;`;
-        else if(typeString == "Multyx") return `\tconst multyx: Multyx.MultyxServer;`;
-
-        return `\tconst ${scopeItem.name}: ${typeString};`;
+        if(typeString == "Client[]") return `\tconst ${scopeItem.name}: Multyx.Client[];`;
+        if(typeString == "Interactive") return `\tconst ${scopeItem.name}: Multyx.MultyxTeam;`;
+        if(typeString == "Trigger") return `\tconst ${scopeItem.name}: (() => void) => void;`;
+        if(typeString == "Function") {
+            // Find the function node using the UUID
+            const functionNode = scopeItem.uuid ? nodes[scopeItem.uuid] as WorkspaceNode<"function"> | undefined : undefined;
+            
+            if (functionNode && functionNode.nodeType === "function") {
+                // Build function signature using the node's parameters
+                const paramString = functionNode.node.parameters
+                    .map(param => `${param.name}: ${param.typeString}`)
+                    .join(", ");
+                return `\tconst ${scopeItem.name}: (${paramString}) => any;`;
+            }
+            // Fallback to default function signature if node not found
+            return `\tconst ${scopeItem.name}: (b: number) => any;`;
+        }
+        if(typeString == "Multyx") return `\tconst multyx: Multyx.MultyxServer;`;
+        return `\tconst ${scopeItem.name}: any;`;
     }).join("\n") + "\n}\nexport {};";
 }
 
@@ -156,7 +173,10 @@ export default function CodeEditor({ state, editor }: { state: EditorState, edit
 
     // When file is changing, update the current code and scope items
     useEffect(() => {
-        if(!state.currentCode) return;
+        if(!state.currentCode) {
+            setScopeItems([]);
+            return;
+        }
 
         // Find the UUID for the current code and load it
         const codeUuid = Object.keys(state.codes).find(uuid => state.codes[uuid] === state.currentCode) ?? "";
@@ -171,10 +191,11 @@ export default function CodeEditor({ state, editor }: { state: EditorState, edit
     useEffect(() => {
         if(!monacoRef.current) return;
         disposableRef.current?.dispose();
-        const declarationString = buildDeclarationString(scopeItems);
+        const declarationString = buildDeclarationString(scopeItems, state.nodes);
+        console.log(declarationString);
         const disposable = monacoRef.current?.languages.typescript.typescriptDefaults.addExtraLib(declarationString, 'file:///globals.d.ts');
         if(disposable) disposableRef.current = disposable;
-    }, [scopeItems]);
+    }, [scopeItems, state.nodes]);
 
     // Update the scope items if parameters change in the function node
     const currentNodeParamsRef = useRef<{ name: string; typeString: string; }[]>([]);

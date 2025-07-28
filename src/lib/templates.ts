@@ -10,26 +10,26 @@ export type WorkspaceTriggerCondition = {
 }
 export type WorkspaceTrigger = {
     condition: WorkspaceTriggerCondition,
-    code: string,
+    code: WorkspaceCode,
 }
 
 export type WorkspaceInteractive = {
-    states: string[];
-    methods: {
-        initialize: string;
-        join: string;
-        leave: string;
-        update: string;
-    };
+    events: { [key: string]: string };
+    settings: { [key: string]: any };
 }
 
 export type WorkspaceFunction = {
-    code: string;
+    code: WorkspaceCode;
     parameters: {
         name: string;
         typeString: string;
     }[];
     returnType: string;
+}
+
+export type WorkspaceCode = {
+    uuid: string;
+    references: string[];
 }
 
 
@@ -59,7 +59,7 @@ type TemplateClient = {
 type TemplateSpace = {
     nodeType: "space";
     nodeName: string;
-    code: string;
+    code: WorkspaceCode;
 }
 
 const BasicTemplate: TemplateNode = {
@@ -84,14 +84,19 @@ const BasicTemplate: TemplateNode = {
                     and: null,
                     or: null,
                 },
-                code: "for(const client of clients) {\n\tclient.shared.direction = Math.atan2(client.controller.mouse.y - client.shared.y, client.controller.mouse.x - client.shared.x);\n\tclient.shared.x += Math.cos(client.shared.direction) * 100 * multyx.deltaTime;\n\tclient.shared.y += Math.sin(client.shared.direction) * 100 * multyx.deltaTime;\n}",
+                code: {
+                    uuid: "for(const client of clients) {\n\tclient.shared.direction = Math.atan2(client.controller.mouse.y - client.shared.y, client.controller.mouse.x - client.shared.x);\n\tclient.shared.x += Math.cos(client.shared.direction) * 100 * multyx.deltaTime;\n\tclient.shared.y += Math.sin(client.shared.direction) * 100 * multyx.deltaTime;\n}",
+                    references: []
+                },
                 localId: "1"
             },
             {
                 nodeType: "interactive",
                 nodeName: "Game Chat",
-                states: ["paused", "active"],
-                methods: {
+                events: {
+
+                },
+                settings: {
                     initialize: "self.chat = [];",
                     join: "self.chat.push({ message: client.uuid + 'joined the game', type: 'join' });",
                     leave: "self.chat.push({ message: client.uuid + 'left the game', type: 'leave' });",
@@ -102,13 +107,12 @@ const BasicTemplate: TemplateNode = {
             {
                 nodeType: "interactive",
                 nodeName: "Waiting Room",
-                states: ["paused", "active", "ready"],
-                methods: {
-                    initialize: "// broo mfw",
-                    join: "",
-                    leave: "",
-                    update: "// this is update",
+                events: {
+                    "paused": "return current.paused;",
+                    "active": "return !current.paused;",
+                    "ready": "return clients.all(client => client.self.ready);"
                 },
+                settings: {},
                 localId: "4"
             },
             {
@@ -133,13 +137,19 @@ const BasicTemplate: TemplateNode = {
                     },
                     or: null,
                 },
-                code: "// lmao there is no code here\n// this is just a test trigger that lowk does nothing",
+                code: {
+                    uuid: "// lmao there is no code here\n// this is just a test trigger that lowk does nothing",
+                    references: []
+                },
                 localId: "3"
             },
             {
                 nodeType: "function",
                 nodeName: "Addition",
-                code: "return a + b;",
+                code: {
+                    uuid: "return a + b;",
+                    references: []
+                },
                 parameters: [
                     {
                         name: "a",
@@ -159,10 +169,187 @@ const BasicTemplate: TemplateNode = {
         {
             nodeType: "space",
             nodeName: "global",
-            code: "ctx.fillStyle = 'red';\nctx.fillRect(0, 0, 200, 200);"
+            code: {
+                uuid: "ctx.fillStyle = 'red';\nctx.fillRect(0, 0, 200, 200);",
+                references: []
+            }
         }
     ]
 };
+
+const BlackjackTemplate: TemplateNode = {
+    backend: {
+        client: {
+            methods: {
+                join: "",
+                leave: "",
+                update: ""
+            },
+            initialSpace: "global",
+        },
+        nodes: [
+            {
+                nodeType: "function",
+                nodeName: "shuffle",
+                code: {
+                    uuid: "for(let i = 0; i < deck.length; i++) {\n\tconst j = Math.floor(Math.random() * (i + 1));\n\t[deck[i], deck[j]] = [deck[j], deck[i]];\n}",
+                    references: []
+                },
+                parameters: [
+                    {
+                        name: "deck",
+                        typeString: "any[]"
+                    }
+                ],
+                returnType: "",
+                localId: "1"
+            },
+            {
+                nodeType: "function",
+                nodeName: "handValue",
+                code: {
+                    uuid: "let value = 0, aces = 0;\nfor(const card of hand) {\n\tif(card.number == 'A') { aces++; value += 11; }\n\telse if(card.number == 'J' || card.number == 'Q' || card.number == 'K') value += 10;\n\telse value += parseInt(card.number);\n}\n\nwhile(aces > 0 && value > 21) {\n\tvalue -= 10;\n\taces--;\n}\n\nreturn value;",
+                    references: []
+                },
+                parameters: [
+                    {
+                        name: "hand",
+                        typeString: "any[]"
+                    }
+                ],
+                returnType: "number",
+                localId: "2"
+            },
+            {
+                nodeType: "function",
+                nodeName: "createDeck",
+                code: {
+                    uuid: "const deck = [];\nfor(const suit of suits) for(const number of numbers) deck.push({ number, suit });\nreturn deck;",
+                    references: []
+                },
+                parameters: [],
+                returnType: "any[]",
+                localId: "3"
+            },
+            {
+                nodeType: "interactive",
+                nodeName: "Lobby",
+                events: {
+                    "paused": "return current.paused;",
+                    "active": "return !current.paused;",
+                    "ready": "return clients.all(client => client.self.ready);"
+                },
+                settings: {},
+                localId: "5"
+            },
+            {
+                nodeType: "trigger",
+                nodeName: "Join Lobby",
+                code: {
+                    uuid: "client.self.funds = 1000;\nclient.self.bet = 1;\nclient.self.bet.int().min(1);",
+                    references: []
+                },
+                condition: {
+                    positive: true,
+                    uuid: "5",
+                    state: "join",
+                    and: null,
+                    or: null,
+                },
+                localId: "6"
+            },
+            {
+                nodeType: "trigger",
+                nodeName: "All Ready",
+                code: {
+                    uuid: "clients.forEach(client => {\n\tblackjack.addClient(client);\n\tcurrent.removeClient(client);\n});",
+                    references: ["8"]
+                },
+                condition: {
+                    positive: true,
+                    uuid: "5",
+                    state: "ready",
+                    and: null,
+                    or: null,
+                },
+                localId: "7"
+            },
+            {
+                nodeType: "interactive",
+                nodeName: "Blackjack",
+                code: {
+                    uuid: "current.active = false;\ncurrent.self.deck = createDeck();\nshuffle(current.self.deck);",
+                    references: ["3", "1"]
+                },
+                events: {
+                    "inactive": "return !current.active;",
+                    "active": "return current.active;",
+                    "ready": "return clients.all(client => client.self.ready);"
+                },
+                settings: {},
+                localId: "8"
+            },
+            {
+                nodeType: "trigger",
+                nodeName: "GameStart",
+                code: {
+                    uuid: "// Shuffle deck if low on cards\nif(deck.length < 26) shuffle(deck);\n\n// Deal cards to the dealer\ncards = [deck.pop(), deck.pop()]; // Deal two cards to the dealer\ncards[1].unrelay(); // Hide the second card from the clients\ncardsValue = handValue(cards); // Calculate the value of the first card\n\n// Deal cards to the clients\nfor(const client of clients) {\n\tclient.self.funds -= client.self.bet;\n\tclient.self.cards = [deck.pop(), deck.pop()]; // Deal two cards to the client\n\tclient.self.cardsValue = handValue(client.self.cards); // Calculate the value of the cards\n\tclient.self.cards.disable(); // Disable the cards from being changed\n\tclient.self.cardsValue.disable(); // Disable the value from being changed\n\tclient.self.bet.disable(); // Disable the bet from being changed\n\tclient.self.cards.addPublic(team); // Let all clients on team see the cards\n\tclient.self.cardsValue.addPublic(team); // Let all clients on team see the value\n\tclient.self.bet.addPublic(team); // Let all clients on team see the bet\n}",
+                    references: ["3", "1", "2"]
+                },
+                condition: {
+                    positive: true,
+                    uuid: "8",
+                    state: "gameStart",
+                    and: null,
+                    or: null,
+                },
+                localId: "9"
+            },
+            {
+                nodeType: "trigger",
+                nodeName: "TurnStart",
+                code: {
+                    uuid: "// Wait for the client to send an action\nconst data = await client.self.await('action'); // Wait for the client to send an action\n\n// Delete the action from the client\ndelete client.self.action;\n\n// If the client hits, deal a card to the client\nif(data == 'hit') {\n\tclient.self.cards.push(deck.pop()); // Deal a card to the client\n\tclient.self.cardsValue = handValue(client.self.cards); // Calculate the value of the cards\n\n\t// If the client has busted, set the result to lose and move to the next turn\n\tif(client.self.cardsValue > 21) {\n\t\tclient.self.result = 'lose';\n\t\treturn nextTurn();\n\t}\n}\n\n// If the client doubles, double the bet\nif(data == 'double') {\n\tclient.self.funds -= client.self.bet;\n\tclient.self.bet *= 2;\n}\n\n// If the client hits, repeat the turn\nif(data == 'hit') return repeatTurn();\n\n// Move to the next turn\nreturn nextTurn();",
+                    references: ["3", "1", "2"]
+                },
+                condition: {
+                    positive: true,
+                    uuid: "8",
+                    state: "turnStart",
+                    and: null,
+                    or: null,
+                },
+                localId: "10"
+            },
+            {
+                nodeType: "trigger",
+                nodeName: "GameEnd",
+                code: {
+                    uuid: "clients.forEach(client => {\n\tclient.self.result = 'lose';\n\tclient.self.funds -= client.self.bet;\n\tclient.self.bet = 1;\n\tclient.self.bet.int().min(1);\n\tcurrent.removeClient(client);\n\tlobby.addClient(client);\n});",
+                    references: ["5"]
+                },
+                condition: {
+                    positive: true,
+                    uuid: "8",
+                    state: "gameEnd",
+                    and: null,
+                    or: null,
+                },
+                localId: "11"
+            }
+        ]
+    },
+    frontend: [
+        {
+            nodeType: "space",
+            nodeName: "global",
+            code: {
+                uuid: "ctx.fillStyle = 'red';\nctx.fillRect(0, 0, 200, 200);",
+                references: []
+            }
+        }
+    ]
+}
 /* 
 const ShooterTemplate: TemplateNode = {
     backend: {
@@ -315,32 +502,31 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
         if(templateNode.nodeType == "interactive") {
             const templateInteractive = templateNode as WorkspaceInteractive;
 
-            const methods: { [key: string]: string } = {};
-            for(const method in templateInteractive.methods) {
-                const methodName = method as keyof typeof templateInteractive.methods;
+            const events: { [key: string]: string } = {};
+            for(const eventName in templateInteractive.events) {
                 const uuid = crypto.randomUUID();
-                uuidToCode[uuid] = templateInteractive.methods[methodName];
-                methods[methodName] = uuid;
+                uuidToCode[uuid] = templateInteractive.events[eventName]!;
+                events[eventName] = uuid;
             }
 
             node.node = {
-                states: templateInteractive.states,
-                methods
+                events,
+                settings: templateInteractive.settings
             };
         } else if(templateNode.nodeType == "trigger") {
             const templateTrigger = templateNode as WorkspaceTrigger;
 
-            uuidToCode[node.nodeId] = templateTrigger.code;
+            uuidToCode[node.nodeId] = templateTrigger.code.uuid;
 
             node.node = {
                 condition: templateTrigger.condition,
-                code: node.nodeId
+                code: { uuid: node.nodeId, references: templateTrigger.code.references }
             }
         } else if(templateNode.nodeType == "function") {
             const templateFunction = templateNode as WorkspaceFunction;
 
-            uuidToCode[node.nodeId] = templateFunction.code;
-            node.node = { code: node.nodeId, parameters: templateFunction.parameters, returnType: templateFunction.returnType };
+            uuidToCode[node.nodeId] = templateFunction.code.uuid;
+            node.node = { code: { uuid: node.nodeId, references: templateFunction.code.references }, parameters: templateFunction.parameters, returnType: templateFunction.returnType };
         }
 
         nodes.push(node as WorkspaceNode);
@@ -357,7 +543,17 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
     // Update references to local ids to node ids
     for(const node of nodes) {
         if(node.nodeType == "trigger") {
-            recurseTriggerId((node.node as WorkspaceTrigger).condition);
+            const trigger = node.node as WorkspaceTrigger;
+            trigger.code.references = trigger.code.references.map(reference => localIdToNode[reference]?.nodeId ?? reference);
+            recurseTriggerId(trigger.condition);
+        } else if(node.nodeType == "function") {
+            const functionNode = node.node as WorkspaceFunction;
+            functionNode.code.references = functionNode.code.references.map(reference => localIdToNode[reference]?.nodeId ?? reference);
+        } else if(node.nodeType == "interactive") {
+            const interactiveNode = node.node as WorkspaceInteractive;
+            for(const eventName in interactiveNode.events) {
+                interactiveNode.events[eventName] = localIdToNode[interactiveNode.events[eventName]!]?.nodeId ?? interactiveNode.events[eventName]!;
+            }
         }
     }
 
@@ -366,6 +562,7 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
 
 export const Templates = {
     basic: BasicTemplate,
+    blackjack: BlackjackTemplate,
 };
 
 export type Template = keyof typeof Templates;

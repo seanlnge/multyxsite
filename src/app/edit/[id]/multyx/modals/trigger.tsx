@@ -25,13 +25,13 @@ function ConditionBlock({ condition, nodes, editor, nodeId, conditionPath }: {
         return nodes[uuid]?.nodeName ?? uuid;
     }
 
-    const getAvailableStates = (uuid: string) => {
+    const getAvailableEvents = (uuid: string) => {
         if(uuid === "client" || uuid === "multyx") {
             return ["join", "leave", "update"];
         }
         const node = nodes[uuid];
         if(node?.nodeType === "interactive") {
-            return (node.node as any).states || [];
+            return ["join", "leave", "update", "initialize", ...Object.keys((node as WorkspaceNode<"interactive">).node.events)];
         }
         if(node?.nodeType === "function" || node?.nodeType === "trigger") {
             return ["before call", "after call"];
@@ -44,7 +44,7 @@ function ConditionBlock({ condition, nodes, editor, nodeId, conditionPath }: {
         const [stateOpen, setStateOpen] = useState(false);
         const [isHovered, setIsHovered] = useState(false);
         
-        const availableStates = getAvailableStates(nodeUuid);
+        const availableEvents = getAvailableEvents(nodeUuid);
         
         // Order nodes: interactive first, then client/multyx, then others
         const allNodeNames = [
@@ -62,17 +62,17 @@ function ConditionBlock({ condition, nodes, editor, nodeId, conditionPath }: {
         ];
 
         const handleNodeSelect = (selectedUuid: string, path: string[]) => {
-            const availableStates = getAvailableStates(selectedUuid);
-            const defaultState = availableStates[0] || "join";
+            const availableEvents = getAvailableEvents(selectedUuid);
+            const defaultEvent = availableEvents[0] || "join";
             
-            editor.updateTriggerCondition(nodeId, path, selectedUuid, defaultState);
+            editor.updateTriggerCondition(nodeId, path, selectedUuid, defaultEvent);
             setNodeNameOpen(false);
             // Automatically open state selector after node selection
             setTimeout(() => setStateOpen(true), 100);
         }
 
-        const handleStateSelect = (selectedState: string, path: string[]) => {
-            editor.updateTriggerCondition(nodeId, path, condition.uuid, selectedState);
+        const handleEventSelect = (selectedEvent: string, path: string[]) => {
+            editor.updateTriggerCondition(nodeId, path, condition.uuid, selectedEvent);
             setStateOpen(false);
         }
 
@@ -135,19 +135,19 @@ function ConditionBlock({ condition, nodes, editor, nodeId, conditionPath }: {
                         </PopoverTrigger>
                         <PopoverContent className="w-32 p-0" align="start">
                             <div className="p-1">
-                                {availableStates.map((stateName: string) => (
+                                {availableEvents.map((eventName: string) => (
                                     <div
-                                        key={stateName}
+                                        key={eventName}
                                         className={`flex items-center justify-between p-2 rounded-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 ${
-                                            stateName === condition.state ? "bg-blue-50 dark:bg-blue-900/20" : ""
+                                            eventName === condition.state ? "bg-blue-50 dark:bg-blue-900/20" : ""
                                         }`}
                                         onClick={e => {
                                             e.stopPropagation();
-                                            handleStateSelect(stateName, path);
+                                            handleEventSelect(eventName, path);
                                         }}
                                     >
-                                        <span className="text-sm">{stateName}</span>
-                                        {stateName === condition.state && <Check className="w-4 h-4 text-blue-600" />}
+                                        <span className="text-sm">{eventName}</span>
+                                        {eventName === condition.state && <Check className="w-4 h-4 text-blue-600" />}
                                     </div>
                                 ))}
                             </div>
@@ -362,8 +362,8 @@ export default function TriggerModal({ node, state, editor }: { node: WorkspaceN
     }, [node.node.condition]);
 
     useEffect(() => {
-        editor.openCode(node.node.code);
-    }, [node.node.code]);
+        editor.openCode(node.node.code.uuid);
+    }, [node.node.code.uuid]);
     
     return (
         <div className="flex flex-col gap-4 p-4 h-full w-full">

@@ -73,17 +73,19 @@ const nodeTypes: NodeTypes = {
     custom: CustomNode,
 };
 
-// Function to extract all edges from trigger conditions
-const extractEdgesFromTriggers = (state: EditorState): Edge[] => {
+// Function to extract all edges from trigger conditions and code references
+const extractEdgesFromWorkflow = (state: EditorState): Edge[] => {
     const edges: Edge[] = [];
     const edgeIds: Set<string> = new Set();
     
-    // Iterate through all nodes to find triggers
+    // Iterate through all nodes to find triggers and functions
     Object.values(state.nodes).forEach((node) => {
+        const nodeId = node.nodeId;
+        
         if (node.nodeType === "trigger") {
-            const triggerNodeId = node.nodeId;
+            const triggerNode = node as WorkspaceNode<"trigger">;
             
-            // Recursive function to extract all referenced nodes from a condition
+            // Extract edges from trigger conditions (solid lines)
             const extractReferencedNodes = (condition: { uuid: string; state: string; positive: boolean; and: any; or: any }): string[] => {
                 const referencedNodes: string[] = [];
                 
@@ -105,25 +107,59 @@ const extractEdgesFromTriggers = (state: EditorState): Edge[] => {
                 return referencedNodes;
             };
             
-            // Extract all referenced nodes from this trigger's condition
-            const triggerNode = node as WorkspaceNode<"trigger">;
+            // Create edges from trigger to each referenced node in condition (solid lines)
             const referencedNodeIds = extractReferencedNodes(triggerNode.node.condition);
-            
-            // Create edges from trigger to each referenced node
-            const randomColor = '#' + Math.floor(Math.random()*16777215).toString(16);
-            referencedNodeIds.forEach((referencedNodeId, index) => {
-                const edgeId = `${triggerNodeId}-${referencedNodeId}`;
+            referencedNodeIds.forEach((referencedNodeId) => {
+                const edgeId = `${nodeId}-condition-${referencedNodeId}`;
                 if(edgeIds.has(edgeId)) return;
                 edgeIds.add(edgeId);
                 
                 edges.push({
                     id: edgeId,
-                    source: triggerNodeId,
+                    source: nodeId,
                     sourceHandle: 'source',
                     target: referencedNodeId,
                     targetHandle: 'target',
                     type: 'floating',
                     markerEnd: { type: MarkerType.ArrowClosed }
+                });
+            });
+            
+            // Create edges from trigger to each referenced node in code.references (dashed lines)
+            triggerNode.node.code.references.forEach((referencedNodeId) => {
+                const edgeId = `${nodeId}-reference-${referencedNodeId}`;
+                if(edgeIds.has(edgeId)) return;
+                edgeIds.add(edgeId);
+                
+                edges.push({
+                    id: edgeId,
+                    source: referencedNodeId, // Reversed: from referenced node
+                    sourceHandle: 'source',
+                    target: nodeId, // Reversed: to referencing node
+                    targetHandle: 'target',
+                    type: 'floating',
+                    markerEnd: { type: MarkerType.ArrowClosed },
+                    style: { stroke: '#666', strokeWidth: 2, strokeDasharray: '5,5' } // Dashed line
+                });
+            });
+        } else if (node.nodeType === "function") {
+            const functionNode = node as WorkspaceNode<"function">;
+            
+            // Create edges from function to each referenced node in code.references (dashed lines)
+            functionNode.node.code.references.forEach((referencedNodeId) => {
+                const edgeId = `${nodeId}-reference-${referencedNodeId}`;
+                if(edgeIds.has(edgeId)) return;
+                edgeIds.add(edgeId);
+                
+                edges.push({
+                    id: edgeId,
+                    source: referencedNodeId, // Reversed: from referenced node
+                    sourceHandle: 'source',
+                    target: nodeId, // Reversed: to referencing node
+                    targetHandle: 'target',
+                    type: 'floating',
+                    markerEnd: { type: MarkerType.ArrowClosed },
+                    style: { stroke: '#666', strokeWidth: 2, strokeDasharray: '5,5' } // Dashed line
                 });
             });
         }
@@ -250,9 +286,9 @@ function GraphViewContent({ state, editor }: { state: EditorState, editor: Edito
         return extractNodesFromWorkflow(state, editor.openNode);
     }, [state.nodes, editor.openNode]);
 
-    // Extract edges from trigger conditions
+    // Extract edges from trigger conditions and code references
     const edges: Edge[] = useMemo(() => {
-        return extractEdgesFromTriggers(state);
+        return extractEdgesFromWorkflow(state);
     }, [state.nodes]);
 
     const edgeTypes: EdgeTypes = {
@@ -279,6 +315,7 @@ function GraphViewContent({ state, editor }: { state: EditorState, editor: Edito
                 edgeTypes={edgeTypes}
                 connectionLineComponent={FloatingConnectionLine}
                 className="bg-gray-50"
+                proOptions={{ hideAttribution: true }}
             >
                 <Background 
                     variant={BackgroundVariant.Dots} 
