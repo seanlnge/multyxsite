@@ -99,22 +99,29 @@ function generateScopeItems(codeUuid: string, nodeUuid: string, nodes: { [key: s
     else if(node.nodeType === "trigger") items.push(...triggerScopeItems(node as WorkspaceNode<"trigger">))
 
     // Add references from the node's code
-    if (node.nodeType === "function" || node.nodeType === "trigger") {
-        const code = node.nodeType === "function" 
-            ? (node as WorkspaceNode<"function">).node.code
-            : (node as WorkspaceNode<"trigger">).node.code;
+    if (node.nodeType === "function" || node.nodeType === "trigger" || node.nodeType === "interactive") {
+        let code;
+        if (node.nodeType === "function") {
+            code = (node as WorkspaceNode<"function">).node.code;
+        } else if (node.nodeType === "trigger") {
+            code = (node as WorkspaceNode<"trigger">).node.code;
+        } else if (node.nodeType === "interactive") {
+            code = (node as WorkspaceNode<"interactive">).node.code;
+        }
         
-        code.references.forEach((referenceId) => {
-            const referencedNode = nodes[referenceId];
-            if (referencedNode) {
-                items.push({
-                    name: referencedNode.nodeName.replaceAll(" ", "_"),
-                    typeString: referencedNode.nodeType.charAt(0).toUpperCase() + referencedNode.nodeType.slice(1),
-                    colorString: TypeToColor(referencedNode.nodeType.charAt(0).toUpperCase() + referencedNode.nodeType.slice(1), ["text"]),
-                    uuid: referencedNode.nodeId
-                });
-            }
-        });
+        if (code) {
+            code.references.forEach((referenceId) => {
+                const referencedNode = nodes[referenceId];
+                if (referencedNode) {
+                    items.push({
+                        name: referencedNode.nodeName.replaceAll(" ", "_"),
+                        typeString: referencedNode.nodeType.charAt(0).toUpperCase() + referencedNode.nodeType.slice(1),
+                        colorString: TypeToColor(referencedNode.nodeType.charAt(0).toUpperCase() + referencedNode.nodeType.slice(1), ["text"]),
+                        uuid: referencedNode.nodeId
+                    });
+                }
+            });
+        }
     }
 
     items.push({
@@ -195,7 +202,7 @@ export default function CodeEditor({ state, editor }: { state: EditorState, edit
         console.log(declarationString);
         const disposable = monacoRef.current?.languages.typescript.typescriptDefaults.addExtraLib(declarationString, 'file:///globals.d.ts');
         if(disposable) disposableRef.current = disposable;
-    }, [scopeItems, state.nodes]);
+    }, [scopeItems, state.currentNode]);
 
     // Update the scope items if parameters change in the function node
     const currentNodeParamsRef = useRef<{ name: string; typeString: string; }[]>([]);

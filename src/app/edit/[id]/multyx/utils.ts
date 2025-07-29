@@ -7,7 +7,10 @@ export function getAllCodes(node: WorkspaceNode) {
     } else if(node.nodeType == "trigger") {
         return [{ uuid: (node.node as WorkspaceTrigger).code.uuid, codeName: "trigger" }];
     } else if(node.nodeType == "interactive") {
-        return Object.entries((node.node as WorkspaceInteractive).events).map(([key, value]) => ({ uuid: value, codeName: key }));
+        const interactiveNode = node.node as WorkspaceInteractive;
+        const initializationCode = { uuid: interactiveNode.code.uuid, codeName: "initialize" };
+        const eventCodes = Object.entries(interactiveNode.events).map(([key, value]) => ({ uuid: value, codeName: key }));
+        return [initializationCode, ...eventCodes];
     }
 
     return [];

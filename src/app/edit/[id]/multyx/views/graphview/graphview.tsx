@@ -17,15 +17,122 @@ import {
     Handle,
     Position,
 } from '@xyflow/react';
+import { 
+    Circle, 
+    Grid3X3, 
+    Shuffle, 
+    Layers,
+    ZoomIn,
+    ZoomOut,
+    RotateCcw
+} from 'lucide-react';
+import { Button } from "@/components/ui/button";
 import '@xyflow/react/dist/style.css';
+
+// Custom CSS for dark mode controls
+const customStyles = `
+  .react-flow__controls {
+    background: transparent !important;
+  }
+  
+  .react-flow__controls button {
+    background: white !important;
+    border: 1px solid #e5e7eb !important;
+    color: #374151 !important;
+  }
+  
+  .dark .react-flow__controls button {
+    background: black !important;
+    border: 1px solid #374151 !important;
+    color: #d1d5db !important;
+  }
+  
+  .react-flow__controls button:hover {
+    background: #f3f4f6 !important;
+  }
+  
+  .dark .react-flow__controls button:hover {
+    background: #374151 !important;
+  }
+`;
 import { WorkspaceNode } from "~/server/db/schema";
 import FloatingEdge from "./floatingedge";
 import FloatingConnectionLine from "./floatingconnection";
 import { TypeToColor } from "../../utils";
 
+const randomOffset = (hash: string) => {
+    const hashInt = hash.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0);
+    return Math.sin(hashInt) * 50 - 25;
+}
+
+// Grid-based random positioning with overlap prevention
+const getGridBasedRandomPosition = (nodeId: string, usedPositions: Set<string>, totalNodes: number) => {
+    const hashInt = nodeId.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0);
+    
+    // Grid parameters
+    const gridSize = 150; // Size of each grid cell
+    const gridWidth = Math.ceil(Math.sqrt(totalNodes));
+    
+    // Try different grid positions until we find an unused one
+    for (let attempt = 0; attempt < 100; attempt++) {
+        // Use hash to determine grid position (0 to gridWidth exclusive)
+        const gridX = Math.round(Math.sin(hashInt + attempt * 64) * gridWidth / 2);
+        const gridY = Math.round(Math.sin(hashInt + attempt * 103) * gridWidth / 2);
+
+        // Calculate actual position
+        const finalX = gridX * gridSize;
+        const finalY = gridY * gridSize;
+
+        // Create a position key for overlap checking
+        const positionKey = `${gridX},${gridY}`;
+        
+        if (!usedPositions.has(positionKey)) {
+            usedPositions.add(positionKey);
+            return { x: finalX, y: finalY };
+        }
+    }
+    
+    // Fallback: if we can't find a non-overlapping position, use a more spread out position
+    const fallbackX = Math.sin(hashInt) * 600;
+    const fallbackY = Math.cos(hashInt) * 600;
+    return { x: fallbackX, y: fallbackY };
+}
+
+// Circular layout function
+const getCircularPosition = (index: number, total: number, radius: number = 200) => {
+    const angle = (index / total) * 2 * Math.PI;
+    return {
+        x: Math.cos(angle) * radius,
+        y: Math.sin(angle) * radius
+    };
+}
+
+// Grouped layout function
+const getGroupedPosition = (node: any, index: number, nodesByType: any) => {
+    const nodeType = node.nodeType;
+    const typeIndex = Object.keys(nodesByType).indexOf(nodeType);
+    const nodesInType = nodesByType[nodeType];
+    const indexInType = nodesInType.findIndex((n: any) => n.nodeId === node.nodeId);
+    
+    // Position groups in a square pattern
+    const groupPositions = [
+        { x: -300, y: -200 }, // triggers (top-left)
+        { x: 300, y: -200 },  // interactive (top-right)
+        { x: -300, y: 200 },  // functions (bottom-left)
+        { x: 300, y: 200 },   // client/multyx (bottom-right)
+    ];
+    
+    const basePos = groupPositions[typeIndex] || { x: 0, y: 0 };
+    const spacing = 150;
+    
+    return {
+        x: basePos.x + (indexInType * spacing) - ((nodesInType.length - 1) * spacing / 2),
+        y: basePos.y
+    };
+}
+
 // Custom node component
 const CustomNode = ({ data, id }: { data: { label: string; nodeType: string; onNodeClick?: (nodeId: string) => void }, id: string }) => {
-    const isSystemNode = data.nodeType === 'system';
     const { setCenter, getInternalNode } = useReactFlow();
     
     const handleNodeClick = () => {
@@ -116,9 +223,9 @@ const extractEdgesFromWorkflow = (state: EditorState): Edge[] => {
                 
                 edges.push({
                     id: edgeId,
-                    source: nodeId,
+                    source: referencedNodeId,
                     sourceHandle: 'source',
-                    target: referencedNodeId,
+                    target: nodeId,
                     targetHandle: 'target',
                     type: 'floating',
                     markerEnd: { type: MarkerType.ArrowClosed }
@@ -139,7 +246,7 @@ const extractEdgesFromWorkflow = (state: EditorState): Edge[] => {
                     targetHandle: 'target',
                     type: 'floating',
                     markerEnd: { type: MarkerType.ArrowClosed },
-                    style: { stroke: '#666', strokeWidth: 2, strokeDasharray: '5,5' } // Dashed line
+                    style: { stroke: '#666', strokeDasharray: '5,5' } // Dashed line
                 });
             });
         } else if (node.nodeType === "function") {
@@ -159,13 +266,134 @@ const extractEdgesFromWorkflow = (state: EditorState): Edge[] => {
                     targetHandle: 'target',
                     type: 'floating',
                     markerEnd: { type: MarkerType.ArrowClosed },
-                    style: { stroke: '#666', strokeWidth: 2, strokeDasharray: '5,5' } // Dashed line
+                    style: { stroke: '#666', strokeDasharray: '5,5' } // Dashed line
+                });
+            });
+        } else if (node.nodeType === "interactive") {
+            const interactiveNode = node as WorkspaceNode<"interactive">;
+            
+            // Create edges from interactive to each referenced node in initialization code.references (dashed lines)
+            interactiveNode.node.code.references.forEach((referencedNodeId) => {
+                const edgeId = `${nodeId}-reference-${referencedNodeId}`;
+                if(edgeIds.has(edgeId)) return;
+                edgeIds.add(edgeId);
+                
+                edges.push({
+                    id: edgeId,
+                    source: referencedNodeId, // Reversed: from referenced node
+                    sourceHandle: 'source',
+                    target: nodeId, // Reversed: to referencing node
+                    targetHandle: 'target',
+                    type: 'floating',
+                    markerEnd: { type: MarkerType.ArrowClosed },
+                    style: { stroke: '#666', strokeDasharray: '5,5' } // Dashed line
                 });
             });
         }
     });
     
     return edges;
+};
+
+// Custom control bar component
+const CustomControls = ({ 
+    state, 
+    editor 
+}: { 
+    state: EditorState, 
+    editor: EditorStateAPI 
+}) => {
+    const { zoomIn, zoomOut, fitView } = useReactFlow();
+    
+    const layoutModes = [
+        { 
+            mode: "hierarchical" as const, 
+            icon: Layers, 
+            label: "Hierarchical",
+            description: "Organize nodes in layers"
+        },
+        { 
+            mode: "circular" as const, 
+            icon: Circle, 
+            label: "Circular",
+            description: "Arrange nodes in a circle"
+        },
+        { 
+            mode: "grouped" as const, 
+            icon: Grid3X3, 
+            label: "Grouped",
+            description: "Group by node type"
+        },
+        { 
+            mode: "random" as const, 
+            icon: Shuffle, 
+            label: "Random",
+            description: "Random positioning"
+        },
+    ];
+    
+    return (
+        <div className="absolute bottom-4 right-4 z-10 flex flex-col gap-2">
+            {/* Layout Mode Controls */}
+            <div className="bg-white dark:bg-black border border-gray-200 dark:border-gray-700 rounded-lg p-1.5 shadow-lg">
+                <div className="text-xs font-medium text-gray-600 dark:text-gray-300 mb-1.5 px-1">
+                    Layout
+                </div>
+                <div className="flex flex-col gap-0.5">
+                    {layoutModes.map(({ mode, icon: Icon, label, description }) => (
+                        <Button
+                            key={mode}
+                            variant={state.layoutMode === mode ? "default" : "ghost"}
+                            size="sm"
+                            className={`justify-start text-xs h-6 px-1.5 ${
+                                state.layoutMode === mode 
+                                    ? "bg-blue-500 text-white hover:bg-blue-600" 
+                                    : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
+                            }`}
+                            onClick={() => editor.setLayoutMode(mode)}
+                            title={description}
+                        >
+                            <Icon className="w-3 h-3 mr-1" />
+                            {label}
+                        </Button>
+                    ))}
+                </div>
+            </div>
+            
+            {/* Zoom Controls */}
+            <div className="bg-white dark:bg-black border border-gray-200 dark:border-gray-700 rounded-lg p-1.5 shadow-lg">
+                <div className="flex gap-0.5">
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 h-6 w-6 p-0"
+                        onClick={() => zoomIn()}
+                        title="Zoom In"
+                    >
+                        <ZoomIn className="w-3 h-3" />
+                    </Button>
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 h-6 w-6 p-0"
+                        onClick={() => zoomOut()}
+                        title="Zoom Out"
+                    >
+                        <ZoomOut className="w-3 h-3" />
+                    </Button>
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 h-6 w-6 p-0"
+                        onClick={() => fitView()}
+                        title="Fit View"
+                    >
+                        <RotateCcw className="w-3 h-3" />
+                    </Button>
+                </div>
+            </div>
+        </div>
+    );
 };
 
 const extractNodesFromWorkflow = (state: EditorState, onNodeClick?: (nodeId: string) => void): Node[] => {
@@ -179,83 +407,13 @@ const extractNodesFromWorkflow = (state: EditorState, onNodeClick?: (nodeId: str
     };
     
     const workflowNodes: Node[] = [];
-    let yOffset = -200; // Start above (0,0)
-    const horizontalSpacing = 250;
-    const verticalSpacing = 200;
     
-    // Position triggers at the top
-    nodeTypes.trigger.forEach((node, index) => {
-        const totalTriggers = nodeTypes.trigger.length;
-        const startX = -(totalTriggers - 1) * horizontalSpacing / 2; // Center horizontally
-        
-        workflowNodes.push({
-            id: node.nodeId,
-            type: 'custom',
-            position: { 
-                x: startX + index * horizontalSpacing, 
-                y: yOffset 
-            },
-            data: { 
-                label: node.nodeName, 
-                nodeType: node.nodeType, 
-                onNodeClick 
-            },
-        });
-    });
-    
-    yOffset += verticalSpacing;
-    
-    // Position interactive nodes in the middle
-    nodeTypes.interactive.forEach((node, index) => {
-        const totalInteractive = nodeTypes.interactive.length;
-        const startX = -(totalInteractive - 1) * horizontalSpacing / 2; // Center horizontally
-        
-        workflowNodes.push({
-            id: node.nodeId,
-            type: 'custom',
-            position: { 
-                x: startX + index * horizontalSpacing, 
-                y: yOffset 
-            },
-            data: { 
-                label: node.nodeName, 
-                nodeType: node.nodeType, 
-                onNodeClick 
-            },
-        });
-    });
-    
-    yOffset += verticalSpacing;
-    
-    // Position functions at the bottom
-    nodeTypes.function.forEach((node, index) => {
-        const totalFunctions = nodeTypes.function.length;
-        const startX = -(totalFunctions - 1) * horizontalSpacing / 2; // Center horizontally
-        
-        workflowNodes.push({
-            id: node.nodeId,
-            type: 'custom',
-            position: { 
-                x: startX + index * horizontalSpacing, 
-                y: yOffset 
-            },
-            data: { 
-                label: node.nodeName, 
-                nodeType: node.nodeType, 
-                onNodeClick 
-            },
-        });
-    });
-
-    // Add system nodes (client on far left, multyx on far right)
+    // Add system nodes first
     const systemNodes: Node[] = [
         {
             id: 'client',
             type: 'custom',
-            position: {
-                x: -400, // Far left of centered workflow nodes
-                y: 0, // Center vertically with workflow nodes
-            },
+            position: { x: 0, y: 0 }, // Will be positioned based on layout mode
             data: {
                 label: 'Client',
                 nodeType: 'client',
@@ -264,27 +422,208 @@ const extractNodesFromWorkflow = (state: EditorState, onNodeClick?: (nodeId: str
         {
             id: 'multyx',
             type: 'custom',
-            position: {
-                x: 400, // Far right of centered workflow nodes
-                y: 0, // Center vertically with workflow nodes
-            },
+            position: { x: 0, y: 0 }, // Will be positioned based on layout mode
             data: {
                 label: 'Multyx',
                 nodeType: 'multyx',
             },
         },
     ];
+    
+    // Position nodes based on layout mode
+    switch (state.layoutMode) {
+        case "hierarchical": {
+            let yOffset = -200;
+            const horizontalSpacing = 250;
+            const verticalSpacing = 200;
+            
+            // Position triggers at the top
+            nodeTypes.trigger.forEach((node, index) => {
+                const totalTriggers = nodeTypes.trigger.length;
+                const startX = -(totalTriggers - 1) * horizontalSpacing / 2;
+                
+                workflowNodes.push({
+                    id: node.nodeId,
+                    type: 'custom',
+                    position: { 
+                        x: startX + index * horizontalSpacing, 
+                        y: yOffset
+                    },
+                    data: { 
+                        label: node.nodeName, 
+                        nodeType: node.nodeType, 
+                        onNodeClick 
+                    },
+                });
+            });
+            
+            yOffset += verticalSpacing;
+            
+            // Position interactive nodes in the middle
+            nodeTypes.interactive.forEach((node, index) => {
+                const totalInteractive = nodeTypes.interactive.length;
+                const startX = -(totalInteractive - 1) * horizontalSpacing / 2;
+                
+                workflowNodes.push({
+                    id: node.nodeId,
+                    type: 'custom',
+                    position: { 
+                        x: startX + index * horizontalSpacing, 
+                        y: yOffset
+                    },
+                    data: { 
+                        label: node.nodeName, 
+                        nodeType: node.nodeType, 
+                        onNodeClick 
+                    },
+                });
+            });
+            
+            yOffset += verticalSpacing;
+            
+            // Position functions at the bottom
+            nodeTypes.function.forEach((node, index) => {
+                const totalFunctions = nodeTypes.function.length;
+                const startX = -(totalFunctions - 1) * horizontalSpacing / 2;
+                
+                workflowNodes.push({
+                    id: node.nodeId,
+                    type: 'custom',
+                    position: { 
+                        x: startX + index * horizontalSpacing, 
+                        y: yOffset
+                    },
+                    data: { 
+                        label: node.nodeName, 
+                        nodeType: node.nodeType, 
+                        onNodeClick 
+                    },
+                });
+            });
+            
+            // Position system nodes
+            if (systemNodes[0]) systemNodes[0].position = { x: -400, y: 0 };
+            if (systemNodes[1]) systemNodes[1].position = { x: 400, y: 0 };
+            break;
+        }
+        
+        case "circular": {
+            const allNodes = [...nodes, ...systemNodes.map(n => ({ nodeId: n.id, nodeName: n.data.label, nodeType: n.data.nodeType }))];
+            const radius = 200 + allNodes.length * 10;
+            
+            allNodes.forEach((node, index) => {
+                const position = getCircularPosition(index, allNodes.length, radius);
+                
+                if (node.nodeId === 'client' || node.nodeId === 'multyx') {
+                    const systemNode = systemNodes.find(n => n.id === node.nodeId);
+                    if (systemNode) {
+                        systemNode.position = position;
+                    }
+                } else {
+                    workflowNodes.push({
+                        id: node.nodeId,
+                        type: 'custom',
+                        position,
+                        data: { 
+                            label: node.nodeName, 
+                            nodeType: node.nodeType, 
+                            onNodeClick 
+                        },
+                    });
+                }
+            });
+            break;
+        }
+        
+        case "grouped": {
+            const allNodesByType = {
+                trigger: nodeTypes.trigger,
+                interactive: nodeTypes.interactive,
+                function: nodeTypes.function,
+                client: [{ nodeId: 'client', nodeName: 'Client', nodeType: 'client' }],
+                multyx: [{ nodeId: 'multyx', nodeName: 'Multyx', nodeType: 'multyx' }],
+            };
+            
+            const allNodes = [...nodes, ...systemNodes.map(n => ({ nodeId: n.id, nodeName: n.data.label, nodeType: n.data.nodeType }))];
+            
+            allNodes.forEach((node, index) => {
+                const position = getGroupedPosition(node, index, allNodesByType);
+                
+                if (node.nodeId === 'client' || node.nodeId === 'multyx') {
+                    const systemNode = systemNodes.find(n => n.id === node.nodeId);
+                    if (systemNode) {
+                        systemNode.position = position;
+                    }
+                } else {
+                    workflowNodes.push({
+                        id: node.nodeId,
+                        type: 'custom',
+                        position,
+                        data: { 
+                            label: node.nodeName, 
+                            nodeType: node.nodeType, 
+                            onNodeClick 
+                        },
+                    });
+                }
+            });
+            break;
+        }
+        
+        case "random": {
+            const allNodes = [...nodes, ...systemNodes.map(n => ({ nodeId: n.id, nodeName: n.data.label, nodeType: n.data.nodeType }))];
+            const usedPositions = new Set<string>();
+            
+            allNodes.forEach((node) => {
+                const position = getGridBasedRandomPosition(node.nodeId, usedPositions, allNodes.length);
+                
+                if (node.nodeId === 'client' || node.nodeId === 'multyx') {
+                    const systemNode = systemNodes.find(n => n.id === node.nodeId);
+                    if (systemNode) {
+                        systemNode.position = position;
+                    }
+                } else {
+                    workflowNodes.push({
+                        id: node.nodeId,
+                        type: 'custom',
+                        position,
+                        data: { 
+                            label: node.nodeName, 
+                            nodeType: node.nodeType, 
+                            onNodeClick 
+                        },
+                    });
+                }
+            });
+            break;
+        }
+    }
 
     return [...workflowNodes, ...systemNodes];
 };
 
 function GraphViewContent({ state, editor }: { state: EditorState, editor: EditorStateAPI }) {
-    const { setViewport } = useReactFlow();
+    const { setViewport, fitView } = useReactFlow();
+
+    // Inject custom styles for dark mode controls
+    useEffect(() => {
+        const style = document.createElement('style');
+        style.textContent = customStyles;
+        document.head.appendChild(style);
+        
+        return () => {
+            document.head.removeChild(style);
+        };
+    }, []);
+
+    useEffect(() => {
+        fitView({ padding: 0.2, duration: 600 });
+    }, [state.layoutMode]);
 
     // Convert editor state nodes to ReactFlow nodes
     const nodes: Node[] = useMemo(() => {
         return extractNodesFromWorkflow(state, editor.openNode);
-    }, [state.nodes, editor.openNode]);
+    }, [state.nodes, state.layoutMode, editor.openNode]);
 
     // Extract edges from trigger conditions and code references
     const edges: Edge[] = useMemo(() => {
@@ -306,7 +645,7 @@ function GraphViewContent({ state, editor }: { state: EditorState, editor: Edito
     }, [state.cameraX, state.cameraY, state.cameraZoom, setViewport]);
 
     return (
-        <div className="w-full h-full">
+        <div className="w-full h-full relative">
             <ReactFlow
                 nodes={nodes}
                 edges={edges}
@@ -314,7 +653,7 @@ function GraphViewContent({ state, editor }: { state: EditorState, editor: Edito
                 fitView
                 edgeTypes={edgeTypes}
                 connectionLineComponent={FloatingConnectionLine}
-                className="bg-gray-50"
+                className="bg-gray-50 dark:bg-gray-900"
                 proOptions={{ hideAttribution: true }}
             >
                 <Background 
@@ -322,8 +661,9 @@ function GraphViewContent({ state, editor }: { state: EditorState, editor: Edito
                     gap={20} 
                     size={1}
                     color="#e5e7eb"
+                    className="dark:opacity-30"
                 />
-                <Controls />
+                <CustomControls state={state} editor={editor} />
             </ReactFlow>
         </div>
     );

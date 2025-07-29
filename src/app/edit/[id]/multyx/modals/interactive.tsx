@@ -34,7 +34,7 @@ export default function InteractiveModal({ node, state, editor }: { node: Worksp
                                     {Object.entries(node.node.events).map(([key, value], index) => (
                                         <div key={index} className="flex flex-row gap-2 items-center justify-between p-1 pl-2 rounded-sm border bg-m-primary-shallow/20 border-m-primary-light/50">
                                             <span className="text-sm font-medium">{key}</span>
-                                            <Button variant="ghost" size="icon" className="hover:bg-blue-500/10" onClick={() => editor.openCode(value)}>
+                                            <Button variant="ghost" size="icon" className="hover:bg-blue-500/10 ml-auto" onClick={() => editor.openCode(value)}>
                                                 <Pencil className="w-4 h-4 text-blue-500" />
                                             </Button>
                                             <Button variant="ghost" size="icon" className="m-0 p-1 hover:bg-red-500/10">

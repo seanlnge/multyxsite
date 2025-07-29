@@ -16,6 +16,7 @@ export type WorkspaceTrigger = {
 export type WorkspaceInteractive = {
     events: { [key: string]: string };
     settings: { [key: string]: any };
+    code: WorkspaceCode;
 }
 
 export type WorkspaceFunction = {
@@ -93,15 +94,17 @@ const BasicTemplate: TemplateNode = {
             {
                 nodeType: "interactive",
                 nodeName: "Game Chat",
+                code: {
+                    uuid: "// lmao there is no code here\n// this is just a test trigger that lowk does nothing",
+                    references: []
+                },
                 events: {
-
+                    "initialize": "self.chat = [];",
+                    "join": "self.chat.push({ message: client.uuid + 'joined the game', type: 'join' });",
+                    "leave": "self.chat.push({ message: client.uuid + 'left the game', type: 'leave' });",
+                    "update": "self.chat.slice(-100);",
                 },
-                settings: {
-                    initialize: "self.chat = [];",
-                    join: "self.chat.push({ message: client.uuid + 'joined the game', type: 'join' });",
-                    leave: "self.chat.push({ message: client.uuid + 'left the game', type: 'leave' });",
-                    update: "self.chat.slice(-100);",
-                },
+                settings: {},
                 localId: "2"
             },
             {
@@ -111,6 +114,10 @@ const BasicTemplate: TemplateNode = {
                     "paused": "return current.paused;",
                     "active": "return !current.paused;",
                     "ready": "return clients.all(client => client.self.ready);"
+                },
+                code: {
+                    uuid: "// lmao there is no code here\n// this is just a test trigger that lowk does nothing",
+                    references: []
                 },
                 settings: {},
                 localId: "4"
@@ -234,6 +241,10 @@ const BlackjackTemplate: TemplateNode = {
             {
                 nodeType: "interactive",
                 nodeName: "Lobby",
+                code: {
+                    uuid: "// lmao there is no code here\n// this is just a test trigger that lowk does nothing",
+                    references: []
+                },
                 events: {
                     "paused": "return current.paused;",
                     "active": "return !current.paused;",
@@ -509,7 +520,9 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
                 events[eventName] = uuid;
             }
 
+            uuidToCode[node.nodeId] = templateInteractive.code.uuid;
             node.node = {
+                code: { uuid: node.nodeId, references: templateInteractive.code.references },
                 events,
                 settings: templateInteractive.settings
             };
@@ -542,13 +555,11 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
 
     // Update references to local ids to node ids
     for(const node of nodes) {
+        node.node.code.references = node.node.code.references.map(reference => localIdToNode[reference]?.nodeId ?? reference);
+        
         if(node.nodeType == "trigger") {
             const trigger = node.node as WorkspaceTrigger;
-            trigger.code.references = trigger.code.references.map(reference => localIdToNode[reference]?.nodeId ?? reference);
             recurseTriggerId(trigger.condition);
-        } else if(node.nodeType == "function") {
-            const functionNode = node.node as WorkspaceFunction;
-            functionNode.code.references = functionNode.code.references.map(reference => localIdToNode[reference]?.nodeId ?? reference);
         } else if(node.nodeType == "interactive") {
             const interactiveNode = node.node as WorkspaceInteractive;
             for(const eventName in interactiveNode.events) {

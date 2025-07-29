@@ -31,6 +31,7 @@ export type EditorState = {
     cameraZoom: number; // zoom level of camera
 
     nodeView: "list" | "graph" | "table"; // view of nodes
+    layoutMode: "hierarchical" | "circular" | "grouped" | "random"; // layout mode for graph view
 
     error?: string;
     success?: string;
@@ -66,6 +67,7 @@ export type EditorStateAPI = {
     
     // View actions
     setNodeView: (view: "list" | "graph" | "table") => void;
+    setLayoutMode: (mode: "hierarchical" | "circular" | "grouped" | "random") => void;
     
     // Trigger actions
     updateTriggerCondition: (nodeId: string, conditionPath: string[], uuid: string, state: string, positive?: boolean) => void;
@@ -92,6 +94,7 @@ export type EditorAction =
     | { type: "collapse"; payload: boolean }
     | { type: "setCamera"; payload: { x: number; y: number; zoom: number } }
     | { type: "setNodeView"; payload: "list" | "graph" | "table" }
+    | { type: "setLayoutMode"; payload: "hierarchical" | "circular" | "grouped" | "random" }
     | { type: "updateTriggerCondition"; payload: { nodeId: string; conditionPath: string[]; uuid: string; state: string; positive?: boolean } }
     | { type: "toggleTriggerConditionOperator"; payload: { nodeId: string; conditionPath: string[] } }
     | { type: "removeTriggerCondition"; payload: { nodeId: string; conditionPath: string[] } }

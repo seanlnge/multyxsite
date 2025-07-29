@@ -98,6 +98,9 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
         case "setNodeView":
             return { ...state, nodeView: action.payload };
         
+        case "setLayoutMode":
+            return { ...state, layoutMode: action.payload };
+        
         case "updateTriggerCondition": {
             const { nodeId, conditionPath, uuid, state: newState, positive } = action.payload;
             const node = state.nodes[nodeId];
@@ -347,6 +350,7 @@ export function useEditorState(
         cameraY: 0,
         cameraZoom: 1,
         nodeView: "list" as const,
+        layoutMode: "hierarchical" as const,
         error: undefined,
         success: undefined,
         modalClosed: false,
@@ -411,6 +415,8 @@ export function useEditorState(
         // View actions
         setNodeView: useCallback((view: "list" | "graph" | "table") => 
             dispatch({ type: "setNodeView", payload: view }), [dispatch]),
+        setLayoutMode: useCallback((mode: "hierarchical" | "circular" | "grouped" | "random") => 
+            dispatch({ type: "setLayoutMode", payload: mode }), [dispatch]),
         
         // Trigger actions
         updateTriggerCondition: useCallback((nodeId: string, conditionPath: string[], uuid: string, state: string, positive?: boolean) => 
