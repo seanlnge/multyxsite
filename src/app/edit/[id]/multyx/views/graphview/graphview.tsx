@@ -1,7 +1,7 @@
 "use client";
 
 import type { EditorState, EditorStateAPI } from "../../reducer/types";
-import { useMemo, useEffect } from "react";
+import { useMemo, useEffect, useState } from "react";
 import { 
     ReactFlow,
     Node,
@@ -24,7 +24,8 @@ import {
     Layers,
     ZoomIn,
     ZoomOut,
-    RotateCcw
+    RotateCcw,
+    ChevronLeft
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import '@xyflow/react/dist/style.css';
@@ -304,6 +305,7 @@ const CustomControls = ({
     editor: EditorStateAPI 
 }) => {
     const { zoomIn, zoomOut, fitView } = useReactFlow();
+    const [controlsOpen, setControlsOpen] = useState(false);
     
     const layoutModes = [
         { 
@@ -336,16 +338,18 @@ const CustomControls = ({
         <div className="absolute bottom-4 right-4 z-10 flex flex-col gap-2">
             {/* Layout Mode Controls */}
             <div className="bg-white dark:bg-black border border-gray-200 dark:border-gray-700 rounded-lg p-1.5 shadow-lg">
-                <div className="text-xs font-medium text-gray-600 dark:text-gray-300 mb-1.5 px-1">
-                    Layout
+                <div className="flex flex-row justify-between items-center text-xs font-medium text-gray-600 dark:text-gray-300 mb-1.5 px-1">
+                    {controlsOpen && <span>Layout</span>}
+                    <Button variant="ghost" size="icon" className="text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 h-6 w-6 p-0" onClick={() => setControlsOpen(!controlsOpen)}>
+                        <ChevronLeft className={`w-3 h-3 ${controlsOpen ? "rotate-180" : ""}`} />
+                    </Button>
                 </div>
-                <div className="flex flex-col gap-0.5">
+                <div className="flex flex-col justify-center items-center gap-0.5">
                     {layoutModes.map(({ mode, icon: Icon, label, description }) => (
                         <Button
                             key={mode}
                             variant={state.layoutMode === mode ? "default" : "ghost"}
-                            size="sm"
-                            className={`justify-start text-xs h-6 px-1.5 ${
+                            className={`${controlsOpen ? "justify-start" : "justify-center"} text-xs h-6 px-1 w-full ${
                                 state.layoutMode === mode 
                                     ? "bg-blue-500 text-white hover:bg-blue-600" 
                                     : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
@@ -353,8 +357,8 @@ const CustomControls = ({
                             onClick={() => editor.setLayoutMode(mode)}
                             title={description}
                         >
-                            <Icon className="w-3 h-3 mr-1" />
-                            {label}
+                            <Icon className="w-3 h-3" />
+                            {controlsOpen ? label : ""}
                         </Button>
                     ))}
                 </div>
@@ -362,33 +366,36 @@ const CustomControls = ({
             
             {/* Zoom Controls */}
             <div className="bg-white dark:bg-black border border-gray-200 dark:border-gray-700 rounded-lg p-1.5 shadow-lg">
-                <div className="flex gap-0.5">
+                <div className="flex flex-col justify-center items-center gap-0.5">
                     <Button
                         variant="ghost"
                         size="sm"
-                        className="text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 h-6 w-6 p-0"
+                        className={`${controlsOpen ? "justify-start" : "justify-center"} text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 h-6 w-full p-0`}
                         onClick={() => zoomIn()}
                         title="Zoom In"
                     >
                         <ZoomIn className="w-3 h-3" />
+                        {controlsOpen ? "Zoom In" : ""}
                     </Button>
                     <Button
                         variant="ghost"
                         size="sm"
-                        className="text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 h-6 w-6 p-0"
+                        className={`${controlsOpen ? "justify-start" : "justify-center"} text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 h-6 w-full p-0`}
                         onClick={() => zoomOut()}
                         title="Zoom Out"
                     >
                         <ZoomOut className="w-3 h-3" />
+                        {controlsOpen ? "Zoom Out" : ""}
                     </Button>
                     <Button
                         variant="ghost"
                         size="sm"
-                        className="text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 h-6 w-6 p-0"
+                        className={`${controlsOpen ? "justify-start" : "justify-center"} text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 h-6 w-full p-0`}
                         onClick={() => fitView()}
                         title="Fit View"
                     >
                         <RotateCcw className="w-3 h-3" />
+                        {controlsOpen ? "Fit View" : ""}
                     </Button>
                 </div>
             </div>
@@ -616,10 +623,6 @@ function GraphViewContent({ state, editor }: { state: EditorState, editor: Edito
         };
     }, []);
 
-    useEffect(() => {
-        fitView({ padding: 0.2, duration: 600 });
-    }, [state.layoutMode]);
-
     // Convert editor state nodes to ReactFlow nodes
     const nodes: Node[] = useMemo(() => {
         return extractNodesFromWorkflow(state, editor.openNode);
@@ -632,10 +635,20 @@ function GraphViewContent({ state, editor }: { state: EditorState, editor: Edito
 
     const edgeTypes: EdgeTypes = {
         floating: FloatingEdge as EdgeTypes["floating"],
-    };
+    };    
+
+    // Fit view on mount and when layout mode changes
+    useEffect(() => {
+        // Use a small delay to ensure nodes are rendered
+        const timer = setTimeout(() => {
+            fitView({ padding: 0.2, duration: 600 });
+        }, 100);
+        
+        return () => clearTimeout(timer);
+    }, [fitView, state.layoutMode, state.nodes]);
       
 
-    // Set camera position when component mounts or camera changes
+    // Set camera position when component mounts or camera changes 
     useEffect(() => {
         setViewport({
             x: state.cameraX,

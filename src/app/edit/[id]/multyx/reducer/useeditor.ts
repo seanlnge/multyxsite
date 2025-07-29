@@ -1,5 +1,5 @@
 import { useCallback, useReducer } from "react";
-import { WorkspaceTrigger } from "~/lib/templates";
+import { WorkspaceTrigger, WorkspacePluginList, WorkspacePlugin } from "~/lib/templates";
 import { WorkspaceNode } from "~/server/db/schema";
 import { getAllCodes } from "../utils";
 import { EditorAction, EditorState, WorkspaceCode } from "./types";
@@ -325,6 +325,85 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             return { ...state, nodes: updatedNodes };
         }
         
+        case "updatePluginSettings": {
+            const { nodeId, plugin } = action.payload;
+            const node = state.nodes[nodeId];
+            if (!node || node.nodeType !== "interactive") return state;
+            // Deep clone node
+            const updatedNode = { ...node, node: { ...node.node, plugin } };
+            const updatedNodes = { ...state.nodes, [nodeId]: updatedNode };
+            return { ...state, nodes: updatedNodes };
+        }
+        
+        case "addInteractiveEvent": {
+            const { nodeId, eventName } = action.payload;
+            const node = state.nodes[nodeId];
+            if (!node || node.nodeType !== "interactive") return state;
+            
+            // Generate a new UUID for the event code
+            const eventCodeUuid = crypto.randomUUID();
+            
+            // Create a new code entry for the event
+            const newEventCode: WorkspaceCode = {
+                code: "// Event handler for " + eventName + "\n// Add your event logic here",
+                initialCode: "// Event handler for " + eventName + "\n// Add your event logic here",
+                url: "",
+                uuid: eventCodeUuid,
+                fromNode: nodeId,
+                persistent: false,
+                codeName: eventName
+            };
+            
+            // Deep clone node and add the new event
+            const updatedNode = { ...node };
+            const updatedInteractive = { ...updatedNode.node } as any;
+            updatedInteractive.events = { ...updatedInteractive.events, [eventName]: eventCodeUuid };
+            updatedNode.node = updatedInteractive;
+            
+            // Update state with new node and code
+            const updatedNodes = { ...state.nodes, [nodeId]: updatedNode };
+            const updatedCodes = { ...state.codes, [eventCodeUuid]: newEventCode };
+            
+            return { ...state, nodes: updatedNodes, codes: updatedCodes };
+        }
+        
+        case "removeInteractiveEvent": {
+            const { nodeId, eventName } = action.payload;
+            const node = state.nodes[nodeId];
+            if (!node || node.nodeType !== "interactive") return state;
+            
+            // Deep clone node and remove the event
+            const updatedNode = { ...node };
+            const updatedInteractive = { ...updatedNode.node } as any;
+            const eventCodeUuid = updatedInteractive.events[eventName];
+            
+            if (eventCodeUuid) {
+                // Remove the event from the node
+                const { [eventName]: removedEvent, ...remainingEvents } = updatedInteractive.events;
+                updatedInteractive.events = remainingEvents;
+                updatedNode.node = updatedInteractive;
+                
+                // Remove the associated code
+                const updatedCodes = { ...state.codes };
+                delete updatedCodes[eventCodeUuid];
+                
+                // Remove from open codes if it was open
+                const updatedOpenCodes = new Set(state.openCodes);
+                updatedOpenCodes.delete(eventCodeUuid);
+                
+                const updatedNodes = { ...state.nodes, [nodeId]: updatedNode };
+                
+                return { 
+                    ...state, 
+                    nodes: updatedNodes, 
+                    codes: updatedCodes,
+                    openCodes: updatedOpenCodes
+                };
+            }
+            
+            return state;
+        }
+        
         default:
             return state;
     }
@@ -349,7 +428,7 @@ export function useEditorState(
         cameraX: 0,
         cameraY: 0,
         cameraZoom: 1,
-        nodeView: "list" as const,
+        nodeView: "graph" as const,
         layoutMode: "hierarchical" as const,
         error: undefined,
         success: undefined,
@@ -434,6 +513,17 @@ export function useEditorState(
         // Function actions
         updateFunctionParameters: useCallback((nodeId: string, parameters: { name: string; typeString: string }[]) => {
             dispatch({ type: "updateFunctionParameters", payload: { nodeId, parameters } });
+        }, []),
+        
+        // Interactive actions
+        updatePluginSettings: useCallback((nodeId: string, plugin: WorkspacePlugin | undefined) => {
+            dispatch({ type: "updatePluginSettings", payload: { nodeId, plugin } });
+        }, []),
+        addInteractiveEvent: useCallback((nodeId: string, eventName: string) => {
+            dispatch({ type: "addInteractiveEvent", payload: { nodeId, eventName } });
+        }, []),
+        removeInteractiveEvent: useCallback((nodeId: string, eventName: string) => {
+            dispatch({ type: "removeInteractiveEvent", payload: { nodeId, eventName } });
         }, []),
     };
 

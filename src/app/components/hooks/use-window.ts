@@ -11,7 +11,7 @@ function getWindowDimensions() {
 }
   
 export default function useWindowDimensions() {
-    const [windowDimensions, setWindowDimensions] = useState(getWindowDimensions());
+    const [windowDimensions, setWindowDimensions] = useState<{ width: number; height: number } | undefined>(undefined);
 
     useEffect(() => {
         setWindowDimensions(getWindowDimensions());

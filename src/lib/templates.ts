@@ -8,6 +8,84 @@ export type WorkspaceTriggerCondition = {
     and: WorkspaceTriggerCondition | null;
     or: WorkspaceTriggerCondition | null;
 }
+
+export type PluginSetting = {
+    name: string;
+    type: "number" | "enum";
+    options?: string[];
+}
+
+export const WorkspacePluginList: Array<{
+    name: string;
+    settings: PluginSetting[];
+}> = [
+    {
+        name: "TurnBasedGame",
+        settings: [{
+            name: "minPlayers",
+            type: "number"
+        }, {
+            name: "maxPlayers",
+            type: "number"
+        }, {
+            name: "turnOrder",
+            type: "enum",
+            options: ["sequential", "random"]
+        }, {
+            name: "turnCount",
+            type: "enum",
+            options: ["player-count", "fixed"]
+        }, {
+            name: "secondsTimeout",
+            type: "number"
+        }]
+    },
+    {
+        name: "Lobby",
+        settings: [{
+            name: "minPlayers",
+            type: "number"
+        }, {
+            name: "maxPlayers",
+            type: "number"
+        }]
+    },
+    {
+        name: "Chat",
+        settings: [{
+            name: "cooldownSeconds",
+            type: "number"
+        }, {
+            name: "maxMessages",
+            type: "number"
+        }, {
+            name: "maxMessageLength",
+            type: "number"
+        }]
+    }
+];
+
+export type WorkspacePlugin = {
+    name: "TurnBasedGame";
+    settings: {
+        minPlayers: number;
+        maxPlayers: number;
+        turnOrder: "sequential" | "random";
+        turnCount: "player-count" | "fixed";
+        secondsTimeout: number;
+    };
+} | {
+    name: "Lobby";
+    settings: {};
+} | {
+    name: "Chat";
+    settings: {
+        cooldownSeconds: number;
+        maxMessages: number;
+        maxMessageLength: number;
+    };
+}
+
 export type WorkspaceTrigger = {
     condition: WorkspaceTriggerCondition,
     code: WorkspaceCode,
@@ -15,7 +93,7 @@ export type WorkspaceTrigger = {
 
 export type WorkspaceInteractive = {
     events: { [key: string]: string };
-    settings: { [key: string]: any };
+    plugin?: WorkspacePlugin;
     code: WorkspaceCode;
 }
 
@@ -250,7 +328,10 @@ const BlackjackTemplate: TemplateNode = {
                     "active": "return !current.paused;",
                     "ready": "return clients.all(client => client.self.ready);"
                 },
-                settings: {},
+                plugin: {
+                    name: "Lobby",
+                    settings: {}
+                },
                 localId: "5"
             },
             {
@@ -297,7 +378,16 @@ const BlackjackTemplate: TemplateNode = {
                     "active": "return current.active;",
                     "ready": "return clients.all(client => client.self.ready);"
                 },
-                settings: {},
+                plugin: {
+                    name: "TurnBasedGame",
+                    settings: {
+                        minPlayers: 2,
+                        maxPlayers: 6,
+                        turnOrder: "sequential",
+                        turnCount: "player-count",
+                        secondsTimeout: 8
+                    }
+                },
                 localId: "8"
             },
             {
@@ -524,7 +614,7 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
             node.node = {
                 code: { uuid: node.nodeId, references: templateInteractive.code.references },
                 events,
-                settings: templateInteractive.settings
+                plugin: templateInteractive.plugin
             };
         } else if(templateNode.nodeType == "trigger") {
             const templateTrigger = templateNode as WorkspaceTrigger;

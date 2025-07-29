@@ -84,7 +84,8 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
         setActiveUnpersistedCode(state.currentCode.uuid);
     }, [state.currentCode]);
     
-    const { width } = useWindowDimensions();
+    const { width } = useWindowDimensions() ?? { width: 1920 };
+    console.log(Math.round((state.modalClosed ? 48 : 432) / width * 100));
 
     return (
         <main className="flex-1 flex flex-row bg-m-white dark:bg-m-black dark:text-m-white h-[calc(100vh-96px)]">
@@ -97,11 +98,11 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
 
                 <ResizableHandle className="opacity-0" />
 
-                <ResizablePanel className="h-full flex flex-row" minSize={Math.round((state.modalClosed ? 48 : 432) / width * 100)} defaultSize={25}>
+                <ResizablePanel className="h-full flex flex-row" minSize={Math.round((state.modalClosed ? 48 : 432) / width * 100)} defaultSize={Math.round((state.modalClosed ? 48 : 432) / width * 100)}>
                     <div className="ml-auto flex flex-row">
                         <div className="flex flex-col items-center gap-2 w-12 p-2 h-full bg-m-primary-ultralight dark:bg-m-primary-ultradark">
                             <Button
-                                variant="ghost"
+                                variant="ghost" 
                                 size="icon"
                                 className="text-m-black dark:text-m-white bg-m-grey/20 hover:bg-m-grey/30"
                                 onClick={() => editor.collapse(!state.modalClosed)}
@@ -147,7 +148,7 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
                     <Tabs 
                         value={Array.from(state.openCodes).find(uuid => state.codes[uuid] === state.currentCode) ?? ""} 
                         onValueChange={(value) => editor.openCode(value)}
-                        className={`h-full flex flex-col bg-m-primary/50 ${state.modalClosed ? "w-full" : "w-[calc(100%-432px)]"}`}
+                        className={`h-full flex flex-col bg-m-primary/50 ${state.modalClosed || !state.currentNode ? "w-full" : "w-[calc(100%-432px)]"}`}
                     >
                         <TabsList className="w-full justify-start rounded-none bg-transparent flex flex-row gap-2 h-auto">
                             <div className="p-1 flex flex-row gap-2 items-center border-r border-gray-500">

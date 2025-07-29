@@ -1,4 +1,5 @@
-import { WorkspaceNode } from "~/server/db/schema";
+import type { WorkspaceNode } from "~/server/db/schema";
+import type { WorkspacePlugin } from "~/lib/templates";
 
 export type WorkspaceCode = {
     code: string | null;
@@ -77,6 +78,11 @@ export type EditorStateAPI = {
     
     // Function actions
     updateFunctionParameters: (nodeId: string, parameters: { name: string; typeString: string }[]) => void;
+    
+    // Interactive actions
+    updatePluginSettings: (nodeId: string, plugin: WorkspacePlugin | undefined) => void;
+    addInteractiveEvent: (nodeId: string, eventName: string) => void;
+    removeInteractiveEvent: (nodeId: string, eventName: string) => void;
 };
 
 // Internal dispatch action types
@@ -100,4 +106,7 @@ export type EditorAction =
     | { type: "removeTriggerCondition"; payload: { nodeId: string; conditionPath: string[] } }
     | { type: "addTriggerCondition"; payload: { nodeId: string; conditionPath: string[] } }
     | { type: "persist"; payload: string }
-    | { type: "updateFunctionParameters"; payload: { nodeId: string; parameters: { name: string; typeString: string }[] } };
+    | { type: "updateFunctionParameters"; payload: { nodeId: string; parameters: { name: string; typeString: string }[] } }
+    | { type: "updatePluginSettings"; payload: { nodeId: string; plugin: WorkspacePlugin | undefined } }
+    | { type: "addInteractiveEvent"; payload: { nodeId: string; eventName: string } }
+    | { type: "removeInteractiveEvent"; payload: { nodeId: string; eventName: string } };
