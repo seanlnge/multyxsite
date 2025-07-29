@@ -351,7 +351,8 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 uuid: eventCodeUuid,
                 fromNode: nodeId,
                 persistent: false,
-                codeName: eventName
+                codeName: eventName,
+                references: []
             };
             
             // Deep clone node and add the new event
@@ -399,6 +400,52 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                     codes: updatedCodes,
                     openCodes: updatedOpenCodes
                 };
+            }
+            
+            return state;
+        }
+        
+        case "addCodeReference": {
+            const { codeUuid, nodeId } = action.payload;
+            const codeObject = state.codes[codeUuid];
+            if (!codeObject) return state;
+            
+            // Add the node reference if it's not already there
+            if (!codeObject.references.includes(nodeId)) {
+                const updatedCodes = { ...state.codes };
+                const updatedCodeObject = {
+                    ...codeObject,
+                    references: [...codeObject.references, nodeId]
+                };
+                updatedCodes[codeUuid] = updatedCodeObject;
+                
+                // Update currentCode if it's the same code
+                const updatedCurrentCode = state.currentCode?.uuid === codeUuid ? updatedCodeObject : state.currentCode;
+                
+                return { ...state, codes: updatedCodes, currentCode: updatedCurrentCode };
+            }
+            
+            return state;
+        }
+        
+        case "removeCodeReference": {
+            const { codeUuid, nodeId } = action.payload;
+            const codeObject = state.codes[codeUuid];
+            if (!codeObject) return state;
+            
+            // Remove the node reference if it exists
+            if (codeObject.references.includes(nodeId)) {
+                const updatedCodes = { ...state.codes };
+                const updatedCodeObject = {
+                    ...codeObject,
+                    references: codeObject.references.filter(ref => ref !== nodeId)
+                };
+                updatedCodes[codeUuid] = updatedCodeObject;
+                
+                // Update currentCode if it's the same code
+                const updatedCurrentCode = state.currentCode?.uuid === codeUuid ? updatedCodeObject : state.currentCode;
+                
+                return { ...state, codes: updatedCodes, currentCode: updatedCurrentCode };
             }
             
             return state;
@@ -525,6 +572,14 @@ export function useEditorState(
         removeInteractiveEvent: useCallback((nodeId: string, eventName: string) => {
             dispatch({ type: "removeInteractiveEvent", payload: { nodeId, eventName } });
         }, []),
+        
+        // Reference actions
+        addCodeReference: useCallback((codeUuid: string, nodeId: string) => {
+            dispatch({ type: "addCodeReference", payload: { codeUuid, nodeId } });
+        }, [dispatch]),
+        removeCodeReference: useCallback((codeUuid: string, nodeId: string) => {
+            dispatch({ type: "removeCodeReference", payload: { codeUuid, nodeId } });
+        }, [dispatch]),
     };
 
     return {

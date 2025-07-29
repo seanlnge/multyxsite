@@ -16,7 +16,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "~/app/components/ui/pop
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "~/app/components/ui/hover-card";
 import useWindowDimensions from "~/app/components/hooks/use-window";
-import { getAllCodes, TypeToColor } from "./utils";
+import { getAllCodes, MultyxTypeToColor } from "./utils";
 import { useEditorState } from "./reducer/useeditor";
 import { WorkspaceCode } from "./reducer/types";
 
@@ -31,7 +31,8 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
 
     const parsedCodes = Object.entries(codes).reduce((acc, [uuid, url]) => {
         const fromNode = Object.keys(parsedNodes).find(nodeId => getAllCodes(parsedNodes[nodeId]!).some(x => x.uuid == uuid)) ?? "";
-        const codeName = getAllCodes(parsedNodes[fromNode]!).find(x => x.uuid == uuid)?.codeName ?? "Untitled";
+        const codeObject = getAllCodes(parsedNodes[fromNode]!).find(x => x.uuid == uuid);
+        if(!codeObject) return acc;
         
         acc[uuid] = {
             code: null,
@@ -40,7 +41,8 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
             uuid: uuid,
             fromNode: fromNode,
             persistent: false,
-            codeName: codeName
+            codeName: codeObject?.codeName ?? "Untitled",
+            references: codeObject?.references ?? []
         };
         return acc;
     }, {} as Record<string, WorkspaceCode>);
@@ -118,7 +120,7 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
                                     <Button
                                         key={nodeId}
                                         size="icon"
-                                        className={`text-m-black dark:text-m-white flex flex-col justify-center items-center gap-0 rounded-sm relative border ${TypeToColor(sysType, ["bg", "border"])} ${state.currentNode?.nodeId === nodeId ? "scale-110" : ""}`}
+                                        className={`text-m-black dark:text-m-white flex flex-col justify-center items-center gap-0 rounded-sm relative border ${MultyxTypeToColor(sysType, ["bg", "border"])} ${state.currentNode?.nodeId === nodeId ? "scale-110" : ""}`}
                                         onClick={() => {
                                             editor.openNode(nodeId);
                                             editor.collapse(false);

@@ -3,13 +3,13 @@ import type { WorkspaceNode } from "~/server/db/schema";
 
 export function getAllCodes(node: WorkspaceNode) {
     if(node.nodeType == "function") {
-        return [{ uuid: (node.node as WorkspaceFunction).code.uuid, codeName: "function" }];
+        return [{ uuid: (node.node as WorkspaceFunction).code.uuid, codeName: "function", references: node.node.code.references }];
     } else if(node.nodeType == "trigger") {
-        return [{ uuid: (node.node as WorkspaceTrigger).code.uuid, codeName: "trigger" }];
+        return [{ uuid: (node.node as WorkspaceTrigger).code.uuid, codeName: "trigger", references: node.node.code.references }];
     } else if(node.nodeType == "interactive") {
         const interactiveNode = node.node as WorkspaceInteractive;
-        const initializationCode = { uuid: interactiveNode.code.uuid, codeName: "initialize" };
-        const eventCodes = Object.entries(interactiveNode.events).map(([key, value]) => ({ uuid: value, codeName: key }));
+        const initializationCode = { uuid: interactiveNode.code.uuid, codeName: "initialize", references: interactiveNode.code.references };
+        const eventCodes = Object.entries(interactiveNode.events).map(([key, value]) => ({ uuid: value, codeName: key, references: [] }));
         return [initializationCode, ...eventCodes];
     }
 
@@ -77,10 +77,11 @@ function TypeToHoverBgColor(type: string) {
     return "hover:bg-m-black dark:hover:bg-m-white";
 }
 
-export function TypeToColor(type: string, styles: string[]) {
+export function MultyxTypeToColor(type: string, styles: string[]) {
+    const nType = type.charAt(0).toUpperCase() + type.slice(1);
     const colors = [];
-    if(styles.includes("bg")) colors.push(TypeToBgColor(type), TypeToHoverBgColor(type));
-    if(styles.includes("text")) colors.push(TypeToTextColor(type), TypeToHoverTextColor(type));
-    if(styles.includes("border")) colors.push(TypeToBorderColor(type), TypeToHoverBorderColor(type));
+    if(styles.includes("bg")) colors.push(TypeToBgColor(nType), TypeToHoverBgColor(nType));
+    if(styles.includes("text")) colors.push(TypeToTextColor(nType), TypeToHoverTextColor(nType));
+    if(styles.includes("border")) colors.push(TypeToBorderColor(nType), TypeToHoverBorderColor(nType));
     return colors.join(" ");
 }

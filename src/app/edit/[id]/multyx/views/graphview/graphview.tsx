@@ -59,7 +59,7 @@ const customStyles = `
 import { WorkspaceNode } from "~/server/db/schema";
 import FloatingEdge from "./floatingedge";
 import FloatingConnectionLine from "./floatingconnection";
-import { TypeToColor } from "../../utils";
+import { MultyxTypeToColor } from "../../utils";
 
 const randomOffset = (hash: string) => {
     const hashInt = hash.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0);
@@ -151,7 +151,7 @@ const CustomNode = ({ data, id }: { data: { label: string; nodeType: string; onN
     
     return (
         <div 
-            className={`px-4 py-2 font-header shadow-lg rounded-lg min-w-[120px] relative cursor-pointer hover:shadow-xl transition-shadow ${TypeToColor(sysType, ["bg", "border"])}`}
+            className={`px-4 py-2 font-header shadow-lg rounded-lg min-w-[120px] relative cursor-pointer hover:shadow-xl transition-shadow ${MultyxTypeToColor(sysType, ["bg", "border"])}`}
             onClick={handleNodeClick}
         >   
             <div className={`text-sm font-medium`}>
@@ -169,7 +169,7 @@ const CustomNode = ({ data, id }: { data: { label: string; nodeType: string; onN
                 id="target"
                 style={{ opacity: 0 }}
             />
-            <div className={`ml-auto text-xs ${TypeToColor(sysType, ["text"])}`}>
+            <div className={`ml-auto text-xs ${MultyxTypeToColor(sysType, ["text"])}`}>
                 {sysType}
             </div>
         </div>
@@ -234,7 +234,16 @@ const extractEdgesFromWorkflow = (state: EditorState): Edge[] => {
             });
             
             // Create edges from trigger to each referenced node in code.references (dashed lines)
-            triggerNode.node.code.references.forEach((referencedNodeId) => {
+            // Get references from both the node's code object (existing) and state codes (new)
+            const triggerCodeUuid = triggerNode.node.code.uuid;
+            const triggerCode = state.codes[triggerCodeUuid];
+            const nodeReferences = triggerNode.node.code.references || [];
+            const stateReferences = triggerCode?.references || [];
+            
+            // Combine both sources of references, removing duplicates
+            const allReferences = [...new Set([...nodeReferences, ...stateReferences])];
+            
+            allReferences.forEach((referencedNodeId) => {
                 const edgeId = `${nodeId}-reference-${referencedNodeId}`;
                 if(edgeIds.has(edgeId)) return;
                 edgeIds.add(edgeId);
@@ -254,7 +263,16 @@ const extractEdgesFromWorkflow = (state: EditorState): Edge[] => {
             const functionNode = node as WorkspaceNode<"function">;
             
             // Create edges from function to each referenced node in code.references (dashed lines)
-            functionNode.node.code.references.forEach((referencedNodeId) => {
+            // Get references from both the node's code object (existing) and state codes (new)
+            const functionCodeUuid = functionNode.node.code.uuid;
+            const functionCode = state.codes[functionCodeUuid];
+            const nodeReferences = functionNode.node.code.references || [];
+            const stateReferences = functionCode?.references || [];
+            
+            // Combine both sources of references, removing duplicates
+            const allReferences = [...new Set([...nodeReferences, ...stateReferences])];
+            
+            allReferences.forEach((referencedNodeId) => {
                 const edgeId = `${nodeId}-reference-${referencedNodeId}`;
                 if(edgeIds.has(edgeId)) return;
                 edgeIds.add(edgeId);
@@ -274,7 +292,16 @@ const extractEdgesFromWorkflow = (state: EditorState): Edge[] => {
             const interactiveNode = node as WorkspaceNode<"interactive">;
             
             // Create edges from interactive to each referenced node in initialization code.references (dashed lines)
-            interactiveNode.node.code.references.forEach((referencedNodeId) => {
+            // Get references from both the node's code object (existing) and state codes (new)
+            const interactiveCodeUuid = interactiveNode.node.code.uuid;
+            const interactiveCode = state.codes[interactiveCodeUuid];
+            const nodeReferences = interactiveNode.node.code.references || [];
+            const stateReferences = interactiveCode?.references || [];
+            
+            // Combine both sources of references, removing duplicates
+            const allReferences = [...new Set([...nodeReferences, ...stateReferences])];
+            
+            allReferences.forEach((referencedNodeId) => {
                 const edgeId = `${nodeId}-reference-${referencedNodeId}`;
                 if(edgeIds.has(edgeId)) return;
                 edgeIds.add(edgeId);
@@ -338,8 +365,8 @@ const CustomControls = ({
         <div className="absolute bottom-4 right-4 z-10 flex flex-col gap-2">
             {/* Layout Mode Controls */}
             <div className="bg-white dark:bg-black border border-gray-200 dark:border-gray-700 rounded-lg p-1.5 shadow-lg">
-                <div className="flex flex-row justify-between items-center text-xs font-medium text-gray-600 dark:text-gray-300 mb-1.5 px-1">
-                    {controlsOpen && <span>Layout</span>}
+                <div className={`flex flex-row justify-between items-center text-xs font-medium text-gray-600 dark:text-gray-300 mb-1.5 ${controlsOpen ? "px-1" : "px-0"}`}>
+                    {controlsOpen && <span className="font-header">Layout</span>}
                     <Button variant="ghost" size="icon" className="text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 h-6 w-6 p-0" onClick={() => setControlsOpen(!controlsOpen)}>
                         <ChevronLeft className={`w-3 h-3 ${controlsOpen ? "rotate-180" : ""}`} />
                     </Button>
@@ -391,7 +418,7 @@ const CustomControls = ({
                         variant="ghost"
                         size="sm"
                         className={`${controlsOpen ? "justify-start" : "justify-center"} text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 h-6 w-full p-0`}
-                        onClick={() => fitView()}
+                        onClick={() => fitView({ padding: 0.2, duration: 600 })}
                         title="Fit View"
                     >
                         <RotateCcw className="w-3 h-3" />
@@ -631,7 +658,7 @@ function GraphViewContent({ state, editor }: { state: EditorState, editor: Edito
     // Extract edges from trigger conditions and code references
     const edges: Edge[] = useMemo(() => {
         return extractEdgesFromWorkflow(state);
-    }, [state.nodes]);
+    }, [state.nodes, state.codes]);
 
     const edgeTypes: EdgeTypes = {
         floating: FloatingEdge as EdgeTypes["floating"],

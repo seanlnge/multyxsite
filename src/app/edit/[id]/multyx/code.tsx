@@ -5,12 +5,17 @@ import { type editor, type IDisposable } from "monaco-editor";
 import { MultyxTypeDeclaration } from "../multyx";
 import nightOwl from "../nightowl.json";
 import { useEffect, useState, useRef } from "react";
-import { EditorState, EditorStateAPI } from "./reducer/types";
+import { EditorState, EditorStateAPI, WorkspaceCode } from "./reducer/types";
 import { WorkspaceNode } from "~/server/db/schema";
 import { Badge } from "~/app/components/ui/badge";
 import { WorkspaceTriggerCondition } from "~/lib/templates";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
-import { TypeToColor } from "./utils";
+import { MultyxTypeToColor } from "./utils";
+import { Separator } from "~/app/components/ui/separator";
+import { Button } from "~/app/components/ui/button";
+import { PlusIcon, Search, X } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "~/app/components/ui/dialog";
+import { Input } from "~/app/components/ui/input";
 
 type ScopeItem = {
     name: string;
@@ -19,14 +24,37 @@ type ScopeItem = {
     uuid?: string;
 }
 
-function ScopeItem({ item }: { item: ScopeItem }) {
-    return <Badge variant="default" className="text-sm font-mono flex flex-row items-center gap-1 bg-gray-900 hover:bg-gray-500/20 cursor-pointer">
-        <span className="text-white font-medium">{item.name}:</span>
-        <span className={`${item.colorString ?? ""} font-bold`}>{item.typeString}</span>
-    </Badge>;
+function ScopeItem({ 
+    item, 
+    onRemove, 
+    isRemovable 
+}: { 
+    item: ScopeItem; 
+    onRemove?: () => void; 
+    isRemovable?: boolean; 
+}) {
+    return (
+        <Badge variant="default" className="text-sm font-mono flex flex-row items-center gap-1 bg-gray-900 hover:bg-gray-500/20 cursor-pointer">
+            <span className="text-white font-medium">{item.name}:</span>
+            <span className={`${item.colorString ?? ""} font-bold`}>{item.typeString}</span>
+            {isRemovable && onRemove && (
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-4 w-4 p-0 hover:bg-red-500/20 ml-1"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        onRemove();
+                    }}
+                >
+                    <X className="w-3 h-3 text-red-400 hover:text-red-300" />
+                </Button>
+            )}
+        </Badge>
+    );
 }
 
-function generateScopeItems(codeUuid: string, nodeUuid: string, nodes: { [key: string]: WorkspaceNode }) {
+function generateScopeItems(codeUuid: string, nodeUuid: string, nodes: { [key: string]: WorkspaceNode }, currentCode?: WorkspaceCode) {
     const node = nodes[nodeUuid];
     if(!node) return [];
     const items: ScopeItem[] = [];
@@ -35,11 +63,11 @@ function generateScopeItems(codeUuid: string, nodeUuid: string, nodes: { [key: s
         const scopeItemList: ScopeItem[] = [{
             name: "current",
             typeString: "Interactive",
-            colorString: TypeToColor("Interactive", ["text"])
+            colorString: MultyxTypeToColor("Interactive", ["text"])
         }, {
             name: "clients",
             typeString: "Client[]",
-            colorString: TypeToColor("Client", ["text"])
+            colorString: MultyxTypeToColor("Client", ["text"])
         }];
 
         return scopeItemList;
@@ -73,7 +101,7 @@ function generateScopeItems(codeUuid: string, nodeUuid: string, nodes: { [key: s
             {
                 name: "current",
                 typeString: "Trigger",
-                colorString: TypeToColor("Trigger", ["text"])
+                colorString: MultyxTypeToColor("Trigger", ["text"])
             },
             ...scopeItemList
         ];
@@ -84,12 +112,12 @@ function generateScopeItems(codeUuid: string, nodeUuid: string, nodes: { [key: s
             {
                 name: "current",
                 typeString: "Function",
-                colorString: TypeToColor("Function", ["text"])
+                colorString: MultyxTypeToColor("Function", ["text"])
             },
             ...node.node.parameters.map(parameter => ({
                 name: parameter.name,
                 typeString: parameter.typeString,
-                colorString: TypeToColor("Function", ["text"])
+                colorString: MultyxTypeToColor("Function", ["text"])
             }))
         ];
     }
@@ -116,7 +144,7 @@ function generateScopeItems(codeUuid: string, nodeUuid: string, nodes: { [key: s
                     items.push({
                         name: referencedNode.nodeName.replaceAll(" ", "_"),
                         typeString: referencedNode.nodeType.charAt(0).toUpperCase() + referencedNode.nodeType.slice(1),
-                        colorString: TypeToColor(referencedNode.nodeType.charAt(0).toUpperCase() + referencedNode.nodeType.slice(1), ["text"]),
+                        colorString: MultyxTypeToColor(referencedNode.nodeType.charAt(0).toUpperCase() + referencedNode.nodeType.slice(1), ["text"]),
                         uuid: referencedNode.nodeId
                     });
                 }
@@ -127,8 +155,23 @@ function generateScopeItems(codeUuid: string, nodeUuid: string, nodes: { [key: s
     items.push({
         name: "multyx",
         typeString: "Multyx",
-        colorString: TypeToColor("Multyx", ["text"])
+        colorString: MultyxTypeToColor("Multyx", ["text"])
     });
+
+    // Add referenced nodes from the code object
+    if (currentCode?.references) {
+        currentCode.references.forEach(nodeId => {
+            const referencedNode = nodes[nodeId];
+            if (referencedNode) {
+                items.push({
+                    name: referencedNode.nodeName,
+                    typeString: referencedNode.nodeType.charAt(0).toUpperCase() + referencedNode.nodeType.slice(1),
+                    colorString: MultyxTypeToColor(referencedNode.nodeType.charAt(0).toUpperCase() + referencedNode.nodeType.slice(1), ["text"]),
+                    uuid: referencedNode.nodeId
+                });
+            }
+        });
+    }
 
     return items;
 }
@@ -166,6 +209,8 @@ export default function CodeEditor({ state, editor }: { state: EditorState, edit
     const disposableRef = useRef<IDisposable | null>(null);
     const monacoRef = useRef<Monaco | null>(null);
     const [scopeItems, setScopeItems] = useState<ScopeItem[]>([]);
+    const [isAddNodesDialogOpen, setIsAddNodesDialogOpen] = useState(false);
+    const [searchQuery, setSearchQuery] = useState("");
 
     // Update the theme when the user toggles dark mode
     useEffect(() => {
@@ -186,13 +231,16 @@ export default function CodeEditor({ state, editor }: { state: EditorState, edit
         }
 
         // Find the UUID for the current code and load it
-        const codeUuid = Object.keys(state.codes).find(uuid => state.codes[uuid] === state.currentCode) ?? "";
+        const codeUuid = state.currentCode?.uuid ?? "";
         if (codeUuid && !state.currentCode.code) editor.openCode(codeUuid);
 
+        // Get the current code from state.codes to ensure we have the latest version
+        const currentCode = state.codes[codeUuid];
+        
         // Update the scope items
-        const scopeItems = generateScopeItems(codeUuid, state.currentCode.fromNode, state.nodes);
+        const scopeItems = generateScopeItems(codeUuid, state.currentCode.fromNode, state.nodes, currentCode);
         setScopeItems(scopeItems);
-    }, [state.currentCode, state.codes, monacoRef.current]);
+    }, [state.currentCode?.uuid, state.codes, state.nodes, monacoRef.current]);
 
     // Add scope item references to the editor
     useEffect(() => {
@@ -210,10 +258,14 @@ export default function CodeEditor({ state, editor }: { state: EditorState, edit
         // Only update scopeItems if the current node is a WorkspaceNode<"function">
         if (state.currentNode?.nodeType === "function") {
             const codeUuid = state.currentCode?.uuid ?? "";
+            // Get the current code from state.codes to ensure we have the latest version
+            const currentCode = state.codes[codeUuid];
+            
             const newScopeItems = generateScopeItems(
                 codeUuid,
                 state.currentNode.nodeId,
-                state.nodes
+                state.nodes,
+                currentCode
             );
             setScopeItems(newScopeItems);
         }
@@ -254,10 +306,36 @@ export default function CodeEditor({ state, editor }: { state: EditorState, edit
                 <ScrollArea className="w-full">
                     <div className="flex flex-row items-center gap-2 px-2">
                         {
-                            scopeItems.map((scopeItem, index) => (
-                                <ScopeItem key={index} item={scopeItem} />
-                            ))
+                            scopeItems.map((scopeItem, index) => {
+                                // Check if this item is removable (has uuid and is in references)
+                                const isRemovable = Boolean(scopeItem.uuid && state.currentCode?.references?.includes(scopeItem.uuid));
+                                
+                                return (
+                                    <ScopeItem 
+                                        key={index} 
+                                        item={scopeItem} 
+                                        isRemovable={isRemovable}
+                                        onRemove={isRemovable ? () => {
+                                            // Remove from scope items
+                                            setScopeItems(prev => prev.filter((_, i) => i !== index));
+                                            
+                                            // Remove from code references
+                                            if (state.currentCode && scopeItem.uuid) {
+                                                editor.removeCodeReference(state.currentCode.uuid, scopeItem.uuid);
+                                            }
+                                        } : undefined}
+                                    />
+                                );
+                            })
                         }
+                        <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="hover:bg-m-primary-light/20"
+                            onClick={() => setIsAddNodesDialogOpen(true)}
+                        >
+                            <PlusIcon className="w-3 h-3" />
+                        </Button>
                     </div>
                     <ScrollBar orientation="horizontal" />
                 </ScrollArea>
@@ -288,5 +366,72 @@ export default function CodeEditor({ state, editor }: { state: EditorState, edit
             <h1 className="text-2xl font-bold">No code selected</h1>
             <p className="text-sm text-gray-500">Select a code to edit</p>
         </div>)}
+
+        {/* Add Nodes to Scope Dialog */}
+        <Dialog open={isAddNodesDialogOpen} onOpenChange={setIsAddNodesDialogOpen}>
+            <DialogContent className="max-w-md">
+                <DialogHeader>
+                    <DialogTitle>Add Nodes to Scope</DialogTitle>
+                </DialogHeader>
+                <div className="space-y-4">
+                    {/* Search Bar */}
+                    <div className="relative">
+                        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                        <Input
+                            placeholder="Search nodes..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className="pl-10"
+                        />
+                    </div>
+                    
+                    {/* Nodes List */}
+                    <ScrollArea className="h-64">
+                        <div className="space-y-2">
+                            {Object.values(state.nodes)
+                                .filter(node => 
+                                    node.nodeName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                                    node.nodeType.toLowerCase().includes(searchQuery.toLowerCase())
+                                )
+                                .map((node) => (
+                                    <div
+                                        key={node.nodeId}
+                                        className="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer"
+                                        onClick={() => {
+                                            // Add the node to scope items
+                                            const newScopeItem: ScopeItem = {
+                                                name: node.nodeName,
+                                                typeString: node.nodeType,
+                                                colorString: MultyxTypeToColor(node.nodeType, ["text"]),
+                                                uuid: node.nodeId
+                                            };
+                                            setScopeItems(prev => [...prev, newScopeItem]);
+                                            
+                                            // Add the node reference to the code object
+                                            if (state.currentCode) {
+                                                editor.addCodeReference(state.currentCode.uuid, node.nodeId);
+                                            }
+                                            
+                                            setIsAddNodesDialogOpen(false);
+                                            setSearchQuery("");
+                                        }}
+                                    >
+                                        <div className="flex items-center gap-2">
+                                            <Badge 
+                                                variant="default" 
+                                                className={`text-xs ${MultyxTypeToColor(node.nodeType, ["bg"])}`}
+                                            >
+                                                {node.nodeType}
+                                            </Badge>
+                                            <span className="font-medium">{node.nodeName}</span>
+                                        </div>
+                                        <PlusIcon className="w-4 h-4 text-gray-400" />
+                                    </div>
+                                ))}
+                        </div>
+                    </ScrollArea>
+                </div>
+            </DialogContent>
+        </Dialog>
     </div>);
 }

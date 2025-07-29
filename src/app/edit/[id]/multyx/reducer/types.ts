@@ -9,6 +9,7 @@ export type WorkspaceCode = {
     fromNode: string;
     persistent: boolean;
     codeName: string;
+    references: string[]; // Array of node UUIDs that are referenced in this code
 }
 
 export type EditorState = {
@@ -83,6 +84,10 @@ export type EditorStateAPI = {
     updatePluginSettings: (nodeId: string, plugin: WorkspacePlugin | undefined) => void;
     addInteractiveEvent: (nodeId: string, eventName: string) => void;
     removeInteractiveEvent: (nodeId: string, eventName: string) => void;
+    
+    // Reference actions
+    addCodeReference: (codeUuid: string, nodeId: string) => void;
+    removeCodeReference: (codeUuid: string, nodeId: string) => void;
 };
 
 // Internal dispatch action types
@@ -109,4 +114,6 @@ export type EditorAction =
     | { type: "updateFunctionParameters"; payload: { nodeId: string; parameters: { name: string; typeString: string }[] } }
     | { type: "updatePluginSettings"; payload: { nodeId: string; plugin: WorkspacePlugin | undefined } }
     | { type: "addInteractiveEvent"; payload: { nodeId: string; eventName: string } }
-    | { type: "removeInteractiveEvent"; payload: { nodeId: string; eventName: string } };
+    | { type: "removeInteractiveEvent"; payload: { nodeId: string; eventName: string } }
+    | { type: "addCodeReference"; payload: { codeUuid: string; nodeId: string } }
+    | { type: "removeCodeReference"; payload: { codeUuid: string; nodeId: string } };
