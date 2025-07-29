@@ -15,6 +15,17 @@ import {
     DialogFooter,
     DialogTrigger,
 } from "~/app/components/ui/dialog";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+} from "~/app/components/ui/alert-dialog";
 import { WorkspacePluginList, WorkspacePlugin } from "~/lib/templates";
 import { useEffect, useState, useRef } from "react";
 import Editor from "@monaco-editor/react";
@@ -207,9 +218,30 @@ export default function InteractiveModal({ node, state, editor }: { node: Worksp
                     </span>
                     <span className="text-gray-500 font-medium capitalize">Interactive</span>
                 </h1>
-                <Button variant="ghost" size="icon" className="hover:bg-red-500/10" onClick={() => editor.delete(currentNode.nodeId)}>
-                    <Trash2 className="w-4 h-4 text-red-500" />
-                </Button>
+                <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                        <Button variant="ghost" size="icon" className="hover:bg-red-500/10">
+                            <Trash2 className="w-4 h-4 text-red-500" />
+                        </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>Delete Node</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                Are you sure you want to delete "{state.currentNode?.nodeName}"? This action cannot be undone.
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction 
+                                onClick={() => editor.delete(currentNode.nodeId)}
+                                className="bg-red-500 hover:bg-red-600"
+                            >
+                                Delete
+                            </AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
             </div>
             <div className="flex flex-col h-full w-full gap-2">
                 <Accordion type="multiple" className="w-full mt-auto" defaultValue={["events", "plugin"]}>

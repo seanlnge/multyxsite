@@ -47,10 +47,143 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             const nodeId = action.payload;
             if (!(nodeId in state.nodes)) return state;
             
+            const nodeToDelete = state.nodes[nodeId];
+            if (!nodeToDelete) return state;
+            
             const updatedNodes = { ...state.nodes };
             delete updatedNodes[nodeId];
             
-            return { ...state, nodes: updatedNodes };
+            // Get all codes associated with the deleted node
+            const codesToDelete = getAllCodes(nodeToDelete).map(code => code.uuid);
+            
+            // Remove the codes from the codes record
+            const updatedCodes = { ...state.codes };
+            codesToDelete.forEach(codeUuid => {
+                delete updatedCodes[codeUuid];
+            });
+            
+            // Remove the node from openNodes
+            const updatedOpenNodes = new Set(state.openNodes);
+            updatedOpenNodes.delete(nodeId);
+            
+            // Remove associated codes from openCodes
+            const updatedOpenCodes = new Set(state.openCodes);
+            codesToDelete.forEach(codeUuid => {
+                updatedOpenCodes.delete(codeUuid);
+            });
+            
+            // Clear currentNode if it was the deleted node
+            let updatedCurrentNode = state.currentNode;
+            if (state.currentNode?.nodeId === nodeId) {
+                updatedCurrentNode = undefined;
+            }
+            
+            // Clear currentCode if it was one of the deleted codes
+            let updatedCurrentCode = state.currentCode;
+            if (state.currentCode && codesToDelete.includes(state.currentCode.uuid)) {
+                updatedCurrentCode = undefined;
+            }
+            
+            return { 
+                ...state, 
+                nodes: updatedNodes, 
+                codes: updatedCodes,
+                openNodes: updatedOpenNodes,
+                openCodes: updatedOpenCodes,
+                currentNode: updatedCurrentNode,
+                currentCode: updatedCurrentCode
+            };
+        }
+        
+        case "createNode": {
+            const { nodeType, nodeName } = action.payload;
+            const nodeId = crypto.randomUUID();
+            const codeUuid = crypto.randomUUID();
+            
+            // Create the code for the node
+            const newCode: WorkspaceCode = {
+                code: null,
+                initialCode: null,
+                url: "",
+                uuid: codeUuid,
+                fromNode: nodeId,
+                persistent: false,
+                codeName: "main",
+                references: []
+            };
+            
+            // Create the new node based on type
+            let newNode: WorkspaceNode;
+            
+            if (nodeType === "function") {
+                newNode = {
+                    nodeId,
+                    nodeType: "function" as const,
+                    nodeName,
+                    createdAt: new Date(),
+                    updatedAt: new Date(),
+                    workspaceId: state.gameId,
+                    node: {
+                        code: { uuid: codeUuid, references: [] },
+                        parameters: [],
+                        returnType: "void"
+                    }
+                } as WorkspaceNode<"function">;
+            } else if (nodeType === "interactive") {
+                newNode = {
+                    nodeId,
+                    nodeType: "interactive" as const,
+                    nodeName,
+                    createdAt: new Date(),
+                    updatedAt: new Date(),
+                    workspaceId: state.gameId,
+                    node: {
+                        code: { uuid: codeUuid, references: [] },
+                        events: {}
+                    }
+                } as WorkspaceNode<"interactive">;
+            } else if (nodeType === "trigger") {
+                newNode = {
+                    nodeId,
+                    nodeType: "trigger" as const,
+                    nodeName,
+                    createdAt: new Date(),
+                    updatedAt: new Date(),
+                    workspaceId: state.gameId,
+                    node: {
+                        code: { uuid: codeUuid, references: [] },
+                        condition: {
+                            positive: true,
+                            uuid: "client",
+                            state: "join",
+                            and: null,
+                            or: null
+                        }
+                    }
+                } as WorkspaceNode<"trigger">;
+            } else {
+                return state; // Invalid node type
+            }
+            
+            const updatedNodes = { ...state.nodes, [nodeId]: newNode };
+            const updatedCodes = { ...state.codes, [codeUuid]: newCode };
+            
+            // Open the newly created node
+            const updatedOpenNodes = new Set(state.openNodes);
+            updatedOpenNodes.add(nodeId);
+            
+            const updatedOpenCodes = new Set(state.openCodes);
+            updatedOpenCodes.add(codeUuid);
+            
+            return { 
+                ...state, 
+                nodes: updatedNodes, 
+                codes: updatedCodes,
+                openNodes: updatedOpenNodes,
+                openCodes: updatedOpenCodes,
+                currentNode: newNode,
+                currentCode: newCode
+            };
         }
         
         case "openNode": {
@@ -500,6 +633,8 @@ export function useEditorState(
         // Node actions
         openNode: useCallback((nodeId?: string) => dispatch({ type: "openNode", payload: nodeId }), [dispatch]),
         delete: useCallback((nodeId: string) => dispatch({ type: "delete", payload: nodeId }), [dispatch]),
+        createNode: useCallback((nodeType: "trigger" | "interactive" | "function", nodeName: string) => 
+            dispatch({ type: "createNode", payload: { nodeType, nodeName } }), [dispatch]),
         
         // Code actions
         edit: useCallback((codeUuid: string, code: string) => 

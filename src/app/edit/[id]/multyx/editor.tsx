@@ -15,6 +15,10 @@ import { ChevronDown, ChevronRight, Check, Plus, X, List, Table, Network } from 
 import { Popover, PopoverContent, PopoverTrigger } from "~/app/components/ui/popover";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "~/app/components/ui/hover-card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "~/app/components/ui/dialog";
+import { Input } from "~/app/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/app/components/ui/select";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "~/app/components/ui/alert-dialog";
 import useWindowDimensions from "~/app/components/hooks/use-window";
 import { getAllCodes, MultyxTypeToColor } from "./utils";
 import { useEditorState } from "./reducer/useeditor";
@@ -72,6 +76,11 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
     // Update the active unpersisted code when the current node changes
     const [unpersistedOpen, setUnpersistedOpen] = useState(false);
     const [activeUnpersistedCode, setActiveUnpersistedCode] = useState<string | null>(null);
+    
+    // Create node dialog state
+    const [isCreateNodeDialogOpen, setIsCreateNodeDialogOpen] = useState(false);
+    const [newNodeName, setNewNodeName] = useState("");
+    const [newNodeType, setNewNodeType] = useState<"trigger" | "interactive" | "function">("function");
 
     useEffect(() => {
         if(!state.currentNode) return;
@@ -134,6 +143,9 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
                             })}
 
                             <div className="mt-auto flex flex-col items-center gap-2 w-12 p-2 border-l border-m-primary/50">
+                                <Button variant="ghost" size="icon" className="text-m-black dark:text-m-white bg-m-grey/20 hover:bg-m-grey/30" onClick={() => setIsCreateNodeDialogOpen(true)}>
+                                    <Plus className="w-4 h-4" />
+                                </Button>
                                 <Button variant="ghost" size="icon" className="text-m-black dark:text-m-white bg-m-grey/20 hover:bg-m-grey/30" onClick={() => editor.setNodeView("list")}>
                                     <List className="w-4 h-4" />
                                 </Button>
@@ -238,6 +250,57 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
                     </Tabs>
                 </ResizablePanel>
             </ResizablePanelGroup>
+            
+            {/* Create Node Dialog */}
+            <Dialog open={isCreateNodeDialogOpen} onOpenChange={setIsCreateNodeDialogOpen}>
+                <DialogContent className="sm:max-w-[425px]">
+                    <DialogHeader>
+                        <DialogTitle>Create New Node</DialogTitle>
+                    </DialogHeader>
+                    <div className="grid gap-4 py-4">
+                        <div className="grid gap-2">
+                            <div className="text-sm font-medium">Node Name</div>
+                            <Input
+                                placeholder="Enter node name..."
+                                value={newNodeName}
+                                onChange={(e) => setNewNodeName(e.target.value)}
+                            />
+                        </div>
+                        <div className="grid gap-2">
+                            <div className="text-sm font-medium">Node Type</div>
+                            <Select value={newNodeType} onValueChange={(value: "trigger" | "interactive" | "function") => setNewNodeType(value)}>
+                                <SelectTrigger>
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="function">Function</SelectItem>
+                                    <SelectItem value="interactive">Interactive</SelectItem>
+                                    <SelectItem value="trigger">Trigger</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setIsCreateNodeDialogOpen(false)}>
+                            Cancel
+                        </Button>
+                        <Button 
+                            onClick={() => {
+                                if (newNodeName.trim()) {
+                                    editor.createNode(newNodeType, newNodeName.trim());
+                                    setIsCreateNodeDialogOpen(false);
+                                    setNewNodeName("");
+                                    setNewNodeType("function");
+                                    editor.collapse(false);
+                                }
+                            }}
+                            disabled={!newNodeName.trim()}
+                        >
+                            Create Node
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </main>
     );
 }

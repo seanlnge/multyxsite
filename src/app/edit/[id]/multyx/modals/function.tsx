@@ -15,6 +15,17 @@ import {
     DialogFooter,
     DialogTrigger,
 } from "~/app/components/ui/dialog";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+} from "~/app/components/ui/alert-dialog";
 
 // Type highlighting component
 const TypeDisplay = ({ type }: { type: string }) => {
@@ -99,9 +110,30 @@ export default function FunctionModal({ node, state, editor }: { node: Workspace
                     </span>
                     <span className="text-gray-500 font-medium capitalize">Function</span>
                 </h1>
-                <Button variant="ghost" size="icon" className="hover:bg-red-500/10" onClick={() => editor.delete(state.currentNode!.nodeId)}>
-                    <Trash2 className="w-4 h-4 text-red-500" />
-                </Button>
+                <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                        <Button variant="ghost" size="icon" className="hover:bg-red-500/10">
+                            <Trash2 className="w-4 h-4 text-red-500" />
+                        </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>Delete Node</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                Are you sure you want to delete "{state.currentNode?.nodeName}"? This action cannot be undone.
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogAction 
+                                onClick={() => editor.delete(state.currentNode!.nodeId)}
+                                className="bg-red-500 hover:bg-red-600"
+                            >
+                                Delete
+                            </AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
             </div>
             
             {/* --- Parameter section --- */}
