@@ -1,72 +1,116 @@
-import { WorkspaceNode } from "~/server/db/schema";
-import { WorkspaceCode } from "./types";
-import { hash } from "crypto";
+import { WorkspaceNode, WorkspaceNodeTypes } from "~/server/db/schema";
+import { WorkspaceTrigger, WorkspaceInteractive, WorkspaceFunction, WorkspacePlugin } from "~/lib/templates";
 
-export function HashNode(node: WorkspaceNode) {
-    const str = JSON.stringify(node);
-    return hash("sha256", str);
-}
+// Base change type
+export type BaseChange = {
+    id: string;
+    timestamp: number;
+    type: "create" | "update" | "delete";
+    entityType: "node" | "code";
+    entityId: string;
+    clientGeneratedId?: string; // For new entities, track the client's generated ID
+};
 
-export function HashCode(code: WorkspaceCode) {
-    const str = JSON.stringify(code);
-    return hash("sha256", str);
-}
+// Node-specific changes
+export type NodeChange = BaseChange & {
+    entityType: "node";
+    nodeType: WorkspaceNodeTypes;
+    changes: {
+        nodeName?: string;
+        node?: WorkspaceTrigger | WorkspaceInteractive | WorkspaceFunction;
+    };
+};
 
-export function CreateCodeChangeList(oldCodes: Record<string, WorkspaceCode>, newCodes: Record<string, WorkspaceCode>): {
-    update: {
-        [key: string]: {
-            code: string,
-            references: string[],
-        }
-    },
-    delete: string[],
-} {
-    const changes: ReturnType<typeof CreateCodeChangeList> = { update: {}, delete: [] };
+// Code-specific changes  
+export type CodeChange = BaseChange & {
+    entityType: "code";
+    changes: {
+        code?: string;
+        references?: string[];
+        codeName?: string;
+        fromNode?: string;
+    };
+};
 
-    for (const [uuid, code] of Object.entries(newCodes)) {
-        if (oldCodes[uuid] && oldCodes[uuid].code !== code.code) {
-            changes.update[uuid] = {
-                code: code.code ?? "",
-                references: code.references,
-            };
-        }
+export type Change = NodeChange | CodeChange;
+
+// Change tracking state
+export type ChangeTracker = {
+    changes: Change[];
+    lastSavedTimestamp: number;
+    hasUnsavedChanges: boolean;
+};
+
+// Helper to create change objects
+export const createChange = (
+    type: "create" | "update" | "delete",
+    entityType: "node" | "code",
+    entityId: string,
+    changes: any,
+    nodeType?: WorkspaceNodeTypes,
+    clientGeneratedId?: string
+): Change => {
+    const base: BaseChange = {
+        id: crypto.randomUUID(),
+        timestamp: Date.now(),
+        type,
+        entityType,
+        entityId,
+        clientGeneratedId,
+    };
+
+    if (entityType === "node") {
+        return {
+            ...base,
+            nodeType: nodeType!,
+            changes,
+        } as NodeChange;
+    } else {
+        return {
+            ...base,
+            changes,
+        } as CodeChange;
     }
-    for (const [uuid, code] of Object.entries(oldCodes)) {
-        if (!newCodes[uuid]) {
-            changes.delete.push(uuid);
-        }
-    }
-    return changes;
-}
+};
 
-export function CreateNodeChangeList(oldNodes: Record<string, WorkspaceNode>, newNodes: Record<string, WorkspaceNode>) {
-    const changes: {
-        update: {
-            [key: string]: {
-                nodeName: string,
-                nodeType: "function" | "interactive" | "trigger",
-                node: any,
-                createdAt: Date,
-                updatedAt: Date,
-            }
-        },
-        delete: string[],
-    } = { update: {}, delete: [] };
-    for (const [uuid, node] of Object.entries(newNodes)) {
-        if (oldNodes[uuid] && oldNodes[uuid].nodeName !== node.nodeName) {
-            changes.update[uuid] = {
-                nodeName: node.nodeName,
-                nodeType: node.nodeType,
-                node: node.node,
-                createdAt: node.createdAt,
-                updatedAt: node.updatedAt,
-            };
-        }
-    }
-    for (const [uuid, node] of Object.entries(oldNodes)) {
-        if (!newNodes[uuid]) {
-            changes.delete.push(uuid);
-        }
-    }
-    return changes;
-}
+// Types for server communication
+export type SerializedChange = {
+    id: string;
+    timestamp: number;
+    type: "create" | "update" | "delete";
+    entityType: "node" | "code";
+    entityId: string;
+    clientGeneratedId?: string;
+    nodeType?: string;
+    changes: any;
+};
+
+export type ServerResponse = {
+    success: boolean;
+    changes: SerializedChange[];
+    codeUploadUrls?: { [clientId: string]: { url: string; serverId: string } };
+    nodeIds?: { [clientId: string]: string };
+    errors?: string[];
+};
+
+export const serializeChanges = (changes: Change[]): SerializedChange[] => {
+    return changes.map(change => ({
+        id: change.id,
+        timestamp: change.timestamp,
+        type: change.type,
+        entityType: change.entityType,
+        entityId: change.entityId,
+        clientGeneratedId: change.clientGeneratedId,
+        nodeType: change.entityType === "node" ? (change as NodeChange).nodeType : undefined,
+        changes: change.changes,
+    }));
+};
+
+export const createServerPayload = (changes: Change[], workspaceId: number) => {
+    return {
+        workspaceId,
+        changes: serializeChanges(changes),
+        timestamp: Date.now(),
+    };
+};
+

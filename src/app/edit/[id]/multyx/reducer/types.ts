@@ -1,5 +1,6 @@
 import type { WorkspaceNode } from "~/server/db/schema";
 import type { WorkspacePlugin } from "~/lib/templates";
+import type { ChangeTracker } from "./changes";
 
 export type WorkspaceCode = {
     code: string | null;
@@ -37,6 +38,9 @@ export type EditorState = {
 
     error?: string;
     success?: string;
+
+    // Change tracking
+    changeTracker: ChangeTracker;
 };
 
 // Type for the new class-like API
@@ -89,6 +93,13 @@ export type EditorStateAPI = {
     // Reference actions
     addCodeReference: (codeUuid: string, nodeId: string) => void;
     removeCodeReference: (codeUuid: string, nodeId: string) => void;
+    
+    // Change tracking methods
+    getChanges: () => any[];
+    hasUnsavedChanges: () => boolean;
+    clearChanges: () => void;
+    markSaved: () => void;
+    saveChanges: () => Promise<void>;
 };
 
 // Internal dispatch action types
@@ -118,4 +129,10 @@ export type EditorAction =
     | { type: "addInteractiveEvent"; payload: { nodeId: string; eventName: string } }
     | { type: "removeInteractiveEvent"; payload: { nodeId: string; eventName: string } }
     | { type: "addCodeReference"; payload: { codeUuid: string; nodeId: string } }
-    | { type: "removeCodeReference"; payload: { codeUuid: string; nodeId: string } };
+    | { type: "removeCodeReference"; payload: { codeUuid: string; nodeId: string } }
+    | { type: "trackNodeChange"; payload: { nodeId: string; changes: any; nodeType: any; clientGeneratedId?: string } }
+    | { type: "trackCodeChange"; payload: { codeUuid: string; changes: any; clientGeneratedId?: string } }
+    | { type: "clearChanges" }
+    | { type: "markSaved" }
+    | { type: "updateNodeId"; payload: { oldId: string; newId: string } }
+    | { type: "updateCodeId"; payload: { oldId: string; newId: string } };

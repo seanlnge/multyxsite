@@ -21,37 +21,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "~/app/components/ui/alert-dialog";
 import useWindowDimensions from "~/app/components/hooks/use-window";
 import { getAllCodes, MultyxTypeToColor } from "./utils";
-import { useEditorState } from "./reducer/useeditor";
-import { WorkspaceCode } from "./reducer/types";
+import { useEditor } from "./reducer/provider";
 
-export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: Record<string, string> }) {
-    if(!workspace.nodes) return null;
+export function MainEditor() {
+    const { state, editor } = useEditor();
     const { toast } = useToast();
-
-    const parsedNodes = workspace.nodes.reduce((acc, node) => {
-        acc[node.nodeId] = node;
-        return acc;
-    }, {} as Record<string, WorkspaceNode>);
-
-    const parsedCodes = Object.entries(codes).reduce((acc, [uuid, url]) => {
-        const fromNode = Object.keys(parsedNodes).find(nodeId => getAllCodes(parsedNodes[nodeId]!).some(x => x.uuid == uuid)) ?? "";
-        const codeObject = getAllCodes(parsedNodes[fromNode]!).find(x => x.uuid == uuid);
-        if(!codeObject) return acc;
-        
-        acc[uuid] = {
-            code: null,
-            initialCode: null,
-            url: url,
-            uuid: uuid,
-            fromNode: fromNode,
-            persistent: false,
-            codeName: codeObject?.codeName ?? "Untitled",
-            references: codeObject?.references ?? []
-        };
-        return acc;
-    }, {} as Record<string, WorkspaceCode>);
-
-    const { state, editor } = useEditorState(parsedNodes, parsedCodes, workspace.gameId);
 
     useEffect(() => {
         if(!state.error) return;
@@ -99,7 +73,7 @@ export function MainEditor({ workspace, codes }: { workspace: Workspace, codes: 
     console.log(Math.round((state.modalClosed ? 48 : 432) / width * 100));
 
     return (
-        <main className="flex-1 flex flex-row bg-m-white dark:bg-m-black dark:text-m-white h-[calc(100vh-96px)]">
+        <main className="flex-1 flex flex-row bg-m-white dark:bg-m-black dark:text-m-white max-h-[calc(100vh-96px)]">
             <ResizablePanelGroup direction="horizontal" className="w-full h-full bg-m-white/80 dark:bg-m-black/80">
                 <ResizablePanel className="h-full flex flex-row">
                     { state.nodeView == "list" && (<ListView state={state} editor={editor} />) }

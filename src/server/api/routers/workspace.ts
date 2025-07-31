@@ -10,6 +10,7 @@ import {
 import { workspaceNodeTypes, workspaceNodes, workspaces } from "~/server/db/schema";
 import { TRPCError } from "@trpc/server";
 import { aws } from "~/server/aws";
+import crypto from "crypto";
 
 export const workspaceRouter = createTRPCRouter({
     get: protectedProcedure
@@ -44,6 +45,57 @@ export const workspaceRouter = createTRPCRouter({
             return await aws.s3.GetPresignedCodes(workspace);
         }),
 
+    saveChanges: protectedProcedure
+        .input(z.object({
+            workspaceId: z.number().int().positive(),
+            changes: z.array(z.object({
+                id: z.string(),
+                timestamp: z.number(),
+                type: z.enum(["create", "update", "delete"]),
+                entityType: z.enum(["node", "code"]),
+                entityId: z.string(),
+                clientGeneratedId: z.string().optional(),
+                nodeType: z.string().optional(),
+                changes: z.any()
+            })),
+            timestamp: z.number()
+        }))
+        .mutation(async ({ ctx, input }) => {
+            // Verify workspace ownership
+            const workspace = await ctx.db.query.workspaces.findFirst({
+                where: and(eq(workspaces.gameId, input.workspaceId), eq(workspaces.createdById, ctx.session.user.id))
+            });
+
+            if(!workspace) throw new TRPCError({
+                code: "BAD_REQUEST",
+                message: "Workspace does not exist in your games"
+            });
+
+            const errors: string[] = [];
+            const nodeIds: { [clientId: string]: string } = {};
+            const codeUploadUrls: { [clientId: string]: { url: string; serverId: string } } = {};
+
+            // Process changes
+            for (const change of input.changes) {
+                try {
+                    if (change.entityType === "node") {
+                        await processNodeChange(change, input.workspaceId, nodeIds, ctx);
+                    } else if (change.entityType === "code") {
+                        await processCodeChange(change, input.workspaceId, codeUploadUrls, ctx);
+                    }
+                } catch (error) {
+                    errors.push(`Failed to process ${change.entityType} change ${change.entityId}: ${error}`);
+                }
+            }
+
+            return {
+                success: errors.length === 0,
+                changes: input.changes,
+                nodeIds: Object.keys(nodeIds).length > 0 ? nodeIds : undefined,
+                codeUploadUrls: Object.keys(codeUploadUrls).length > 0 ? codeUploadUrls : undefined,
+                errors: errors.length > 0 ? errors : undefined
+            };
+        }),
 
     createNode: protectedProcedure
         .input(z.object({
@@ -140,3 +192,88 @@ export const workspaceRouter = createTRPCRouter({
             return { clientSaves, serverSaves };
         }),
 });
+
+// Helper functions for processing changes
+async function processNodeChange(
+    change: any, 
+    workspaceId: number, 
+    nodeIds: { [clientId: string]: string }, 
+    ctx: any
+) {
+    if (change.type === "create") {
+        // Generate new server-side ID
+        const serverNodeId = crypto.randomUUID();
+        const clientNodeId = change.clientGeneratedId || change.entityId;
+        
+        // Store mapping for client to update
+        nodeIds[clientNodeId] = serverNodeId;
+        
+        // Insert new node
+        await ctx.db.insert(workspaceNodes).values({
+            nodeId: serverNodeId,
+            workspaceId,
+            nodeType: change.nodeType,
+            nodeName: change.changes.nodeName,
+            node: change.changes.node,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+        });
+        
+    } else if (change.type === "update") {
+        // Update existing node
+        await ctx.db.update(workspaceNodes)
+            .set({
+                nodeName: change.changes.nodeName,
+                node: change.changes.node,
+                updatedAt: new Date(),
+            })
+            .where(eq(workspaceNodes.nodeId, change.entityId));
+            
+    } else if (change.type === "delete") {
+        // Delete node
+        await ctx.db.delete(workspaceNodes)
+            .where(eq(workspaceNodes.nodeId, change.entityId));
+    }
+}
+
+async function processCodeChange(
+    change: any, 
+    workspaceId: number, 
+    codeUploadUrls: { [clientId: string]: { url: string; serverId: string } }, 
+    ctx: any
+) {
+    if (change.type === "create") {
+        // Generate new server-side ID
+        const serverCodeId = crypto.randomUUID();
+        const clientCodeId = change.clientGeneratedId || change.entityId;
+        
+        // Create presigned URL for code upload
+        const uploadUrl = await aws.s3.CreatePresignedPut(workspaceId, "server", serverCodeId);
+        
+        // Store mapping and URL for client
+        codeUploadUrls[clientCodeId] = {
+            url: uploadUrl,
+            serverId: serverCodeId
+        };
+        
+        // Note: The actual code content will be uploaded by the client using the presigned URL
+        
+    } else if (change.type === "update") {
+        // For code updates, we need to handle the code content separately
+        // The code content should be uploaded via S3, not stored in the database
+        if (change.changes.code) {
+            // Create presigned URL for code upload
+            const uploadUrl = await aws.s3.CreatePresignedPut(workspaceId, "server", change.entityId);
+            
+            // Store URL for client to upload the code
+            codeUploadUrls[change.entityId] = {
+                url: uploadUrl,
+                serverId: change.entityId
+            };
+        }
+        
+    } else if (change.type === "delete") {
+        // Delete code file from S3
+        await aws.s3.DeleteGameFiles(workspaceId, "server", [change.entityId]);
+    }
+}
