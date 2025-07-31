@@ -247,8 +247,8 @@ async function processCodeChange(
         const serverCodeId = crypto.randomUUID();
         const clientCodeId = change.clientGeneratedId || change.entityId;
         
-        // Create presigned URL for code upload
-        const uploadUrl = await aws.s3.CreatePresignedPut(workspaceId, "server", serverCodeId);
+        // Create presigned URL for code upload using the correct path structure
+        const uploadUrl = await aws.s3.CreatePresignedCodePut(workspaceId, serverCodeId);
         
         // Store mapping and URL for client
         codeUploadUrls[clientCodeId] = {
@@ -263,7 +263,7 @@ async function processCodeChange(
         // The code content should be uploaded via S3, not stored in the database
         if (change.changes.code) {
             // Create presigned URL for code upload
-            const uploadUrl = await aws.s3.CreatePresignedPut(workspaceId, "server", change.entityId);
+            const uploadUrl = await aws.s3.CreatePresignedCodePut(workspaceId, change.entityId);
             
             // Store URL for client to upload the code
             codeUploadUrls[change.entityId] = {
@@ -274,6 +274,6 @@ async function processCodeChange(
         
     } else if (change.type === "delete") {
         // Delete code file from S3
-        await aws.s3.DeleteGameFiles(workspaceId, "server", [change.entityId]);
+        await aws.s3.DeleteCodeFiles(workspaceId, [change.entityId]);
     }
 }

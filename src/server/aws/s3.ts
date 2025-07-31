@@ -62,12 +62,36 @@ export async function CreatePresignedPut(gameId: number, workspace: "server" | "
     }), { expiresIn: 15 });
 }
 
+export async function CreatePresignedCodePut(gameId: number, codeId: string) {
+    const key = `workspace/${gameId}/0/backend/${codeId}`;
+
+    return await getSignedUrl(s3Client, new PutObjectCommand({
+        Bucket: env.S3_BUCKET,
+        Key: key
+    }), { expiresIn: 15 });
+}
+
 export async function DeleteGameFiles(gameId: number, workspace: "server" | "client", filenames: string[]) {
     if(filenames.length == 0) return;
 
     const keyPrefix = `workspace/${gameId}/${workspace}/`;
 
     const objects = filenames.map(filename => ({ Key: keyPrefix + filename }));
+
+    const deleteCommand = new DeleteObjectsCommand({
+        Bucket: env.S3_BUCKET,
+        Delete: { Objects: objects }
+    });
+
+    await s3Client.send(deleteCommand);
+}
+
+export async function DeleteCodeFiles(gameId: number, codeIds: string[]) {
+    if(codeIds.length == 0) return;
+
+    const keyPrefix = `workspace/${gameId}/0/backend/`;
+
+    const objects = codeIds.map(codeId => ({ Key: keyPrefix + codeId }));
 
     const deleteCommand = new DeleteObjectsCommand({
         Bucket: env.S3_BUCKET,

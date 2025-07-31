@@ -123,10 +123,20 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             const nodeId = randomUUID();
             const codeUuid = randomUUID();
             
+            // Create initial code content based on node type
+            let initialCode = "";
+            if (nodeType === "function") {
+                initialCode = `// Function: ${nodeName}\n// Add your function logic here\n\n`;
+            } else if (nodeType === "interactive") {
+                initialCode = `// Interactive: ${nodeName}\n// Add your interactive logic here\n\n`;
+            } else if (nodeType === "trigger") {
+                initialCode = `// Trigger: ${nodeName}\n// Add your trigger logic here\n\n`;
+            }
+            
             // Create the code for the node
             const newCode: WorkspaceCode = {
-                code: null,
-                initialCode: null,
+                code: initialCode,
+                initialCode: initialCode,
                 url: "",
                 uuid: codeUuid,
                 fromNode: nodeId,
@@ -204,6 +214,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 node: newNode.node 
             }, nodeType, nodeId);
             const codeChange = createChange("create", "code", codeUuid, {
+                code: initialCode,
                 codeName: "main",
                 fromNode: nodeId,
                 references: []
@@ -1062,11 +1073,12 @@ export function useEditorState(
                         json: payload
                     }),
                 });
-                
+
                 if (response.ok) {
                     const result = await response.json();
-                    if (result.result?.data?.success) {
-                        const data = result.result.data;
+
+                    if (result.result?.data?.json?.success) {
+                        const data = result.result.data.json;
                         
                         // Update IDs if server generated new ones
                         if (data.nodeIds) {
@@ -1108,6 +1120,7 @@ export function useEditorState(
                     throw new Error('Failed to save changes');
                 }
             } catch (error) {
+                console.log(error);
                 dispatch({ type: "error", payload: "Failed to save changes" });
             }
         }, [state.changeTracker.changes, state.changeTracker.hasUnsavedChanges, state.gameId, state.codes]),
