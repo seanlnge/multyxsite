@@ -959,31 +959,32 @@ export function useEditorState(
         getCurrentCode: useCallback(() => state.currentCode, [state.currentCode]),
         
         // Simple actions
-        clear: useCallback(() => dispatch({ type: "clear" }), [dispatch]),
-        error: useCallback((message?: string) => dispatch({ type: "error", payload: message }), [dispatch]),
-        success: useCallback((message?: string) => dispatch({ type: "success", payload: message }), [dispatch]),
-        save: useCallback(() => dispatch({ type: "save" }), [dispatch]),
-        saved: useCallback(() => dispatch({ type: "saved" }), [dispatch]),
-        collapse: useCallback((value: boolean) => dispatch({ type: "collapse", payload: value }), [dispatch]),
+        clear: useCallback(() => dispatch({ type: "clear" }), [state, dispatch]),
+        error: useCallback((message?: string) => dispatch({ type: "error", payload: message }), [state, dispatch]),
+        success: useCallback((message?: string) => dispatch({ type: "success", payload: message }), [state, dispatch]),
+        save: useCallback(() => dispatch({ type: "save" }), [state, dispatch]),
+        saved: useCallback(() => dispatch({ type: "saved" }), [state, dispatch]),
+        collapse: useCallback((value: boolean) => dispatch({ type: "collapse", payload: value }), [state, dispatch]),
         
         // Node actions
-        openNode: useCallback((nodeId?: string) => dispatch({ type: "openNode", payload: nodeId }), [dispatch]),
-        delete: useCallback((nodeId: string) => dispatch({ type: "delete", payload: nodeId }), [dispatch]),
+        openNode: useCallback((nodeId?: string) => dispatch({ type: "openNode", payload: nodeId }), [state, dispatch]),
+        delete: useCallback((nodeId: string) => dispatch({ type: "delete", payload: nodeId }), [state, dispatch]),
         createNode: useCallback((nodeType: "trigger" | "interactive" | "function", nodeName: string) => 
-            dispatch({ type: "createNode", payload: { nodeType, nodeName } }), [dispatch]),
+            dispatch({ type: "createNode", payload: { nodeType, nodeName } }), [state, dispatch]),
         
         // Code actions
         edit: useCallback((codeUuid: string, code: string) => 
-            dispatch({ type: "edit", payload: { codeUuid, code } }), [dispatch]),
+            dispatch({ type: "edit", payload: { codeUuid, code } }), [state, dispatch]),
         
         openCode: useCallback((codeUuid: string) => {
             editor.load(codeUuid, () => {
                 dispatch({ type: "openCode", payload: codeUuid });
             });
-        }, [dispatch]),
+        }, [state, dispatch]),
         
         // Load code asynchronously
         load: useCallback(async (codeUuid: string, callback?: () => void): Promise<void> => {
+            console.log(codeUuid, state.codes, state.codes[codeUuid]);
             const codeObject = state.codes[codeUuid];
             if (!codeObject) {
                 dispatch({ type: "error", payload: "File was not found" });
@@ -1007,26 +1008,26 @@ export function useEditorState(
         
         // Camera actions
         setCamera: useCallback((x: number, y: number, zoom: number) => 
-            dispatch({ type: "setCamera", payload: { x, y, zoom } }), [dispatch]),
+            dispatch({ type: "setCamera", payload: { x, y, zoom } }), [state, dispatch]),
         
         // View actions
         setNodeView: useCallback((view: "list" | "graph" | "table") => 
-            dispatch({ type: "setNodeView", payload: view }), [dispatch]),
+            dispatch({ type: "setNodeView", payload: view }), [state, dispatch]),
         setLayoutMode: useCallback((mode: "hierarchical" | "circular" | "grouped" | "random") => 
-            dispatch({ type: "setLayoutMode", payload: mode }), [dispatch]),
+            dispatch({ type: "setLayoutMode", payload: mode }), [state, dispatch]),
         
         // Trigger actions
         updateTriggerCondition: useCallback((nodeId: string, conditionPath: string[], uuid: string, state: string, positive?: boolean) => 
-            dispatch({ type: "updateTriggerCondition", payload: { nodeId, conditionPath, uuid, state, positive } }), [dispatch]),
+            dispatch({ type: "updateTriggerCondition", payload: { nodeId, conditionPath, uuid, state, positive } }), [state, dispatch]),
         toggleTriggerConditionOperator: useCallback((nodeId: string, conditionPath: string[]) => 
-            dispatch({ type: "toggleTriggerConditionOperator", payload: { nodeId, conditionPath } }), [dispatch]),
+            dispatch({ type: "toggleTriggerConditionOperator", payload: { nodeId, conditionPath } }), [state, dispatch]),
         removeTriggerCondition: useCallback((nodeId: string, conditionPath: string[]) => 
-            dispatch({ type: "removeTriggerCondition", payload: { nodeId, conditionPath } }), [dispatch]),
+            dispatch({ type: "removeTriggerCondition", payload: { nodeId, conditionPath } }), [state, dispatch]),
         addTriggerCondition: useCallback((nodeId: string, conditionPath: string[]) => 
-            dispatch({ type: "addTriggerCondition", payload: { nodeId, conditionPath } }), [dispatch]),
+            dispatch({ type: "addTriggerCondition", payload: { nodeId, conditionPath } }), [state, dispatch]),
         
         // Persist actions
-        persist: useCallback((codeUuid: string) => dispatch({ type: "persist", payload: codeUuid }), [dispatch]),
+        persist: useCallback((codeUuid: string) => dispatch({ type: "persist", payload: codeUuid }), [state, dispatch]),
 
         // Function actions
         updateFunctionParameters: useCallback((nodeId: string, parameters: { name: string; typeString: string }[]) => {
@@ -1047,16 +1048,16 @@ export function useEditorState(
         // Reference actions
         addCodeReference: useCallback((codeUuid: string, nodeId: string) => {
             dispatch({ type: "addCodeReference", payload: { codeUuid, nodeId } });
-        }, [dispatch]),
+        }, [state, dispatch]),
         removeCodeReference: useCallback((codeUuid: string, nodeId: string) => {
             dispatch({ type: "removeCodeReference", payload: { codeUuid, nodeId } });
-        }, [dispatch]),
+        }, [state, dispatch]),
         
         // Change tracking methods
         getChanges: useCallback(() => state.changeTracker.changes, [state.changeTracker.changes]),
         hasUnsavedChanges: useCallback(() => state.changeTracker.hasUnsavedChanges, [state.changeTracker.hasUnsavedChanges]),
-        clearChanges: useCallback(() => dispatch({ type: "clearChanges" }), [dispatch]),
-        markSaved: useCallback(() => dispatch({ type: "markSaved" }), [dispatch]),
+        clearChanges: useCallback(() => dispatch({ type: "clearChanges" }), [state, dispatch]),
+        markSaved: useCallback(() => dispatch({ type: "markSaved" }), [state, dispatch]),
         
         // Save changes to server
         saveChanges: useCallback(async () => {
@@ -1120,7 +1121,6 @@ export function useEditorState(
                     throw new Error('Failed to save changes');
                 }
             } catch (error) {
-                console.log(error);
                 dispatch({ type: "error", payload: "Failed to save changes" });
             }
         }, [state.changeTracker.changes, state.changeTracker.hasUnsavedChanges, state.gameId, state.codes]),

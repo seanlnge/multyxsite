@@ -70,7 +70,6 @@ export function MainEditor() {
     }, [state.currentCode]);
     
     const { width } = useWindowDimensions() ?? { width: 1920 };
-    console.log(Math.round((state.modalClosed ? 48 : 432) / width * 100));
 
     return (
         <main className="flex-1 flex flex-row bg-m-white dark:bg-m-black dark:text-m-white max-h-[calc(100vh-96px)]">
@@ -190,7 +189,7 @@ export function MainEditor() {
 
                             <ScrollArea className="ml-auto">
                                 <div className="p-1 flex flex-row gap-1">
-                                {Array.from(state.openCodes).filter(uuid => state.codes[uuid]!.persistent).map((codeUuid) => {
+                                {Array.from(state.openCodes).filter(uuid => state.codes[uuid]?.persistent ?? false).map((codeUuid) => {
                                     const node = state.nodes[state.codes[codeUuid]!.fromNode];
                                     return (
                                         <TabsTrigger 
