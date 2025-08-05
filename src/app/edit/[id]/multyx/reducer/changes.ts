@@ -1,47 +1,68 @@
 import { WorkspaceNode, WorkspaceNodeTypes } from "~/server/db/schema";
-import { WorkspaceTrigger, WorkspaceInteractive, WorkspaceFunction, WorkspacePlugin } from "~/lib/templates";
+import type { WorkspaceTrigger, WorkspaceInteractive, WorkspaceFunction } from "~/lib/templates";
+import type { WorkspacePlugin } from "~/lib/types";
+import crypto from "crypto";
 
-// Base change type
-export type BaseChange = {
-    id: string;
-    timestamp: number;
-    type: "create" | "update" | "delete";
-    entityType: "node" | "code";
-    entityId: string;
-    clientGeneratedId?: string; // For new entities, track the client's generated ID
-};
-
-// Node-specific changes
-export type NodeChange = BaseChange & {
-    entityType: "node";
-    nodeType: WorkspaceNodeTypes;
-    changes: {
-        nodeName?: string;
-        node?: WorkspaceTrigger | WorkspaceInteractive | WorkspaceFunction;
-    };
-};
-
-// Code-specific changes  
-export type CodeChange = BaseChange & {
-    entityType: "code";
-    changes: {
-        code?: string;
-        references?: string[];
-        codeName?: string;
-        fromNode?: string;
-    };
-};
-
-export type Change = NodeChange | CodeChange;
-
-// Change tracking state
+// Simplified change tracking - only track deletions
 export type ChangeTracker = {
-    changes: Change[];
-    lastSavedTimestamp: number;
+    nodeDeletions: Set<string>; // Set of node IDs that have been deleted
+    codeDeletions: Set<string>; // Set of code UUIDs that have been deleted
     hasUnsavedChanges: boolean;
 };
 
-// Helper to create change objects
+// Helper to add deletion to the appropriate set
+export const addDeletion = (
+    tracker: ChangeTracker,
+    entityType: "node" | "code",
+    entityId: string
+): ChangeTracker => {
+    if (entityType === "node") {
+        const newNodeDeletions = new Set(tracker.nodeDeletions);
+        newNodeDeletions.add(entityId);
+        return {
+            ...tracker,
+            nodeDeletions: newNodeDeletions,
+            hasUnsavedChanges: true,
+        };
+    } else {
+        const newCodeDeletions = new Set(tracker.codeDeletions);
+        newCodeDeletions.add(entityId);
+        return {
+            ...tracker,
+            codeDeletions: newCodeDeletions,
+            hasUnsavedChanges: true,
+        };
+    }
+};
+
+// Legacy types for backward compatibility (not used in new system)
+export type ServerChange = {
+    type: "create" | "update" | "delete";
+    entityType: "node" | "code";
+    entityId: string;
+    clientGeneratedId?: string;
+    nodeType?: string;
+    nodeData?: WorkspaceTrigger | WorkspaceInteractive | WorkspaceFunction;
+};
+
+export type ServerResponse = {
+    success: boolean;
+    changes: ServerChange[];
+    codeUploadUrls?: { [clientId: string]: { url: string; serverId: string } };
+    nodeIds?: { [clientId: string]: string };
+    errors?: string[];
+};
+
+// Legacy function for backward compatibility (not used in new system)
+export const createServerPayload = (tracker: ChangeTracker, workspaceId: number) => {
+    return {
+        workspaceId,
+        changes: [],
+        timestamp: Date.now(),
+    };
+};
+
+// Legacy compatibility functions (for backward compatibility)
 export const createChange = (
     type: "create" | "update" | "delete",
     entityType: "node" | "code",
@@ -49,68 +70,42 @@ export const createChange = (
     changes: any,
     nodeType?: WorkspaceNodeTypes,
     clientGeneratedId?: string
-): Change => {
-    const base: BaseChange = {
-        id: crypto.randomUUID(),
-        timestamp: Date.now(),
-        type,
-        entityType,
-        entityId,
-        clientGeneratedId,
-    };
+): any => {
+    // This is now a no-op for the new system, but kept for compatibility
+    return null;
+};
 
-    if (entityType === "node") {
-        return {
-            ...base,
-            nodeType: nodeType!,
-            changes,
-        } as NodeChange;
-    } else {
-        return {
-            ...base,
-            changes,
-        } as CodeChange;
+export type Change = any; // Legacy type, not used in new system
+export type SerializedChange = any; // Legacy type, not used in new system
+
+export const serializeChanges = (changes: any[]): any[] => {
+    // Legacy function, not used in new system
+    return [];
+};
+
+// Hash function for nodes
+export const createNodeHash = (nodeData: string): string => {
+    return crypto.createHash('sha256').update(nodeData).digest('hex');
+};
+
+// Helper to get all codes from a node
+export const getAllCodesFromNode = (node: WorkspaceNode): string[] => {
+    const codes: string[] = [];
+    
+    // Add main code
+    if (node.node.code?.uuid) {
+        codes.push(node.node.code.uuid);
     }
-};
-
-// Types for server communication
-export type SerializedChange = {
-    id: string;
-    timestamp: number;
-    type: "create" | "update" | "delete";
-    entityType: "node" | "code";
-    entityId: string;
-    clientGeneratedId?: string;
-    nodeType?: string;
-    changes: any;
-};
-
-export type ServerResponse = {
-    success: boolean;
-    changes: SerializedChange[];
-    codeUploadUrls?: { [clientId: string]: { url: string; serverId: string } };
-    nodeIds?: { [clientId: string]: string };
-    errors?: string[];
-};
-
-export const serializeChanges = (changes: Change[]): SerializedChange[] => {
-    return changes.map(change => ({
-        id: change.id,
-        timestamp: change.timestamp,
-        type: change.type,
-        entityType: change.entityType,
-        entityId: change.entityId,
-        clientGeneratedId: change.clientGeneratedId,
-        nodeType: change.entityType === "node" ? (change as NodeChange).nodeType : undefined,
-        changes: change.changes,
-    }));
-};
-
-export const createServerPayload = (changes: Change[], workspaceId: number) => {
-    return {
-        workspaceId,
-        changes: serializeChanges(changes),
-        timestamp: Date.now(),
-    };
+    
+    // Add event codes for interactive nodes
+    if (node.nodeType === "interactive" && "events" in node.node) {
+        Object.values(node.node.events).forEach(eventCodeUuid => {
+            if (typeof eventCodeUuid === "string") {
+                codes.push(eventCodeUuid);
+            }
+        });
+    }
+    
+    return codes;
 };
 

@@ -1,9 +1,11 @@
-import { useCallback, useReducer } from "react";
-import { WorkspaceTrigger, WorkspacePluginList, WorkspacePlugin } from "~/lib/templates";
+import { useCallback, useReducer, useRef } from "react";
+import { WorkspaceTrigger } from "~/lib/templates";
+import { WorkspacePluginList, WorkspacePlugin } from "~/lib/types";
 import { WorkspaceNode } from "~/server/db/schema";
 import { getAllCodes, randomUUID } from "../utils";
 import { EditorAction, EditorState, WorkspaceCode } from "./types";
-import { createChange, createServerPayload } from "./changes";
+import { addDeletion, createNodeHash, getAllCodesFromNode } from "./changes";
+import { api } from "~/trpc/react";
 
 // Internal reducer function
 function editorReducer(state: EditorState, action: EditorAction): EditorState {
@@ -31,16 +33,13 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
 
             state.codes[codeUuid].code = code;
             
-            // Track the change
-            const change = createChange("update", "code", codeUuid, { code });
+            // Add to code updates for new save system
+            const updatedCodeUpdates = new Set(state.codeUpdates);
+            updatedCodeUpdates.add(codeUuid);
             
             return { 
                 ...state,
-                changeTracker: {
-                    ...state.changeTracker,
-                    changes: [...state.changeTracker.changes, change],
-                    hasUnsavedChanges: true,
-                },
+                codeUpdates: updatedCodeUpdates,
             };
         }
         
@@ -96,11 +95,25 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 updatedCurrentCode = undefined;
             }
             
-            // Track the deletion
-            const nodeChange = createChange("delete", "node", nodeId, {}, nodeToDelete.nodeType);
-            const codeChanges = codesToDelete.map(codeUuid => 
-                createChange("delete", "code", codeUuid, {})
+            // Track the deletion using the new system
+            let updatedChangeTracker = addDeletion(
+                state.changeTracker,
+                "node",
+                nodeId
             );
+            
+            // Track code deletions
+            codesToDelete.forEach(codeUuid => {
+                updatedChangeTracker = addDeletion(
+                    updatedChangeTracker,
+                    "code",
+                    codeUuid
+                );
+            });
+            
+            // Add to node deletions for new save system
+            const updatedNodeDeletions = new Set(state.nodeDeletions);
+            updatedNodeDeletions.add(nodeId);
             
             return { 
                 ...state, 
@@ -110,11 +123,8 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 openCodes: updatedOpenCodes,
                 currentNode: updatedCurrentNode,
                 currentCode: updatedCurrentCode,
-                changeTracker: {
-                    ...state.changeTracker,
-                    changes: [...state.changeTracker.changes, nodeChange, ...codeChanges],
-                    hasUnsavedChanges: true,
-                },
+                changeTracker: updatedChangeTracker,
+                nodeDeletions: updatedNodeDeletions,
             };
         }
         
@@ -153,35 +163,29 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                     nodeId,
                     nodeType: "function" as const,
                     nodeName,
-                    createdAt: new Date(),
-                    updatedAt: new Date(),
                     workspaceId: state.gameId,
                     node: {
                         code: { uuid: codeUuid, references: [] },
                         parameters: [],
                         returnType: "void"
                     }
-                } as WorkspaceNode<"function">;
+                } as any;
             } else if (nodeType === "interactive") {
                 newNode = {
                     nodeId,
                     nodeType: "interactive" as const,
                     nodeName,
-                    createdAt: new Date(),
-                    updatedAt: new Date(),
                     workspaceId: state.gameId,
                     node: {
                         code: { uuid: codeUuid, references: [] },
                         events: {}
                     }
-                } as WorkspaceNode<"interactive">;
+                } as any;
             } else if (nodeType === "trigger") {
                 newNode = {
                     nodeId,
                     nodeType: "trigger" as const,
                     nodeName,
-                    createdAt: new Date(),
-                    updatedAt: new Date(),
                     workspaceId: state.gameId,
                     node: {
                         code: { uuid: codeUuid, references: [] },
@@ -193,7 +197,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                             or: null
                         }
                     }
-                } as WorkspaceNode<"trigger">;
+                } as any;
             } else {
                 return state; // Invalid node type
             }
@@ -208,17 +212,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             const updatedOpenCodes = new Set(state.openCodes);
             updatedOpenCodes.add(codeUuid);
             
-            // Track the creation
-            const nodeChange = createChange("create", "node", nodeId, { 
-                nodeName, 
-                node: newNode.node 
-            }, nodeType, nodeId);
-            const codeChange = createChange("create", "code", codeUuid, {
-                code: initialCode,
-                codeName: "main",
-                fromNode: nodeId,
-                references: []
-            }, undefined, codeUuid);
+            // No need to track creation - will be calculated at save time
             
             return { 
                 ...state, 
@@ -228,11 +222,6 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 openCodes: updatedOpenCodes,
                 currentNode: newNode,
                 currentCode: newCode,
-                changeTracker: {
-                    ...state.changeTracker,
-                    changes: [...state.changeTracker.changes, nodeChange, codeChange],
-                    hasUnsavedChanges: true,
-                },
             };
         }
         
@@ -332,19 +321,11 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             const updatedNodes = { ...state.nodes };
             updatedNodes[nodeId] = updatedNode;
             
-            // Track the change
-            const change = createChange("update", "node", nodeId, { 
-                node: updatedTrigger 
-            }, "trigger");
+            // No need to track updates - will be calculated at save time
             
             return { 
                 ...state, 
                 nodes: updatedNodes,
-                changeTracker: {
-                    ...state.changeTracker,
-                    changes: [...state.changeTracker.changes, change],
-                    hasUnsavedChanges: true,
-                },
             };
         }
         
@@ -387,19 +368,11 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             const updatedNodes = { ...state.nodes };
             updatedNodes[nodeId] = updatedNode;
             
-            // Track the change
-            const change = createChange("update", "node", nodeId, { 
-                node: updatedTrigger 
-            }, "trigger");
+            // No need to track updates - will be calculated at save time
             
             return { 
                 ...state, 
                 nodes: updatedNodes,
-                changeTracker: {
-                    ...state.changeTracker,
-                    changes: [...state.changeTracker.changes, change],
-                    hasUnsavedChanges: true,
-                },
             };
         }
         
@@ -447,19 +420,11 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             const updatedNodes = { ...state.nodes };
             updatedNodes[nodeId] = updatedNode;
             
-            // Track the change
-            const change = createChange("update", "node", nodeId, { 
-                node: updatedTrigger 
-            }, "trigger");
+            // No need to track updates - will be calculated at save time
             
             return { 
                 ...state, 
                 nodes: updatedNodes,
-                changeTracker: {
-                    ...state.changeTracker,
-                    changes: [...state.changeTracker.changes, change],
-                    hasUnsavedChanges: true,
-                },
             };
         }
         
@@ -526,19 +491,11 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             const updatedNodes = { ...state.nodes };
             updatedNodes[nodeId] = updatedNode;
             
-            // Track the change
-            const change = createChange("update", "node", nodeId, { 
-                node: updatedTrigger 
-            }, "trigger");
+            // No need to track updates - will be calculated at save time
             
             return { 
                 ...state, 
                 nodes: updatedNodes,
-                changeTracker: {
-                    ...state.changeTracker,
-                    changes: [...state.changeTracker.changes, change],
-                    hasUnsavedChanges: true,
-                },
             };
         }
         
@@ -558,19 +515,11 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             const updatedNode = { ...node, node: { ...node.node, parameters } };
             const updatedNodes = { ...state.nodes, [nodeId]: updatedNode };
             
-            // Track the change
-            const change = createChange("update", "node", nodeId, { 
-                node: updatedNode.node 
-            }, "function");
+            // No need to track updates - will be calculated at save time
             
             return { 
                 ...state, 
                 nodes: updatedNodes,
-                changeTracker: {
-                    ...state.changeTracker,
-                    changes: [...state.changeTracker.changes, change],
-                    hasUnsavedChanges: true,
-                },
             };
         }
         
@@ -582,19 +531,11 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             const updatedNode = { ...node, node: { ...node.node, plugin } };
             const updatedNodes = { ...state.nodes, [nodeId]: updatedNode };
             
-            // Track the change
-            const change = createChange("update", "node", nodeId, { 
-                node: updatedNode.node 
-            }, "interactive");
+            // No need to track updates - will be calculated at save time
             
             return { 
                 ...state, 
                 nodes: updatedNodes,
-                changeTracker: {
-                    ...state.changeTracker,
-                    changes: [...state.changeTracker.changes, change],
-                    hasUnsavedChanges: true,
-                },
             };
         }
         
@@ -628,25 +569,12 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             const updatedNodes = { ...state.nodes, [nodeId]: updatedNode };
             const updatedCodes = { ...state.codes, [eventCodeUuid]: newEventCode };
             
-            // Track the changes
-            const nodeChange = createChange("update", "node", nodeId, { 
-                node: updatedNode.node 
-            }, "interactive");
-            const codeChange = createChange("create", "code", eventCodeUuid, {
-                codeName: eventName,
-                fromNode: nodeId,
-                references: []
-            }, undefined, eventCodeUuid);
+            // No need to track updates - will be calculated at save time
             
             return { 
                 ...state, 
                 nodes: updatedNodes, 
                 codes: updatedCodes,
-                changeTracker: {
-                    ...state.changeTracker,
-                    changes: [...state.changeTracker.changes, nodeChange, codeChange],
-                    hasUnsavedChanges: true,
-                },
             };
         }
         
@@ -676,22 +604,13 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 
                 const updatedNodes = { ...state.nodes, [nodeId]: updatedNode };
                 
-                // Track the changes
-                const nodeChange = createChange("update", "node", nodeId, { 
-                    node: updatedNode.node 
-                }, "interactive");
-                const codeChange = createChange("delete", "code", eventCodeUuid, {});
+                // No need to track updates - will be calculated at save time
                 
                 return { 
                     ...state, 
                     nodes: updatedNodes, 
                     codes: updatedCodes,
                     openCodes: updatedOpenCodes,
-                    changeTracker: {
-                        ...state.changeTracker,
-                        changes: [...state.changeTracker.changes, nodeChange, codeChange],
-                        hasUnsavedChanges: true,
-                    },
                 };
             }
             
@@ -715,20 +634,12 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 // Update currentCode if it's the same code
                 const updatedCurrentCode = state.currentCode?.uuid === codeUuid ? updatedCodeObject : state.currentCode;
                 
-                // Track the change
-                const change = createChange("update", "code", codeUuid, { 
-                    references: updatedCodeObject.references 
-                });
+                // No need to track updates - will be calculated at save time
                 
                 return { 
                     ...state, 
                     codes: updatedCodes, 
                     currentCode: updatedCurrentCode,
-                    changeTracker: {
-                        ...state.changeTracker,
-                        changes: [...state.changeTracker.changes, change],
-                        hasUnsavedChanges: true,
-                    },
                 };
             }
             
@@ -752,20 +663,12 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 // Update currentCode if it's the same code
                 const updatedCurrentCode = state.currentCode?.uuid === codeUuid ? updatedCodeObject : state.currentCode;
                 
-                // Track the change
-                const change = createChange("update", "code", codeUuid, { 
-                    references: updatedCodeObject.references 
-                });
+                // No need to track updates - will be calculated at save time
                 
                 return { 
                     ...state, 
                     codes: updatedCodes, 
                     currentCode: updatedCurrentCode,
-                    changeTracker: {
-                        ...state.changeTracker,
-                        changes: [...state.changeTracker.changes, change],
-                        hasUnsavedChanges: true,
-                    },
                 };
             }
             
@@ -773,39 +676,21 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
         }
         
         case "trackNodeChange": {
-            const { nodeId, changes, nodeType, clientGeneratedId } = action.payload;
-            const change = createChange("update", "node", nodeId, changes, nodeType, clientGeneratedId);
-            
-            return {
-                ...state,
-                changeTracker: {
-                    ...state.changeTracker,
-                    changes: [...state.changeTracker.changes, change],
-                    hasUnsavedChanges: true,
-                },
-            };
+            // No need to track changes - will be calculated at save time
+            return state;
         }
         
         case "trackCodeChange": {
-            const { codeUuid, changes, clientGeneratedId } = action.payload;
-            const change = createChange("update", "code", codeUuid, changes, undefined, clientGeneratedId);
-            
-            return {
-                ...state,
-                changeTracker: {
-                    ...state.changeTracker,
-                    changes: [...state.changeTracker.changes, change],
-                    hasUnsavedChanges: true,
-                },
-            };
+            // No need to track changes - will be calculated at save time
+            return state;
         }
         
         case "clearChanges": {
             return {
                 ...state,
                 changeTracker: {
-                    changes: [],
-                    lastSavedTimestamp: Date.now(),
+                    nodeDeletions: new Set(),
+                    codeDeletions: new Set(),
                     hasUnsavedChanges: false,
                 },
             };
@@ -816,9 +701,39 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 ...state,
                 changeTracker: {
                     ...state.changeTracker,
-                    lastSavedTimestamp: Date.now(),
                     hasUnsavedChanges: false,
                 },
+            };
+        }
+        
+        case "initializeNodeHashes": {
+            const nodeHashes = new Map<string, string>();
+            Object.values(state.nodes).forEach(node => {
+                const nodeData = JSON.stringify(node);
+                const hash = createNodeHash(nodeData);
+                nodeHashes.set(node.nodeId, hash);
+            });
+            
+            return {
+                ...state,
+                nodeHashes,
+            };
+        }
+        
+        case "addCodeUpdate": {
+            const updatedCodeUpdates = new Set(state.codeUpdates);
+            updatedCodeUpdates.add(action.payload);
+            
+            return {
+                ...state,
+                codeUpdates: updatedCodeUpdates,
+            };
+        }
+        
+        case "clearCodeUpdates": {
+            return {
+                ...state,
+                codeUpdates: new Set<string>(),
             };
         }
         
@@ -943,13 +858,26 @@ export function useEditorState(
         success: undefined,
         modalClosed: false,
         changeTracker: {
-            changes: [],
-            lastSavedTimestamp: Date.now(),
+            nodeDeletions: new Set(),
+            codeDeletions: new Set(),
             hasUnsavedChanges: false,
         },
+        nodeHashes: new Map<string, string>(),
+        codeUpdates: new Set<string>(),
+        nodeDeletions: new Set<string>(),
     };
 
     const [state, dispatch] = useReducer(editorReducer, initialState);
+
+    // Initialize node hashes on first load
+    const initializedRef = useRef(false);
+    if (!initializedRef.current) {
+        dispatch({ type: "initializeNodeHashes" });
+        initializedRef.current = true;
+    }
+
+    // tRPC mutation hook
+    const saveChangesMutation = api.workspace.saveChanges.useMutation();
 
     // Class-like API methods
     const editor = {
@@ -984,7 +912,6 @@ export function useEditorState(
         
         // Load code asynchronously
         load: useCallback(async (codeUuid: string, callback?: () => void): Promise<void> => {
-            console.log(codeUuid, state.codes, state.codes[codeUuid]);
             const codeObject = state.codes[codeUuid];
             if (!codeObject) {
                 dispatch({ type: "error", payload: "File was not found" });
@@ -1054,76 +981,91 @@ export function useEditorState(
         }, [dispatch]),
         
         // Change tracking methods
-        getChanges: useCallback(() => state.changeTracker.changes, [state.changeTracker.changes]),
+        getChanges: useCallback(() => {
+            // No longer needed - changes are calculated at save time
+            return [];
+        }, []),
         hasUnsavedChanges: useCallback(() => state.changeTracker.hasUnsavedChanges, [state.changeTracker.hasUnsavedChanges]),
         clearChanges: useCallback(() => dispatch({ type: "clearChanges" }), [dispatch]),
         markSaved: useCallback(() => dispatch({ type: "markSaved" }), [dispatch]),
         
         // Save changes to server
         saveChanges: useCallback(async () => {
-            if (!state.changeTracker.hasUnsavedChanges) return;
+            // Calculate which nodes have changed
+            const changedNodes: any[] = [];
+            const currentHashes = new Map<string, string>();
+            
+            // Create current hashes
+            Object.values(state.nodes).forEach(node => {
+                const nodeData = JSON.stringify(node);
+                const hash = createNodeHash(nodeData);
+                currentHashes.set(node.nodeId, hash);
+                
+                // Check if node has changed
+                const originalHash = state.nodeHashes.get(node.nodeId);
+                if (!originalHash || originalHash !== hash) {
+                    changedNodes.push(node);
+                }
+            });
+            
+            // Get deletions (nodes that were in original hashes but not in current nodes)
+            const deletions: string[] = [];
+            state.nodeHashes.forEach((hash, nodeId) => {
+                if (!state.nodes[nodeId]) {
+                    deletions.push(nodeId);
+                }
+            });
+            
+            // Get code updates
+            const codeUpdates = Array.from(state.codeUpdates);
+            
+            if (changedNodes.length === 0 && deletions.length === 0 && codeUpdates.length === 0) {
+                return; // Nothing to save
+            }
             
             try {
-                const payload = createServerPayload(state.changeTracker.changes, state.gameId);
-                
-                // Use TRPC API
-                const response = await fetch('/api/trpc/workspace.saveChanges', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        json: payload
-                    }),
+                const result = await saveChangesMutation.mutateAsync({
+                    workspaceId: state.gameId,
+                    additions: changedNodes,
+                    deletions: deletions,
+                    codeUpdates: codeUpdates,
                 });
 
-                if (response.ok) {
-                    const result = await response.json();
+                if (result.success) {
+                    // Handle code uploads
+                    if (result.codeUploadUrls) {
+                        // Upload code files to S3
+                        const uploadPromises = Object.entries(result.codeUploadUrls).map(async ([codeUuid, presignedUrl]) => {
+                            const codeObject = state.codes[codeUuid];
+                            if (codeObject?.code) {
+                                const response = await fetch(presignedUrl as string, {
+                                    method: 'PUT',
+                                    body: codeObject.code,
+                                    headers: { 'Content-Type': 'application/x-typescript' }
+                                });
 
-                    if (result.result?.data?.json?.success) {
-                        const data = result.result.data.json;
-                        
-                        // Update IDs if server generated new ones
-                        if (data.nodeIds) {
-                            Object.entries(data.nodeIds).forEach(([clientId, serverId]) => {
-                                dispatch({ type: "updateNodeId", payload: { oldId: clientId, newId: serverId as string } });
-                            });
-                        }
-                        
-                        // Handle code uploads
-                        if (data.codeUploadUrls) {
-                            // Upload code files to S3
-                            const uploadPromises = Object.entries(data.codeUploadUrls).map(async ([clientId, uploadData]) => {
-                                const data = uploadData as { url: string; serverId: string };
-                                const codeObject = state.codes[clientId];
-                                if (codeObject?.code) {
-                                    try {
-                                        await fetch(data.url, {
-                                            method: 'PUT',
-                                            body: codeObject.code,
-                                            headers: { 'Content-Type': 'application/x-typescript' }
-                                        });
-                                        dispatch({ type: "updateCodeId", payload: { oldId: clientId, newId: data.serverId } });
-                                    } catch (uploadError) {
-                                        throw new Error(`Failed to upload code ${clientId}: ${uploadError}`);
-                                    }
+                                console.log(response);
+                                if (!response.ok) {
+                                    throw new Error(`Failed to upload code ${codeUuid}: ${response.statusText}`);
                                 }
-                            });
-                            
-                            await Promise.all(uploadPromises);
-                        }
+                            }
+                        });
                         
-                        dispatch({ type: "markSaved" });
-                        dispatch({ type: "success", payload: "Changes saved successfully" });
-                    } else {
-                        const errorData = result.result?.data;
-                        throw new Error(errorData?.errors?.join(', ') || 'Failed to save changes');
+                        await Promise.all(uploadPromises);
                     }
+                    
+                    // Update node hashes with current hashes
+                    dispatch({ type: "initializeNodeHashes" });
+                    dispatch({ type: "clearCodeUpdates" });
+                    dispatch({ type: "markSaved" });
+                    dispatch({ type: "success", payload: "Changes saved successfully" });
                 } else {
-                    throw new Error('Failed to save changes');
+                    throw new Error(result.errors?.join(', ') || 'Failed to save changes');
                 }
             } catch (error) {
                 dispatch({ type: "error", payload: "Failed to save changes" });
             }
-        }, [state.changeTracker.changes, state.changeTracker.hasUnsavedChanges, state.gameId, state.codes]),
+        }, [state.nodes, state.nodeHashes, state.codeUpdates, state.gameId, state.codes, saveChangesMutation]),
     };
 
     return {

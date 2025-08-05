@@ -34,6 +34,7 @@ export function ClientEditorProvider({
 
     const parsedCodes = Object.entries(codes).reduce((acc: Record<string, WorkspaceCode>, [uuid, url]) => {
         const fromNode = Object.keys(parsedNodes).find(nodeId => getAllCodes(parsedNodes[nodeId]!).some(x => x.uuid == uuid)) ?? "";
+        if(!fromNode) return acc;
         const codeObject = getAllCodes(parsedNodes[fromNode]!).find(x => x.uuid == uuid);
         if (!codeObject) return acc;
         

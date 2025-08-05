@@ -8,7 +8,7 @@ import { useEffect, useState, useRef } from "react";
 import { EditorState, EditorStateAPI, WorkspaceCode } from "./reducer/types";
 import { WorkspaceNode } from "~/server/db/schema";
 import { Badge } from "~/app/components/ui/badge";
-import { WorkspaceTriggerCondition } from "~/lib/templates";
+import { type WorkspaceTriggerCondition } from "~/lib/types";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import { MultyxTypeToColor } from "./utils";
 import { Separator } from "~/app/components/ui/separator";

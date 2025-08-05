@@ -1,5 +1,5 @@
 import type { WorkspaceNode } from "~/server/db/schema";
-import type { WorkspacePlugin } from "~/lib/templates";
+import type { WorkspacePlugin } from "~/lib/types";
 import type { ChangeTracker } from "./changes";
 
 export type WorkspaceCode = {
@@ -41,6 +41,11 @@ export type EditorState = {
 
     // Change tracking
     changeTracker: ChangeTracker;
+    
+    // New save tracking
+    nodeHashes: Map<string, string>; // nodeId to hash
+    codeUpdates: Set<string>; // code UUIDs that need to be updated
+    nodeDeletions: Set<string>; // node IDs that have been deleted
 };
 
 // Type for the new class-like API
@@ -135,4 +140,7 @@ export type EditorAction =
     | { type: "clearChanges" }
     | { type: "markSaved" }
     | { type: "updateNodeId"; payload: { oldId: string; newId: string } }
-    | { type: "updateCodeId"; payload: { oldId: string; newId: string } };
+    | { type: "updateCodeId"; payload: { oldId: string; newId: string } }
+    | { type: "initializeNodeHashes" }
+    | { type: "addCodeUpdate"; payload: string }
+    | { type: "clearCodeUpdates" };

@@ -26,7 +26,7 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from "~/app/components/ui/alert-dialog";
-import { WorkspacePluginList, WorkspacePlugin } from "~/lib/templates";
+import { WorkspacePluginList, type WorkspacePlugin } from "~/lib/types";
 import { useEffect, useState, useRef } from "react";
 import Editor from "@monaco-editor/react";
 import { Input } from "~/app/components/ui/input";
