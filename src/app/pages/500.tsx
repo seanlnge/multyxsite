@@ -6,7 +6,6 @@ import Footer from '../components/footer';
 export default function Error500({ message, redirect }: { message: string, redirect: string } = { message: "Internal server error", redirect: "/" }) {
     return (<main>
         <Navigation />
-        <div className="size-[72px]" />
         <div className="w-full h-[calc(100svh-122px)] flex flex-col justify-center items-center gap-8">
             <h1 className="font-bold text-3xl">500 Error</h1>
             <h3>{message}</h3>

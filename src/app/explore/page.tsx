@@ -3,12 +3,11 @@ import NavigationBar from "../components/navigation";
 import Footer from "../components/footer";
 import Explore from "./explore";
 
-export default async function PricingPage() {
+export default async function ExplorePage() {
     const session = await auth();
 
     return <main>
         <NavigationBar user={session?.user} />
-        <div className="size-[72px]"></div>
         <Explore />
         <Footer user={session?.user} />
     </main>;

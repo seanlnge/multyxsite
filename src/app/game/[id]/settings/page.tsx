@@ -20,7 +20,6 @@ export default async function SettingsPage({ params }: { params: Promise<{ id: s
 
     return (<main>
         <NavigationBar user={session?.user} />
-        <div className="size-[72px]"></div>
         <Settings game={game} savedDeployment={savedDeployment} currentDeployment={runningDeployment} />
         <Footer user={session?.user} />
     </main>);

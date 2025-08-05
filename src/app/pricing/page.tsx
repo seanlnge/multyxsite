@@ -9,7 +9,6 @@ export default async function PricingPage() {
 
     return <main>
         <NavigationBar user={session?.user} />
-        <div className="size-[72px]"></div>
         <Pricing loggedIn={!!session?.user} />
         <Footer user={session?.user} />
     </main>;

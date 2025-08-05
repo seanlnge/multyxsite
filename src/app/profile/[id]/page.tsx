@@ -13,7 +13,6 @@ export default async function Profile({ params }: { params: Promise<{ id: string
     
     return <main>
         <NavigationBar user={session?.user} />
-        <div className="size-[72px]"></div>
         <ProfilePage user={user} />
         <Footer user={session?.user} />
     </main>;

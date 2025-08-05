@@ -74,7 +74,6 @@ export default async function Documentation() {
 
     return <main>
         <Navigation user={session?.user} />
-        <div className="size-[72px]"></div>
         <div className="flex flex-row overflow-hidden">
             <aside className="bg-m-primary-black max-h-[calc(100vh-72px)] w-80 text-m-white font-header font-medium text-sm">
                 <nav className="flex flex-col p-6 gap-6">
