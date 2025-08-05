@@ -10,7 +10,8 @@ import Link from 'next/link';
 import { Textarea } from '../components/ui/textarea';
 import { useToast } from "../components/hooks/use-toast";
 import { Select, SelectContent, SelectValue, SelectTrigger, SelectItem } from '../components/ui/select';
-import { Template } from '~/server/aws/s3';
+import { Template } from '~/lib/templates';
+
 export function UserSetupFlow() {
     const [step, setStep] = useState(1);
     const [displayName, setDisplayName] = useState("");
@@ -35,7 +36,7 @@ export function UserSetupFlow() {
         }
     });
 
-    const { mutate: createGame } = api.game.create.useMutation({
+    const { mutate: createGame } = api.game.createMultyx.useMutation({
         onSuccess: () => {
             setStep(prev => prev + 1);
             setLoaded(true);
@@ -77,7 +78,7 @@ export function UserSetupFlow() {
     }
     const prevStep = () => setStep(prev => Math.min(1, prev - 1));
 
-    return (<div className="flex justify-center items-center min-h-screen bg-[url(/gradient_dream.png)] bg-cover bg-center">
+    return (<div className="flex justify-center items-center min-h-screen bg-[url(/gradient_purple.png)] bg-cover bg-center">
         <Card className="w-full max-w-xl p-6 shadow-xl shadow-black/30 hover:shadow-black/50 transition-all duration-300">
             <CardHeader>
                 <h1 className="text-xl font-bold">
@@ -140,7 +141,7 @@ export function UserSetupFlow() {
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="basic">Basic</SelectItem>
-                                    <SelectItem value="shooter">Shooter</SelectItem>
+                                    <SelectItem value="blackjack">Blackjack</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>

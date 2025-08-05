@@ -737,6 +737,28 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             };
         }
         
+        case "updateNodeName": {
+            const { nodeId, nodeName } = action.payload;
+            const node = state.nodes[nodeId];
+            if (!node) return state;
+            
+            // Deep clone the node and update the name
+            const updatedNode = { ...node, nodeName };
+            const updatedNodes = { ...state.nodes, [nodeId]: updatedNode };
+            
+            // Update currentNode if it's the same node
+            let updatedCurrentNode = state.currentNode;
+            if (state.currentNode?.nodeId === nodeId) {
+                updatedCurrentNode = updatedNode;
+            }
+            
+            return {
+                ...state,
+                nodes: updatedNodes,
+                currentNode: updatedCurrentNode,
+            };
+        }
+        
         case "updateNodeId": {
             const { oldId, newId } = action.payload;
             
@@ -899,6 +921,8 @@ export function useEditorState(
         delete: useCallback((nodeId: string) => dispatch({ type: "delete", payload: nodeId }), [dispatch]),
         createNode: useCallback((nodeType: "trigger" | "interactive" | "function", nodeName: string) => 
             dispatch({ type: "createNode", payload: { nodeType, nodeName } }), [dispatch]),
+        updateNodeName: useCallback((nodeId: string, nodeName: string) => 
+            dispatch({ type: "updateNodeName", payload: { nodeId, nodeName } }), [dispatch]),
         
         // Code actions
         edit: useCallback((codeUuid: string, code: string) => 

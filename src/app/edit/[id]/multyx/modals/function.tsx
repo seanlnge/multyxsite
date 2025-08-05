@@ -7,6 +7,7 @@ import { WorkspaceNode } from "~/server/db/schema";
 import { useEffect, useState } from "react";
 import { Input } from "~/app/components/ui/input";
 import { Plus } from "lucide-react";
+import NodeNameEditor from "../components/NodeNameEditor";
 import {
     Dialog,
     DialogContent,
@@ -26,6 +27,7 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from "~/app/components/ui/alert-dialog";
+import { useEditor } from "../reducer/provider";
 
 // Type highlighting component
 const TypeDisplay = ({ type }: { type: string }) => {
@@ -47,7 +49,9 @@ const TypeDisplay = ({ type }: { type: string }) => {
     );
 };
 
-export default function FunctionModal({ node, state, editor }: { node: WorkspaceNode<"function">, state: EditorState, editor: EditorStateAPI }) {
+export default function FunctionModal({ node }: { node: WorkspaceNode<"function"> }) {
+    const { state, editor } = useEditor();
+    
     // If the current node is not the node, return null
     if(!state.currentNode || state.currentNode.nodeId != node.nodeId) return null;
 
@@ -105,9 +109,14 @@ export default function FunctionModal({ node, state, editor }: { node: Workspace
         <div>
             <div className="flex flex-row gap-2 p-4 items-center justify-between h-18">
                 <h1 className="flex flex-row gap-2 items-center truncate">
-                    <span className="text-2xl font-semibold">
-                        {state.currentNode.nodeName}
-                    </span>
+                    <NodeNameEditor 
+                        nodeId={state.currentNode.nodeId} 
+                        nodeName={state.currentNode.nodeName} 
+                    >
+                        <span className="text-2xl font-semibold">
+                            {state.currentNode.nodeName}
+                        </span>
+                    </NodeNameEditor>
                     <span className="text-gray-500 font-medium capitalize">Function</span>
                 </h1>
                 <AlertDialog>

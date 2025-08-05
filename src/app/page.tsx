@@ -1,5 +1,5 @@
 import NavigationBar from "~/app/components/navigation";
-import { Code, Code2, Compass, Rocket, Wind } from "lucide-react";
+import { Compass, Rocket } from "lucide-react";
 import { auth } from "~/server/auth";
 import { Button } from "./components/ui/button";
 import Link from "next/link";
@@ -9,7 +9,6 @@ export default async function Home() {
     const session = await auth();
     return (<main>
         <NavigationBar user={session?.user} />
-        <div className="size-16"></div>
         <div>
             <div className="bg-m-primary-black p-24 h-[85vh] flex flex-row gap-6 items-center text-m-white border-m-primary-light">
                 <div className="flex-1 pr-24 flex flex-col gap-8 z-20">

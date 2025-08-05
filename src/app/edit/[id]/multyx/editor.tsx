@@ -75,9 +75,9 @@ export function MainEditor() {
         <main className="flex-1 flex flex-row bg-m-white dark:bg-m-black dark:text-m-white max-h-[calc(100vh-96px)]">
             <ResizablePanelGroup direction="horizontal" className="w-full h-full bg-m-white/80 dark:bg-m-black/80">
                 <ResizablePanel className="h-full flex flex-row">
-                    { state.nodeView == "list" && (<ListView state={state} editor={editor} />) }
-                    { state.nodeView == "graph" && (<GraphView state={state} editor={editor} />) }
-                    { state.nodeView == "table" && (<TableView state={state} editor={editor} />) }
+                    { state.nodeView == "list" && (<ListView />) }
+                    { state.nodeView == "graph" && (<GraphView />) }
+                    { state.nodeView == "table" && (<TableView />) }
                 </ResizablePanel>
 
                 <ResizableHandle className="opacity-0" />
@@ -130,7 +130,7 @@ export function MainEditor() {
                                 </Button>
                             </div>
                         </div>
-                        { state.currentNode && !state.modalClosed && <Modal node={state.currentNode} state={state} editor={editor} /> }
+                        { state.currentNode && !state.modalClosed && <Modal node={state.currentNode} /> }
                     </div>
                     <Tabs 
                         value={Array.from(state.openCodes).find(uuid => state.codes[uuid] === state.currentCode) ?? ""} 
@@ -218,7 +218,7 @@ export function MainEditor() {
                             value={state.currentCode?.uuid ?? ""}
                             className="flex-1 mt-0"
                         >
-                            <CodeEditor state={state} editor={editor} />
+                            <CodeEditor />
                         </TabsContent>
                     </Tabs>
                 </ResizablePanel>

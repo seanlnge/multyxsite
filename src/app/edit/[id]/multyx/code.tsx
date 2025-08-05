@@ -16,6 +16,7 @@ import { Button } from "~/app/components/ui/button";
 import { PlusIcon, Search, X } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "~/app/components/ui/dialog";
 import { Input } from "~/app/components/ui/input";
+import { useEditor } from "./reducer/provider";
 
 type ScopeItem = {
     name: string;
@@ -203,7 +204,8 @@ function buildDeclarationString(scopeItems: ScopeItem[], nodes: { [key: string]:
     }).join("\n") + "\n}\nexport {};";
 }
 
-export default function CodeEditor({ state, editor }: { state: EditorState, editor: EditorStateAPI }) {
+export default function CodeEditor() {
+    const { state, editor } = useEditor();
     const darkModeRef = useRef(false); // Theme of the editor
     const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
     const disposableRef = useRef<IDisposable | null>(null);

@@ -28,7 +28,7 @@ export default async function Success({ searchParams }: { searchParams: Promise<
 
     return <main>
         <Navigation user={session?.user} />
-        <div className="flex flex-col gap-8 items-center justify-center h-[calc(100svh-72px)] bg-[url(/gradient_dream.png)]">
+        <div className="flex flex-col gap-8 items-center justify-center h-full bg-[url(/gradient_purple.png)]">
             <h1 className="text-m-black text-3xl">You Now Have <span>{response.tokenTotal.toFixed(2)}</span> Deploy Tokens</h1>
             <p className="text-m-black">Thank you for supporting Multyx and we hope you enjoy your creation experience!</p>
             <div className="flex flex-row gap-24">

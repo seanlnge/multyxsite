@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { Button } from "@/components/ui/button";
 import '@xyflow/react/dist/style.css';
+import { useEditor } from "../../reducer/provider";
 
 // Custom CSS for dark mode controls
 const customStyles = `
@@ -324,13 +325,8 @@ const extractEdgesFromWorkflow = (state: EditorState): Edge[] => {
 };
 
 // Custom control bar component
-const CustomControls = ({ 
-    state, 
-    editor 
-}: { 
-    state: EditorState, 
-    editor: EditorStateAPI 
-}) => {
+const CustomControls = () => {
+    const { state, editor } = useEditor();
     const { zoomIn, zoomOut, fitView } = useReactFlow();
     const [controlsOpen, setControlsOpen] = useState(false);
     
@@ -636,7 +632,8 @@ const extractNodesFromWorkflow = (state: EditorState, onNodeClick?: (nodeId: str
     return [...workflowNodes, ...systemNodes];
 };
 
-function GraphViewContent({ state, editor }: { state: EditorState, editor: EditorStateAPI }) {
+function GraphViewContent() {
+    const { state, editor } = useEditor();
     const { setViewport, fitView } = useReactFlow();
 
     // Inject custom styles for dark mode controls
@@ -703,17 +700,17 @@ function GraphViewContent({ state, editor }: { state: EditorState, editor: Edito
                     color="#e5e7eb"
                     className="dark:opacity-30"
                 />
-                <CustomControls state={state} editor={editor} />
+                <CustomControls />
             </ReactFlow>
         </div>
     );
 }
 
-export default function GraphView({ state, editor }: { state: EditorState, editor: EditorStateAPI }) {
+export default function GraphView() {
     return (
         <div className="w-full h-full bg-m-primary-ultrashallow/20">
             <ReactFlowProvider>
-                <GraphViewContent state={state} editor={editor} />
+                <GraphViewContent />
             </ReactFlowProvider>
         </div>
     );

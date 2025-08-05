@@ -226,7 +226,7 @@ export function SignedOutNavigation() {
         }
     };
 
-    return (<nav className="fixed w-full !z-50 bg-m-black text-m-white shadow-md p-4 flex justify-between items-center border-b-2 border-m-primary-dark">
+    return (<><nav className="fixed w-full !z-50 h-12 bg-m-black text-m-white shadow-md p-4 flex justify-between items-center border-b-2 border-m-primary-dark">
         <Button variant="ghost" onClick={() => router.push("/")}>
             <CircleSlash2 /><span className="text-xl font-bold"> Multyx<span className="text-m-accent">Create</span></span>
         </Button>
@@ -269,15 +269,15 @@ export function SignedOutNavigation() {
             <SheetContent side="right" className="p-4">
                 <div className="flex flex-col gap-4">
                     <a href="#" className="hover:text-blue-500" onClick={() => setOpen(false)}>Home</a>
-                    <a href="#" className="hover:text-blue-500" onClick={() => setOpen(false)}>About</a>
-                    <a href="#" className="hover:text-blue-500" onClick={() => setOpen(false)}>Services</a>
-                    <a href="#" className="hover:text-blue-500" onClick={() => setOpen(false)}>Contact</a>
+                    <a href="#" className="hover:text-blue-500" onClick={() => setOpen(false)}>Documentation</a>
+                    <a href="#" className="hover:text-blue-500" onClick={() => setOpen(false)}>Explore</a>
+                    <a href="#" className="hover:text-blue-500" onClick={() => setOpen(false)}>Pricing</a>
                     <Button variant="outline" className="mt-4">Sign In</Button>
                 </div>
             </SheetContent>
             </Sheet>
         </div>
-    </nav>);
+    </nav><div className="h-12" /></>);
 }
 
 export default function Navigation(props: { user ?: Session['user'] }) {
