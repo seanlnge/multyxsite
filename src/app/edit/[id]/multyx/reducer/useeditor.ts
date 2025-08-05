@@ -21,9 +21,6 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
         case "success":
             return { ...state, success: action.payload ?? "Successfully completed request" };
         
-        case "save":
-            return { ...state, saving: true };
-        
         case "saved":
             return { ...state, saving: false, success: "Your code was saved successfully" };
         
@@ -253,6 +250,47 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             return { 
                 ...state, 
                 currentCode: codeObject,
+            };
+        }
+        
+        case "closeNode": {
+            const nodeId = action.payload;
+            if (!state.nodes[nodeId]) return state;
+            
+            const nodeToClose = state.nodes[nodeId];
+            if (!nodeToClose) return state;
+            
+            // Remove the node from openNodes
+            const updatedOpenNodes = new Set(state.openNodes);
+            updatedOpenNodes.delete(nodeId);
+            
+            // Get all codes associated with the closed node
+            const codesToClose = getAllCodes(nodeToClose).map(code => code.uuid);
+            
+            // Remove associated codes from openCodes
+            const updatedOpenCodes = new Set(state.openCodes);
+            codesToClose.forEach(codeUuid => {
+                updatedOpenCodes.delete(codeUuid);
+            });
+            
+            // Clear currentNode if it was the closed node
+            let updatedCurrentNode = state.currentNode;
+            if (state.currentNode?.nodeId === nodeId) {
+                updatedCurrentNode = undefined;
+            }
+            
+            // Clear currentCode if it was one of the closed codes
+            let updatedCurrentCode = state.currentCode;
+            if (state.currentCode && codesToClose.includes(state.currentCode.uuid)) {
+                updatedCurrentCode = undefined;
+            }
+            
+            return { 
+                ...state, 
+                openNodes: updatedOpenNodes,
+                openCodes: updatedOpenCodes,
+                currentNode: updatedCurrentNode,
+                currentCode: updatedCurrentCode,
             };
         }
         
@@ -912,13 +950,13 @@ export function useEditorState(
         clear: useCallback(() => dispatch({ type: "clear" }), [dispatch]),
         error: useCallback((message?: string) => dispatch({ type: "error", payload: message }), [dispatch]),
         success: useCallback((message?: string) => dispatch({ type: "success", payload: message }), [dispatch]),
-        save: useCallback(() => dispatch({ type: "save" }), [dispatch]),
         saved: useCallback(() => dispatch({ type: "saved" }), [dispatch]),
         collapse: useCallback((value: boolean) => dispatch({ type: "collapse", payload: value }), [dispatch]),
         
         // Node actions
         openNode: useCallback((nodeId?: string) => dispatch({ type: "openNode", payload: nodeId }), [state.nodes, dispatch]),
         delete: useCallback((nodeId: string) => dispatch({ type: "delete", payload: nodeId }), [dispatch]),
+        closeNode: useCallback((nodeId: string) => dispatch({ type: "closeNode", payload: nodeId }), [dispatch]),
         createNode: useCallback((nodeType: "trigger" | "interactive" | "function", nodeName: string) => 
             dispatch({ type: "createNode", payload: { nodeType, nodeName } }), [dispatch]),
         updateNodeName: useCallback((nodeId: string, nodeName: string) => 

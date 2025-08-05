@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "~/app/components/ui/button";
-import { ArrowRight, Trash2, Check, ChevronDown, Plus, Pencil, Settings } from "lucide-react";
+import { ArrowRight, Trash2, Check, ChevronDown, Plus, X } from "lucide-react";
 import { WorkspaceNode } from "~/server/db/schema";
 import { useEffect, useState } from "react";
 import { Badge } from "~/app/components/ui/badge";
@@ -20,10 +20,29 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from "~/app/components/ui/alert-dialog";
-import type { EditorState, EditorStateAPI } from "../reducer/types";
 import { useEditor } from "../reducer/provider";
 
 type Condition = WorkspaceNode<"trigger">["node"]["condition"];
+
+const NodeName = (nodes: Record<string, WorkspaceNode>, uuid: string) => {
+    if(uuid == "client") return "Client";
+    if(uuid == "multyx") return "Multyx";
+    return nodes[uuid]?.nodeName ?? uuid;
+}
+
+const getAvailableEvents = (nodes: Record<string, WorkspaceNode>, uuid: string) => {
+    if(uuid === "client" || uuid === "multyx") {
+        return ["join", "leave", "update"];
+    }
+    const node = nodes[uuid];
+    if(node?.nodeType === "interactive") {
+        return ["join", "leave", "update", "initialize", ...Object.keys((node as WorkspaceNode<"interactive">).node.events)];
+    }
+    if(node?.nodeType === "function" || node?.nodeType === "trigger") {
+        return ["before call", "after call"];
+    }
+    return [];
+}
 
 function ConditionBlock({ condition, nodes, nodeId, conditionPath }: { 
     condition: Condition, 
@@ -32,33 +51,12 @@ function ConditionBlock({ condition, nodes, nodeId, conditionPath }: {
     conditionPath: string[]
 }) {
     const { editor } = useEditor();
-    
-    const NodeName = (uuid: string) => {
-        if(uuid == "client") return "Client";
-        if(uuid == "multyx") return "Multyx";
-        return nodes[uuid]?.nodeName ?? uuid;
-    }
-
-    const getAvailableEvents = (uuid: string) => {
-        if(uuid === "client" || uuid === "multyx") {
-            return ["join", "leave", "update"];
-        }
-        const node = nodes[uuid];
-        if(node?.nodeType === "interactive") {
-            return ["join", "leave", "update", "initialize", ...Object.keys((node as WorkspaceNode<"interactive">).node.events)];
-        }
-        if(node?.nodeType === "function" || node?.nodeType === "trigger") {
-            return ["before call", "after call"];
-        }
-        return [];
-    }
 
     const SingleCondition = ({ condition, nodeUuid, path }: { condition: Condition, nodeUuid: string, path: string[] }) => {
         const [nodeNameOpen, setNodeNameOpen] = useState(false);
         const [stateOpen, setStateOpen] = useState(false);
-        const [isHovered, setIsHovered] = useState(false);
         
-        const availableEvents = getAvailableEvents(nodeUuid);
+        const availableEvents = getAvailableEvents(nodes, nodeUuid);
         
         // Order nodes: interactive first, then client/multyx, then others
         const allNodeNames = [
@@ -76,7 +74,7 @@ function ConditionBlock({ condition, nodes, nodeId, conditionPath }: {
         ];
 
         const handleNodeSelect = (selectedUuid: string, path: string[]) => {
-            const availableEvents = getAvailableEvents(selectedUuid);
+            const availableEvents = getAvailableEvents(nodes, selectedUuid);
             const defaultEvent = availableEvents[0] || "join";
             
             editor.updateTriggerCondition(nodeId, path, selectedUuid, defaultEvent);
@@ -92,85 +90,97 @@ function ConditionBlock({ condition, nodes, nodeId, conditionPath }: {
 
         return (
             <div
-                className={`border rounded-sm p-2 transition-colors cursor-pointer relative ${
+                className={`group border rounded-sm p-2 transition-colors cursor-pointer relative ${
                 condition.positive
                     ? "border-green-500 bg-green-500/30 hover:bg-green-500/60"
                     : "border-red-500 bg-red-500/30 hover:bg-red-500/60"
             }`} 
                 onClick={() => editor.updateTriggerCondition(nodeId, path, condition.uuid, condition.state, !condition.positive)}
-                onMouseEnter={() => setIsHovered(true)}
-                onMouseLeave={() => setIsHovered(false)}
             >
-                <div className="flex flex-row items-center justify-between">
-                    <div className="flex flex-row items-center gap-2">
-                        <span className="font-medium">{NodeName(nodeUuid)}</span>
-                        <span className="text-gray-500">is</span>
-                        <span className="font-mono text-sm">{condition.state}</span>
-                    </div>
-                    {isHovered && (
-                        <div className="flex flex-row gap-1">
-                            <Popover open={nodeNameOpen} onOpenChange={setNodeNameOpen}>
-                                <PopoverTrigger asChild>
-                                    <Button variant="ghost" size="icon" className="h-6 w-6 p-0 hover:bg-blue-500/20">
-                                        <Pencil className="w-3 h-3 text-blue-500" />
-                                    </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-48 p-0">
-                                    <ScrollArea className="max-h-64">
-                                        <div className="p-1">
-                                            {allNodeNames.map(({ uuid, name, type }) => (
-                                                <div
-                                                    key={uuid}
-                                                    className="flex items-center justify-between p-2 rounded-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800"
-                                                    onClick={() => handleNodeSelect(uuid, path)}
-                                                >
-                                                    <span className="text-sm">{name}</span>
-                                                    <Badge variant="outline" className="text-xs capitalize">{type}</Badge>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </ScrollArea>
-                                </PopoverContent>
-                            </Popover>
-                            
-                            <Popover open={stateOpen} onOpenChange={setStateOpen}>
-                                <PopoverTrigger asChild>
-                                    <Button variant="ghost" size="icon" className="h-6 w-6 p-0 hover:bg-green-500/20">
-                                        <Settings className="w-3 h-3 text-green-500" />
-                                    </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-48 p-0">
-                                    <ScrollArea className="max-h-64">
-                                        <div className="p-1">
-                                            {availableEvents.map((event) => (
-                                                <div
-                                                    key={event}
-                                                    className="flex items-center justify-between p-2 rounded-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800"
-                                                    onClick={() => handleEventSelect(event, path)}
-                                                >
-                                                    <span className="text-sm">{event}</span>
-                                                    {event === condition.state && <Check className="w-3 h-3 text-green-500" />}
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </ScrollArea>
-                                </PopoverContent>
-                            </Popover>
-                            
-                            <Button 
-                                variant="ghost" 
-                                size="icon" 
-                                className="h-6 w-6 p-0 hover:bg-red-500/20"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    editor.removeTriggerCondition(nodeId, path);
-                                }}
+                <div className="font-medium flex flex-row items-center gap-2 justify-between">
+                    <Popover open={nodeNameOpen} onOpenChange={setNodeNameOpen}>
+                        <PopoverTrigger asChild className="flex-1" onClick={e => e.stopPropagation()}>
+                            <Badge 
+                                variant="outline" 
+                                className="font-header text-sm text-black dark:text-white cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 flex items-center justify-between gap-1"
                             >
-                                <Trash2 className="w-3 h-3 text-red-500" />
-                            </Button>
-                        </div>
-                    )}
+                                <span className="truncate">{NodeName(nodes, nodeUuid)}</span>
+                                <ChevronDown className="w-3 h-3" />
+                            </Badge>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-48 p-0" align="start">
+                            <ScrollArea className="h-64">
+                                <div className="p-1">
+                                    {allNodeNames.map((node) => (
+                                        <div
+                                            key={node.uuid}
+                                            className={`flex items-center justify-between p-2 rounded-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 ${
+                                                node.uuid === nodeUuid ? "bg-blue-50 dark:bg-blue-900/20" : ""
+                                            }`}
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleNodeSelect(node.uuid, path);
+                                            }}
+                                        >
+                                            <span className="text-sm">{node.name}</span>
+                                            {node.uuid === nodeUuid && <Check className="w-4 h-4 text-blue-600" />}
+                                        </div>
+                                    ))}
+                                </div>
+                            </ScrollArea>
+                        </PopoverContent>
+                    </Popover>
+                    
+                    <ArrowRight className="size-4" />
+                    
+                    <Popover open={stateOpen} onOpenChange={setStateOpen}>
+                        <PopoverTrigger asChild className="flex-1" onClick={e => e.stopPropagation()}>
+                            <Badge 
+                                variant="default" 
+                                className="font-header text-sm text-white cursor-pointer hover:bg-blue-600 flex items-center justify-between gap-1"
+                            >
+                                {condition.state}
+                                <ChevronDown className="w-3 h-3" />
+                            </Badge>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-32 p-0" align="start">
+                            <div className="p-1">
+                                {availableEvents.map((eventName: string) => (
+                                    <div
+                                        key={eventName}
+                                        className={`flex items-center justify-between p-2 rounded-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 ${
+                                            eventName === condition.state ? "bg-blue-50 dark:bg-blue-900/20" : ""
+                                        }`}
+                                        onClick={e => {
+                                            e.stopPropagation();
+                                            handleEventSelect(eventName, path);
+                                        }}
+                                    >
+                                        <span className="text-sm">{eventName}</span>
+                                        {eventName === condition.state && <Check className="w-4 h-4 text-blue-600" />}
+                                    </div>
+                                ))}
+                            </div>
+                        </PopoverContent>
+                    </Popover>
                 </div>
+                
+                {/* Trash can button - only visible on hover and not for single conditions */}
+                {path.length > 0 && (
+                    <div className="absolute -top-2 -right-2">
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className="hidden group-hover:flex h-4 w-4 p-1 rounded-full bg-red-500 text-white"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                editor.removeTriggerCondition(nodeId, path);
+                            }}
+                        >
+                            <X />
+                        </Button>
+                    </div>
+                )}
             </div>
         );
     };
@@ -227,12 +237,6 @@ function ConditionBlock({ condition, nodes, nodeId, conditionPath }: {
 
 // Truth table component
 function TruthTable({ condition, nodes }: { condition: Condition, nodes: { [key: string]: WorkspaceNode } }) {
-    const NodeName = (uuid: string) => {
-        if(uuid == "client") return "Client";
-        if(uuid == "multyx") return "Multyx";
-        return nodes[uuid]?.nodeName ?? uuid;
-    }
-
     // Extract all unique conditions from the condition tree
     const extractConditions = (condition: Condition): Array<{ uuid: string, state: string, positive: boolean }> => {
         const conditions: Array<{ uuid: string, state: string, positive: boolean }> = [];
@@ -325,7 +329,7 @@ function TruthTable({ condition, nodes }: { condition: Condition, nodes: { [key:
                                         }`}
                                     >
                                         <div className="flex items-center gap-2">
-                                            <span className="font-medium">{NodeName(cond.uuid)}</span>
+                                            <span className="font-medium">{NodeName(nodes, cond.uuid)}</span>
                                             <ArrowRight className="w-3 h-3" />
                                             <span className="font-medium">{cond.state}</span>
                                             <span className={`ml-auto text-xs font-medium ${

@@ -59,16 +59,17 @@ export type EditorStateAPI = {
     clear: () => void;
     error: (message?: string) => void;
     success: (message?: string) => void;
-    save: () => void;
     saved: () => void;
     collapse: (value: boolean) => void;
     
     // Node actions
     openNode: (nodeId?: string) => void;
     delete: (nodeId: string) => void;
+    closeNode: (nodeId: string) => void;
     createNode: (nodeType: "trigger" | "interactive" | "function", nodeName: string) => void;
     updateNodeName: (nodeId: string, nodeName: string) => void;
     
+
     // Code actions
     edit: (codeUuid: string, code: string) => void;
     openCode: (codeUuid: string) => void;
@@ -113,13 +114,13 @@ export type EditorAction =
     | { type: "clear" }
     | { type: "error"; payload?: string }
     | { type: "success"; payload?: string }
-    | { type: "save" }
     | { type: "saved" }
     | { type: "edit"; payload: { codeUuid: string; code: string } }
     | { type: "loaded"; payload: { codeUuid: string; code: string } }
     | { type: "delete"; payload: string }
     | { type: "createNode"; payload: { nodeType: "trigger" | "interactive" | "function"; nodeName: string } }
     | { type: "openNode"; payload?: string }
+    | { type: "closeNode"; payload: string }
     | { type: "openCode"; payload: string }
     | { type: "collapse"; payload: boolean }
     | { type: "setCamera"; payload: { x: number; y: number; zoom: number } }

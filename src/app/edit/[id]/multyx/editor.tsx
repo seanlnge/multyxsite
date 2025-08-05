@@ -98,21 +98,33 @@ export function MainEditor() {
                                 const nodeType = state.nodes[nodeId]?.nodeType ?? "function";
                                 const sysType = nodeType.charAt(0).toUpperCase() + nodeType.slice(1);
                                 
-                                return (
+                                return (<div key={nodeId} className="group relative">
                                     <Button
-                                        key={nodeId}
                                         size="icon"
                                         className={`text-m-black dark:text-m-white flex flex-col justify-center items-center gap-0 rounded-sm relative border ${MultyxTypeToColor(sysType, ["bg", "border"])} ${state.currentNode?.nodeId === nodeId ? "scale-110" : ""}`}
                                         onClick={() => {
                                             editor.openNode(nodeId);
-                                            editor.collapse(false);
                                         }}
                                     >
                                         {state.nodes[nodeId]?.nodeName.split(" ").slice(0, 2).map((word, i) =>
                                             <span key={i} className="text-xs">{word.length > 6 ? word.slice(0, 5) + "-" : word}</span>
                                         )}
                                     </Button>
-                                );
+                                    <div className="absolute top-0 right-0">
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="hidden group-hover:flex absolute -top-2 -right-2 p-1 w-4 h-4 rounded-full bg-red-500/80 hover:bg-red-600/90 text-white z-10"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            editor.closeNode(nodeId);
+                                        }}
+                                        tabIndex={-1}
+                                    >
+                                        <X className="w-2 h-2" />
+                                    </Button>
+                                    </div>
+                                </div>);
                             })}
 
                             <div className="mt-auto flex flex-col items-center gap-2 w-12 p-2 border-l border-m-primary/50">

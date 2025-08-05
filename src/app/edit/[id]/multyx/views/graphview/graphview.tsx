@@ -137,7 +137,7 @@ const getGroupedPosition = (node: any, index: number, nodesByType: any) => {
 const CustomNode = ({ data, id }: { data: { label: string; nodeType: string; onNodeClick?: (nodeId: string) => void }, id: string }) => {
     const { setCenter, getInternalNode } = useReactFlow();
     
-    const handleNodeClick = () => {
+    const handleNodeDoubleClick = () => {
         // Center the node on the screen
         const internalNode = getInternalNode(id);
         if(internalNode) {
@@ -145,7 +145,6 @@ const CustomNode = ({ data, id }: { data: { label: string; nodeType: string; onN
             const y = internalNode.position.y + (internalNode.measured?.height ?? 0) / 2;
             setCenter(x, y, { duration: 800, zoom: 1.5 });
         }
-        if(data.onNodeClick) data.onNodeClick(id);
     };
 
     const sysType = data.nodeType.charAt(0).toUpperCase() + data.nodeType.slice(1);
@@ -153,7 +152,8 @@ const CustomNode = ({ data, id }: { data: { label: string; nodeType: string; onN
     return (
         <div 
             className={`px-4 py-2 font-header shadow-lg rounded-lg min-w-[120px] relative cursor-pointer hover:shadow-xl transition-shadow ${MultyxTypeToColor(sysType, ["bg", "border"])}`}
-            onClick={handleNodeClick}
+            onClick={() => data.onNodeClick?.(id)}
+            onDoubleClick={handleNodeDoubleClick}
         >   
             <div className={`text-sm font-medium`}>
                 {data.label}
