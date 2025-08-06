@@ -4,7 +4,7 @@ import { Copy, MoveUp, Pencil, Trash2 } from "lucide-react";
 import type { EditorState, EditorStateAPI } from "../reducer/types";
 import { Button } from "~/app/components/ui/button";
 import { ScrollArea } from "~/app/components/ui/scroll-area";
-import NodeNameEditor from "../components/NodeNameEditor";
+import NodeNameEditor from "../components/nodenameeditor";
 import { useEditor } from "../reducer/provider";
 
 export default function ListView() {

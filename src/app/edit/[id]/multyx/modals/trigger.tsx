@@ -5,7 +5,7 @@ import { ArrowRight, Trash2, Check, ChevronDown, Plus, X } from "lucide-react";
 import { WorkspaceNode } from "~/server/db/schema";
 import { useEffect, useState } from "react";
 import { Badge } from "~/app/components/ui/badge";
-import NodeNameEditor from "../components/NodeNameEditor";
+import NodeNameEditor from "../components/nodenameeditor";
 import { Popover, PopoverContent, PopoverTrigger } from "~/app/components/ui/popover";
 import { ScrollArea } from "~/app/components/ui/scroll-area";
 import { Accordion, AccordionTrigger, AccordionContent, AccordionItem } from "~/app/components/ui/accordion";

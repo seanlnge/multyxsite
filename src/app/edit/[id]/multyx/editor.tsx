@@ -121,7 +121,7 @@ export function MainEditor() {
                                         }}
                                         tabIndex={-1}
                                     >
-                                        <X className="w-2 h-2" />
+                                        <X />
                                     </Button>
                                     </div>
                                 </div>);

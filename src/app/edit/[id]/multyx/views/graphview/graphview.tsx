@@ -62,11 +62,6 @@ import FloatingEdge from "./floatingedge";
 import FloatingConnectionLine from "./floatingconnection";
 import { MultyxTypeToColor } from "../../utils";
 
-const randomOffset = (hash: string) => {
-    const hashInt = hash.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0);
-    return Math.sin(hashInt) * 50 - 25;
-}
-
 // Grid-based random positioning with overlap prevention
 const getGridBasedRandomPosition = (nodeId: string, usedPositions: Set<string>, totalNodes: number) => {
     const hashInt = nodeId.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0);
@@ -78,6 +73,7 @@ const getGridBasedRandomPosition = (nodeId: string, usedPositions: Set<string>, 
     // Try different grid positions until we find an unused one
     for (let attempt = 0; attempt < 100; attempt++) {
         // Use hash to determine grid position (0 to gridWidth exclusive)
+        // 103/64 is a very good approximation of kmh/mph! so these numbers are good for random relative primes
         const gridX = Math.round(Math.sin(hashInt + attempt * 64) * gridWidth / 2);
         const gridY = Math.round(Math.sin(hashInt + attempt * 103) * gridWidth / 2);
 
@@ -151,11 +147,11 @@ const CustomNode = ({ data, id }: { data: { label: string; nodeType: string; onN
     
     return (
         <div 
-            className={`px-4 py-2 font-header shadow-lg rounded-lg min-w-[120px] relative cursor-pointer hover:shadow-xl transition-shadow ${MultyxTypeToColor(sysType, ["bg", "border"])}`}
+            className={`px-4 py-2 font-header shadow-lg rounded-lg w-[120px] relative cursor-pointer hover:shadow-xl transition-shadow ${MultyxTypeToColor(sysType, ["bg", "border"])}`}
             onClick={() => data.onNodeClick?.(id)}
             onDoubleClick={handleNodeDoubleClick}
         >   
-            <div className={`text-sm font-medium`}>
+            <div className={`text-sm font-medium truncate`}>
                 {data.label}
             </div>
             <Handle

@@ -7,7 +7,7 @@ import { WorkspaceNode } from "~/server/db/schema";
 import { useEffect, useState } from "react";
 import { Input } from "~/app/components/ui/input";
 import { Plus } from "lucide-react";
-import NodeNameEditor from "../components/NodeNameEditor";
+import NodeNameEditor from "../components/nodenameeditor";
 import {
     Dialog,
     DialogContent,
@@ -145,7 +145,6 @@ export default function FunctionModal({ node }: { node: WorkspaceNode<"function"
                 </AlertDialog>
             </div>
             
-            {/* --- Parameter section --- */}
             <div className="flex flex-col gap-2 p-4">
                 <div className="flex items-center justify-between mb-2">
                     <div className="font-semibold text-lg">Parameters</div>
@@ -156,7 +155,7 @@ export default function FunctionModal({ node }: { node: WorkspaceNode<"function"
                                 Edit Parameters
                             </Button>
                         </DialogTrigger>
-                        <DialogContent className="sm:max-w-[500px] dark:bg-m-primary-blueshift dark:text-violet-200 dark:border-m-primary-shallowultralight">
+                        <DialogContent className="sm:max-w-[500px] dark:bg-m-black/70 dark:text-white">
                             <DialogHeader>
                                 <DialogTitle>Edit Function Parameters</DialogTitle>
                             </DialogHeader>
@@ -202,7 +201,10 @@ export default function FunctionModal({ node }: { node: WorkspaceNode<"function"
                             </div>
                             
                             <DialogFooter>
-                                <Button className="dark:bg-m-primary-shallowdark dark:text-m-white dark:hover:bg-m-black" onClick={handleUpdate}>
+                                <Button variant="outline" onClick={() => setIsDialogOpen(false)} className="dark:bg-m-black">
+                                    Cancel
+                                </Button>
+                                <Button className="dark:bg-m-accent dark:text-m-black dark:hover:bg-m-white transition-colors duration-300" onClick={handleUpdate}>
                                     Update Parameters
                                 </Button>
                             </DialogFooter>
@@ -224,7 +226,6 @@ export default function FunctionModal({ node }: { node: WorkspaceNode<"function"
                     )}
                 </div>
             </div>
-            {/* --- End parameter section --- */}
         </div>
     );
 }

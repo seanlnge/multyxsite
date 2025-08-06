@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "~/app/components/ui/button";
 import { Input } from "~/app/components/ui/input";
 import {
     AlertDialog,
@@ -13,7 +12,6 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from "~/app/components/ui/alert-dialog";
-import type { EditorStateAPI } from "../reducer/types";
 import { useEditor } from "../reducer/provider";
 
 interface NodeNameEditorProps {
@@ -56,13 +54,13 @@ export default function NodeNameEditor({ nodeId, nodeName, children }: NodeNameE
         <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
             <AlertDialogTrigger asChild>
                 <div 
-                    className="cursor-pointer hover:underline"
+                    className="cursor-pointer hover:underline font-header truncate"
                     onClick={handleOpen}
                 >
                     {children}
                 </div>
             </AlertDialogTrigger>
-            <AlertDialogContent className="dark:bg-m-primary-blueshift dark:text-violet-200 dark:border-m-primary-shallowultralight">
+            <AlertDialogContent className="dark:bg-m-black/70 dark:text-white">
                 <AlertDialogHeader>
                     <AlertDialogTitle className="text-left">
                         Changing the name for '{nodeName}'
@@ -74,22 +72,15 @@ export default function NodeNameEditor({ nodeId, nodeName, children }: NodeNameE
                         onChange={(e) => setNewName(e.target.value)}
                         onKeyDown={handleKeyPress}
                         placeholder="Enter new name"
-                        className="dark:bg-m-primary-shallowdark dark:text-m-white dark:border-m-primary-shallowultralight"
+                        className="dark:bg-m-primary-blueshift dark:text-m-white"
                         autoFocus
                     />
                 </div>
                 <AlertDialogFooter>
-                    <AlertDialogCancel 
-                        onClick={handleCancel}
-                        className="dark:bg-m-primary-shallowdark dark:text-m-white dark:hover:bg-m-black"
-                    >
+                    <AlertDialogCancel onClick={handleCancel} className="dark:bg-m-black">
                         Cancel
                     </AlertDialogCancel>
-                    <AlertDialogAction 
-                        onClick={handleSave}
-                        className="dark:bg-m-primary-shallowdark dark:text-m-white dark:hover:bg-m-black"
-                        disabled={!newName.trim()}
-                    >
+                    <AlertDialogAction onClick={handleSave} disabled={!newName.trim()} className="bg-m-accent text-m-black">
                         Save
                     </AlertDialogAction>
                 </AlertDialogFooter>
