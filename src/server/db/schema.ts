@@ -13,7 +13,7 @@ import {
     varchar,
 } from "drizzle-orm/pg-core";
 import { type AdapterAccount } from "next-auth/adapters";
-import { WorkspaceFunction, WorkspaceInteractive, WorkspaceTrigger } from "~/lib/templates";
+import { WorkspaceFunction, WorkspaceInteractive, WorkspaceSpace, WorkspaceTrigger } from "~/lib/templates";
 
 export const createTable = pgTableCreator((name) => `multyxsite_${name}`);
 
@@ -163,7 +163,7 @@ export const workspaces = createTable("workspace", {
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull()
 });
 
-export const workspaceNodeTypes = pgEnum("node_type", ["interactive", "trigger", "function"]);
+export const workspaceNodeTypes = pgEnum("node_type", ["interactive", "trigger", "function", "space"]);
 export type WorkspaceNodeTypes = (typeof workspaceNodeTypes.enumValues)[number];
 
 export const workspaceNodes = createTable("workspace_node", {
@@ -171,7 +171,7 @@ export const workspaceNodes = createTable("workspace_node", {
     nodeId: varchar("node_id", { length: 256 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
     nodeType: workspaceNodeTypes("node_type").notNull(),
     nodeName: varchar("node_name", { length: 256 }).notNull(),
-    node: jsonb("node").notNull().$type<WorkspaceTrigger | WorkspaceInteractive | WorkspaceFunction>(),
+    node: jsonb("node").notNull().$type<WorkspaceTrigger | WorkspaceInteractive | WorkspaceFunction | WorkspaceSpace>(),
     createdAt: timestamp("created_at", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull(),
 });
@@ -283,7 +283,7 @@ export type Game = Merge<typeof games.$inferSelect & { deployment?: Deployment, 
 export type Workspace = Merge<typeof workspaces.$inferSelect & { game?: Game, nodes?: WorkspaceNode[] }>;
 export type WorkspaceNode<T extends WorkspaceNodeTypes = WorkspaceNodeTypes> = Merge<
     typeof workspaceNodes.$inferSelect & { nodeType: T } &
-    { node: T extends "trigger" ? WorkspaceTrigger : T extends "interactive" ? WorkspaceInteractive : WorkspaceFunction }
+    { node: T extends "trigger" ? WorkspaceTrigger : T extends "interactive" ? WorkspaceInteractive : T extends "function" ? WorkspaceFunction : T extends "space" ? WorkspaceSpace : never }
 >;
 export type NodeFlow = { [key: string]: string[] };
 export type Deployment = Merge<typeof deployments.$inferSelect & { game?: Game }>;

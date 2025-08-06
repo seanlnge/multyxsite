@@ -66,7 +66,7 @@ export type EditorStateAPI = {
     openNode: (nodeId?: string) => void;
     delete: (nodeId: string) => void;
     closeNode: (nodeId: string) => void;
-    createNode: (nodeType: "trigger" | "interactive" | "function", nodeName: string) => void;
+    createNode: (nodeType: "trigger" | "interactive" | "function" | "space", nodeName: string) => void;
     updateNodeName: (nodeId: string, nodeName: string) => void;
     
 
@@ -118,7 +118,7 @@ export type EditorAction =
     | { type: "edit"; payload: { codeUuid: string; code: string } }
     | { type: "loaded"; payload: { codeUuid: string; code: string } }
     | { type: "delete"; payload: string }
-    | { type: "createNode"; payload: { nodeType: "trigger" | "interactive" | "function"; nodeName: string } }
+    | { type: "createNode"; payload: { nodeType: "trigger" | "interactive" | "function" | "space"; nodeName: string } }
     | { type: "openNode"; payload?: string }
     | { type: "closeNode"; payload: string }
     | { type: "openCode"; payload: string }

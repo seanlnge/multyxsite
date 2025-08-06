@@ -62,9 +62,13 @@ import FloatingEdge from "./floatingedge";
 import FloatingConnectionLine from "./floatingconnection";
 import { MultyxTypeToColor } from "../../utils";
 
+const hashNode = (nodeId: string) => {
+    return nodeId.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0);
+}
+
 // Grid-based random positioning with overlap prevention
 const getGridBasedRandomPosition = (nodeId: string, usedPositions: Set<string>, totalNodes: number) => {
-    const hashInt = nodeId.split("").reduce((acc, char) => acc + char.charCodeAt(0), 0);
+    const hashInt = hashNode(nodeId);
     
     // Grid parameters
     const gridSize = 150; // Size of each grid cell
@@ -97,7 +101,19 @@ const getGridBasedRandomPosition = (nodeId: string, usedPositions: Set<string>, 
 }
 
 // Circular layout function
-const getCircularPosition = (index: number, total: number, radius: number = 200) => {
+const getCircularPosition = (nodeId: string, total: number, radius: number = 200, indexSet: Set<number> = new Set()) => {
+    let index = hashNode(nodeId) % total;
+
+    let iterCount = 0;
+    while(iterCount < 100) {
+        index += 1;
+        index %= total;
+        iterCount++;
+
+        if(!indexSet.has(index)) break;
+    }
+    indexSet.add(index);
+    
     const angle = (index / total) * 2 * Math.PI;
     return {
         x: Math.cos(angle) * radius,
@@ -112,12 +128,13 @@ const getGroupedPosition = (node: any, index: number, nodesByType: any) => {
     const nodesInType = nodesByType[nodeType];
     const indexInType = nodesInType.findIndex((n: any) => n.nodeId === node.nodeId);
     
-    // Position groups in a square pattern
+    // Position groups in a pattern
     const groupPositions = [
         { x: -300, y: -200 }, // triggers (top-left)
         { x: 300, y: -200 },  // interactive (top-right)
         { x: -300, y: 200 },  // functions (bottom-left)
-        { x: 300, y: 200 },   // client/multyx (bottom-right)
+        { x: 300, y: 200 },   // space (bottom-right)
+        { x: 0, y: 0 },       // client/multyx (center)
     ];
     
     const basePos = groupPositions[typeIndex] || { x: 0, y: 0 };
@@ -314,6 +331,35 @@ const extractEdgesFromWorkflow = (state: EditorState): Edge[] => {
                     style: { stroke: '#666', strokeDasharray: '5,5' } // Dashed line
                 });
             });
+        } else if (node.nodeType === "space") {
+            const spaceNode = node as WorkspaceNode<"space">;
+            
+            // Create edges from space to each referenced node in code.references (dashed lines)
+            // Get references from both the node's code object (existing) and state codes (new)
+            const spaceCodeUuid = spaceNode.node.code.uuid;
+            const spaceCode = state.codes[spaceCodeUuid];
+            const nodeReferences = spaceNode.node.code.references || [];
+            const stateReferences = spaceCode?.references || [];
+            
+            // Combine both sources of references, removing duplicates
+            const allReferences = [...new Set([...nodeReferences, ...stateReferences])];
+            
+            allReferences.forEach((referencedNodeId) => {
+                const edgeId = `${nodeId}-reference-${referencedNodeId}`;
+                if(edgeIds.has(edgeId)) return;
+                edgeIds.add(edgeId);
+                
+                edges.push({
+                    id: edgeId,
+                    source: referencedNodeId, // Reversed: from referenced node
+                    sourceHandle: 'source',
+                    target: nodeId, // Reversed: to referencing node
+                    targetHandle: 'target',
+                    type: 'floating',
+                    markerEnd: { type: MarkerType.ArrowClosed },
+                    style: { stroke: '#666', strokeDasharray: '5,5' } // Dashed line
+                });
+            });
         }
     });
     
@@ -430,6 +476,7 @@ const extractNodesFromWorkflow = (state: EditorState, onNodeClick?: (nodeId: str
         trigger: nodes.filter(n => n.nodeType === 'trigger'),
         interactive: nodes.filter(n => n.nodeType === 'interactive'),
         function: nodes.filter(n => n.nodeType === 'function'),
+        space: nodes.filter(n => n.nodeType === 'space'),
     };
     
     const workflowNodes: Node[] = [];
@@ -527,6 +574,28 @@ const extractNodesFromWorkflow = (state: EditorState, onNodeClick?: (nodeId: str
                 });
             });
             
+            yOffset += verticalSpacing;
+            
+            // Position space nodes at the very bottom
+            nodeTypes.space.forEach((node, index) => {
+                const totalSpaces = nodeTypes.space.length;
+                const startX = -(totalSpaces - 1) * horizontalSpacing / 2;
+                
+                workflowNodes.push({
+                    id: node.nodeId,
+                    type: 'custom',
+                    position: { 
+                        x: startX + index * horizontalSpacing, 
+                        y: yOffset
+                    },
+                    data: { 
+                        label: node.nodeName, 
+                        nodeType: node.nodeType, 
+                        onNodeClick 
+                    },
+                });
+            });
+            
             // Position system nodes
             if (systemNodes[0]) systemNodes[0].position = { x: -400, y: 0 };
             if (systemNodes[1]) systemNodes[1].position = { x: 400, y: 0 };
@@ -537,8 +606,9 @@ const extractNodesFromWorkflow = (state: EditorState, onNodeClick?: (nodeId: str
             const allNodes = [...nodes, ...systemNodes.map(n => ({ nodeId: n.id, nodeName: n.data.label, nodeType: n.data.nodeType }))];
             const radius = 200 + allNodes.length * 10;
             
-            allNodes.forEach((node, index) => {
-                const position = getCircularPosition(index, allNodes.length, radius);
+            const indexSet = new Set<number>();
+            allNodes.forEach((node) => {
+                const position = getCircularPosition(node.nodeId, allNodes.length, radius, indexSet);
                 
                 if (node.nodeId === 'client' || node.nodeId === 'multyx') {
                     const systemNode = systemNodes.find(n => n.id === node.nodeId);
@@ -566,6 +636,7 @@ const extractNodesFromWorkflow = (state: EditorState, onNodeClick?: (nodeId: str
                 trigger: nodeTypes.trigger,
                 interactive: nodeTypes.interactive,
                 function: nodeTypes.function,
+                space: nodeTypes.space,
                 client: [{ nodeId: 'client', nodeName: 'Client', nodeType: 'client' }],
                 multyx: [{ nodeId: 'multyx', nodeName: 'Multyx', nodeType: 'multyx' }],
             };

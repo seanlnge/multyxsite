@@ -122,13 +122,24 @@ function generateScopeItems(codeUuid: string, nodeUuid: string, nodes: { [key: s
             }))
         ];
     }
+
+    const spaceScopeItems = (node: WorkspaceNode<"space">): ScopeItem[] => {
+        return [
+            {
+                name: node.nodeName.replaceAll(" ", "_"),
+                typeString: "Space",
+                colorString: MultyxTypeToColor("Space", ["text"])
+            }
+        ];
+    }
     
     if(node.nodeType === "function") items.push(...functionScopeItems(node as WorkspaceNode<"function">))
     else if(node.nodeType === "interactive") items.push(...interactiveScopeItems(node as WorkspaceNode<"interactive">))
     else if(node.nodeType === "trigger") items.push(...triggerScopeItems(node as WorkspaceNode<"trigger">))
+    else if(node.nodeType === "space") items.push(...spaceScopeItems(node as WorkspaceNode<"space">))
 
     // Add references from the node's code
-    if (node.nodeType === "function" || node.nodeType === "trigger" || node.nodeType === "interactive") {
+    if (node.nodeType === "function" || node.nodeType === "trigger" || node.nodeType === "interactive" || node.nodeType === "space") {
         let code;
         if (node.nodeType === "function") {
             code = (node as WorkspaceNode<"function">).node.code;
@@ -136,6 +147,8 @@ function generateScopeItems(codeUuid: string, nodeUuid: string, nodes: { [key: s
             code = (node as WorkspaceNode<"trigger">).node.code;
         } else if (node.nodeType === "interactive") {
             code = (node as WorkspaceNode<"interactive">).node.code;
+        } else if (node.nodeType === "space") {
+            code = (node as WorkspaceNode<"space">).node.code;
         }
         
         if (code) {
@@ -185,6 +198,7 @@ function buildDeclarationString(scopeItems: ScopeItem[], nodes: { [key: string]:
         if(typeString == "Client[]") return `\tconst ${scopeItem.name}: Multyx.Client[];`;
         if(typeString == "Interactive") return `\tconst ${scopeItem.name}: Multyx.MultyxTeam;`;
         if(typeString == "Trigger") return `\tconst ${scopeItem.name}: (() => void) => void;`;
+        if(typeString == "Space") return `\tconst ${scopeItem.name}: Multyx.Space;`;
         if(typeString == "Function") {
             // Find the function node using the UUID
             const functionNode = scopeItem.uuid ? nodes[scopeItem.uuid] as WorkspaceNode<"function"> | undefined : undefined;

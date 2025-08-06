@@ -54,7 +54,7 @@ export function MainEditor() {
     // Create node dialog state
     const [isCreateNodeDialogOpen, setIsCreateNodeDialogOpen] = useState(false);
     const [newNodeName, setNewNodeName] = useState("");
-    const [newNodeType, setNewNodeType] = useState<"trigger" | "interactive" | "function">("function");
+    const [newNodeType, setNewNodeType] = useState<"trigger" | "interactive" | "function" | "space">("function");
 
     useEffect(() => {
         if(!state.currentNode) return;
@@ -253,7 +253,7 @@ export function MainEditor() {
                         </div>
                         <div className="grid gap-2">
                             <div className="text-sm font-medium">Node Type</div>
-                            <Select value={newNodeType} onValueChange={(value: "trigger" | "interactive" | "function") => setNewNodeType(value)}>
+                            <Select value={newNodeType} onValueChange={(value) => setNewNodeType(value as "trigger" | "interactive" | "function" | "space")}>
                                 <SelectTrigger>
                                     <SelectValue />
                                 </SelectTrigger>
@@ -261,6 +261,7 @@ export function MainEditor() {
                                     <SelectItem value="function">Function</SelectItem>
                                     <SelectItem value="interactive">Interactive</SelectItem>
                                     <SelectItem value="trigger">Trigger</SelectItem>
+                                    <SelectItem value="space">Space</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>

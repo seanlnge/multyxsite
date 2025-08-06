@@ -138,6 +138,8 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 initialCode = `// Interactive: ${nodeName}\n// Add your interactive logic here\n\n`;
             } else if (nodeType === "trigger") {
                 initialCode = `// Trigger: ${nodeName}\n// Add your trigger logic here\n\n`;
+            } else if (nodeType === "space") {
+                initialCode = `// Space: ${nodeName}\n// Add your frontend code here\n\n`;
             }
             
             // Create the code for the node
@@ -193,6 +195,18 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                             and: null,
                             or: null
                         }
+                    }
+                } as any;
+            } else if (nodeType === "space") {
+                newNode = {
+                    nodeId,
+                    nodeType: "space" as const,
+                    nodeName,
+                    workspaceId: state.gameId,
+                    node: {
+                        code: { uuid: codeUuid, references: [] },
+                        html: "<div>\n\t<h1>This is the HTML for my space!</h1>\n</div>",
+                        css: "h1 { color: blue; }"
                     }
                 } as any;
             } else {
@@ -956,8 +970,17 @@ export function useEditorState(
         // Node actions
         openNode: useCallback((nodeId?: string) => dispatch({ type: "openNode", payload: nodeId }), [state.nodes, dispatch]),
         delete: useCallback((nodeId: string) => dispatch({ type: "delete", payload: nodeId }), [dispatch]),
-        closeNode: useCallback((nodeId: string) => dispatch({ type: "closeNode", payload: nodeId }), [dispatch]),
-        createNode: useCallback((nodeType: "trigger" | "interactive" | "function", nodeName: string) => 
+        closeNode: useCallback((nodeId: string) => {
+            dispatch({ type: "closeNode", payload: nodeId });
+            if (state.currentNode?.nodeId === nodeId) {
+                const nodes = state.openNodes.values();
+                const node1 = nodes.next().value;
+                const node2 = nodes.next().value;
+                if (node1 && node1 !== nodeId) dispatch({ type: "openNode", payload: node1 });
+                else if (node2) dispatch({ type: "openNode", payload: node2 });
+            }
+        }, [state.nodes, state.openNodes, state, dispatch]),
+        createNode: useCallback((nodeType: "trigger" | "interactive" | "function" | "space", nodeName: string) => 
             dispatch({ type: "createNode", payload: { nodeType, nodeName } }), [dispatch]),
         updateNodeName: useCallback((nodeId: string, nodeName: string) => 
             dispatch({ type: "updateNodeName", payload: { nodeId, nodeName } }), [dispatch]),

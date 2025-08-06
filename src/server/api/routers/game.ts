@@ -279,14 +279,14 @@ export const gameRouter = createTRPCRouter({
                 gameId,
                 createdById: user.id,
                 ide: "multyx",
-                codes: Object.keys(template.backend.codes)
+                codes: Object.keys(template.codes)
             });
 
             // Store template code into to s3
-            await aws.s3.StoreTemplate(gameId, template.backend.codes);
+            await aws.s3.StoreTemplate(gameId, template.codes);
 
             // Store nodes to db
-            await ctx.db.insert(workspaceNodes).values(template.backend.nodes);
+            await ctx.db.insert(workspaceNodes).values(template.nodes);
 
             return { id: gameId };
         }),

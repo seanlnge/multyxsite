@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z, ZodType } from "zod";
 import { WorkspaceTrigger, WorkspaceInteractive, WorkspaceFunction, WorkspaceCode } from "./templates";
 
 // Workspace types from templates.ts
@@ -88,7 +88,7 @@ export type WorkspacePlugin = {
 }
 
 // Zod schemas for workspace types
-export const WorkspaceTriggerConditionSchema = z.object({
+export const WorkspaceTriggerConditionSchema: ZodType<WorkspaceTriggerCondition> = z.object({
     positive: z.boolean(),
     uuid: z.string(),
     state: z.string(),
@@ -144,15 +144,22 @@ export const WorkspaceFunctionSchema = z.object({
     returnType: z.string(),
 });
 
+export const WorkspaceSpaceSchema = z.object({
+    code: WorkspaceCodeSchema,
+    html: z.string(),
+    css: z.string(),
+});
+
 // Zod schema for workspace node
 export const zodNodeSchema = z.object({
     nodeId: z.string(),
-    nodeType: z.enum(["trigger", "interactive", "function"]),
+    nodeType: z.enum(["trigger", "interactive", "function", "space"]),
     nodeName: z.string(),
     node: z.union([
         WorkspaceTriggerSchema,
         WorkspaceInteractiveSchema,
         WorkspaceFunctionSchema,
+        WorkspaceSpaceSchema,
     ]),
     createdAt: z.any(),
     updatedAt: z.any(),

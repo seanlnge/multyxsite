@@ -1,4 +1,4 @@
-import type { WorkspaceFunction, WorkspaceInteractive, WorkspaceTrigger } from "~/lib/templates";
+import type { WorkspaceFunction, WorkspaceInteractive, WorkspaceTrigger, WorkspaceSpace } from "~/lib/templates";
 import type { WorkspaceNode } from "~/server/db/schema";
 
 export function getAllCodes(node: WorkspaceNode) {
@@ -11,6 +11,8 @@ export function getAllCodes(node: WorkspaceNode) {
         const initializationCode = { uuid: interactiveNode.code.uuid, codeName: "initialize", references: interactiveNode.code.references };
         const eventCodes = Object.entries(interactiveNode.events).map(([key, value]) => ({ uuid: value, codeName: key, references: [] }));
         return [initializationCode, ...eventCodes];
+    } else if(node.nodeType == "space") {
+        return [{ uuid: (node.node as WorkspaceSpace).code.uuid, codeName: "space", references: node.node.code.references }];
     }
 
     return [];
@@ -31,6 +33,7 @@ function TypeToBorderColor(type: string) {
     if(type === "Interactive") return "border-yellow-500";
     if(type === "Function") return "border-blue-500";
     if(type === "Trigger") return "border-red-500";
+    if(type === "Space") return "border-orange-500";
     if(type === "Multyx") return "border-purple-500";
     return "border-m-black dark:border-m-white";
 }
@@ -41,6 +44,7 @@ function TypeToBgColor(type: string) {
     if(type === "Interactive") return "bg-yellow-500/50";
     if(type === "Function") return "bg-blue-500/50";
     if(type === "Trigger") return "bg-red-500/50";
+    if(type === "Space") return "bg-orange-500/50";
     if(type === "Multyx") return "bg-purple-500/50";
     return "bg-m-black dark:bg-m-white";
 }
@@ -51,6 +55,7 @@ function TypeToTextColor(type: string) {
     if(type === "Interactive") return "text-yellow-500";
     if(type === "Function") return "text-blue-500";
     if(type === "Trigger") return "text-red-500";
+    if(type === "Space") return "text-orange-500";
     if(type === "Multyx") return "text-purple-500";
     return "text-m-black dark:text-m-white";
 } 
@@ -61,6 +66,7 @@ function TypeToHoverTextColor(type: string) {
     if(type === "Interactive") return "hover:text-yellow-500";
     if(type === "Function") return "hover:text-blue-500";
     if(type === "Trigger") return "hover:text-red-500";
+    if(type === "Space") return "hover:text-orange-500";
     if(type === "Multyx") return "hover:text-purple-500";
     return "hover:text-m-black dark:hover:text-m-white";
 }
@@ -72,6 +78,7 @@ function TypeToHoverBorderColor(type: string) {
     if(type === "Interactive") return "hover:border-yellow-500";
     if(type === "Function") return "hover:border-blue-500";
     if(type === "Trigger") return "hover:border-red-500";
+    if(type === "Space") return "hover:border-orange-500";
     if(type === "Multyx") return "hover:border-purple-500";
     return "hover:border-m-black dark:hover:border-m-white";
 }
@@ -82,6 +89,7 @@ function TypeToHoverBgColor(type: string) {
     if(type === "Interactive") return "hover:bg-yellow-500";
     if(type === "Function") return "hover:bg-blue-500";
     if(type === "Trigger") return "hover:bg-red-500";
+    if(type === "Space") return "hover:bg-orange-500";
     if(type === "Multyx") return "hover:bg-purple-500";
     return "hover:bg-m-black dark:hover:bg-m-white";
 }
