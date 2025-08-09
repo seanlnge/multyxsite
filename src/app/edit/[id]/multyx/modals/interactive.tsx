@@ -226,7 +226,7 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
         editor.openCode(node.node.code.uuid);
     }, [node.node.code.uuid]);
 
-    return (<ScrollArea className="h-full w-full">
+    return (
         <div className="flex flex-col h-full w-full gap-2 p-4">
             <div className="flex flex-row gap-2 items-center justify-between h-18">
                 <div className="flex flex-row gap-2 items-center">
@@ -425,7 +425,5 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
                 </Accordion>
             </div>
         </div>
-        <ScrollBar orientation="vertical" className="w-1" />
-    </ScrollArea>
     );
 }

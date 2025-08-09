@@ -299,10 +299,10 @@ export default function CodeEditor() {
     // When the editor is mounted, add multyx autofill and type definitions
     const monacoMount = (editor: editor.IStandaloneCodeEditor, monaco: Monaco) => {
         // Add multyx type definitions
-        monaco.languages.typescript.typescriptDefaults.addExtraLib(MultyxTypeDeclaration, 'file:///multyx.d.ts');
+        if(state.currentCode?.language == "ts") monaco.languages.typescript.typescriptDefaults.addExtraLib(MultyxTypeDeclaration, 'file:///multyx.d.ts');
 
         // Ignore the "return outside function" error TS1108
-        monaco.languages.typescript.typescriptDefaults.setDiagnosticsOptions({ diagnosticCodesToIgnore: [1108] });
+        if(state.currentCode?.language == "ts") monaco.languages.typescript.typescriptDefaults.setDiagnosticsOptions({ diagnosticCodesToIgnore: [1108] });
 
         // Set the theme
         monaco.editor.defineTheme('nightowl', nightOwl as any);
@@ -367,7 +367,7 @@ export default function CodeEditor() {
                     enabled: false
                 }
             }}
-            language="typescript"
+            language={state.currentCode?.language == "ts" ? "typescript" : state.currentCode?.language == "js" ? "javascript" : state.currentCode?.language == "html" ? "html" : "css"}
             value={state.currentCode?.code ?? ""}
             onMount={monacoMount}
             onChange={code => {

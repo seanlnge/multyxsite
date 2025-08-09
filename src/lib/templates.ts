@@ -24,13 +24,14 @@ export type WorkspaceFunction = {
 
 export type WorkspaceSpace = {
     code: WorkspaceCode;
-    html: string;
-    css: string;
+    html: WorkspaceCode;
+    css: WorkspaceCode;
 }
 
-export type WorkspaceCode = {
+export type WorkspaceCode<T = "ts" | "js" | "html" | "css"> = {
     uuid: string;
     references: string[];
+    language: T;
 }
 
 
@@ -53,12 +54,6 @@ type TemplateClient = {
     initialSpace: string;
     nodeSettings?: { [key: string]: any };
 };
-
-type TemplateSpace = {
-    nodeType: "space";
-    nodeName: string;
-    code: WorkspaceCode;
-}
 
 const BasicTemplate: TemplateNode = {
     client: {
@@ -83,7 +78,8 @@ const BasicTemplate: TemplateNode = {
             },
             code: {
                 uuid: "for(const client of clients) {\n\tclient.shared.direction = Math.atan2(client.controller.mouse.y - client.shared.y, client.controller.mouse.x - client.shared.x);\n\tclient.shared.x += Math.cos(client.shared.direction) * 100 * multyx.deltaTime;\n\tclient.shared.y += Math.sin(client.shared.direction) * 100 * multyx.deltaTime;\n}",
-                references: []
+                references: [],
+                language: "ts"
             },
             localId: "1"
         },
@@ -92,7 +88,8 @@ const BasicTemplate: TemplateNode = {
             nodeName: "Game Chat",
             code: {
                 uuid: "// lmao there is no code here\n// this is just a test trigger that lowk does nothing",
-                references: []
+                references: [],
+                language: "ts"
             },
             events: {
                 "initialize": "self.chat = [];",
@@ -113,7 +110,8 @@ const BasicTemplate: TemplateNode = {
             },
             code: {
                 uuid: "// lmao there is no code here\n// this is just a test trigger that lowk does nothing",
-                references: []
+                references: [],
+                language: "ts"
             },
             settings: {},
             localId: "4"
@@ -142,7 +140,8 @@ const BasicTemplate: TemplateNode = {
             },
             code: {
                 uuid: "// lmao there is no code here\n// this is just a test trigger that lowk does nothing",
-                references: []
+                references: [],
+                language: "ts"
             },
             localId: "3"
         },
@@ -151,7 +150,8 @@ const BasicTemplate: TemplateNode = {
             nodeName: "Addition",
             code: {
                 uuid: "return a + b;",
-                references: []
+                references: [],
+                language: "ts"
             },
             parameters: [
                 {
@@ -184,7 +184,8 @@ const BlackjackTemplate: TemplateNode = {
             nodeName: "shuffle",
             code: {
                 uuid: "for(let i = 0; i < deck.length; i++) {\n\tconst j = Math.floor(Math.random() * (i + 1));\n\t[deck[i], deck[j]] = [deck[j], deck[i]];\n}",
-                references: []
+                references: [],
+                language: "ts"
             },
             parameters: [
                 {
@@ -200,7 +201,8 @@ const BlackjackTemplate: TemplateNode = {
             nodeName: "handValue",
             code: {
                 uuid: "let value = 0, aces = 0;\nfor(const card of hand) {\n\tif(card.number == 'A') { aces++; value += 11; }\n\telse if(card.number == 'J' || card.number == 'Q' || card.number == 'K') value += 10;\n\telse value += parseInt(card.number);\n}\n\nwhile(aces > 0 && value > 21) {\n\tvalue -= 10;\n\taces--;\n}\n\nreturn value;",
-                references: []
+                references: [],
+                language: "ts"
             },
             parameters: [
                 {
@@ -216,7 +218,8 @@ const BlackjackTemplate: TemplateNode = {
             nodeName: "createDeck",
             code: {
                 uuid: "const deck = [];\nfor(const suit of suits) for(const number of numbers) deck.push({ number, suit });\nreturn deck;",
-                references: []
+                references: [],
+                language: "ts"
             },
             parameters: [],
             returnType: "any[]",
@@ -227,7 +230,8 @@ const BlackjackTemplate: TemplateNode = {
             nodeName: "Lobby",
             code: {
                 uuid: "// lmao there is no code here\n// this is just a test trigger that lowk does nothing",
-                references: []
+                references: [],
+                language: "ts"
             },
             events: {
                 "paused": "return current.paused;",
@@ -245,7 +249,8 @@ const BlackjackTemplate: TemplateNode = {
             nodeName: "Join Lobby",
             code: {
                 uuid: "client.self.funds = 1000;\nclient.self.bet = 1;\nclient.self.bet.int().min(1);",
-                references: []
+                references: [],
+                language: "ts"
             },
             condition: {
                 positive: true,
@@ -261,7 +266,8 @@ const BlackjackTemplate: TemplateNode = {
             nodeName: "All Ready",
             code: {
                 uuid: "clients.forEach(client => {\n\tblackjack.addClient(client);\n\tcurrent.removeClient(client);\n});",
-                references: ["8"]
+                references: ["8"],
+                language: "ts"
             },
             condition: {
                 positive: true,
@@ -277,7 +283,8 @@ const BlackjackTemplate: TemplateNode = {
             nodeName: "Blackjack",
             code: {
                 uuid: "current.active = false;\ncurrent.self.deck = createDeck();\nshuffle(current.self.deck);",
-                references: ["3", "1"]
+                references: ["3", "1"],
+                language: "ts"
             },
             events: {
                 "inactive": "return !current.active;",
@@ -301,7 +308,8 @@ const BlackjackTemplate: TemplateNode = {
             nodeName: "GameStart",
             code: {
                 uuid: "// Shuffle deck if low on cards\nif(deck.length < 26) shuffle(deck);\n\n// Deal cards to the dealer\ncards = [deck.pop(), deck.pop()]; // Deal two cards to the dealer\ncards[1].unrelay(); // Hide the second card from the clients\ncardsValue = handValue(cards); // Calculate the value of the first card\n\n// Deal cards to the clients\nfor(const client of clients) {\n\tclient.self.funds -= client.self.bet;\n\tclient.self.cards = [deck.pop(), deck.pop()]; // Deal two cards to the client\n\tclient.self.cardsValue = handValue(client.self.cards); // Calculate the value of the cards\n\tclient.self.cards.disable(); // Disable the cards from being changed\n\tclient.self.cardsValue.disable(); // Disable the value from being changed\n\tclient.self.bet.disable(); // Disable the bet from being changed\n\tclient.self.cards.addPublic(team); // Let all clients on team see the cards\n\tclient.self.cardsValue.addPublic(team); // Let all clients on team see the value\n\tclient.self.bet.addPublic(team); // Let all clients on team see the bet\n}",
-                references: ["3", "1", "2"]
+                references: ["3", "1", "2"],
+                language: "ts"
             },
             condition: {
                 positive: true,
@@ -317,7 +325,8 @@ const BlackjackTemplate: TemplateNode = {
             nodeName: "TurnStart",
             code: {
                 uuid: "// Wait for the client to send an action\nconst data = await client.self.await('action'); // Wait for the client to send an action\n\n// Delete the action from the client\ndelete client.self.action;\n\n// If the client hits, deal a card to the client\nif(data == 'hit') {\n\tclient.self.cards.push(deck.pop()); // Deal a card to the client\n\tclient.self.cardsValue = handValue(client.self.cards); // Calculate the value of the cards\n\n\t// If the client has busted, set the result to lose and move to the next turn\n\tif(client.self.cardsValue > 21) {\n\t\tclient.self.result = 'lose';\n\t\treturn nextTurn();\n\t}\n}\n\n// If the client doubles, double the bet\nif(data == 'double') {\n\tclient.self.funds -= client.self.bet;\n\tclient.self.bet *= 2;\n}\n\n// If the client hits, repeat the turn\nif(data == 'hit') return repeatTurn();\n\n// Move to the next turn\nreturn nextTurn();",
-                references: ["3", "1", "2"]
+                references: ["3", "1", "2"],
+                language: "ts"
             },
             condition: {
                 positive: true,
@@ -333,7 +342,8 @@ const BlackjackTemplate: TemplateNode = {
             nodeName: "GameEnd",
             code: {
                 uuid: "clients.forEach(client => {\n\tclient.self.result = 'lose';\n\tclient.self.funds -= client.self.bet;\n\tclient.self.bet = 1;\n\tclient.self.bet.int().min(1);\n\tcurrent.removeClient(client);\n\tlobby.addClient(client);\n});",
-                references: ["5"]
+                references: ["5"],
+                language: "ts"
             },
             condition: {
                 positive: true,
@@ -349,10 +359,19 @@ const BlackjackTemplate: TemplateNode = {
             nodeName: "Blackjack Table",
             code: {
                 uuid: "// add code here at some point lmao",
-                references: []
+                references: [],
+                language: "js"
             },
-            html: "<div>\n\t<h1>This is the HTML for my space!</h1>\n</div>",
-            css: "h1 { color: blue; }",
+            html: {
+                uuid: "<div>\n\t<h1>This is the HTML for my blackjack table space!</h1>\n</div>",
+                references: [],
+                language: "html"
+            },
+            css: {
+                uuid: "h1 { color: blue; }",
+                references: [],
+                language: "css"
+            },
             localId: "12"
         },
         {
@@ -360,10 +379,19 @@ const BlackjackTemplate: TemplateNode = {
             nodeName: "Waiting Room",
             code: {
                 uuid: "// add code here at some point lmao",
-                references: []
+                references: [],
+                language: "js"
             },
-            html: "<div>\n\t<h1>This is the HTML for my other space!</h1>\n</div>",
-            css: "h1 { color: red; }",
+            html: {
+                uuid: "<div>\n\t<h1>This is the HTML for my waiting room space!</h1>\n</div>",
+                references: [],
+                language: "html"
+            },
+            css: {
+                uuid: "h1 { color: red; }",
+                references: [],
+                language: "css"
+            },
             localId: "13"
         }
     ]
@@ -546,11 +574,16 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
         } else if(templateNode.nodeType == "space") {
             const templateSpace = templateNode as WorkspaceSpace;
 
+            const htmlUuid = crypto.randomUUID();
+            const cssUuid = crypto.randomUUID();
+            uuidToCode[htmlUuid] = templateSpace.html.uuid;
+            uuidToCode[cssUuid] = templateSpace.css.uuid;
+
             uuidToCode[node.nodeId] = templateSpace.code.uuid;
             node.node = { 
                 code: { uuid: node.nodeId, references: templateSpace.code.references }, 
-                html: "", 
-                css: "" 
+                html: { uuid: htmlUuid, references: [] }, 
+                css: { uuid: cssUuid, references: [] } 
             };
         }
 

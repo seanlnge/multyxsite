@@ -8,6 +8,7 @@ export type WorkspaceCode = {
     url: string;
     uuid: string;
     fromNode: string;
+    language: "ts" | "js" | "html" | "css";
     persistent: boolean;
     codeName: string;
     references: string[]; // Array of node UUIDs that are referenced in this code

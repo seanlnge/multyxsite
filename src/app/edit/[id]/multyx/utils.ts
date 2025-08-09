@@ -1,18 +1,27 @@
 import type { WorkspaceFunction, WorkspaceInteractive, WorkspaceTrigger, WorkspaceSpace } from "~/lib/templates";
 import type { WorkspaceNode } from "~/server/db/schema";
 
-export function getAllCodes(node: WorkspaceNode) {
+export function getAllCodes(node: WorkspaceNode): {
+    uuid: string;
+    codeName: string;
+    language: "ts" | "js" | "html" | "css";
+    references: string[];
+}[] {
     if(node.nodeType == "function") {
-        return [{ uuid: (node.node as WorkspaceFunction).code.uuid, codeName: "function", references: node.node.code.references }];
+        return [{ uuid: (node.node as WorkspaceFunction).code.uuid, codeName: "Function", language: "ts" as const, references: node.node.code.references }];
     } else if(node.nodeType == "trigger") {
-        return [{ uuid: (node.node as WorkspaceTrigger).code.uuid, codeName: "trigger", references: node.node.code.references }];
+        return [{ uuid: (node.node as WorkspaceTrigger).code.uuid, codeName: "Trigger", language: "ts" as const, references: node.node.code.references }];
     } else if(node.nodeType == "interactive") {
         const interactiveNode = node.node as WorkspaceInteractive;
-        const initializationCode = { uuid: interactiveNode.code.uuid, codeName: "initialize", references: interactiveNode.code.references };
-        const eventCodes = Object.entries(interactiveNode.events).map(([key, value]) => ({ uuid: value, codeName: key, references: [] }));
+        const initializationCode = { uuid: interactiveNode.code.uuid, codeName: "Initialize", language: "ts" as const, references: interactiveNode.code.references };
+        const eventCodes = Object.entries(interactiveNode.events).map(([key, value]) => ({ uuid: value, codeName: key, language: "ts" as const, references: [] }));
         return [initializationCode, ...eventCodes];
     } else if(node.nodeType == "space") {
-        return [{ uuid: (node.node as WorkspaceSpace).code.uuid, codeName: "space", references: node.node.code.references }];
+        const spaceNode = node.node as WorkspaceSpace;
+        const code = { uuid: spaceNode.code.uuid, codeName: "JavaScript", language: "js" as const, references: spaceNode.code.references };
+        const htmlCode = { uuid: spaceNode.html.uuid, codeName: "HTML", language: "html" as const, references: [] };
+        const cssCode = { uuid: spaceNode.css.uuid, codeName: "CSS", language: "css" as const, references: [] };
+        return [code, htmlCode, cssCode];
     }
 
     return [];

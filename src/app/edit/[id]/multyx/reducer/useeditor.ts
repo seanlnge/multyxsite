@@ -150,8 +150,9 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 uuid: codeUuid,
                 fromNode: nodeId,
                 persistent: false,
-                codeName: "main",
-                references: []
+                codeName: nodeType == "interactive" ? "Initialize" : nodeType == "function" ? "Function" : nodeType == "trigger" ? "Trigger" : "JavaScript",
+                references: [],
+                language: "ts"
             };
             
             // Create the new node based on type
@@ -608,7 +609,8 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 fromNode: nodeId,
                 persistent: false,
                 codeName: eventName,
-                references: []
+                references: [],
+                language: "ts"
             };
             
             // Deep clone node and add the new event

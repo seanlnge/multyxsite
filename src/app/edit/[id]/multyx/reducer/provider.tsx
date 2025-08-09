@@ -44,6 +44,7 @@ export function ClientEditorProvider({
             url: url,
             uuid: uuid,
             fromNode: fromNode,
+            language: codeObject?.language ?? "ts",
             persistent: false,
             codeName: codeObject?.codeName ?? "Untitled",
             references: codeObject?.references ?? []
