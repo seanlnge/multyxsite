@@ -1,7 +1,6 @@
 "use client";
 
-import { type Workspace, type WorkspaceNode } from "~/server/db/schema";
-import { useEffect, useReducer, useCallback, useState } from "react";
+import { useEffect, useState } from "react";
 import { useToast } from "~/app/components/hooks/use-toast";
 import ListView from "./views/listview";
 import GraphView from "./views/graphview/graphview";

@@ -2,7 +2,7 @@
 
 import { Button } from "~/app/components/ui/button";
 import { ArrowRight, Trash2, Check, ChevronDown, Plus, X } from "lucide-react";
-import { WorkspaceNode } from "~/server/db/schema";
+import { WorkspaceNode } from "../reducer/types";
 import { useEffect, useState } from "react";
 import { Badge } from "~/app/components/ui/badge";
 import NodeNameEditor from "../components/nodenameeditor";
@@ -36,7 +36,7 @@ const getAvailableEvents = (nodes: Record<string, WorkspaceNode>, uuid: string) 
     }
     const node = nodes[uuid];
     if(node?.nodeType === "interactive") {
-        return ["join", "leave", "update", "initialize", ...Object.keys((node as WorkspaceNode<"interactive">).node.events)];
+        return Object.keys((node as WorkspaceNode<"interactive">).node.states);
     }
     if(node?.nodeType === "function" || node?.nodeType === "trigger") {
         return ["before call", "after call"];
@@ -62,15 +62,10 @@ function ConditionBlock({ condition, nodes, nodeId, conditionPath }: {
         const allNodeNames = [
             // Interactive nodes first
             ...Object.entries(nodes)
-                .filter(([_, node]) => node.nodeType === "interactive")
                 .map(([uuid, node]) => ({ uuid, name: node.nodeName, type: node.nodeType })),
             // Client and Multyx
             { uuid: "client", name: "Client", type: "client" },
             { uuid: "multyx", name: "Multyx", type: "multyx" },
-            // Other nodes (functions, triggers)
-            ...Object.entries(nodes)
-                .filter(([_, node]) => node.nodeType !== "interactive")
-                .map(([uuid, node]) => ({ uuid, name: node.nodeName, type: node.nodeType }))
         ];
 
         const handleNodeSelect = (selectedUuid: string, path: string[]) => {

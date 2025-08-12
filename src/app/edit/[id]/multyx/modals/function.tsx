@@ -1,9 +1,8 @@
 "use client";
 
-import type { EditorState, EditorStateAPI } from "../reducer/types";
 import { Button } from "~/app/components/ui/button";
 import { Trash2, Settings } from "lucide-react";
-import { WorkspaceNode } from "~/server/db/schema";
+import { WorkspaceNode } from "../reducer/types";
 import { useEffect, useState } from "react";
 import { Input } from "~/app/components/ui/input";
 import { Plus } from "lucide-react";

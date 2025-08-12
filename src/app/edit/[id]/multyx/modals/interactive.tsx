@@ -1,9 +1,8 @@
 "use client";
 
-import type { EditorState, EditorStateAPI } from "../reducer/types";
 import { Button } from "~/app/components/ui/button";
-import { Check, Pencil, Plus, Trash2, Settings } from "lucide-react";
-import { WorkspaceNode } from "~/server/db/schema";
+import { Pencil, Plus, Trash2, Settings } from "lucide-react";
+import { WorkspaceNode } from "../reducer/types";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "~/app/components/ui/accordion";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/app/components/ui/select";

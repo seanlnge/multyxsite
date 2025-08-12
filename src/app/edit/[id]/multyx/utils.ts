@@ -1,5 +1,5 @@
 import type { WorkspaceFunction, WorkspaceInteractive, WorkspaceTrigger, WorkspaceSpace } from "~/lib/templates";
-import type { WorkspaceNode } from "~/server/db/schema";
+import type { WorkspaceNode } from "./reducer/types";
 
 export function getAllCodes(node: WorkspaceNode): {
     uuid: string;
@@ -43,6 +43,9 @@ export function randomUUID(): string {
   });
 }
 
+export function capitalize(str: string) {
+    return str.charAt(0).toUpperCase() + str.slice(1);
+}
 
 function TypeToBorderColor(type: string) {
     if(type === "Client") return "border-green-500";

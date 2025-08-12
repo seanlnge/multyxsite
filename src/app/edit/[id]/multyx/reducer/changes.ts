@@ -1,6 +1,5 @@
-import { WorkspaceNode, WorkspaceNodeTypes } from "~/server/db/schema";
+import { WorkspaceNode } from "./types";
 import type { WorkspaceTrigger, WorkspaceInteractive, WorkspaceFunction } from "~/lib/templates";
-import type { WorkspacePlugin } from "~/lib/types";
 import crypto from "crypto";
 
 // Simplified change tracking - only track deletions
@@ -68,7 +67,7 @@ export const createChange = (
     entityType: "node" | "code",
     entityId: string,
     changes: any,
-    nodeType?: WorkspaceNodeTypes,
+    nodeType?: WorkspaceNode["nodeType"],
     clientGeneratedId?: string
 ): any => {
     // This is now a no-op for the new system, but kept for compatibility
@@ -93,7 +92,7 @@ export const getAllCodesFromNode = (node: WorkspaceNode): string[] => {
     const codes: string[] = [];
     
     // Add main code
-    if (node.node.code?.uuid) {
+    if ("code" in node.node && node.node.code?.uuid) {
         codes.push(node.node.code.uuid);
     }
     

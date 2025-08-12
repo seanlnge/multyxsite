@@ -1,6 +1,14 @@
-import type { WorkspaceNode } from "~/server/db/schema";
 import type { WorkspacePlugin } from "~/lib/types";
 import type { ChangeTracker } from "./changes";
+import type { WorkspaceFunction, WorkspaceInteractive, WorkspaceSpace, WorkspaceTrigger } from "~/lib/templates";
+
+export type WorkspaceNode<T extends "trigger" | "interactive" | "function" | "space" = "trigger" | "interactive" | "function" | "space"> = {
+    nodeId: string;
+    nodeType: T;
+    nodeName: string;
+    workspaceId: number;
+    node: T extends "trigger" ? WorkspaceTrigger : T extends "interactive" ? WorkspaceInteractive : T extends "function" ? WorkspaceFunction : WorkspaceSpace;
+}
 
 export type WorkspaceCode = {
     code: string | null;

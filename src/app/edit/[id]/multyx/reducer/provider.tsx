@@ -1,9 +1,8 @@
 "use client";
 
 import { createContext, useContext, ReactNode } from "react";
-import { WorkspaceNode } from "~/server/db/schema";
 import { getAllCodes } from "../utils";
-import { EditorState, EditorStateAPI, WorkspaceCode } from "./types";
+import { EditorState, EditorStateAPI, WorkspaceCode, WorkspaceNode } from "./types";
 import { useEditorState } from "./useeditor";
 
 // Context for the editor state

@@ -1,0 +1,126 @@
+import { randomUUID } from "../utils";
+import { WorkspaceCode, WorkspaceNode } from "./types";
+
+const GenerateCode = (code: string, fromNode: string, uuid: string, codeName: string, language: "ts" | "js" | "html" | "css" = "ts") => ({
+    code,
+    initialCode: code,
+    url: "",
+    uuid,
+    fromNode,
+    persistent: false,
+    codeName,
+    references: [],
+    language
+});
+
+export function createNode(nodeType: "interactive" | "function" | "trigger" | "space", nodeName: string, workspaceId: number): { node: WorkspaceNode | undefined, codes: WorkspaceCode[] } {
+    switch(nodeType) {
+        case "function": {
+            const nodeId = randomUUID();
+            const codeUuid = randomUUID();
+            const initCode = "// Function: " + nodeName + "\n// Add your function logic here\n\n";
+
+            return {
+                node: {
+                    nodeId,
+                    nodeType: "function" as const,
+                    nodeName,
+                    workspaceId,
+                    node: {
+                        code: { uuid: codeUuid, references: [], language: "ts" },
+                        parameters: [],
+                        returnType: "void"
+                    }
+                },
+                codes: [GenerateCode(initCode, nodeId, codeUuid, "Function")]
+            }
+        }
+
+        case "interactive": {
+            const nodeId = randomUUID();
+            const initializeCodeUuid = randomUUID();
+            const joinCodeUuid = randomUUID();
+            const leaveCodeUuid = randomUUID();
+            const updateCodeUuid = randomUUID();
+
+            return {
+                node: {
+                    nodeId,
+                    nodeType: "interactive" as const,
+                    nodeName,
+                    workspaceId,
+                    node: {
+                        events: {
+                            initialize: { uuid: initializeCodeUuid, references: [], language: "ts" },
+                            join: { uuid: joinCodeUuid, references: [], language: "ts" },
+                            leave: { uuid: leaveCodeUuid, references: [], language: "ts" },
+                            update: { uuid: updateCodeUuid, references: [], language: "ts" }
+                        },
+                        states: {}
+                    }
+                },
+                codes: [
+                    GenerateCode("// This code runs at the beginning\n// Add your initialization logic here", nodeId, initializeCodeUuid, "Initialize"),
+                    GenerateCode("// This code runs when a client joins the interactive\n// Add your join logic here", nodeId, joinCodeUuid, "Join"),
+                    GenerateCode("// This code runs when a client leaves the interactive\n// Add your leave logic here", nodeId, leaveCodeUuid, "Leave"),
+                    GenerateCode("// This code runs every frame\n// Add your update logic here", nodeId, updateCodeUuid, "Update")
+                ]
+            }
+        }
+
+        case "trigger": {
+            const nodeId = randomUUID();
+            const triggerCodeUuid = randomUUID();
+
+            return {
+                node: {
+                    nodeId,
+                    nodeType: "trigger" as const,
+                    nodeName,
+                    workspaceId,
+                    node: {
+                        code: {uuid: triggerCodeUuid, references: [], language: "ts" },
+                        condition: {
+                            positive: true,
+                            and: null,
+                            or: null,
+                            uuid: "multyx",
+                            state: "update"
+                        },
+                    }
+                },
+                codes: [
+                    GenerateCode("// Trigger: " + nodeName + "\n// Add your trigger logic here\n\n", nodeId, triggerCodeUuid, "Trigger")
+                ]
+            }
+        }
+
+        case "space": {
+            const nodeId = randomUUID();
+            const jsUuid = randomUUID();
+            const htmlUuid = randomUUID();
+            const cssUuid = randomUUID();
+
+            return {
+                node: {
+                    nodeId,
+                    nodeType: "space" as const,
+                    nodeName,
+                    workspaceId,
+                    node: {
+                        code: { uuid: jsUuid, references: [], language: "js" },
+                        html: { uuid: htmlUuid, references: [], language: "html" },
+                        css: { uuid: cssUuid, references: [], language: "css" }
+                    }
+                },
+                codes: [
+                    GenerateCode("// This code runs when the space is active\n// Add your frontend logic here\n\n", nodeId, jsUuid, "Space", "js"),
+                    GenerateCode("<div>\n\t<h1>This is the HTML displayed for this space!</h1>\n</div>", nodeId, htmlUuid, "Space", "html"),
+                    GenerateCode("h1 { color: blue; }", nodeId, cssUuid, "Space", "css")
+                ]
+            }
+        }
+    }
+        
+    return { node: undefined, codes: [] }
+}

@@ -1,11 +1,11 @@
 import { useCallback, useReducer, useRef } from "react";
 import { WorkspaceTrigger, WorkspaceInteractive, WorkspaceFunction, WorkspaceSpace } from "~/lib/templates";
-import { WorkspacePluginList, WorkspacePlugin } from "~/lib/types";
-import { WorkspaceNode } from "~/server/db/schema";
+import { WorkspacePlugin } from "~/lib/types";
 import { getAllCodes, randomUUID } from "../utils";
-import { EditorAction, EditorState, WorkspaceCode } from "./types";
+import { EditorAction, EditorState, WorkspaceCode, WorkspaceNode } from "./types";
 import { addDeletion, createNodeHash, getAllCodesFromNode } from "./changes";
 import { api } from "~/trpc/react";
+import { createNode } from "./generate";
 
 // Internal reducer function
 function editorReducer(state: EditorState, action: EditorAction): EditorState {
@@ -127,183 +127,24 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
         
         case "createNode": {
             const { nodeType, nodeName } = action.payload;
-            const nodeId = randomUUID();
-            const codeUuid = randomUUID();
-            
-            // Create initial code content based on node type
-            let initialCode = "";
-            if (nodeType === "function") {
-                initialCode = `// Function: ${nodeName}\n// Add your function logic here\n\n`;
-            } else if (nodeType === "interactive") {
-                initialCode = `// Interactive: ${nodeName}\n// Add your interactive logic here\n\n`;
-            } else if (nodeType === "trigger") {
-                initialCode = `// Trigger: ${nodeName}\n// Add your trigger logic here\n\n`;
-            } else if (nodeType === "space") {
-                initialCode = `// Space: ${nodeName}\n// Add your frontend code here\n\n`;
-            }
-            
-            // Create the code for the node
-            const newCode: WorkspaceCode = {
-                code: initialCode,
-                initialCode: initialCode,
-                url: "",
-                uuid: codeUuid,
-                fromNode: nodeId,
-                persistent: false,
-                codeName: nodeType == "interactive" ? "Initialize" : nodeType == "function" ? "Function" : nodeType == "trigger" ? "Trigger" : "JavaScript",
-                references: [],
-                language: "ts"
-            };
             
             // Create the new node based on type
-            let newNode: WorkspaceNode;
+            const { node, codes } = createNode(nodeType, nodeName, state.gameId);
+            if(!node) return state;
             
-            if (nodeType === "function") {
-                newNode = {
-                    nodeId,
-                    nodeType: "function" as const,
-                    nodeName,
-                    workspaceId: state.gameId,
-                    node: {
-                        code: { uuid: codeUuid, references: [] },
-                        parameters: [],
-                        returnType: "void"
-                    }
-                } as any;
-            } else if (nodeType === "interactive") {
-                const initializeCodeUuid = randomUUID();
-                const joinCodeUuid = randomUUID();
-                const leaveCodeUuid = randomUUID();
-                const updateCodeUuid = randomUUID();
-                
-                // Create the event codes
-                const initializeCode: WorkspaceCode = {
-                    code: "// Interactive: " + nodeName + "\n// Add your interactive logic here\n\n",
-                    initialCode: "// Interactive: " + nodeName + "\n// Add your interactive logic here\n\n",
-                    url: "",
-                    uuid: initializeCodeUuid,
-                    fromNode: nodeId,
-                    persistent: false,
-                    codeName: "Initialize",
-                    references: [],
-                    language: "ts"
-                };
-                
-                const joinCode: WorkspaceCode = {
-                    code: "// Handle client joining\n// Add your join logic here",
-                    initialCode: "// Handle client joining\n// Add your join logic here",
-                    url: "",
-                    uuid: joinCodeUuid,
-                    fromNode: nodeId,
-                    persistent: false,
-                    codeName: "Join",
-                    references: [],
-                    language: "ts"
-                };
-                
-                const leaveCode: WorkspaceCode = {
-                    code: "// Handle client leaving\n// Add your leave logic here",
-                    initialCode: "// Handle client leaving\n// Add your leave logic here",
-                    url: "",
-                    uuid: leaveCodeUuid,
-                    fromNode: nodeId,
-                    persistent: false,
-                    codeName: "Leave",
-                    references: [],
-                    language: "ts"
-                };
-                
-                const updateCode: WorkspaceCode = {
-                    code: "// Handle updates\n// Add your update logic here",
-                    initialCode: "// Handle updates\n// Add your update logic here",
-                    url: "",
-                    uuid: updateCodeUuid,
-                    fromNode: nodeId,
-                    persistent: false,
-                    codeName: "Update",
-                    references: [],
-                    language: "ts"
-                };
-                
-                newNode = {
-                    nodeId,
-                    nodeType: "interactive" as const,
-                    nodeName,
-                    workspaceId: state.gameId,
-                    node: {
-                        events: {
-                            initialize: { uuid: initializeCodeUuid, references: [] },
-                            join: { uuid: joinCodeUuid, references: [] },
-                            leave: { uuid: leaveCodeUuid, references: [] },
-                            update: { uuid: updateCodeUuid, references: [] }
-                        },
-                        states: {}
-                    }
-                } as any;
-                
-                // Add all the event codes to the codes record
-                const updatedCodes = { ...state.codes };
-                updatedCodes[initializeCodeUuid] = initializeCode;
-                updatedCodes[joinCodeUuid] = joinCode;
-                updatedCodes[leaveCodeUuid] = leaveCode;
-                updatedCodes[updateCodeUuid] = updateCode;
-                
-                // Open the initialize code by default
-                const updatedOpenCodes = new Set(state.openCodes);
-                updatedOpenCodes.add(initializeCodeUuid);
-            } else if (nodeType === "trigger") {
-                newNode = {
-                    nodeId,
-                    nodeType: "trigger" as const,
-                    nodeName,
-                    workspaceId: state.gameId,
-                    node: {
-                        code: { uuid: codeUuid, references: [] },
-                        condition: {
-                            positive: true,
-                            uuid: "client",
-                            state: "join",
-                            and: null,
-                            or: null
-                        }
-                    }
-                } as any;
-            } else if (nodeType === "space") {
-                newNode = {
-                    nodeId,
-                    nodeType: "space" as const,
-                    nodeName,
-                    workspaceId: state.gameId,
-                    node: {
-                        code: { uuid: codeUuid, references: [] },
-                        html: "<div>\n\t<h1>This is the HTML for my space!</h1>\n</div>",
-                        css: "h1 { color: blue; }"
-                    }
-                } as any;
-            } else {
-                return state; // Invalid node type
-            }
-            
-            const updatedNodes = { ...state.nodes, [nodeId]: newNode };
-            const updatedCodes = { ...state.codes, [codeUuid]: newCode };
-            
-            // Open the newly created node
-            const updatedOpenNodes = new Set(state.openNodes);
-            updatedOpenNodes.add(nodeId);
-            
-            const updatedOpenCodes = new Set(state.openCodes);
-            updatedOpenCodes.add(codeUuid);
-            
-            // No need to track creation - will be calculated at save time
+            const openNodes = new Set(state.openNodes);
+            openNodes.add(node.nodeId);
+            const openCodes = new Set(state.openCodes);
+            codes.forEach(code => openCodes.add(code.uuid));
             
             return { 
                 ...state, 
-                nodes: updatedNodes, 
-                codes: updatedCodes,
-                openNodes: updatedOpenNodes,
-                openCodes: updatedOpenCodes,
-                currentNode: newNode,
-                currentCode: newCode,
+                nodes: { ...state.nodes, [node.nodeId]: node }, 
+                codes: { ...state.codes, ...Object.fromEntries(codes.map(code => [code.uuid, code])) },
+                openNodes,
+                openCodes,
+                currentNode: node,
+                currentCode: codes[0],
             };
         }
         
@@ -1054,7 +895,7 @@ export function useEditorState(
         collapse: useCallback((value: boolean) => dispatch({ type: "collapse", payload: value }), [dispatch]),
         
         // Node actions
-        openNode: useCallback((nodeId?: string) => dispatch({ type: "openNode", payload: nodeId }), [state.nodes, dispatch]),
+        openNode: useCallback((nodeId?: string) => dispatch({ type: "openNode", payload: nodeId }), [state.nodes, state.openCodes, dispatch]),
         delete: useCallback((nodeId: string) => dispatch({ type: "delete", payload: nodeId }), [dispatch]),
         closeNode: useCallback((nodeId: string) => {
             dispatch({ type: "closeNode", payload: nodeId });

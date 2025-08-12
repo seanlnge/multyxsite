@@ -642,6 +642,7 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
         }
     }
 
+    console.log(nodes);
     return { nodes, codes: uuidToCode };
 }
 

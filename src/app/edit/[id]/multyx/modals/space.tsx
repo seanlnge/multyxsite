@@ -1,24 +1,13 @@
 "use client";
 
-import type { EditorState, EditorStateAPI } from "../reducer/types";
 import { Button } from "~/app/components/ui/button";
-import { Trash2, Settings } from "lucide-react";
-import { WorkspaceNode } from "~/server/db/schema";
-import { useEffect, useState } from "react";
-import { Input } from "~/app/components/ui/input";
-import { Plus } from "lucide-react";
+import { Trash2 } from "lucide-react";
+import { WorkspaceNode } from "../reducer/types";
+import { useEffect } from "react";
 import NodeNameEditor from "../components/nodenameeditor";
 import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogFooter,
-    DialogTrigger,
-} from "~/app/components/ui/dialog";
-import {
     AlertDialog,
-    AlertDialogAction,
+    AlertDialogAction,  
     AlertDialogCancel,
     AlertDialogContent,
     AlertDialogDescription,
@@ -28,26 +17,6 @@ import {
     AlertDialogTrigger,
 } from "~/app/components/ui/alert-dialog";
 import { useEditor } from "../reducer/provider";
-
-// Type highlighting component
-const TypeDisplay = ({ type }: { type: string }) => {
-    const getTypeColor = (type: string) => {
-        if(type === "Client") return "text-yellow-500";
-        if(type === "Client[]") return "text-yellow-500";
-        if(type === "Interactive") return "text-blue-500";
-        if(type === "Trigger") return "text-red-500";
-        if(type === "Multyx") return "text-purple-500";
-        return "text-m-black dark:text-m-white";
-    };
-
-    return (
-        <div className="flex flex-row items-center">
-            <span className={`font-mono ${getTypeColor(type)}`}>
-                {type}
-            </span>
-        </div>
-    );
-};
 
 export default function SpaceModal({ node }: { node: WorkspaceNode<"space"> }) {
     const { state, editor } = useEditor();
