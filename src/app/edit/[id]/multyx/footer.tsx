@@ -48,7 +48,7 @@ export function EditFooter(props: { game: Game }) {
                             e.stopPropagation();
                             handleSave();
                         }}
-                        disabled={!state.changeTracker.hasUnsavedChanges || state.saving}
+                        disabled={!editor.hasUnsavedChanges() || state.saving}
                         className="h-8 w-8 p-0"
                         title="Save changes"
                     >
@@ -62,7 +62,7 @@ export function EditFooter(props: { game: Game }) {
                                 variant="ghost" 
                                 size="sm"
                                 onClick={(e) => e.stopPropagation()}
-                                disabled={!state.changeTracker.hasUnsavedChanges}
+                                disabled={!editor.hasUnsavedChanges()}
                                 className="h-8 w-8 p-0"
                                 title="Reset changes"
                             >
@@ -78,7 +78,10 @@ export function EditFooter(props: { game: Game }) {
                             </AlertDialogHeader>
                             <AlertDialogFooter>
                                 <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                <AlertDialogAction onClick={handleReset}>Reset Changes</AlertDialogAction>
+                                <AlertDialogAction onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleReset();
+                                }}>Reset Changes</AlertDialogAction>
                             </AlertDialogFooter>
                         </AlertDialogContent>
                     </AlertDialog>

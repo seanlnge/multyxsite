@@ -31,6 +31,7 @@ import { useEffect, useState, useRef } from "react";
 import Editor from "@monaco-editor/react";
 import { Input } from "~/app/components/ui/input";
 import NodeNameEditor from "../components/nodenameeditor";
+import StateNameEditor from "../components/statenameeditor";
 import { useEditor } from "../reducer/provider";
 import nightOwl from "../../nightowl.json";
 
@@ -51,9 +52,7 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
     const [jsonError, setJsonError] = useState<string>("");
     const monacoEditorRef = useRef<any>(null);
     
-    // Local state for adding new events
-    const [newEventName, setNewEventName] = useState<string>("");
-    const [isAddingEvent, setIsAddingEvent] = useState<boolean>(false);
+    // Local state for theme
     const darkModeRef = useRef(false); // Theme of the editor
     
     // Initialize plugin code when dialog opens
@@ -201,30 +200,9 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
         monaco.editor.setTheme(darkModeRef.current ? "nightowl" : "vs");
     };
 
-    const handleAddEvent = () => {
-        if (newEventName.trim() && !currentNode.node.events[newEventName.trim()]) {
-            editor.addInteractiveEvent(node.nodeId, newEventName.trim());
-            setNewEventName("");
-            setIsAddingEvent(false);
-        }
-    };
-
-    const handleRemoveEvent = (eventName: string) => {
-        editor.removeInteractiveEvent(node.nodeId, eventName);
-    };
-
-    const handleEventKeyPress = (e: React.KeyboardEvent) => {
-        if (e.key === "Enter") {
-            handleAddEvent();
-        } else if (e.key === "Escape") {
-            setIsAddingEvent(false);
-            setNewEventName("");
-        }
-    };
-
     useEffect(() => {
-        editor.openCode(node.node.code.uuid);
-    }, [node.node.code.uuid]);
+        editor.openCode(node.node.events.initialize.uuid);
+    }, [node.node.events.initialize.uuid]);
 
     return (
         <div className="flex flex-col h-full w-full gap-2 p-4">
@@ -263,7 +241,7 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
                 </AlertDialog>
             </div>
             <div className="flex flex-col h-full w-full gap-2">
-                <Accordion type="multiple" className="w-full mt-auto" defaultValue={["events", "plugin"]}>
+                <Accordion type="multiple" className="w-full mt-auto" defaultValue={["states", "events", "plugin"]}>
                     <AccordionItem value="plugin">
                         <AccordionTrigger className="font-semibold text-lg">Plugin</AccordionTrigger>
                         <AccordionContent>
@@ -376,6 +354,89 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
                             </div>
                         </AccordionContent>
                     </AccordionItem>
+                    <AccordionItem value="states">
+                        <AccordionTrigger className="font-semibold text-lg">States</AccordionTrigger>
+                        <AccordionContent>
+                            <div className="flex flex-col gap-2 p-2">
+                                {/* Add new state section */}
+                                <div className="flex flex-row gap-2 items-center justify-between p-2 rounded-sm border bg-m-primary-shallow/20 border-m-primary-light/50">
+                                    <Input 
+                                        placeholder="New state name..."
+                                        className="flex-1"
+                                        onKeyDown={(e) => {
+                                            if (e.key === 'Enter') {
+                                                const input = e.target as HTMLInputElement;
+                                                const stateName = input.value.trim();
+                                                if (stateName && !currentNode.node.states[stateName]) {
+                                                    editor.addInteractiveState(node.nodeId, stateName);
+                                                    input.value = '';
+                                                }
+                                            }
+                                        }}
+                                    />
+                                    <Button 
+                                        variant="outline" 
+                                        size="sm"
+                                        onClick={(e) => {
+                                            const input = e.currentTarget.previousElementSibling as HTMLInputElement;
+                                            const stateName = input.value.trim();
+                                            if (stateName && !currentNode.node.states[stateName]) {
+                                                editor.addInteractiveState(node.nodeId, stateName);
+                                                input.value = '';
+                                            }
+                                        }}
+                                        className="dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                                    >
+                                        <Plus className="w-4 h-4 mr-2" />
+                                        Add State
+                                    </Button>
+                                </div>
+                                
+                                <ScrollArea>
+                                    <div className="flex flex-col gap-2 p-2 rounded-sm bg-m-primary-shallow/20">
+                                        {Object.entries(currentNode.node.states).map(([key, value], index) => (
+                                            <div key={index} className="flex flex-row gap-2 items-center justify-between p-1 pl-2 rounded-sm border bg-m-primary-shallow/20 border-m-primary-light/50">
+                                                <StateNameEditor currentStateName={key} nodeId={node.nodeId}>
+                                                    <span className="text-sm font-medium">{key}</span>
+                                                </StateNameEditor>
+                                                <Button variant="ghost" size="icon" className="hover:bg-blue-500/10 ml-auto" onClick={() => editor.openCode(value.uuid)}>
+                                                    <Pencil className="w-4 h-4 text-blue-500" />
+                                                </Button>
+                                                <AlertDialog>
+                                                    <AlertDialogTrigger asChild>
+                                                        <Button variant="ghost" size="icon" className="hover:bg-red-500/10">
+                                                            <Trash2 className="w-4 h-4 text-red-500" />
+                                                        </Button>
+                                                    </AlertDialogTrigger>
+                                                    <AlertDialogContent>
+                                                        <AlertDialogHeader>
+                                                            <AlertDialogTitle>Delete State</AlertDialogTitle>
+                                                            <AlertDialogDescription>
+                                                                Are you sure you want to delete the state "{key}"? This action cannot be undone.
+                                                            </AlertDialogDescription>
+                                                        </AlertDialogHeader>
+                                                        <AlertDialogFooter>
+                                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                            <AlertDialogAction 
+                                                                onClick={() => editor.deleteInteractiveState(node.nodeId, key)}
+                                                                className="bg-red-500 hover:bg-red-600"
+                                                            >
+                                                                Delete
+                                                            </AlertDialogAction>
+                                                        </AlertDialogFooter>
+                                                    </AlertDialogContent>
+                                                </AlertDialog>
+                                            </div>
+                                        ))}
+                                        
+                                        {Object.keys(currentNode.node.states || {}).length === 0 && (
+                                            <div className="text-gray-500 text-sm italic p-2">No states defined</div>
+                                        )}
+                                    </div>
+                                </ScrollArea>
+                            </div>
+                        </AccordionContent>
+                    </AccordionItem>
                     <AccordionItem value="events">
                         <AccordionTrigger className="font-semibold text-lg">Events</AccordionTrigger>
                         <AccordionContent>
@@ -383,41 +444,12 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
                                 <div className="flex flex-col gap-2 p-2 rounded-sm bg-m-primary-shallow/20">
                                     {Object.entries(currentNode.node.events).map(([key, value], index) => (
                                         <div key={index} className="flex flex-row gap-2 items-center justify-between p-1 pl-2 rounded-sm border bg-m-primary-shallow/20 border-m-primary-light/50">
-                                            <span className="text-sm font-medium">{key}</span>
-                                            <Button variant="ghost" size="icon" className="hover:bg-blue-500/10 ml-auto" onClick={() => editor.openCode(value)}>
+                                            <span className="text-sm font-medium capitalize">{key}</span>
+                                            <Button variant="ghost" size="icon" className="hover:bg-blue-500/10 ml-auto" onClick={() => editor.openCode(value.uuid)}>
                                                 <Pencil className="w-4 h-4 text-blue-500" />
-                                            </Button>
-                                            <Button variant="ghost" size="icon" className="m-0 p-1 hover:bg-red-500/10" onClick={() => handleRemoveEvent(key)}>
-                                                <Trash2 className="m-0 w-4 h-4 text-red-500" />
                                             </Button>
                                         </div>
                                     ))}
-                                    
-                                    {isAddingEvent ? (
-                                        <div className="flex flex-row gap-2 items-center justify-between p-1 pl-2 rounded-sm border border-m-accent-light/50 bg-m-accent-light/30">
-                                            <Input
-                                                value={newEventName}
-                                                onChange={(e) => setNewEventName(e.target.value)}
-                                                onKeyDown={handleEventKeyPress}
-                                                placeholder="Enter event name..."
-                                                className="flex-1 text-sm"
-                                                autoFocus
-                                            />
-                                            <Button variant="ghost" size="icon" className="hover:bg-green-500/10" onClick={handleAddEvent}>
-                                                <Check className="w-4 h-4 text-green-500" />
-                                            </Button>
-                                            <Button variant="ghost" size="icon" className="hover:bg-gray-500/10" onClick={() => { setIsAddingEvent(false); setNewEventName(""); }}>
-                                                <Trash2 className="w-4 h-4 text-gray-500" />
-                                            </Button>
-                                        </div>
-                                    ) : (
-                                        <div className="flex flex-row gap-2 items-center justify-between p-1 pl-2 rounded-sm border border-m-accent-light/50 bg-m-accent-light/30">
-                                            <span className="text-sm font-medium">New Event</span>
-                                            <Button variant="ghost" size="icon" className="hover:bg-green-500/10" onClick={() => setIsAddingEvent(true)}>
-                                                <Plus className="w-4 h-4 text-green-500" />
-                                            </Button>
-                                        </div>
-                                    )}
                                 </div>    
                             </ScrollArea>
                         </AccordionContent>

@@ -305,16 +305,24 @@ const extractEdgesFromWorkflow = (state: EditorState): Edge[] => {
         } else if (node.nodeType === "interactive") {
             const interactiveNode = node as WorkspaceNode<"interactive">;
             
-            // Create edges from interactive to each referenced node in initialization code.references (dashed lines)
-            // Get references from both the node's code object (existing) and state codes (new)
-            const interactiveCodeUuid = interactiveNode.node.code.uuid;
-            const interactiveCode = state.codes[interactiveCodeUuid];
-            const nodeReferences = interactiveNode.node.code.references || [];
-            const stateReferences = interactiveCode?.references || [];
+            // Create edges from interactive to each referenced node in all event codes (dashed lines)
+            // Get references from all event codes (initialize, join, leave, update)
+            const allEventCodes = [
+                interactiveNode.node.events.initialize,
+                interactiveNode.node.events.join,
+                interactiveNode.node.events.leave,
+                interactiveNode.node.events.update
+            ];
             
-            // Combine both sources of references, removing duplicates
-            const allReferences = [...new Set([...nodeReferences, ...stateReferences])];
+            // Collect all references from all event codes
+            const allReferences = new Set<string>();
+            allEventCodes.forEach(eventCode => {
+                if (eventCode.references) {
+                    eventCode.references.forEach(ref => allReferences.add(ref));
+                }
+            });
             
+            // Create edges for each referenced node
             allReferences.forEach((referencedNodeId) => {
                 const edgeId = `${nodeId}-reference-${referencedNodeId}`;
                 if(edgeIds.has(edgeId)) return;

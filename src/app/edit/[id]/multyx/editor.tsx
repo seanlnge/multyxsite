@@ -162,8 +162,8 @@ export function MainEditor() {
                                         </span>
                                     </PopoverTrigger>
                                     <PopoverContent className="w-48 p-0" align="start">
-                                        <ScrollArea className="max-h-64 h-min">
-                                            <div className="p-1">
+                                        <ScrollArea>
+                                            <div className="p-1 max-h-64 h-min">
                                                 {state.currentNode && getAllCodes(state.currentNode).map(({ uuid }) => (
                                                     <div
                                                         key={uuid}
@@ -180,6 +180,7 @@ export function MainEditor() {
                                                         {uuid === activeUnpersistedCode && <Check className="w-4 h-4 text-blue-600" />}
                                                     </div>
                                                 ))}
+                                                <ScrollBar orientation="vertical" className="h-1 mt-1" />
                                             </div>
                                         </ScrollArea>
                                     </PopoverContent>

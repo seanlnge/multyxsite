@@ -139,20 +139,18 @@ function generateScopeItems(codeUuid: string, nodeUuid: string, nodes: { [key: s
     else if(node.nodeType === "space") items.push(...spaceScopeItems(node as WorkspaceNode<"space">))
 
     // Add references from the node's code
-    if (node.nodeType === "function" || node.nodeType === "trigger" || node.nodeType === "interactive" || node.nodeType === "space") {
+    if (node.nodeType === "function" || node.nodeType === "trigger" || node.nodeType === "space") {
         let code;
         if (node.nodeType === "function") {
             code = (node as WorkspaceNode<"function">).node.code;
         } else if (node.nodeType === "trigger") {
             code = (node as WorkspaceNode<"trigger">).node.code;
-        } else if (node.nodeType === "interactive") {
-            code = (node as WorkspaceNode<"interactive">).node.code;
         } else if (node.nodeType === "space") {
             code = (node as WorkspaceNode<"space">).node.code;
         }
         
         if (code) {
-            code.references.forEach((referenceId) => {
+            code.references.forEach((referenceId: string) => {
                 const referencedNode = nodes[referenceId];
                 if (referencedNode) {
                     items.push({
@@ -164,6 +162,29 @@ function generateScopeItems(codeUuid: string, nodeUuid: string, nodes: { [key: s
                 }
             });
         }
+    } else if (node.nodeType === "interactive") {
+        // For interactive nodes, check references from all events
+        const interactiveNode = node as WorkspaceNode<"interactive">;
+        const allEventCodes = [
+            interactiveNode.node.events.initialize,
+            interactiveNode.node.events.join,
+            interactiveNode.node.events.leave,
+            interactiveNode.node.events.update
+        ];
+        
+        allEventCodes.forEach(eventCode => {
+            eventCode.references.forEach((referenceId: string) => {
+                const referencedNode = nodes[referenceId];
+                if (referencedNode) {
+                    items.push({
+                        name: referencedNode.nodeName.replaceAll(" ", "_"),
+                        typeString: referencedNode.nodeType.charAt(0).toUpperCase() + referencedNode.nodeType.slice(1),
+                        colorString: MultyxTypeToColor(referencedNode.nodeType.charAt(0).toUpperCase() + referencedNode.nodeType.slice(1), ["text"]),
+                        uuid: referencedNode.nodeId
+                    });
+                }
+            });
+        });
     }
 
     items.push({

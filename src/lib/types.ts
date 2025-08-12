@@ -1,5 +1,4 @@
 import { z, ZodType } from "zod";
-import { WorkspaceTrigger, WorkspaceInteractive, WorkspaceFunction, WorkspaceCode } from "./templates";
 
 // Workspace types from templates.ts
 export type WorkspaceTriggerCondition = {
@@ -107,7 +106,13 @@ export const WorkspaceTriggerSchema = z.object({
 });
 
 export const WorkspaceInteractiveSchema = z.object({
-    events: z.record(z.string(), z.string()),
+    events: z.object({
+        initialize: WorkspaceCodeSchema,
+        update: WorkspaceCodeSchema,
+        join: WorkspaceCodeSchema,
+        leave: WorkspaceCodeSchema,
+    }),
+    states: z.record(z.string(), WorkspaceCodeSchema),
     plugin: z.union([
         z.object({
             name: z.literal("TurnBasedGame"),
@@ -132,7 +137,6 @@ export const WorkspaceInteractiveSchema = z.object({
             }),
         }),
     ]).optional(),
-    code: WorkspaceCodeSchema,
 });
 
 export const WorkspaceFunctionSchema = z.object({

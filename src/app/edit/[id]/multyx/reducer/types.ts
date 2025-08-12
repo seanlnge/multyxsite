@@ -95,8 +95,9 @@ export type EditorStateAPI = {
     
     // Interactive actions
     updatePluginSettings: (nodeId: string, plugin: WorkspacePlugin | undefined) => void;
-    addInteractiveEvent: (nodeId: string, eventName: string) => void;
-    removeInteractiveEvent: (nodeId: string, eventName: string) => void;
+    addInteractiveState: (nodeId: string, stateName: string) => void;
+    deleteInteractiveState: (nodeId: string, stateName: string) => void;
+    renameInteractiveState: (nodeId: string, oldStateName: string, newStateName: string) => void;
     
     // Reference actions
     addCodeReference: (codeUuid: string, nodeId: string) => void;
@@ -134,12 +135,11 @@ export type EditorAction =
     | { type: "persist"; payload: string }
     | { type: "updateFunctionParameters"; payload: { nodeId: string; parameters: { name: string; typeString: string }[] } }
     | { type: "updatePluginSettings"; payload: { nodeId: string; plugin: WorkspacePlugin | undefined } }
-    | { type: "addInteractiveEvent"; payload: { nodeId: string; eventName: string } }
-    | { type: "removeInteractiveEvent"; payload: { nodeId: string; eventName: string } }
+    | { type: "addInteractiveState"; payload: { nodeId: string; stateName: string } }
+    | { type: "deleteInteractiveState"; payload: { nodeId: string; stateName: string } }
+    | { type: "renameInteractiveState"; payload: { nodeId: string; oldStateName: string; newStateName: string } }
     | { type: "addCodeReference"; payload: { codeUuid: string; nodeId: string } }
     | { type: "removeCodeReference"; payload: { codeUuid: string; nodeId: string } }
-    | { type: "trackNodeChange"; payload: { nodeId: string; changes: any; nodeType: any; clientGeneratedId?: string } }
-    | { type: "trackCodeChange"; payload: { codeUuid: string; changes: any; clientGeneratedId?: string } }
     | { type: "clearChanges" }
     | { type: "markSaved" }
     | { type: "updateNodeId"; payload: { oldId: string; newId: string } }

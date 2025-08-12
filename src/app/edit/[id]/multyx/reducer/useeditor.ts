@@ -1,5 +1,5 @@
 import { useCallback, useReducer, useRef } from "react";
-import { WorkspaceTrigger } from "~/lib/templates";
+import { WorkspaceTrigger, WorkspaceInteractive, WorkspaceFunction, WorkspaceSpace } from "~/lib/templates";
 import { WorkspacePluginList, WorkspacePlugin } from "~/lib/types";
 import { WorkspaceNode } from "~/server/db/schema";
 import { getAllCodes, randomUUID } from "../utils";
@@ -171,16 +171,86 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                     }
                 } as any;
             } else if (nodeType === "interactive") {
+                const initializeCodeUuid = randomUUID();
+                const joinCodeUuid = randomUUID();
+                const leaveCodeUuid = randomUUID();
+                const updateCodeUuid = randomUUID();
+                
+                // Create the event codes
+                const initializeCode: WorkspaceCode = {
+                    code: "// Interactive: " + nodeName + "\n// Add your interactive logic here\n\n",
+                    initialCode: "// Interactive: " + nodeName + "\n// Add your interactive logic here\n\n",
+                    url: "",
+                    uuid: initializeCodeUuid,
+                    fromNode: nodeId,
+                    persistent: false,
+                    codeName: "Initialize",
+                    references: [],
+                    language: "ts"
+                };
+                
+                const joinCode: WorkspaceCode = {
+                    code: "// Handle client joining\n// Add your join logic here",
+                    initialCode: "// Handle client joining\n// Add your join logic here",
+                    url: "",
+                    uuid: joinCodeUuid,
+                    fromNode: nodeId,
+                    persistent: false,
+                    codeName: "Join",
+                    references: [],
+                    language: "ts"
+                };
+                
+                const leaveCode: WorkspaceCode = {
+                    code: "// Handle client leaving\n// Add your leave logic here",
+                    initialCode: "// Handle client leaving\n// Add your leave logic here",
+                    url: "",
+                    uuid: leaveCodeUuid,
+                    fromNode: nodeId,
+                    persistent: false,
+                    codeName: "Leave",
+                    references: [],
+                    language: "ts"
+                };
+                
+                const updateCode: WorkspaceCode = {
+                    code: "// Handle updates\n// Add your update logic here",
+                    initialCode: "// Handle updates\n// Add your update logic here",
+                    url: "",
+                    uuid: updateCodeUuid,
+                    fromNode: nodeId,
+                    persistent: false,
+                    codeName: "Update",
+                    references: [],
+                    language: "ts"
+                };
+                
                 newNode = {
                     nodeId,
                     nodeType: "interactive" as const,
                     nodeName,
                     workspaceId: state.gameId,
                     node: {
-                        code: { uuid: codeUuid, references: [] },
-                        events: {}
+                        events: {
+                            initialize: { uuid: initializeCodeUuid, references: [] },
+                            join: { uuid: joinCodeUuid, references: [] },
+                            leave: { uuid: leaveCodeUuid, references: [] },
+                            update: { uuid: updateCodeUuid, references: [] }
+                        },
+                        states: {}
                     }
                 } as any;
+                
+                // Add all the event codes to the codes record
+                const updatedCodes = { ...state.codes };
+                updatedCodes[initializeCodeUuid] = initializeCode;
+                updatedCodes[joinCodeUuid] = joinCode;
+                updatedCodes[leaveCodeUuid] = leaveCode;
+                updatedCodes[updateCodeUuid] = updateCode;
+                
+                // Open the initialize code by default
+                const updatedOpenCodes = new Set(state.openCodes);
+                updatedOpenCodes.add(initializeCodeUuid);
             } else if (nodeType === "trigger") {
                 newNode = {
                     nodeId,
@@ -592,82 +662,87 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             };
         }
         
-        case "addInteractiveEvent": {
-            const { nodeId, eventName } = action.payload;
+        case "addInteractiveState": {
+            const { nodeId, stateName } = action.payload;
             const node = state.nodes[nodeId];
             if (!node || node.nodeType !== "interactive") return state;
             
-            // Generate a new UUID for the event code
-            const eventCodeUuid = randomUUID();
+            const interactive = node.node as WorkspaceInteractive;
+
+            // Generate a new UUID for the state
+            const stateCodeUuid = randomUUID();
             
-            // Create a new code entry for the event
-            const newEventCode: WorkspaceCode = {
-                code: "// Event handler for " + eventName + "\n// Add your event logic here",
-                initialCode: "// Event handler for " + eventName + "\n// Add your event logic here",
+            // Create the state code
+            const newStateCode: WorkspaceCode = {
+                code: `// State: ${stateName}\n// Add your state logic here\n\n`,
+                initialCode: `// State: ${stateName}\n// Add your state logic here\n\n`,
                 url: "",
-                uuid: eventCodeUuid,
+                uuid: stateCodeUuid,
                 fromNode: nodeId,
                 persistent: false,
-                codeName: eventName,
+                codeName: stateName,
                 references: [],
                 language: "ts"
             };
+
+            interactive.states[stateName] = newStateCode;
+            state.openCodes.add(stateCodeUuid);
+            state.codes[stateCodeUuid] = newStateCode;
             
-            // Deep clone node and add the new event
-            const updatedNode = { ...node };
-            const updatedInteractive = { ...updatedNode.node } as any;
-            updatedInteractive.events = { ...updatedInteractive.events, [eventName]: eventCodeUuid };
-            updatedNode.node = updatedInteractive;
-            
-            // Update state with new node and code
-            const updatedNodes = { ...state.nodes, [nodeId]: updatedNode };
-            const updatedCodes = { ...state.codes, [eventCodeUuid]: newEventCode };
-            
-            // No need to track updates - will be calculated at save time
-            
-            return { 
-                ...state, 
-                nodes: updatedNodes, 
-                codes: updatedCodes,
-            };
+            return { ...state };
         }
         
-        case "removeInteractiveEvent": {
-            const { nodeId, eventName } = action.payload;
+        case "deleteInteractiveState": {
+            const { nodeId, stateName } = action.payload;
             const node = state.nodes[nodeId];
             if (!node || node.nodeType !== "interactive") return state;
+
+            const interactive = node.node as WorkspaceInteractive;
+
+            const stateToDelete = interactive.states[stateName];
+            if (!stateToDelete) return state;
+
+            delete interactive.states[stateName];
+            delete state.codes[stateToDelete.uuid];
+            state.openCodes.delete(stateToDelete.uuid);
             
-            // Deep clone node and remove the event
-            const updatedNode = { ...node };
-            const updatedInteractive = { ...updatedNode.node } as any;
-            const eventCodeUuid = updatedInteractive.events[eventName];
-            
-            if (eventCodeUuid) {
-                // Remove the event from the node
-                const { [eventName]: removedEvent, ...remainingEvents } = updatedInteractive.events;
-                updatedInteractive.events = remainingEvents;
-                updatedNode.node = updatedInteractive;
-                
-                // Remove the associated code
+            return { ...state };
+        }
+        
+        case "renameInteractiveState": {
+            const { nodeId, oldStateName, newStateName } = action.payload;
+            const node = state.nodes[nodeId];
+            if (!node || node.nodeType !== "interactive") return state;
+
+            const interactive = node.node as WorkspaceInteractive;
+
+            const stateToRename = interactive.states[oldStateName];
+            if (!stateToRename) return state;
+
+            // Check if new name already exists
+            if (interactive.states[newStateName]) return { ...state, error: "There is already a state with this name" };
+
+            // Rename the state
+            interactive.states[newStateName] = stateToRename;
+            delete interactive.states[oldStateName];
+
+            const codeToUpdate = state.codes[stateToRename.uuid];
+            if (codeToUpdate) {
                 const updatedCodes = { ...state.codes };
-                delete updatedCodes[eventCodeUuid];
+                updatedCodes[stateToRename.uuid] = {
+                    ...codeToUpdate,
+                    codeName: newStateName
+                };
                 
-                // Remove from open codes if it was open
-                const updatedOpenCodes = new Set(state.openCodes);
-                updatedOpenCodes.delete(eventCodeUuid);
-                
-                const updatedNodes = { ...state.nodes, [nodeId]: updatedNode };
-                
-                // No need to track updates - will be calculated at save time
+                // Update currentCode if it's the same code
+                const updatedCurrentCode = state.currentCode?.uuid === stateToRename.uuid ? updatedCodes[stateToRename.uuid] : state.currentCode;
                 
                 return { 
                     ...state, 
-                    nodes: updatedNodes, 
                     codes: updatedCodes,
-                    openCodes: updatedOpenCodes,
+                    currentCode: updatedCurrentCode
                 };
             }
-            
             return state;
         }
         
@@ -726,16 +801,6 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 };
             }
             
-            return state;
-        }
-        
-        case "trackNodeChange": {
-            // No need to track changes - will be calculated at save time
-            return state;
-        }
-        
-        case "trackCodeChange": {
-            // No need to track changes - will be calculated at save time
             return state;
         }
         
@@ -869,16 +934,35 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             // Update nodes that reference this code
             const updatedNodes = { ...state.nodes };
             Object.values(updatedNodes).forEach(node => {
-                if (node.node.code.uuid === oldId) {
-                    node.node.code.uuid = newId;
-                }
-                if (node.nodeType === "interactive") {
-                    const interactive = node.node as any;
+                if (node.nodeType === "trigger") {
+                    const trigger = node.node as WorkspaceTrigger;
+                    if (trigger.code.uuid === oldId) {
+                        trigger.code.uuid = newId;
+                    }
+                } else if (node.nodeType === "interactive") {
+                    const interactive = node.node as WorkspaceInteractive;
                     Object.keys(interactive.events).forEach(eventName => {
-                        if (interactive.events[eventName] === oldId) {
-                            interactive.events[eventName] = newId;
+                        const eventCode = interactive.events[eventName as keyof typeof interactive.events];
+                        if (eventCode.uuid === oldId) {
+                            eventCode.uuid = newId;
                         }
                     });
+                } else if (node.nodeType === "function") {
+                    const functionNode = node.node as WorkspaceFunction;
+                    if (functionNode.code.uuid === oldId) {
+                        functionNode.code.uuid = newId;
+                    }
+                } else if (node.nodeType === "space") {
+                    const spaceNode = node.node as WorkspaceSpace;
+                    if (spaceNode.code.uuid === oldId) {
+                        spaceNode.code.uuid = newId;
+                    }
+                    if (spaceNode.html.uuid === oldId) {
+                        spaceNode.html.uuid = newId;
+                    }
+                    if (spaceNode.css.uuid === oldId) {
+                        spaceNode.css.uuid = newId;
+                    }
                 }
             });
             
@@ -1052,12 +1136,15 @@ export function useEditorState(
         updatePluginSettings: useCallback((nodeId: string, plugin: WorkspacePlugin | undefined) => {
             dispatch({ type: "updatePluginSettings", payload: { nodeId, plugin } });
         }, []),
-        addInteractiveEvent: useCallback((nodeId: string, eventName: string) => {
-            dispatch({ type: "addInteractiveEvent", payload: { nodeId, eventName } });
-        }, []),
-        removeInteractiveEvent: useCallback((nodeId: string, eventName: string) => {
-            dispatch({ type: "removeInteractiveEvent", payload: { nodeId, eventName } });
-        }, []),
+        addInteractiveState: useCallback((nodeId: string, stateName: string) => {
+            dispatch({ type: "addInteractiveState", payload: { nodeId, stateName } });
+        }, [dispatch]),
+        deleteInteractiveState: useCallback((nodeId: string, stateName: string) => {
+            dispatch({ type: "deleteInteractiveState", payload: { nodeId, stateName } });
+        }, [dispatch]),
+        renameInteractiveState: useCallback((nodeId: string, oldStateName: string, newStateName: string) => {
+            dispatch({ type: "renameInteractiveState", payload: { nodeId, oldStateName, newStateName } });
+        }, [dispatch]),
         
         // Reference actions
         addCodeReference: useCallback((codeUuid: string, nodeId: string) => {
@@ -1072,7 +1159,33 @@ export function useEditorState(
             // No longer needed - changes are calculated at save time
             return [];
         }, []),
-        hasUnsavedChanges: useCallback(() => state.changeTracker.hasUnsavedChanges, [state.changeTracker.hasUnsavedChanges]),
+        hasUnsavedChanges: useCallback(() => {
+            // Check if there are any real changes by comparing current state with original hashes
+            // or if there are code updates or node deletions
+            if (state.codeUpdates.size > 0 || state.nodeDeletions.size > 0) {
+                return true;
+            }
+            
+            // Check if any nodes have changed by comparing hashes
+            for (const [nodeId, node] of Object.entries(state.nodes)) {
+                const nodeData = JSON.stringify(node);
+                const currentHash = createNodeHash(nodeData);
+                const originalHash = state.nodeHashes.get(nodeId);
+                
+                if (!originalHash || originalHash !== currentHash) {
+                    return true;
+                }
+            }
+            
+            // Check if any nodes were deleted
+            for (const [nodeId] of state.nodeHashes) {
+                if (!state.nodes[nodeId]) {
+                    return true;
+                }
+            }
+            
+            return false;
+        }, [state.nodes, state.nodeHashes, state.codeUpdates, state.nodeDeletions, dispatch]),
         clearChanges: useCallback(() => dispatch({ type: "clearChanges" }), [dispatch]),
         markSaved: useCallback(() => dispatch({ type: "markSaved" }), [dispatch]),
         
