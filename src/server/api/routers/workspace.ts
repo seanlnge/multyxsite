@@ -70,6 +70,8 @@ export const workspaceRouter = createTRPCRouter({
 
             // Process additions - check if node exists in DB
             for (const node of input.additions) {
+                if(node.nodeType === "client") continue;
+
                 try {
                     const existingNode = await ctx.db.query.workspaceNodes.findFirst({
                         where: eq(workspaceNodes.nodeId, node.nodeId)
@@ -96,7 +98,7 @@ export const workspaceRouter = createTRPCRouter({
                     }
 
                     // Add code UUIDs to the set
-                    if (node.node.code?.uuid) {
+                    if (["trigger", "function", "space"].includes(node.nodeType) && "code" in node.node && node.node.code) {
                         codesSet.add(node.node.code.uuid);
                     }
                     if (node.nodeType === "interactive" && "events" in node.node && node.node.events) {

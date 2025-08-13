@@ -1,9 +1,9 @@
 import { useCallback, useReducer, useRef } from "react";
 import { WorkspaceTrigger, WorkspaceInteractive, WorkspaceFunction, WorkspaceSpace } from "~/lib/templates";
 import { WorkspacePlugin } from "~/lib/types";
-import { getAllCodes, randomUUID } from "../utils";
+import { getAllCodes, getCodeObject, randomUUID } from "../utils";
 import { EditorAction, EditorState, WorkspaceCode, WorkspaceNode } from "./types";
-import { addDeletion, createNodeHash, getAllCodesFromNode } from "./changes";
+import { addDeletion, createNodeHash } from "./changes";
 import { api } from "~/trpc/react";
 import { createNode } from "./generate";
 
@@ -591,29 +591,28 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             const { codeUuid, nodeId } = action.payload;
             const codeObject = state.codes[codeUuid];
             if (!codeObject) return state;
+            const nodeObject = state.nodes[codeObject.fromNode];
+            if(!nodeObject) return state;
             
             // Add the node reference if it's not already there
-            if (!codeObject.references.includes(nodeId)) {
-                const updatedCodes = { ...state.codes };
-                const updatedCodeObject = {
-                    ...codeObject,
-                    references: [...codeObject.references, nodeId]
-                };
-                updatedCodes[codeUuid] = updatedCodeObject;
-                
-                // Update currentCode if it's the same code
-                const updatedCurrentCode = state.currentCode?.uuid === codeUuid ? updatedCodeObject : state.currentCode;
-                
-                // No need to track updates - will be calculated at save time
-                
-                return { 
-                    ...state, 
-                    codes: updatedCodes, 
-                    currentCode: updatedCurrentCode,
-                };
-            }
+            if (codeObject.references.includes(nodeId)) return state;
+            const updatedCodes = { ...state.codes };
+            const updatedCodeObject = {
+                ...codeObject,
+                references: [...codeObject.references, nodeId]
+            };
+            updatedCodes[codeUuid] = updatedCodeObject;
+
+            // one fish two fish red fish blue fish
+            const codeInNode = getCodeObject(codeUuid, [nodeObject]);
+            if(!codeInNode) return state;
+            const updatedCodeInNode = {
+                ...codeInNode,
+                references: [...codeInNode.references, nodeId]
+            };
+            const updatedNodes = { ...state.nodes, [nodeObject.nodeId]: { ...nodeObject, node: { ...nodeObject.node, code: updatedCodeInNode } } };
             
-            return state;
+            return { ...state, nodes: updatedNodes, codes: updatedCodes };
         }
         
         case "removeCodeReference": {
@@ -710,6 +709,25 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             let updatedCurrentNode = state.currentNode;
             if (state.currentNode?.nodeId === nodeId) {
                 updatedCurrentNode = updatedNode;
+            }
+            
+            return {
+                ...state,
+                nodes: updatedNodes,
+                currentNode: updatedCurrentNode,
+            };
+        }
+        
+        case "updateNode": {
+            const { nodeId, node } = action.payload;
+            if (!state.nodes[nodeId]) return state;
+            
+            const updatedNodes = { ...state.nodes, [nodeId]: node };
+            
+            // Update currentNode if it's the same node
+            let updatedCurrentNode = state.currentNode;
+            if (state.currentNode?.nodeId === nodeId) {
+                updatedCurrentNode = node;
             }
             
             return {
@@ -911,6 +929,8 @@ export function useEditorState(
             dispatch({ type: "createNode", payload: { nodeType, nodeName } }), [dispatch]),
         updateNodeName: useCallback((nodeId: string, nodeName: string) => 
             dispatch({ type: "updateNodeName", payload: { nodeId, nodeName } }), [dispatch]),
+        updateNode: useCallback((nodeId: string, node: WorkspaceNode) => 
+            dispatch({ type: "updateNode", payload: { nodeId, node } }), [dispatch]),
         
         // Code actions
         edit: useCallback((codeUuid: string, code: string) => 

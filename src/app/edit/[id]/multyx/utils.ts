@@ -1,5 +1,33 @@
-import type { WorkspaceFunction, WorkspaceInteractive, WorkspaceTrigger, WorkspaceSpace } from "~/lib/templates";
+import type { WorkspaceFunction, WorkspaceInteractive, WorkspaceTrigger, WorkspaceSpace, WorkspaceClient } from "~/lib/templates";
 import type { WorkspaceNode } from "./reducer/types";
+
+export function getCodeObject(codeUuid: string, nodes: WorkspaceNode[]): WorkspaceNode<"trigger">["node"]["code"] | undefined {
+    for(const node of nodes) {
+        if(node.nodeType == "function") {
+            const functionNode = node.node as WorkspaceFunction;
+            if(functionNode.code.uuid == codeUuid) return functionNode.code;
+        } else if(node.nodeType == "trigger") {
+            const triggerNode = node.node as WorkspaceTrigger;
+            if(triggerNode.code.uuid == codeUuid) return triggerNode.code;
+        } else if(node.nodeType == "interactive") {
+            const interactiveNode = node.node as WorkspaceInteractive;
+            if(interactiveNode.events.join.uuid == codeUuid) return interactiveNode.events.join;
+            if(interactiveNode.events.leave.uuid == codeUuid) return interactiveNode.events.leave;
+            if(interactiveNode.events.update.uuid == codeUuid) return interactiveNode.events.update;
+            if(interactiveNode.events.initialize.uuid == codeUuid) return interactiveNode.events.initialize;
+        } else if(node.nodeType == "space") {
+            const spaceNode = node.node as WorkspaceSpace;
+            if(spaceNode.code.uuid == codeUuid) return spaceNode.code;
+            if(spaceNode.html.uuid == codeUuid) return spaceNode.html;
+            if(spaceNode.css.uuid == codeUuid) return spaceNode.css;
+        } else if(node.nodeType == "client") {
+            const clientNode = node.node as WorkspaceClient;
+            if(clientNode.join.uuid == codeUuid) return clientNode.join;
+            if(clientNode.leave.uuid == codeUuid) return clientNode.leave;
+        }
+    }
+    return undefined;
+}
 
 export function getAllCodes(node: WorkspaceNode): {
     uuid: string;
@@ -7,7 +35,6 @@ export function getAllCodes(node: WorkspaceNode): {
     language: "ts" | "js" | "html" | "css";
     references: string[];
 }[] {
-    console.log(node);
     if(node.nodeType == "function") {
         const functionNode = node.node as WorkspaceFunction;
         return [{ uuid: functionNode.code.uuid, codeName: "Function", language: "ts" as const, references: functionNode.code.references }];
@@ -30,17 +57,33 @@ export function getAllCodes(node: WorkspaceNode): {
         const htmlCode = { uuid: spaceNode.html.uuid, codeName: "HTML", language: "html" as const, references: [] };
         const cssCode = { uuid: spaceNode.css.uuid, codeName: "CSS", language: "css" as const, references: [] };
         return [code, htmlCode, cssCode];
+    } else if(node.nodeType == "client") {
+        const clientNode = node.node as WorkspaceClient;
+        const joinCode = { uuid: clientNode.join.uuid, codeName: "Join", language: "ts" as const, references: clientNode.join.references };
+        const leaveCode = { uuid: clientNode.leave.uuid, codeName: "Leave", language: "ts" as const, references: clientNode.leave.references };
+        return [joinCode, leaveCode];
     }
 
     return [];
 }
 
 export function randomUUID(): string {
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-    const r = Math.random() * 16 | 0;
-    const v = c === 'x' ? r : (r & 0x3 | 0x8); // Ensures 'y' is 8, 9, A, or B
-    return v.toString(16);
-  });
+    const time = Date.now();
+    const random = Math.sqrt(Math.random() * ((time % 361) / 361));
+
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+        const r = random * 16 | 0;
+        const v = c === 'x' ? r : (r & 0x3 | 0x8); // Ensures 'y' is 8, 9, A, or B
+        return v.toString(16);
+    });
+}
+
+// Converts any string into a camelCase variable name
+export function variableName(name: string) {
+    return name
+        .replace(/[^a-zA-Z0-9]+(.)/g, (_, chr) => chr.toUpperCase()) // capitalize after non-alphanum
+        .replace(/^[^a-zA-Z]+/, "") // remove leading non-letters
+        .replace(/^([A-Z])/, (m) => m.toLowerCase()); // ensure first char is lowercase
 }
 
 export function capitalize(str: string) {

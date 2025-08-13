@@ -13,7 +13,7 @@ import {
     varchar,
 } from "drizzle-orm/pg-core";
 import { type AdapterAccount } from "next-auth/adapters";
-import { WorkspaceFunction, WorkspaceInteractive, WorkspaceSpace, WorkspaceTrigger } from "~/lib/templates";
+import { WorkspaceFunction, WorkspaceInteractive, WorkspaceSpace, WorkspaceTrigger, WorkspaceClient } from "~/lib/templates";
 
 export const createTable = pgTableCreator((name) => `multyxsite_${name}`);
 
@@ -163,7 +163,7 @@ export const workspaces = createTable("workspace", {
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull()
 });
 
-export const workspaceNodeTypes = pgEnum("node_type", ["interactive", "trigger", "function", "space"]);
+export const workspaceNodeTypes = pgEnum("node_type", ["interactive", "trigger", "function", "space", "client"]);
 export type WorkspaceNodeTypes = (typeof workspaceNodeTypes.enumValues)[number];
 
 export const workspaceNodes = createTable("workspace_node", {
@@ -171,7 +171,7 @@ export const workspaceNodes = createTable("workspace_node", {
     nodeId: varchar("node_id", { length: 256 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
     nodeType: workspaceNodeTypes("node_type").notNull(),
     nodeName: varchar("node_name", { length: 256 }).notNull(),
-    node: jsonb("node").notNull().$type<WorkspaceTrigger | WorkspaceInteractive | WorkspaceFunction | WorkspaceSpace>(),
+    node: jsonb("node").notNull().$type<WorkspaceTrigger | WorkspaceInteractive | WorkspaceFunction | WorkspaceSpace | WorkspaceClient>(),
     createdAt: timestamp("created_at", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull(),
 });

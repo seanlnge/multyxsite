@@ -33,6 +33,12 @@ export type WorkspaceSpace = {
     css: WorkspaceCode;
 }
 
+export type WorkspaceClient = {
+    join: WorkspaceCode;
+    leave: WorkspaceCode;
+    controller: string[];
+}
+
 export type WorkspaceCode<T = "ts" | "js" | "html" | "css"> = {
     uuid: string;
     references: string[];
@@ -42,9 +48,9 @@ export type WorkspaceCode<T = "ts" | "js" | "html" | "css"> = {
 
 type TemplateNode = {
     client: TemplateClient;
-    nodes: Merge<(WorkspaceTrigger | WorkspaceInteractive | WorkspaceFunction | WorkspaceSpace) & {
+    nodes: Merge<(WorkspaceTrigger | WorkspaceInteractive | WorkspaceFunction | WorkspaceSpace | WorkspaceClient) & {
         localId: string,
-        nodeType: "trigger" | "interactive" | "function" | "space",
+        nodeType: "trigger" | "interactive" | "function" | "space" | "client",
         nodeName: string,
         settings?: { [key: string]: any };
     }>[];
@@ -71,6 +77,22 @@ const BasicTemplate: TemplateNode = {
         nodeSettings: {}
     },
     nodes: [
+        {
+            nodeType: "client",
+            nodeName: "Client",
+            join: {
+                uuid: "shared.direction = 0;\nshared.x = Math.round(Math.random() * 600);\nshared.y = Math.round(Math.random() * 600);\nshared.x.min(0).max(600).addPublic(multyx.all);\nshared.y.min(0).max(600).addPublic(multyx.all);\ncontroller.listenTo(Multyx.Input.MouseMove);",
+                references: [],
+                language: "ts"
+            },
+            leave: {
+                uuid: "",
+                references: [],
+                language: "ts"
+            },
+            controller: ["mousemove"],
+            localId: "client"
+        },
         {
             nodeType: "trigger",
             nodeName: "Move Players",
@@ -241,6 +263,22 @@ const BlackjackTemplate: TemplateNode = {
         initialSpace: "global",
     },
     nodes: [
+        {
+            nodeType: "client",
+            nodeName: "Client",
+            join: {
+                uuid: "",
+                references: [],
+                language: "ts"
+            },
+            leave: {
+                uuid: "",
+                references: [],
+                language: "ts"
+            },
+            controller: [],
+            localId: "client"
+        },
         {
             nodeType: "function",
             nodeName: "shuffle",
@@ -606,6 +644,19 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
                 code: { uuid: node.nodeId, references: templateSpace.code.references }, 
                 html: { uuid: htmlUuid, references: [] }, 
                 css: { uuid: cssUuid, references: [] } 
+            };
+        } else if(templateNode.nodeType == "client") {
+            const templateClient = templateNode as WorkspaceClient;
+
+            const joinUuid = crypto.randomUUID();
+            const leaveUuid = crypto.randomUUID();
+            uuidToCode[joinUuid] = templateClient.join.uuid;
+            uuidToCode[leaveUuid] = templateClient.leave.uuid;
+
+            node.node = { 
+                join: { uuid: joinUuid, references: templateClient.join.references }, 
+                leave: { uuid: leaveUuid, references: templateClient.leave.references },
+                controller: templateClient.controller
             };
         }
 

@@ -150,20 +150,27 @@ export const WorkspaceFunctionSchema = z.object({
 
 export const WorkspaceSpaceSchema = z.object({
     code: WorkspaceCodeSchema,
-    html: z.string(),
-    css: z.string(),
+    html: WorkspaceCodeSchema,
+    css: WorkspaceCodeSchema,
+});
+
+export const WorkspaceClientSchema = z.object({
+    join: WorkspaceCodeSchema,
+    leave: WorkspaceCodeSchema,
+    controller: z.array(z.string()),
 });
 
 // Zod schema for workspace node
 export const zodNodeSchema = z.object({
     nodeId: z.string(),
-    nodeType: z.enum(["trigger", "interactive", "function", "space"]),
+    nodeType: z.enum(["trigger", "interactive", "function", "space", "client"]),
     nodeName: z.string(),
     node: z.union([
         WorkspaceTriggerSchema,
         WorkspaceInteractiveSchema,
         WorkspaceFunctionSchema,
         WorkspaceSpaceSchema,
+        WorkspaceClientSchema,
     ]),
     createdAt: z.any(),
     updatedAt: z.any(),

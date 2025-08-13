@@ -9,7 +9,7 @@ import { WorkspaceCode, WorkspaceNode } from "./reducer/types";
 import { Badge } from "~/app/components/ui/badge";
 import { type WorkspaceTriggerCondition } from "~/lib/types";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
-import { MultyxTypeToColor } from "./utils";
+import { MultyxTypeToColor, variableName } from "./utils";
 import { Button } from "~/app/components/ui/button";
 import { PlusIcon, Search, X } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "~/app/components/ui/dialog";
@@ -435,7 +435,7 @@ export default function CodeEditor() {
                                         onClick={() => {
                                             // Add the node to scope items
                                             const newScopeItem: ScopeItem = {
-                                                name: node.nodeName,
+                                                name: variableName(node.nodeName),
                                                 typeString: node.nodeType,
                                                 colorString: MultyxTypeToColor(node.nodeType, ["text"]),
                                                 uuid: node.nodeId

@@ -1,6 +1,6 @@
 "use client";
 
-import type { EditorState, EditorStateAPI } from "../../reducer/types";
+import type { EditorState } from "../../reducer/types";
 import { useMemo, useEffect, useState } from "react";
 import { 
     ReactFlow,
@@ -57,7 +57,7 @@ const customStyles = `
     background: #374151 !important;
   }
 `;
-import { WorkspaceNode } from "~/server/db/schema";
+import { WorkspaceNode } from "../../reducer/types";
 import FloatingEdge from "./floatingedge";
 import FloatingConnectionLine from "./floatingconnection";
 import { MultyxTypeToColor } from "../../utils";
@@ -199,6 +199,25 @@ const nodeTypes: NodeTypes = {
 const extractEdgesFromWorkflow = (state: EditorState): Edge[] => {
     const edges: Edge[] = [];
     const edgeIds: Set<string> = new Set();
+
+    const createEdge = (source: string, target: string, type: "solid" | "dashed") => {
+        const edgeId = `${source}-${type == 'dashed' ? 'reference-' : ''}${target}`;
+        if(edgeIds.has(edgeId)) return;
+        edgeIds.add(edgeId);
+
+        edges.push({
+            id: edgeId,
+            source: source,
+            sourceHandle: 'source',
+            target: target,
+            targetHandle: 'target',
+            type: 'floating',
+            markerEnd: { type: MarkerType.ArrowClosed },
+            style: type == 'solid' ? undefined : { stroke: '#666', strokeDasharray: '5,5' } // Dashed line
+        });
+
+        return edgeId;
+    }
     
     // Iterate through all nodes to find triggers and functions
     Object.values(state.nodes).forEach((node) => {
@@ -231,21 +250,7 @@ const extractEdgesFromWorkflow = (state: EditorState): Edge[] => {
             
             // Create edges from trigger to each referenced node in condition (solid lines)
             const referencedNodeIds = extractReferencedNodes(triggerNode.node.condition);
-            referencedNodeIds.forEach((referencedNodeId) => {
-                const edgeId = `${nodeId}-condition-${referencedNodeId}`;
-                if(edgeIds.has(edgeId)) return;
-                edgeIds.add(edgeId);
-                
-                edges.push({
-                    id: edgeId,
-                    source: referencedNodeId,
-                    sourceHandle: 'source',
-                    target: nodeId,
-                    targetHandle: 'target',
-                    type: 'floating',
-                    markerEnd: { type: MarkerType.ArrowClosed }
-                });
-            });
+            referencedNodeIds.forEach((referencedNodeId) => createEdge(nodeId, referencedNodeId, "solid"));
             
             // Create edges from trigger to each referenced node in code.references (dashed lines)
             // Get references from both the node's code object (existing) and state codes (new)
@@ -257,22 +262,7 @@ const extractEdgesFromWorkflow = (state: EditorState): Edge[] => {
             // Combine both sources of references, removing duplicates
             const allReferences = [...new Set([...nodeReferences, ...stateReferences])];
             
-            allReferences.forEach((referencedNodeId) => {
-                const edgeId = `${nodeId}-reference-${referencedNodeId}`;
-                if(edgeIds.has(edgeId)) return;
-                edgeIds.add(edgeId);
-                
-                edges.push({
-                    id: edgeId,
-                    source: referencedNodeId, // Reversed: from referenced node
-                    sourceHandle: 'source',
-                    target: nodeId, // Reversed: to referencing node
-                    targetHandle: 'target',
-                    type: 'floating',
-                    markerEnd: { type: MarkerType.ArrowClosed },
-                    style: { stroke: '#666', strokeDasharray: '5,5' } // Dashed line
-                });
-            });
+            allReferences.forEach((referencedNodeId) => createEdge(nodeId, referencedNodeId, "dashed"));
         } else if (node.nodeType === "function") {
             const functionNode = node as WorkspaceNode<"function">;
             
@@ -286,22 +276,7 @@ const extractEdgesFromWorkflow = (state: EditorState): Edge[] => {
             // Combine both sources of references, removing duplicates
             const allReferences = [...new Set([...nodeReferences, ...stateReferences])];
             
-            allReferences.forEach((referencedNodeId) => {
-                const edgeId = `${nodeId}-reference-${referencedNodeId}`;
-                if(edgeIds.has(edgeId)) return;
-                edgeIds.add(edgeId);
-                
-                edges.push({
-                    id: edgeId,
-                    source: referencedNodeId, // Reversed: from referenced node
-                    sourceHandle: 'source',
-                    target: nodeId, // Reversed: to referencing node
-                    targetHandle: 'target',
-                    type: 'floating',
-                    markerEnd: { type: MarkerType.ArrowClosed },
-                    style: { stroke: '#666', strokeDasharray: '5,5' } // Dashed line
-                });
-            });
+            allReferences.forEach((referencedNodeId) => createEdge(nodeId, referencedNodeId, "dashed"));
         } else if (node.nodeType === "interactive") {
             const interactiveNode = node as WorkspaceNode<"interactive">;
             
@@ -323,22 +298,7 @@ const extractEdgesFromWorkflow = (state: EditorState): Edge[] => {
             });
             
             // Create edges for each referenced node
-            allReferences.forEach((referencedNodeId) => {
-                const edgeId = `${nodeId}-reference-${referencedNodeId}`;
-                if(edgeIds.has(edgeId)) return;
-                edgeIds.add(edgeId);
-                
-                edges.push({
-                    id: edgeId,
-                    source: referencedNodeId, // Reversed: from referenced node
-                    sourceHandle: 'source',
-                    target: nodeId, // Reversed: to referencing node
-                    targetHandle: 'target',
-                    type: 'floating',
-                    markerEnd: { type: MarkerType.ArrowClosed },
-                    style: { stroke: '#666', strokeDasharray: '5,5' } // Dashed line
-                });
-            });
+            allReferences.forEach((referencedNodeId) => createEdge(nodeId, referencedNodeId, "dashed"));
         } else if (node.nodeType === "space") {
             const spaceNode = node as WorkspaceNode<"space">;
             
@@ -352,22 +312,20 @@ const extractEdgesFromWorkflow = (state: EditorState): Edge[] => {
             // Combine both sources of references, removing duplicates
             const allReferences = [...new Set([...nodeReferences, ...stateReferences])];
             
-            allReferences.forEach((referencedNodeId) => {
-                const edgeId = `${nodeId}-reference-${referencedNodeId}`;
-                if(edgeIds.has(edgeId)) return;
-                edgeIds.add(edgeId);
-                
-                edges.push({
-                    id: edgeId,
-                    source: referencedNodeId, // Reversed: from referenced node
-                    sourceHandle: 'source',
-                    target: nodeId, // Reversed: to referencing node
-                    targetHandle: 'target',
-                    type: 'floating',
-                    markerEnd: { type: MarkerType.ArrowClosed },
-                    style: { stroke: '#666', strokeDasharray: '5,5' } // Dashed line
-                });
-            });
+            allReferences.forEach((referencedNodeId) => createEdge(nodeId, referencedNodeId, "dashed"));
+        } else if (node.nodeType === "client") {
+            const clientNode = node as WorkspaceNode<"client">;
+            
+            // Create edges from client to each referenced node in code.references (dashed lines)
+            const joinUuid = clientNode.node.join.uuid;
+            const joinReferences = clientNode.node.join.references || [];
+            const leaveUuid = clientNode.node.leave.uuid;
+            const leaveReferences = clientNode.node.leave.references || [];
+            
+            // Combine both sources of references, removing duplicates
+            const allReferences = [...new Set([...joinReferences, ...leaveReferences])];
+            
+            allReferences.forEach((referencedNodeId) => createEdge(nodeId, referencedNodeId, "dashed"));
         }
     });
     
@@ -485,6 +443,7 @@ const extractNodesFromWorkflow = (state: EditorState, onNodeClick?: (nodeId: str
         interactive: nodes.filter(n => n.nodeType === 'interactive'),
         function: nodes.filter(n => n.nodeType === 'function'),
         space: nodes.filter(n => n.nodeType === 'space'),
+        client: nodes.find(n => n.nodeType === 'client'),
     };
     
     const workflowNodes: Node[] = [];
@@ -492,12 +451,13 @@ const extractNodesFromWorkflow = (state: EditorState, onNodeClick?: (nodeId: str
     // Add system nodes first
     const systemNodes: Node[] = [
         {
-            id: 'client',
+            id: nodeTypes.client?.nodeId || 'client',
             type: 'custom',
             position: { x: 0, y: 0 }, // Will be positioned based on layout mode
             data: {
                 label: 'Client',
                 nodeType: 'client',
+                onNodeClick
             },
         },
         {

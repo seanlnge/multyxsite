@@ -1,13 +1,13 @@
 import type { WorkspacePlugin } from "~/lib/types";
 import type { ChangeTracker } from "./changes";
-import type { WorkspaceFunction, WorkspaceInteractive, WorkspaceSpace, WorkspaceTrigger } from "~/lib/templates";
+import type { WorkspaceFunction, WorkspaceInteractive, WorkspaceSpace, WorkspaceTrigger, WorkspaceClient } from "~/lib/templates";
 
-export type WorkspaceNode<T extends "trigger" | "interactive" | "function" | "space" = "trigger" | "interactive" | "function" | "space"> = {
+export type WorkspaceNode<T extends "trigger" | "interactive" | "function" | "space" | "client" = "trigger" | "interactive" | "function" | "space" | "client"> = {
     nodeId: string;
     nodeType: T;
     nodeName: string;
     workspaceId: number;
-    node: T extends "trigger" ? WorkspaceTrigger : T extends "interactive" ? WorkspaceInteractive : T extends "function" ? WorkspaceFunction : WorkspaceSpace;
+    node: T extends "trigger" ? WorkspaceTrigger : T extends "interactive" ? WorkspaceInteractive : T extends "function" ? WorkspaceFunction : T extends "space" ? WorkspaceSpace : WorkspaceClient;
 }
 
 export type WorkspaceCode = {
@@ -77,6 +77,7 @@ export type EditorStateAPI = {
     closeNode: (nodeId: string) => void;
     createNode: (nodeType: "trigger" | "interactive" | "function" | "space", nodeName: string) => void;
     updateNodeName: (nodeId: string, nodeName: string) => void;
+    updateNode: (nodeId: string, node: WorkspaceNode) => void;
     
 
     // Code actions
@@ -155,4 +156,5 @@ export type EditorAction =
     | { type: "initializeNodeHashes" }
     | { type: "addCodeUpdate"; payload: string }
     | { type: "clearCodeUpdates" }
-    | { type: "updateNodeName"; payload: { nodeId: string; nodeName: string } };
+    | { type: "updateNodeName"; payload: { nodeId: string; nodeName: string } }
+    | { type: "updateNode"; payload: { nodeId: string; node: WorkspaceNode } };

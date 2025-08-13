@@ -238,7 +238,7 @@ export function MainEditor() {
             
             {/* Create Node Dialog */}
             <Dialog open={isCreateNodeDialogOpen} onOpenChange={setIsCreateNodeDialogOpen}>
-                <DialogContent className="sm:max-w-[425px]">
+                <DialogContent className="sm:max-w-[425px] dark:bg-m-black dark:text-m-white">
                     <DialogHeader>
                         <DialogTitle>Create New Node</DialogTitle>
                     </DialogHeader>
@@ -267,10 +267,11 @@ export function MainEditor() {
                         </div>
                     </div>
                     <DialogFooter>
-                        <Button variant="outline" onClick={() => setIsCreateNodeDialogOpen(false)}>
+                        <Button variant="outline" className="dark:bg-m-black dark:text-m-white" onClick={() => setIsCreateNodeDialogOpen(false)}>
                             Cancel
                         </Button>
                         <Button 
+                            className="bg-m-accent hover:dark:bg-m-accent-dark text-m-black"
                             onClick={() => {
                                 if (newNodeName.trim()) {
                                     editor.createNode(newNodeType, newNodeName.trim());
