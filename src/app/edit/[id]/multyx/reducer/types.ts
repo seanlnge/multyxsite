@@ -1,5 +1,5 @@
-import type { WorkspacePlugin } from "~/lib/types";
 import type { ChangeTracker } from "./changes";
+import type { WorkspacePlugin } from "~/lib/types";
 import type { WorkspaceFunction, WorkspaceInteractive, WorkspaceSpace, WorkspaceTrigger, WorkspaceClient } from "~/lib/templates";
 
 export type WorkspaceNode<T extends "trigger" | "interactive" | "function" | "space" | "client" = "trigger" | "interactive" | "function" | "space" | "client"> = {
@@ -8,6 +8,14 @@ export type WorkspaceNode<T extends "trigger" | "interactive" | "function" | "sp
     nodeName: string;
     workspaceId: number;
     node: T extends "trigger" ? WorkspaceTrigger : T extends "interactive" ? WorkspaceInteractive : T extends "function" ? WorkspaceFunction : T extends "space" ? WorkspaceSpace : WorkspaceClient;
+}
+
+export type WorkspaceTriggerCondition = {
+    positive: boolean;
+    uuid: string;
+    state: string;
+    and: WorkspaceTriggerCondition | null;
+    or: WorkspaceTriggerCondition | null;
 }
 
 export type WorkspaceCode = {

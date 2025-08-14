@@ -114,7 +114,7 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
         <div className="flex flex-col h-full w-full gap-2 p-4">
             <div className="flex flex-row gap-2 items-center justify-between h-18">
                 <div className="flex flex-row gap-2 items-center">
-                    <span className="text-2xl font-semibold">
+                    <span className="text-2xl font-semibold font-header">
                         Client
                     </span>
                     <span className="text-gray-500 font-medium capitalize">Client</span>

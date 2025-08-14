@@ -6,7 +6,7 @@ import ListView from "./views/listview";
 import GraphView from "./views/graphview/graphview";
 import TableView from "./views/tableview";
 import { ResizablePanel, ResizablePanelGroup, ResizableHandle } from "~/app/components/ui/resizable";
-import CodeEditor from "./code";
+import CodeEditor from "./code/code";
 import Modal from "./modals/modal";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/app/components/ui/tabs";
 import { Button } from "~/app/components/ui/button";
