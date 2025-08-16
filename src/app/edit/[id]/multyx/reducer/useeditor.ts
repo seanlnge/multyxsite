@@ -833,6 +833,17 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                     if (spaceNode.css.uuid === oldId) {
                         spaceNode.css.uuid = newId;
                     }
+                } else if (node.nodeType === "client") {
+                    const clientNode = node.node as WorkspaceClient;
+                    if (clientNode.join.uuid === oldId) {
+                        clientNode.join.uuid = newId;
+                    }
+                    if (clientNode.leave.uuid === oldId) {
+                        clientNode.leave.uuid = newId;
+                    }
+                    if (clientNode.update.uuid === oldId) {
+                        clientNode.update.uuid = newId;
+                    }
                 }
             });
             

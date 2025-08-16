@@ -157,6 +157,7 @@ export const WorkspaceSpaceSchema = z.object({
 export const WorkspaceClientSchema = z.object({
     join: WorkspaceCodeSchema,
     leave: WorkspaceCodeSchema,
+    update: WorkspaceCodeSchema,
     controller: z.array(z.string()),
 });
 

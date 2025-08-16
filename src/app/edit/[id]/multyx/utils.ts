@@ -24,6 +24,7 @@ export function getCodeObject(codeUuid: string, nodes: WorkspaceNode[]): Workspa
             const clientNode = node.node as WorkspaceClient;
             if(clientNode.join.uuid == codeUuid) return clientNode.join;
             if(clientNode.leave.uuid == codeUuid) return clientNode.leave;
+            if(clientNode.update.uuid == codeUuid) return clientNode.update;
         }
     }
     return undefined;
@@ -61,18 +62,16 @@ export function getAllCodes(node: WorkspaceNode): {
         const clientNode = node.node as WorkspaceClient;
         const joinCode = { uuid: clientNode.join.uuid, codeName: "Join", language: "ts" as const, references: clientNode.join.references };
         const leaveCode = { uuid: clientNode.leave.uuid, codeName: "Leave", language: "ts" as const, references: clientNode.leave.references };
-        return [joinCode, leaveCode];
+        const updateCode = { uuid: clientNode.update.uuid, codeName: "Update", language: "ts" as const, references: clientNode.update.references };
+        return [joinCode, leaveCode, updateCode];
     }
 
     return [];
 }
 
 export function randomUUID(): string {
-    const time = Date.now();
-    const random = Math.sqrt(Math.random() * ((time % 361) / 361));
-
     return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-        const r = random * 16 | 0;
+        const r = Math.random() * 16 | 0;
         const v = c === 'x' ? r : (r & 0x3 | 0x8); // Ensures 'y' is 8, 9, A, or B
         return v.toString(16);
     });

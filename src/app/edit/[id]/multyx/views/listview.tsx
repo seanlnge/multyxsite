@@ -22,9 +22,7 @@ export default function ListView() {
                                     nodeName={node.nodeName} 
                                 >
                                     <h1 className="truncate hover:underline">
-                                        {node.nodeType == "function" && node.nodeName}
-                                        {node.nodeType == "trigger" && node.nodeName}
-                                        {node.nodeType == "interactive" && node.nodeName}
+                                        {node.nodeName}
                                     </h1>
                                 </NodeNameEditor>
                             </div>

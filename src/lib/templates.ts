@@ -36,6 +36,7 @@ export type WorkspaceSpace = {
 export type WorkspaceClient = {
     join: WorkspaceCode;
     leave: WorkspaceCode;
+    update: WorkspaceCode;
     controller: string[];
 }
 
@@ -73,7 +74,12 @@ const BasicTemplate: TemplateNode = [
             language: "ts"
         },
         leave: {
-            uuid: "",
+            uuid: "// Code to run when client leaves",
+            references: [],
+            language: "ts"
+        },
+        update: {
+            uuid: "// Code to run when client updates",
             references: [],
             language: "ts"
         },
@@ -249,6 +255,11 @@ const BlackjackTemplate: TemplateNode = [
             language: "ts"
         },
         leave: {
+            uuid: "",
+            references: [],
+            language: "ts"
+        },
+        update: {
             uuid: "",
             references: [],
             language: "ts"
@@ -612,12 +623,15 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
 
             const joinUuid = crypto.randomUUID();
             const leaveUuid = crypto.randomUUID();
+            const updateUuid = crypto.randomUUID();
             uuidToCode[joinUuid] = templateClient.join.uuid;
             uuidToCode[leaveUuid] = templateClient.leave.uuid;
+            uuidToCode[updateUuid] = templateClient.update.uuid;
 
             node.node = { 
                 join: { uuid: joinUuid, references: templateClient.join.references }, 
                 leave: { uuid: leaveUuid, references: templateClient.leave.references },
+                update: { uuid: updateUuid, references: templateClient.update.references },
                 controller: templateClient.controller
             };
         }

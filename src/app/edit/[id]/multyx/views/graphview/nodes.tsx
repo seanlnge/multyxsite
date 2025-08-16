@@ -59,23 +59,13 @@ export function extractNodesFromWorkflow(nodes: WorkspaceNode[], layoutMode: "hi
         interactive: nodes.filter(n => n.nodeType === 'interactive'),
         function: nodes.filter(n => n.nodeType === 'function'),
         space: nodes.filter(n => n.nodeType === 'space'),
-        client: nodes.find(n => n.nodeType === 'client'),
+        client: nodes.filter(n => n.nodeType === 'client'),
     };
     
     const workflowNodes: Node[] = [];
     
-    // Add system nodes first
+    // Add system nodes first - only multyx is a system node now
     const systemNodes: Node[] = [
-        {
-            id: nodeTypes.client?.nodeId || 'client',
-            type: 'custom',
-            position: { x: 0, y: 0 }, // Will be positioned based on layout mode
-            data: {
-                label: 'Client',
-                nodeType: 'client',
-                onNodeClick
-            },
-        },
         {
             id: 'multyx',
             type: 'custom',
@@ -138,7 +128,7 @@ export function extractNodesFromWorkflow(nodes: WorkspaceNode[], layoutMode: "hi
             
             yOffset += verticalSpacing;
             
-            // Position functions at the bottom
+            // Position functions
             nodeTypes.function.forEach((node, index) => {
                 const totalFunctions = nodeTypes.function.length;
                 const startX = -(totalFunctions - 1) * horizontalSpacing / 2;
@@ -160,7 +150,7 @@ export function extractNodesFromWorkflow(nodes: WorkspaceNode[], layoutMode: "hi
             
             yOffset += verticalSpacing;
             
-            // Position space nodes at the very bottom
+            // Position space nodes
             nodeTypes.space.forEach((node, index) => {
                 const totalSpaces = nodeTypes.space.length;
                 const startX = -(totalSpaces - 1) * horizontalSpacing / 2;
@@ -180,9 +170,30 @@ export function extractNodesFromWorkflow(nodes: WorkspaceNode[], layoutMode: "hi
                 });
             });
             
+            yOffset += verticalSpacing;
+            
+            // Position client nodes like regular nodes
+            nodeTypes.client.forEach((node, index) => {
+                const totalClients = nodeTypes.client.length;
+                const startX = -(totalClients - 1) * horizontalSpacing / 2;
+                
+                workflowNodes.push({
+                    id: node.nodeId,
+                    type: 'custom',
+                    position: { 
+                        x: startX + index * horizontalSpacing, 
+                        y: yOffset
+                    },
+                    data: { 
+                        label: node.nodeName, 
+                        nodeType: node.nodeType, 
+                        onNodeClick 
+                    },
+                });
+            });
+            
             // Position system nodes
             if (systemNodes[0]) systemNodes[0].position = { x: -400, y: 0 };
-            if (systemNodes[1]) systemNodes[1].position = { x: 400, y: 0 };
             break;
         }
         
@@ -194,7 +205,7 @@ export function extractNodesFromWorkflow(nodes: WorkspaceNode[], layoutMode: "hi
             allNodes.forEach((node) => {
                 const position = getCircularPosition(node.nodeId, allNodes.length, radius, indexSet);
                 
-                if (node.nodeId === 'client' || node.nodeId === 'multyx') {
+                if (node.nodeId === 'multyx') {
                     const systemNode = systemNodes.find(n => n.id === node.nodeId);
                     if (systemNode) {
                         systemNode.position = position;
@@ -221,7 +232,7 @@ export function extractNodesFromWorkflow(nodes: WorkspaceNode[], layoutMode: "hi
                 interactive: nodeTypes.interactive,
                 function: nodeTypes.function,
                 space: nodeTypes.space,
-                client: [{ nodeId: 'client', nodeName: 'Client', nodeType: 'client' }],
+                client: nodeTypes.client,
                 multyx: [{ nodeId: 'multyx', nodeName: 'Multyx', nodeType: 'multyx' }],
             };
             
@@ -230,7 +241,7 @@ export function extractNodesFromWorkflow(nodes: WorkspaceNode[], layoutMode: "hi
             allNodes.forEach((node, index) => {
                 const position = getGroupedPosition(node, index, allNodesByType);
                 
-                if (node.nodeId === 'client' || node.nodeId === 'multyx') {
+                if (node.nodeId === 'multyx') {
                     const systemNode = systemNodes.find(n => n.id === node.nodeId);
                     if (systemNode) {
                         systemNode.position = position;
@@ -258,7 +269,7 @@ export function extractNodesFromWorkflow(nodes: WorkspaceNode[], layoutMode: "hi
             allNodes.forEach((node) => {
                 const position = getGridBasedRandomPosition(node.nodeId, usedPositions, allNodes.length);
                 
-                if (node.nodeId === 'client' || node.nodeId === 'multyx') {
+                if (node.nodeId === 'multyx') {
                     const systemNode = systemNodes.find(n => n.id === node.nodeId);
                     if (systemNode) {
                         systemNode.position = position;

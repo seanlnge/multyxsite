@@ -143,6 +143,12 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
                                             <Pencil className="w-4 h-4 text-blue-500" />
                                         </Button>
                                     </div>
+                                    <div className="flex flex-row gap-2 items-center justify-between p-1 pl-2 rounded-sm border bg-m-primary-shallow/20 border-m-primary-light/50">
+                                        <span className="text-sm font-medium">Update</span>
+                                        <Button variant="ghost" size="icon" className="hover:bg-blue-500/10 ml-auto" onClick={() => editor.openCode(currentNode.node.update.uuid)}>
+                                            <Pencil className="w-4 h-4 text-blue-500" />
+                                        </Button>
+                                    </div>
                                 </div>    
                             </ScrollArea>
                         </AccordionContent>
