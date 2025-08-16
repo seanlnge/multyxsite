@@ -1,9 +1,10 @@
 "use client";
 
 import { Button } from "~/app/components/ui/button";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2, X } from "lucide-react";
 import { WorkspaceNode } from "../reducer/types";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "~/app/components/ui/accordion";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/app/components/ui/tabs";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import {
     Dialog,
@@ -26,8 +27,9 @@ import {
 } from "~/app/components/ui/alert-dialog";
 import { useEditor } from "../reducer/provider";
 import { useState } from "react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/app/components/ui/select";
+
 import { Badge } from "~/app/components/ui/badge";
+import { Input } from "~/app/components/ui/input";
 
 // Input events from multyx.ts
 const INPUT_EVENTS = {
@@ -81,31 +83,32 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
     
     // Local state for adding new inputs
     const [isDialogOpen, setIsDialogOpen] = useState(false);
-    const [selectedCategory, setSelectedCategory] = useState<string>("Mouse Events");
     const [customKey, setCustomKey] = useState<string>("");
+    const [selectedInputs, setSelectedInputs] = useState<string[]>(currentNode.node.controller);
     
-    const addInput = (input: string) => {
-        if (!currentNode.node.controller.includes(input)) {
-            const updatedController = [...currentNode.node.controller, input];
-            // Update the node in the editor state
-            const updatedNode = { ...currentNode, node: { ...currentNode.node, controller: updatedController } };
-            const updatedNodes = { ...state.nodes, [node.nodeId]: updatedNode };
-            // Dispatch the update
-            editor.updateNode(node.nodeId, updatedNode);
-        }
+    const toggleInput = (input: string) => {
+        setSelectedInputs(prev => 
+            prev.includes(input) 
+                ? prev.filter(i => i !== input)
+                : [...prev, input]
+        );
+    };
+
+    const handleSave = () => {
+        editor.updateClientController(node.nodeId, selectedInputs);
         setIsDialogOpen(false);
     };
 
-    const removeInput = (input: string) => {
-        const updatedController = currentNode.node.controller.filter(i => i !== input);
-        const updatedNode = { ...currentNode, node: { ...currentNode.node, controller: updatedController } };
-        editor.updateNode(node.nodeId, updatedNode);
+    const handleCancel = () => {
+        setSelectedInputs(currentNode.node.controller);
+        setIsDialogOpen(false);
     };
 
     const addCustomKey = () => {
-        const key = customKey.toLowerCase().trim();
-        if (key && !currentNode.node.controller.includes(key)) {
-            addInput(key);
+        const keys = customKey.toLowerCase().trim().split("");
+        if (keys.length) {
+            const newKeys = keys.filter(key => !selectedInputs.includes(key));
+            setSelectedInputs(prev => [...prev, ...newKeys]);
             setCustomKey("");
         }
     };
@@ -158,60 +161,61 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
                                                 Add Input
                                             </Button>
                                         </DialogTrigger>
-                                        <DialogContent className="sm:max-w-[500px] dark:bg-m-black/70 dark:text-white">
+                                        <DialogContent className="sm:max-w-[800px] dark:bg-m-black dark:text-white">
                                             <DialogHeader>
-                                                <DialogTitle>Add Input Event</DialogTitle>
+                                                <DialogTitle>Add Controller Inputs</DialogTitle>
                                             </DialogHeader>
                                             
                                             <div className="flex flex-col gap-4 py-4">
                                                 <div className="flex flex-col gap-2">
-                                                    <label className="text-sm font-medium">Category</label>
-                                                    <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                                                        <SelectTrigger>
-                                                            <SelectValue />
-                                                        </SelectTrigger>
-                                                        <SelectContent>
+                                                    <label className="text-sm font-medium font-header">Available Inputs</label>
+                                                    <Tabs defaultValue="Mouse Events" className="w-full flex flex-row gap-2" orientation="vertical">
+                                                        <TabsList className="h-auto w-48 flex-col bg-m-primary-shallow/20 border border-m-primary-light/50">
                                                             {Object.keys(INPUT_EVENTS).map(category => (
-                                                                <SelectItem key={category} value={category}>
+                                                                <TabsTrigger 
+                                                                    key={category} 
+                                                                    value={category} 
+                                                                    className="w-full justify-start text-sm data-[state=active]:bg-m-primary data-[state=active]:text-m-white data-[state=inactive]:text-gray-400 data-[state=inactive]:hover:text-gray-300 data-[state=inactive]:hover:bg-m-primary-shallow/30"
+                                                                >
                                                                     {category}
-                                                                </SelectItem>
+                                                                </TabsTrigger>
                                                             ))}
-                                                        </SelectContent>
-                                                    </Select>
+                                                        </TabsList>
+                                                        <div className="flex-1">
+                                                            {Object.keys(INPUT_EVENTS).map(category => (
+                                                                <TabsContent key={category} value={category} className="mt-0">
+                                                                    <div className="grid grid-cols-3 gap-2 max-h-40 overflow-y-auto">
+                                                                        {INPUT_EVENTS[category as keyof typeof INPUT_EVENTS]?.map(input => (
+                                                                            <Button
+                                                                                key={input}
+                                                                                variant="outline"
+                                                                                size="sm"
+                                                                                onClick={() => toggleInput(input)}
+                                                                                className={`justify-start bg-m-primary-shallow/20 border-m-primary-light/50 hover:bg-m-primary-shallow/30 ${
+                                                                                    selectedInputs.includes(input) 
+                                                                                        ? 'bg-m-primary text-m-white border-m-primary hover:bg-m-primary/80' 
+                                                                                        : ''
+                                                                                }`}
+                                                                            >
+                                                                                {input}
+                                                                            </Button>
+                                                                        ))}
+                                                                    </div>
+                                                                </TabsContent>
+                                                            ))}
+                                                        </div>
+                                                    </Tabs>
                                                 </div>
                                                 
                                                 <div className="flex flex-col gap-2">
-                                                    <label className="text-sm font-medium">Available Inputs</label>
-                                                    <div className="grid grid-cols-2 gap-2 max-h-40 overflow-y-auto">
-                                                        {INPUT_EVENTS[selectedCategory as keyof typeof INPUT_EVENTS]?.map(input => (
-                                                            <Button
-                                                                key={input}
-                                                                variant="outline"
-                                                                size="sm"
-                                                                onClick={() => addInput(input)}
-                                                                disabled={currentNode.node.controller.includes(input)}
-                                                                className="justify-start"
-                                                            >
-                                                                {input}
-                                                                {currentNode.node.controller.includes(input) && (
-                                                                    <Badge variant="secondary" className="ml-auto text-xs">
-                                                                        Added
-                                                                    </Badge>
-                                                                )}
-                                                            </Button>
-                                                        ))}
-                                                    </div>
-                                                </div>
-                                                
-                                                <div className="flex flex-col gap-2">
-                                                    <label className="text-sm font-medium">Custom Key</label>
+                                                    <label className="text-sm font-medium font-header">Custom Key</label>
                                                     <div className="flex gap-2">
-                                                        <input
+                                                        <Input
                                                             type="text"
                                                             placeholder="Enter custom key (e.g., 'w', 'a', 's', 'd')"
                                                             value={customKey}
                                                             onChange={(e) => setCustomKey(e.target.value)}
-                                                            className="flex-1 px-3 py-2 border border-gray-300 rounded-md dark:bg-slate-800 dark:border-slate-600 dark:text-white"
+                                                            className="flex-1 px-2 py-1 border bg-m-primary-shallow/20 border-m-primary-light/50"
                                                             onKeyDown={(e) => {
                                                                 if (e.key === 'Enter') {
                                                                     addCustomKey();
@@ -223,11 +227,34 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
                                                         </Button>
                                                     </div>
                                                 </div>
+
+                                                {/* Selected Inputs Display */}
+                                                {selectedInputs.length > 0 && (
+                                                    <div className="flex flex-col gap-2">
+                                                        <label className="text-sm font-medium font-header">Selected Inputs</label>
+                                                        <div className="flex gap-2 pb-2">
+                                                            {selectedInputs.map((input, index) => (
+                                                                <Button
+                                                                    key={index}
+                                                                    variant="outline"
+                                                                    size="sm"
+                                                                    onClick={() => toggleInput(input)}
+                                                                    className="justify-start bg-m-primary text-m-white border-m-primary hover:bg-m-primary/80"
+                                                                >
+                                                                    {input}
+                                                                </Button>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                )}
                                             </div>
                                             
-                                            <DialogFooter>
-                                                <Button variant="outline" onClick={() => setIsDialogOpen(false)} className="dark:bg-m-black">
+                                            <DialogFooter className="gap-2">
+                                                <Button variant="outline" onClick={handleCancel} className="dark:bg-m-black">
                                                     Cancel
+                                                </Button>
+                                                <Button onClick={handleSave} className="text-m-black bg-m-accent hover:bg-m-accent/90">
+                                                    Save
                                                 </Button>
                                             </DialogFooter>
                                         </DialogContent>
@@ -246,7 +273,10 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
                                                         variant="ghost" 
                                                         size="icon" 
                                                         className="hover:bg-red-500/10"
-                                                        onClick={() => removeInput(input)}
+                                                        onClick={() => {
+                                                            const updatedController = currentNode.node.controller.filter(i => i !== input);
+                                                            editor.updateClientController(node.nodeId, updatedController);
+                                                        }}
                                                     >
                                                         <Trash2 className="w-4 h-4 text-red-500" />
                                                     </Button>

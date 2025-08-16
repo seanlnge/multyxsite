@@ -70,8 +70,6 @@ export const workspaceRouter = createTRPCRouter({
 
             // Process additions - check if node exists in DB
             for (const node of input.additions) {
-                if(node.nodeType === "client") continue;
-
                 try {
                     const existingNode = await ctx.db.query.workspaceNodes.findFirst({
                         where: eq(workspaceNodes.nodeId, node.nodeId)

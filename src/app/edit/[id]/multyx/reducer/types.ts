@@ -86,6 +86,7 @@ export type EditorStateAPI = {
     createNode: (nodeType: "trigger" | "interactive" | "function" | "space", nodeName: string) => void;
     updateNodeName: (nodeId: string, nodeName: string) => void;
     updateNode: (nodeId: string, node: WorkspaceNode) => void;
+    updateClientController: (nodeId: string, controller: string[]) => void;
     
 
     // Code actions
@@ -165,4 +166,5 @@ export type EditorAction =
     | { type: "addCodeUpdate"; payload: string }
     | { type: "clearCodeUpdates" }
     | { type: "updateNodeName"; payload: { nodeId: string; nodeName: string } }
-    | { type: "updateNode"; payload: { nodeId: string; node: WorkspaceNode } };
+    | { type: "updateNode"; payload: { nodeId: string; node: WorkspaceNode } }
+    | { type: "updateClientController"; payload: { nodeId: string; controller: string[] } };

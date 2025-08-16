@@ -1,5 +1,5 @@
 import { WorkspaceNode } from "./types";
-import type { WorkspaceTrigger, WorkspaceInteractive, WorkspaceFunction } from "~/lib/templates";
+import type { WorkspaceTrigger, WorkspaceInteractive, WorkspaceFunction, WorkspaceSpace, WorkspaceClient } from "~/lib/templates";
 import crypto from "crypto";
 
 // Simplified change tracking - only track deletions
@@ -34,14 +34,13 @@ export const addDeletion = (
     }
 };
 
-// Legacy types for backward compatibility (not used in new system)
 export type ServerChange = {
     type: "create" | "update" | "delete";
     entityType: "node" | "code";
     entityId: string;
     clientGeneratedId?: string;
     nodeType?: string;
-    nodeData?: WorkspaceTrigger | WorkspaceInteractive | WorkspaceFunction;
+    nodeData?: WorkspaceTrigger | WorkspaceInteractive | WorkspaceFunction | WorkspaceSpace | WorkspaceClient;
 };
 
 export type ServerResponse = {
@@ -50,36 +49,6 @@ export type ServerResponse = {
     codeUploadUrls?: { [clientId: string]: { url: string; serverId: string } };
     nodeIds?: { [clientId: string]: string };
     errors?: string[];
-};
-
-// Legacy function for backward compatibility (not used in new system)
-export const createServerPayload = (tracker: ChangeTracker, workspaceId: number) => {
-    return {
-        workspaceId,
-        changes: [],
-        timestamp: Date.now(),
-    };
-};
-
-// Legacy compatibility functions (for backward compatibility)
-export const createChange = (
-    type: "create" | "update" | "delete",
-    entityType: "node" | "code",
-    entityId: string,
-    changes: any,
-    nodeType?: WorkspaceNode["nodeType"],
-    clientGeneratedId?: string
-): any => {
-    // This is now a no-op for the new system, but kept for compatibility
-    return null;
-};
-
-export type Change = any; // Legacy type, not used in new system
-export type SerializedChange = any; // Legacy type, not used in new system
-
-export const serializeChanges = (changes: any[]): any[] => {
-    // Legacy function, not used in new system
-    return [];
 };
 
 // Hash function for nodes

@@ -1,5 +1,5 @@
 import { useCallback, useReducer, useRef } from "react";
-import { WorkspaceTrigger, WorkspaceInteractive, WorkspaceFunction, WorkspaceSpace } from "~/lib/templates";
+import { WorkspaceTrigger, WorkspaceInteractive, WorkspaceFunction, WorkspaceSpace, WorkspaceClient } from "~/lib/templates";
 import { WorkspacePlugin } from "~/lib/types";
 import { getAllCodes, getCodeObject, randomUUID } from "../utils";
 import { EditorAction, EditorState, WorkspaceCode, WorkspaceNode } from "./types";
@@ -737,6 +737,17 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             };
         }
         
+        case "updateClientController": {
+            const { nodeId, controller } = action.payload;
+            const node = state.nodes[nodeId];
+            if (!node || node.nodeType !== "client") return state;
+                
+            const client = node.node as WorkspaceClient;
+            client.controller = controller;
+            
+            return { ...state };
+        }
+        
         case "updateNodeId": {
             const { oldId, newId } = action.payload;
             
@@ -931,6 +942,8 @@ export function useEditorState(
             dispatch({ type: "updateNodeName", payload: { nodeId, nodeName } }), [dispatch]),
         updateNode: useCallback((nodeId: string, node: WorkspaceNode) => 
             dispatch({ type: "updateNode", payload: { nodeId, node } }), [dispatch]),
+        updateClientController: useCallback((nodeId: string, controller: string[]) => 
+            dispatch({ type: "updateClientController", payload: { nodeId, controller } }), [dispatch]),
         
         // Code actions
         edit: useCallback((codeUuid: string, code: string) => 
