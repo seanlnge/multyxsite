@@ -260,7 +260,7 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
                                                 {currentNode.node.plugin ? "Edit Plugin" : "Add Plugin"}
                                             </Button>
                                         </DialogTrigger>
-                                        <DialogContent className="sm:max-w-[700px] dark:bg-m-black/70 dark:text-white">
+                                        <DialogContent className="sm:max-w-[700px] dark:bg-m-black dark:text-white">
                                             <DialogHeader>
                                                 <DialogTitle>Edit Plugin Settings</DialogTitle>
                                             </DialogHeader>

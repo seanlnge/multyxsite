@@ -17,7 +17,6 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from "~/app/components/
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "~/app/components/ui/dialog";
 import { Input } from "~/app/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/app/components/ui/select";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "~/app/components/ui/alert-dialog";
 import useWindowDimensions from "~/app/components/hooks/use-window";
 import { getAllCodes, MultyxTypeToColor } from "./utils";
 import { useEditor } from "./reducer/provider";
@@ -32,8 +31,9 @@ export function MainEditor() {
             title: "Uh oh!",
             description: state.error,
             variant: "destructive",
-            onOpenChange: (open) => { if(!open) editor.clear() }
+            duration: 3000
         });
+        editor.clear();
     }, [state.error]);
 
     useEffect(() => {
@@ -42,9 +42,10 @@ export function MainEditor() {
             title: "Success!",
             description: state.success,
             className: "bg-green-300",
-            onOpenChange: (open) => { if(!open) editor.clear() }
+            duration: 3000
         });
-    }, [state.success]);
+        editor.clear();
+    }, [state.success, editor]);
 
     // Update the active unpersisted code when the current node changes
     const [unpersistedOpen, setUnpersistedOpen] = useState(false);

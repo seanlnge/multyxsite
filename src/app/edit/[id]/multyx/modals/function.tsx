@@ -154,7 +154,7 @@ export default function FunctionModal({ node }: { node: WorkspaceNode<"function"
                                 Edit Parameters
                             </Button>
                         </DialogTrigger>
-                        <DialogContent className="sm:max-w-[500px] dark:bg-m-black/70 dark:text-white">
+                        <DialogContent className="sm:max-w-[500px] dark:bg-m-black dark:text-white">
                             <DialogHeader>
                                 <DialogTitle>Edit Function Parameters</DialogTitle>
                             </DialogHeader>

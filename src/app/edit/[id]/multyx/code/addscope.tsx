@@ -6,8 +6,8 @@ import { PlusIcon, Search } from "lucide-react";
 import { ScopeItem } from "./scope";
 import { MultyxTypeToColor, variableName } from "../utils";
 import { useEditor } from "../reducer/provider";
-
 import { useState } from "react";
+import { WorkspaceNode } from "../reducer/types";
 
 export function AddScopeItemsDialog({
     scopeItems,
@@ -23,10 +23,7 @@ export function AddScopeItemsDialog({
     const { state, editor } = useEditor();
     const [searchQuery, setSearchQuery] = useState("");
 
-    const handleAddNode = (nodeId: string) => {
-        const node = state.nodes[nodeId];
-        if(!node) return;
-
+    const handleAddNode = (node: WorkspaceNode) => {
         // Add the node to scope items
         const newScopeItem: ScopeItem = {
             name: variableName(node.nodeName),
@@ -36,6 +33,7 @@ export function AddScopeItemsDialog({
         };
 
         setScopeItems([...scopeItems, newScopeItem]);
+        setSearchQuery("");
 
         // Add the node reference to the code object
         if (state.currentCode) {
@@ -43,8 +41,12 @@ export function AddScopeItemsDialog({
         }
     }
 
+    const availableNodes = Object.values(state.nodes)
+        .filter(node => node.nodeType != "space" && node.nodeType != "client")
+        .filter(node => !scopeItems.some(item => item.uuid == node.nodeId));
+
     return (<Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="max-w-md dark:bg-m-black/70 dark:text-white">
+        <DialogContent className="max-w-md dark:bg-m-black dark:text-white">
             <DialogHeader>
                 <DialogTitle>Add Nodes to Scope</DialogTitle>
             </DialogHeader>
@@ -63,32 +65,14 @@ export function AddScopeItemsDialog({
                 {/* Nodes List */}
                 <ScrollArea className="h-64">
                     <div className="space-y-2">
-                        {Object.values(state.nodes)
-                            .filter(node => 
-                                node.nodeName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                                node.nodeType.toLowerCase().includes(searchQuery.toLowerCase())
-                            )
+                        {availableNodes
+                            .filter(node => node.nodeName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                                node.nodeType.toLowerCase().includes(searchQuery.toLowerCase()))
                             .map((node) => (
                                 <div
                                     key={node.nodeId}
                                     className="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer"
-                                    onClick={() => {
-                                        // Add the node to scope items
-                                        const newScopeItem: ScopeItem = {
-                                            name: variableName(node.nodeName),
-                                            typeString: node.nodeType,
-                                            colorString: MultyxTypeToColor(node.nodeType, ["text"]),
-                                            uuid: node.nodeId
-                                        };
-                                        setScopeItems([...scopeItems, newScopeItem]);
-                                        
-                                        // Add the node reference to the code object
-                                        if (state.currentCode) {
-                                            editor.addCodeReference(state.currentCode.uuid, node.nodeId);
-                                        }
-                                        
-                                        setSearchQuery("");
-                                    }}
+                                    onClick={() => handleAddNode(node)}
                                 >
                                     <div className="flex items-center gap-2">
                                         <Badge 

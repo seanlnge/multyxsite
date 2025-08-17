@@ -5,13 +5,9 @@ import { type editor, type IDisposable } from "monaco-editor";
 import { MultyxTypeDeclaration } from "../../multyx";
 import nightOwl from "../../nightowl.json";
 import { useEffect, useState, useRef } from "react";
-import { Badge } from "~/app/components/ui/badge";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
-import { MultyxTypeToColor, variableName } from "../utils";
 import { Button } from "~/app/components/ui/button";
-import { PlusIcon, Search } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "~/app/components/ui/dialog";
-import { Input } from "~/app/components/ui/input";
+import { PlusIcon } from "lucide-react";
 import { useEditor } from "../reducer/provider";
 import { ScopeItem, generateScopeItems, buildDeclarationString } from "./scope";
 import { AddScopeItemsDialog } from "./addscope";
@@ -68,17 +64,14 @@ export default function CodeEditor() {
     useEffect(() => {
         if(!state.currentNode) return;
 
-        const codeUuid = state.currentCode?.uuid ?? "";
-        // Get the current code from state.codes to ensure we have the latest version
-        const currentCode = state.codes[codeUuid];
-        
         const newScopeItems = generateScopeItems(
             state.currentNode.nodeId,
             state.nodes,
-            currentCode
+            state.currentCode
         );
+
         setScopeItems(newScopeItems);
-    }, [state.currentNode, state.nodes]);
+    }, [state.currentNode, state.nodes, state.currentCode]);
 
     // When the editor is mounted, add multyx autofill and type definitions
     const monacoMount = (editor: editor.IStandaloneCodeEditor, monaco: Monaco) => {
