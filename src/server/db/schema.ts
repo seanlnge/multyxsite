@@ -13,7 +13,7 @@ import {
     varchar,
 } from "drizzle-orm/pg-core";
 import { type AdapterAccount } from "next-auth/adapters";
-import { WorkspaceFunction, WorkspaceInteractive, WorkspaceSpace, WorkspaceTrigger, WorkspaceClient } from "~/lib/templates";
+import { WorkspaceFunction, WorkspaceInteractive, WorkspaceSpace, WorkspaceTrigger, WorkspaceClient, WorkspaceSignal } from "~/lib/templates";
 
 export const createTable = pgTableCreator((name) => `multyxsite_${name}`);
 
@@ -163,7 +163,7 @@ export const workspaces = createTable("workspace", {
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull()
 });
 
-export const workspaceNodeTypes = pgEnum("node_type", ["interactive", "trigger", "function", "space", "client"]);
+export const workspaceNodeTypes = pgEnum("node_type", ["interactive", "trigger", "function", "space", "client", "signal"]);
 export type WorkspaceNodeTypes = (typeof workspaceNodeTypes.enumValues)[number];
 
 export const workspaceNodes = createTable("workspace_node", {
@@ -283,7 +283,7 @@ export type Game = Merge<typeof games.$inferSelect & { deployment?: Deployment, 
 export type Workspace = Merge<typeof workspaces.$inferSelect & { game?: Game, nodes?: WorkspaceNode[] }>;
 export type WorkspaceNode<T extends WorkspaceNodeTypes = WorkspaceNodeTypes> = Merge<
     typeof workspaceNodes.$inferSelect & { nodeType: T } &
-    { node: T extends "trigger" ? WorkspaceTrigger : T extends "interactive" ? WorkspaceInteractive : T extends "function" ? WorkspaceFunction : T extends "space" ? WorkspaceSpace : never }
+    { node: T extends "trigger" ? WorkspaceTrigger : T extends "interactive" ? WorkspaceInteractive : T extends "function" ? WorkspaceFunction : T extends "space" ? WorkspaceSpace : T extends "signal" ? WorkspaceSignal : never }
 >;
 export type NodeFlow = { [key: string]: string[] };
 export type Deployment = Merge<typeof deployments.$inferSelect & { game?: Game }>;

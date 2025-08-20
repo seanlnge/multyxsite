@@ -161,10 +161,14 @@ export const WorkspaceClientSchema = z.object({
     controller: z.array(z.string()),
 });
 
+export const WorkspaceSignalSchema = z.object({
+    typeString: z.string(),
+});
+
 // Zod schema for workspace node
 export const zodNodeSchema = z.object({
     nodeId: z.string(),
-    nodeType: z.enum(["trigger", "interactive", "function", "space", "client"]),
+    nodeType: z.enum(["trigger", "interactive", "function", "space", "client", "signal"]),
     nodeName: z.string(),
     node: z.union([
         WorkspaceTriggerSchema,
@@ -172,6 +176,7 @@ export const zodNodeSchema = z.object({
         WorkspaceFunctionSchema,
         WorkspaceSpaceSchema,
         WorkspaceClientSchema,
+        WorkspaceSignalSchema,
     ]),
     createdAt: z.any(),
     updatedAt: z.any(),

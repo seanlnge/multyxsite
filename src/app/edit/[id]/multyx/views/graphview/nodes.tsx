@@ -60,6 +60,7 @@ export function extractNodesFromWorkflow(nodes: WorkspaceNode[], layoutMode: "hi
         function: nodes.filter(n => n.nodeType === 'function'),
         space: nodes.filter(n => n.nodeType === 'space'),
         client: nodes.filter(n => n.nodeType === 'client'),
+        signal: nodes.filter(n => n.nodeType === 'signal'),
     };
     
     const workflowNodes: Node[] = [];
@@ -172,6 +173,28 @@ export function extractNodesFromWorkflow(nodes: WorkspaceNode[], layoutMode: "hi
             
             yOffset += verticalSpacing;
             
+            // Position signal nodes
+            nodeTypes.signal.forEach((node, index) => {
+                const totalSignals = nodeTypes.signal.length;
+                const startX = -(totalSignals - 1) * horizontalSpacing / 2;
+                
+                workflowNodes.push({
+                    id: node.nodeId,
+                    type: 'custom',
+                    position: { 
+                        x: startX + index * horizontalSpacing, 
+                        y: yOffset
+                    },
+                    data: { 
+                        label: node.nodeName, 
+                        nodeType: node.nodeType, 
+                        onNodeClick 
+                    },
+                });
+            });
+            
+            yOffset += verticalSpacing;
+            
             // Position client nodes like regular nodes
             nodeTypes.client.forEach((node, index) => {
                 const totalClients = nodeTypes.client.length;
@@ -233,6 +256,7 @@ export function extractNodesFromWorkflow(nodes: WorkspaceNode[], layoutMode: "hi
                 function: nodeTypes.function,
                 space: nodeTypes.space,
                 client: nodeTypes.client,
+                signal: nodeTypes.signal,
                 multyx: [{ nodeId: 'multyx', nodeName: 'Multyx', nodeType: 'multyx' }],
             };
             

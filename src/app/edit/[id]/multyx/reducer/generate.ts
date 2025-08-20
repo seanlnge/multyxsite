@@ -13,7 +13,7 @@ const GenerateCode = (code: string, fromNode: string, uuid: string, codeName: st
     language
 });
 
-export function createNode(nodeType: "interactive" | "function" | "trigger" | "space", nodeName: string, workspaceId: number): { node: WorkspaceNode | undefined, codes: WorkspaceCode[] } {
+export function createNode(nodeType: "interactive" | "function" | "trigger" | "space" | "signal", nodeName: string, workspaceId: number): { node: WorkspaceNode | undefined, codes: WorkspaceCode[] } {
     switch(nodeType) {
         case "function": {
             const nodeId = randomUUID();
@@ -120,7 +120,25 @@ export function createNode(nodeType: "interactive" | "function" | "trigger" | "s
                 ]
             }
         }
-    }
         
-    return { node: undefined, codes: [] }
+        case "signal": {
+            const nodeId = randomUUID();
+            return {
+                node: {
+                    nodeId,
+                    nodeType: "signal" as const,
+                    nodeName,
+                    workspaceId,
+                    node: {
+                        typeString: "string"
+                    }
+                },
+                codes: [] // Signal nodes don't have code
+            }
+        }
+
+        default: {
+            return { node: undefined, codes: [] }
+        }
+    }
 }

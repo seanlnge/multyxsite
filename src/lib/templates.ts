@@ -40,6 +40,10 @@ export type WorkspaceClient = {
     controller: string[];
 }
 
+export type WorkspaceSignal = {
+    typeString: string;
+}
+
 export type WorkspaceCode<T = "ts" | "js" | "html" | "css"> = {
     uuid: string;
     references: string[];
@@ -47,9 +51,9 @@ export type WorkspaceCode<T = "ts" | "js" | "html" | "css"> = {
 }
 
 
-type TemplateNode = Merge<(WorkspaceTrigger | WorkspaceInteractive | WorkspaceFunction | WorkspaceSpace | WorkspaceClient) & {
+type TemplateNode = Merge<(WorkspaceTrigger | WorkspaceInteractive | WorkspaceFunction | WorkspaceSpace | WorkspaceClient | WorkspaceSignal) & {
     localId: string,
-    nodeType: "trigger" | "interactive" | "function" | "space" | "client",
+    nodeType: "trigger" | "interactive" | "function" | "space" | "client" | "signal",
     nodeName: string,
     settings?: { [key: string]: any };
 }>[];
@@ -242,6 +246,12 @@ const BasicTemplate: TemplateNode = [
         ],
         returnType: "number",
         localId: "5"
+    },
+    {
+        nodeType: "signal",
+        nodeName: "Game Signal",
+        typeString: "string",
+        localId: "6"
     }
 ];
 
@@ -633,6 +643,11 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
                 leave: { uuid: leaveUuid, references: templateClient.leave.references },
                 update: { uuid: updateUuid, references: templateClient.update.references },
                 controller: templateClient.controller
+            };
+        } else if(templateNode.nodeType == "signal") {
+            const templateSignal = templateNode as WorkspaceSignal;
+            node.node = {
+                typeString: templateSignal.typeString
             };
         }
 

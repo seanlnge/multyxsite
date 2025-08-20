@@ -158,7 +158,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
 
             state.openNodes.add(node.nodeId);
 
-            const openCodes = Array.from(state.openCodes).filter(uuid => state.codes[uuid]!.persistent);
+            const openCodes = Array.from(state.openCodes).filter(uuid => state.codes[uuid]?.persistent);
             state.openCodes.clear();
             openCodes.forEach(uuid => state.openCodes.add(uuid));
             getAllCodes(node).forEach(({ uuid }) => state.openCodes.add(uuid));
@@ -487,6 +487,22 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             };
         }
         
+        case "updateSignalTypeString": {
+            const { nodeId, typeString } = action.payload;
+            const node = state.nodes[nodeId];
+            if (!node || node.nodeType !== "signal") return state;
+            // Deep clone node
+            const updatedNode = { ...node, node: { ...node.node, typeString } };
+            const updatedNodes = { ...state.nodes, [nodeId]: updatedNode };
+            
+            // No need to track updates - will be calculated at save time
+            
+            return { 
+                ...state, 
+                nodes: updatedNodes,
+            };
+        }
+        
         case "updatePluginSettings": {
             const { nodeId, plugin } = action.payload;
             const node = state.nodes[nodeId];
@@ -748,127 +764,6 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             return { ...state };
         }
         
-        case "updateNodeId": {
-            const { oldId, newId } = action.payload;
-            
-            // Update nodes
-            const updatedNodes = { ...state.nodes };
-            if (updatedNodes[oldId]) {
-                updatedNodes[newId] = { ...updatedNodes[oldId], nodeId: newId };
-                delete updatedNodes[oldId];
-            }
-            
-            // Update codes that reference this node
-            const updatedCodes = { ...state.codes };
-            Object.values(updatedCodes).forEach(code => {
-                if (code.fromNode === oldId) {
-                    code.fromNode = newId;
-                }
-                if (code.references.includes(oldId)) {
-                    code.references = code.references.map(ref => ref === oldId ? newId : ref);
-                }
-            });
-            
-            // Update openNodes
-            const updatedOpenNodes = new Set(state.openNodes);
-            if (updatedOpenNodes.has(oldId)) {
-                updatedOpenNodes.delete(oldId);
-                updatedOpenNodes.add(newId);
-            }
-            
-            // Update currentNode
-            let updatedCurrentNode = state.currentNode;
-            if (state.currentNode?.nodeId === oldId) {
-                updatedCurrentNode = { ...state.currentNode, nodeId: newId };
-            }
-            
-            return {
-                ...state,
-                nodes: updatedNodes,
-                codes: updatedCodes,
-                openNodes: updatedOpenNodes,
-                currentNode: updatedCurrentNode,
-            };
-        }
-        
-        case "updateCodeId": {
-            const { oldId, newId } = action.payload;
-            
-            // Update codes
-            const updatedCodes = { ...state.codes };
-            if (updatedCodes[oldId]) {
-                updatedCodes[newId] = { ...updatedCodes[oldId], uuid: newId };
-                delete updatedCodes[oldId];
-            }
-            
-            // Update nodes that reference this code
-            const updatedNodes = { ...state.nodes };
-            Object.values(updatedNodes).forEach(node => {
-                if (node.nodeType === "trigger") {
-                    const trigger = node.node as WorkspaceTrigger;
-                    if (trigger.code.uuid === oldId) {
-                        trigger.code.uuid = newId;
-                    }
-                } else if (node.nodeType === "interactive") {
-                    const interactive = node.node as WorkspaceInteractive;
-                    Object.keys(interactive.events).forEach(eventName => {
-                        const eventCode = interactive.events[eventName as keyof typeof interactive.events];
-                        if (eventCode.uuid === oldId) {
-                            eventCode.uuid = newId;
-                        }
-                    });
-                } else if (node.nodeType === "function") {
-                    const functionNode = node.node as WorkspaceFunction;
-                    if (functionNode.code.uuid === oldId) {
-                        functionNode.code.uuid = newId;
-                    }
-                } else if (node.nodeType === "space") {
-                    const spaceNode = node.node as WorkspaceSpace;
-                    if (spaceNode.code.uuid === oldId) {
-                        spaceNode.code.uuid = newId;
-                    }
-                    if (spaceNode.html.uuid === oldId) {
-                        spaceNode.html.uuid = newId;
-                    }
-                    if (spaceNode.css.uuid === oldId) {
-                        spaceNode.css.uuid = newId;
-                    }
-                } else if (node.nodeType === "client") {
-                    const clientNode = node.node as WorkspaceClient;
-                    if (clientNode.join.uuid === oldId) {
-                        clientNode.join.uuid = newId;
-                    }
-                    if (clientNode.leave.uuid === oldId) {
-                        clientNode.leave.uuid = newId;
-                    }
-                    if (clientNode.update.uuid === oldId) {
-                        clientNode.update.uuid = newId;
-                    }
-                }
-            });
-            
-            // Update openCodes
-            const updatedOpenCodes = new Set(state.openCodes);
-            if (updatedOpenCodes.has(oldId)) {
-                updatedOpenCodes.delete(oldId);
-                updatedOpenCodes.add(newId);
-            }
-            
-            // Update currentCode
-            let updatedCurrentCode = state.currentCode;
-            if (state.currentCode?.uuid === oldId) {
-                updatedCurrentCode = { ...state.currentCode, uuid: newId };
-            }
-            
-            return {
-                ...state,
-                nodes: updatedNodes,
-                codes: updatedCodes,
-                openCodes: updatedOpenCodes,
-                currentCode: updatedCurrentCode,
-            };
-        }
-        
         default:
             return state;
     }
@@ -947,7 +842,7 @@ export function useEditorState(
                 else if (node2) dispatch({ type: "openNode", payload: node2 });
             }
         }, [state.nodes, state.openNodes, state, dispatch]),
-        createNode: useCallback((nodeType: "trigger" | "interactive" | "function" | "space", nodeName: string) => 
+        createNode: useCallback((nodeType: "trigger" | "interactive" | "function" | "space" | "signal", nodeName: string) => 
             dispatch({ type: "createNode", payload: { nodeType, nodeName } }), [dispatch]),
         updateNodeName: useCallback((nodeId: string, nodeName: string) => 
             dispatch({ type: "updateNodeName", payload: { nodeId, nodeName } }), [dispatch]),
@@ -1016,6 +911,11 @@ export function useEditorState(
         updateFunctionParameters: useCallback((nodeId: string, parameters: { name: string; typeString: string }[]) => {
             dispatch({ type: "updateFunctionParameters", payload: { nodeId, parameters } });
         }, []),
+        
+        // Signal actions
+        updateSignalTypeString: useCallback((nodeId: string, typeString: string) => {
+            dispatch({ type: "updateSignalTypeString", payload: { nodeId, typeString } });
+        }, [dispatch]),
         
         // Interactive actions
         updatePluginSettings: useCallback((nodeId: string, plugin: WorkspacePlugin | undefined) => {

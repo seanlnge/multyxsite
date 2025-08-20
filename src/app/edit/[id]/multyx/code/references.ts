@@ -1,0 +1,149 @@
+import { WorkspaceNode, WorkspaceTriggerCondition } from "../reducer/types";
+import { ScopeItem } from "./scope";
+import { getAllCodes, variableName } from "../utils";
+import { MultyxTypeToColor } from "../utils";
+
+export function TriggerReferences(node: WorkspaceNode<"trigger">, nodes: Record<string, WorkspaceNode>) {
+    const scopeItemUuidSet = new Set<string>();
+    const scopeItemList: ScopeItem[] = [];
+
+    const getRecursiveScopeItems = (condition: WorkspaceTriggerCondition) => {
+        const conditionNode = nodes[condition.uuid];
+        if(!conditionNode) return;
+
+        // Add the condition node to the scope if it hasn't been added yet
+        if(!scopeItemUuidSet.has(conditionNode.nodeId)) {
+            scopeItemUuidSet.add(conditionNode.nodeId);
+            scopeItemList.push({
+                name: variableName(conditionNode.nodeName, true),
+                typeString: conditionNode.nodeType,
+                colorString: MultyxTypeToColor(conditionNode.nodeType, ["text"])
+            });
+        };
+
+        if(conditionNode.nodeType === "signal") {
+            scopeItemList.push({
+                name: "Client",
+                typeString: "Client",
+                colorString: MultyxTypeToColor("Client", ["text"])
+            });
+        }
+
+        // Recursively add the scope items of the condition nodes
+        if(condition.and) getRecursiveScopeItems(condition.and);
+        if(condition.or) getRecursiveScopeItems(condition.or);
+    }
+    getRecursiveScopeItems(node.node.condition)
+
+    return [
+        {
+            name: variableName(node.nodeName, true),
+            typeString: "Trigger",
+            colorString: MultyxTypeToColor("Trigger", ["text"])
+        },
+        ...scopeItemList
+    ];
+}
+
+export function InteractiveReferences(node: WorkspaceNode<"interactive">, codeUuid: string) {
+    const scopeItemList: ScopeItem[] = [{
+        name: variableName(node.nodeName, true),
+        typeString: "Interactive",
+        colorString: MultyxTypeToColor("Interactive", ["text"])
+    }, {
+        name: "Clients",
+        typeString: "Client[]",
+        colorString: MultyxTypeToColor("Client", ["text"])
+    }];
+
+    if(node.node.events.join.uuid === codeUuid || node.node.events.leave.uuid === codeUuid) {
+        scopeItemList.push({
+            name: "Client",
+            typeString: "Client",
+            colorString: MultyxTypeToColor("Client", ["text"])
+        });
+    }
+
+    return scopeItemList;
+}
+
+export function FunctionReferences(node: WorkspaceNode<"function">) {
+    return [
+        {
+            name: variableName(node.nodeName, true),
+            typeString: "Function",
+            colorString: MultyxTypeToColor("Function", ["text"])
+        },
+        ...node.node.parameters.map(parameter => ({
+            name: parameter.name,
+            typeString: parameter.typeString,
+            colorString: MultyxTypeToColor("Function", ["text"])
+        }))
+    ];
+}
+
+export function SpaceReferences(node: WorkspaceNode<"space">) {
+    return [
+        {
+            name: variableName(node.nodeName, true),
+            typeString: "Space",
+            colorString: MultyxTypeToColor("Space", ["text"])
+        }
+    ];
+}
+
+export function SignalReferences(node: WorkspaceNode<"signal">) {
+    return [
+        {
+            name: variableName(node.nodeName, true),
+            typeString: "Signal",
+            colorString: MultyxTypeToColor("Signal", ["text"])
+        }
+    ];
+}
+
+export function ClientReferences(node: WorkspaceNode<"client">) {
+    return [
+        {
+            name: variableName(node.nodeName, true),
+            typeString: "Client",
+            colorString: MultyxTypeToColor("Client", ["text"])
+        }
+    ];
+}
+
+export function GenerateScopeItems(codeUuid: string, nodes: Record<string, WorkspaceNode>) {
+    const node = Object.values(nodes).find(node => getAllCodes(node).some(code => code.uuid == codeUuid));
+    if(!node) return [];
+    const codeObject = getAllCodes(node).find(code => code.uuid == codeUuid);
+    if(!codeObject) return [];
+
+    const items: ScopeItem[] = [{
+        name: "multyx",
+        typeString: "Multyx",
+        colorString: MultyxTypeToColor("Multyx", ["text"])
+    }];
+
+    // Add referenced nodes provided by the node type
+    if(node.nodeType === "trigger") items.push(...TriggerReferences(node as WorkspaceNode<"trigger">, nodes));
+    else if(node.nodeType === "interactive") items.push(...InteractiveReferences(node as WorkspaceNode<"interactive">, codeUuid));
+    else if(node.nodeType === "function") items.push(...FunctionReferences(node as WorkspaceNode<"function">));
+    else if(node.nodeType === "space") items.push(...SpaceReferences(node as WorkspaceNode<"space">));
+    else if(node.nodeType === "signal") items.push(...SignalReferences(node as WorkspaceNode<"signal">));
+    else if(node.nodeType === "client") items.push(...ClientReferences(node as WorkspaceNode<"client">));
+
+    // Add referenced nodes provided by the code object
+    codeObject.references.forEach(nodeId => {
+        const referencedNode = nodes[nodeId];
+        if (referencedNode) {
+            items.push({
+                name: variableName(referencedNode.nodeName, true),
+                typeString: referencedNode.nodeType.charAt(0).toUpperCase() + referencedNode.nodeType.slice(1),
+                colorString: MultyxTypeToColor(referencedNode.nodeType.charAt(0).toUpperCase() + referencedNode.nodeType.slice(1), ["text"]),
+                uuid: referencedNode.nodeId
+            });
+        }
+    });
+
+    return items;
+}

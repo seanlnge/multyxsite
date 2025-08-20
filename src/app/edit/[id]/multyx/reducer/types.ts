@@ -1,13 +1,13 @@
 import type { ChangeTracker } from "./changes";
 import type { WorkspacePlugin } from "~/lib/types";
-import type { WorkspaceFunction, WorkspaceInteractive, WorkspaceSpace, WorkspaceTrigger, WorkspaceClient } from "~/lib/templates";
+import type { WorkspaceFunction, WorkspaceInteractive, WorkspaceSpace, WorkspaceTrigger, WorkspaceClient, WorkspaceSignal } from "~/lib/templates";
 
-export type WorkspaceNode<T extends "trigger" | "interactive" | "function" | "space" | "client" = "trigger" | "interactive" | "function" | "space" | "client"> = {
+export type WorkspaceNode<T extends "trigger" | "interactive" | "function" | "space" | "client" | "signal" = "trigger" | "interactive" | "function" | "space" | "client" | "signal"> = {
     nodeId: string;
     nodeType: T;
     nodeName: string;
     workspaceId: number;
-    node: T extends "trigger" ? WorkspaceTrigger : T extends "interactive" ? WorkspaceInteractive : T extends "function" ? WorkspaceFunction : T extends "space" ? WorkspaceSpace : WorkspaceClient;
+    node: T extends "trigger" ? WorkspaceTrigger : T extends "interactive" ? WorkspaceInteractive : T extends "function" ? WorkspaceFunction : T extends "space" ? WorkspaceSpace : T extends "signal" ? WorkspaceSignal : WorkspaceClient;
 }
 
 export type WorkspaceTriggerCondition = {
@@ -83,7 +83,7 @@ export type EditorStateAPI = {
     openNode: (nodeId?: string) => void;
     delete: (nodeId: string) => void;
     closeNode: (nodeId: string) => void;
-    createNode: (nodeType: "trigger" | "interactive" | "function" | "space", nodeName: string) => void;
+    createNode: (nodeType: "trigger" | "interactive" | "function" | "space" | "signal", nodeName: string) => void;
     updateNodeName: (nodeId: string, nodeName: string) => void;
     updateNode: (nodeId: string, node: WorkspaceNode) => void;
     updateClientController: (nodeId: string, controller: string[]) => void;
@@ -110,6 +110,9 @@ export type EditorStateAPI = {
     
     // Function actions
     updateFunctionParameters: (nodeId: string, parameters: { name: string; typeString: string }[]) => void;
+    
+    // Signal actions
+    updateSignalTypeString: (nodeId: string, typeString: string) => void;
     
     // Interactive actions
     updatePluginSettings: (nodeId: string, plugin: WorkspacePlugin | undefined) => void;
@@ -138,7 +141,7 @@ export type EditorAction =
     | { type: "edit"; payload: { codeUuid: string; code: string } }
     | { type: "loaded"; payload: { codeUuid: string; code: string } }
     | { type: "delete"; payload: string }
-    | { type: "createNode"; payload: { nodeType: "trigger" | "interactive" | "function" | "space"; nodeName: string } }
+    | { type: "createNode"; payload: { nodeType: "trigger" | "interactive" | "function" | "space" | "signal"; nodeName: string } }
     | { type: "openNode"; payload?: string }
     | { type: "closeNode"; payload: string }
     | { type: "openCode"; payload: string }
@@ -152,6 +155,7 @@ export type EditorAction =
     | { type: "addTriggerCondition"; payload: { nodeId: string; conditionPath: string[] } }
     | { type: "persist"; payload: string }
     | { type: "updateFunctionParameters"; payload: { nodeId: string; parameters: { name: string; typeString: string }[] } }
+    | { type: "updateSignalTypeString"; payload: { nodeId: string; typeString: string } }
     | { type: "updatePluginSettings"; payload: { nodeId: string; plugin: WorkspacePlugin | undefined } }
     | { type: "addInteractiveState"; payload: { nodeId: string; stateName: string } }
     | { type: "deleteInteractiveState"; payload: { nodeId: string; stateName: string } }

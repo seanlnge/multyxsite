@@ -53,17 +53,18 @@ export async function GetPresignedImagePutUrl(gameId: number) {
     }), { expiresIn: 3600 });
 }
 
-export async function CreatePresignedPut(gameId: number, workspace: "server" | "client", filename: string) {
-    const key = `workspace/${gameId}/${workspace}/${filename}`;
-
-    return await getSignedUrl(s3Client, new PutObjectCommand({
+export async function StoreDefaultAvatar(userId: string) {
+    await s3Client.send(new CopyObjectCommand({
         Bucket: env.S3_BUCKET,
-        Key: key
-    }), { expiresIn: 15 });
+        CopySource: `${env.S3_BUCKET}/images/default_avatar.png`,
+        Key: `images/${userId}`,
+        ContentType: "image/png"
+    }));
 }
 
-export async function CreatePresignedCodePut(gameId: number, codeId: string) {
-    const key = `workspace/${gameId}/0/backend/${codeId}`;
+
+export async function CreatePresignedPut(gameId: number, workspace: "server" | "client", filename: string) {
+    const key = `workspace/${gameId}/${workspace}/${filename}`;
 
     return await getSignedUrl(s3Client, new PutObjectCommand({
         Bucket: env.S3_BUCKET,
@@ -77,21 +78,6 @@ export async function DeleteGameFiles(gameId: number, workspace: "server" | "cli
     const keyPrefix = `workspace/${gameId}/${workspace}/`;
 
     const objects = filenames.map(filename => ({ Key: keyPrefix + filename }));
-
-    const deleteCommand = new DeleteObjectsCommand({
-        Bucket: env.S3_BUCKET,
-        Delete: { Objects: objects }
-    });
-
-    await s3Client.send(deleteCommand);
-}
-
-export async function DeleteCodeFiles(gameId: number, codeIds: string[]) {
-    if(codeIds.length == 0) return;
-
-    const keyPrefix = `workspace/${gameId}/0/backend/`;
-
-    const objects = codeIds.map(codeId => ({ Key: keyPrefix + codeId }));
 
     const deleteCommand = new DeleteObjectsCommand({
         Bucket: env.S3_BUCKET,
@@ -165,8 +151,6 @@ export async function StoreServerFiles(config: DeploymentConfiguration) {
     return hash;
 }
 
-
-
 /**
  * Store client files inside an S3 bucket with key `{gameId}_{hash}/{file}`
  * @param config Deployment configuration settings
@@ -235,16 +219,6 @@ export async function DeleteClientFiles(gameId: number, hash: string) {
     }));
 }
 
-export async function StoreDefaultAvatar(userId: string) {
-    await s3Client.send(new CopyObjectCommand({
-        Bucket: env.S3_BUCKET,
-        CopySource: `${env.S3_BUCKET}/images/default_avatar.png`,
-        Key: `images/${userId}`,
-        ContentType: "image/png"
-    }));
-}
-
-
 export async function CopyTemplate(gameId: number, template: Template = "basic") {
     const templatePrefix = `templates/${template}/`;
     const gamePrefix = `workspace/${gameId}/`;
@@ -268,7 +242,15 @@ export async function CopyTemplate(gameId: number, template: Template = "basic")
     }));
 }
 
-export async function StoreTemplate(gameId: number, code: { [key: string]: string }) {
+
+/* Multyx IDE */
+
+/**
+ * Store a template in an S3 bucket MULTYX IDE ONLY
+ * @param gameId Game ID
+ * @param code Code object
+ */
+export async function StoreTemplateCode(gameId: number, code: { [key: string]: string }) {
     const workspacePrefix = `workspace/${gameId}/0/backend/`;
 
     await Promise.all(Object.entries(code).map(async ([key, value]) => {
@@ -284,7 +266,27 @@ export async function StoreTemplate(gameId: number, code: { [key: string]: strin
 }
 
 /**
- * Get presigned urls for all the codes for a workspace
+ * Delete code files from an S3 bucket MULTYX IDE ONLY
+ * @param gameId Game ID
+ * @param codeIds Code IDs
+ */
+export async function DeleteCodeFiles(gameId: number, codeIds: string[]) {
+    if(codeIds.length == 0) return;
+
+    const keyPrefix = `workspace/${gameId}/0/backend/`;
+
+    const objects = codeIds.map(codeId => ({ Key: keyPrefix + codeId }));
+
+    const deleteCommand = new DeleteObjectsCommand({
+        Bucket: env.S3_BUCKET,
+        Delete: { Objects: objects }
+    });
+
+    await s3Client.send(deleteCommand);
+}
+
+/**
+ * Get presigned urls for all the codes for a workspace MULTYX IDE ONLY
  * @param workspace Workspace to get presigned urls for
  * @returns Presigned urls for all codes
  */
@@ -305,4 +307,19 @@ export async function GetPresignedCodes(workspace: Workspace) {
         acc[code.uuid] = code.url;
         return acc;
     }, {} as { [key: string]: string });
+}
+
+/**
+ * Create a presigned url to put a code into an S3 bucket MULTYX IDE ONLY
+ * @param gameId Game ID
+ * @param codeId Code ID
+ * @returns Presigned url
+ */
+export async function CreatePresignedCodePut(gameId: number, codeId: string) {
+    const key = `workspace/${gameId}/0/backend/${codeId}`;
+
+    return await getSignedUrl(s3Client, new PutObjectCommand({
+        Bucket: env.S3_BUCKET,
+        Key: key
+    }), { expiresIn: 15 });
 }

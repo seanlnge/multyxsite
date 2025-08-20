@@ -9,8 +9,9 @@ import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import { Button } from "~/app/components/ui/button";
 import { PlusIcon } from "lucide-react";
 import { useEditor } from "../reducer/provider";
-import { ScopeItem, generateScopeItems, buildDeclarationString } from "./scope";
+import { ScopeItem, BuildDeclarationString } from "./scope";
 import { AddScopeItemsDialog } from "./addscope";
+import { GenerateScopeItems } from "./references";
 
 export default function CodeEditor() {
     const { state, editor } = useEditor();
@@ -42,36 +43,28 @@ export default function CodeEditor() {
         // Find the UUID for the current code and load it
         const codeUuid = state.currentCode?.uuid ?? "";
         if (codeUuid && !state.currentCode.code) editor.openCode(codeUuid);
-
-        // Get the current code from state.codes to ensure we have the latest version
-        const currentCode = state.codes[codeUuid];
-        
-        // Update the scope items
-        const scopeItems = generateScopeItems(state.currentCode.fromNode, state.nodes, currentCode);
-        setScopeItems(scopeItems);
     }, [state.currentCode?.uuid, state.codes, state.nodes, monacoRef.current]);
 
-    // Add scope item references to the editor
     useEffect(() => {
+        console.log(state.currentCode, monacoRef.current);
+        if(!state.currentCode) return;
         if(!monacoRef.current) return;
-        disposableRef.current?.dispose();
-        const declarationString = buildDeclarationString(scopeItems, state.nodes);
-        console.log(declarationString);
-        const disposable = monacoRef.current?.languages.typescript.typescriptDefaults.addExtraLib(declarationString, 'file:///globals.d.ts');
-        if(disposable) disposableRef.current = disposable;
-    }, [scopeItems, state.currentNode]);
 
-    useEffect(() => {
-        if(!state.currentNode) return;
-
-        const newScopeItems = generateScopeItems(
-            state.currentNode.nodeId,
-            state.nodes,
-            state.currentCode
+        const newScopeItems = GenerateScopeItems(
+            state.currentCode.uuid,
+            state.nodes
         );
-
+        console.log(newScopeItems);
         setScopeItems(newScopeItems);
-    }, [state.currentNode, state.nodes, state.currentCode]);
+
+        const declarationString = BuildDeclarationString(newScopeItems, state.nodes);
+        const disposable = monacoRef.current?.languages.typescript.typescriptDefaults.addExtraLib(declarationString, 'file:///globals.d.ts');
+        
+        if(disposable) {
+            disposableRef.current?.dispose();
+            disposableRef.current = disposable;
+        }
+    }, [state.nodes, state.currentCode, monacoRef.current]);
 
     // When the editor is mounted, add multyx autofill and type definitions
     const monacoMount = (editor: editor.IStandaloneCodeEditor, monaco: Monaco) => {
@@ -85,7 +78,7 @@ export default function CodeEditor() {
         monaco.editor.defineTheme('nightowl', nightOwl as any);
         darkModeRef.current = document.documentElement.classList.contains("dark");
         monaco.editor.setTheme(darkModeRef.current ? "nightowl" : "vs");
-        
+
         // Store monaco and editor references for useEffects above
         monacoRef.current = monaco;
         editorRef.current = editor;
@@ -136,7 +129,7 @@ export default function CodeEditor() {
         </div>
 
         {/* Display the code editor */}
-        {state.currentCode ? (<Editor
+        {state.currentCode !== undefined ? (<Editor
             className="shadow-transparent !z-0 flex-1 w-full h-full"
             theme={darkModeRef.current ? "nightowl" : "vs"}
             options={{

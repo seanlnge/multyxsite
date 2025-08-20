@@ -7,7 +7,7 @@ import {
     publicProcedure
 } from "~/server/api/trpc";
 
-import { deployments, Game, games, NodeFlow, tags, workspaceNodes, workspaces } from "~/server/db/schema";
+import { deployments, Game, games, workspaceNodes, workspaces } from "~/server/db/schema";
 import { TRPCError } from "@trpc/server";
 import { aws } from "~/server/aws";
 import { TRPCClientError } from "@trpc/client";
@@ -283,7 +283,7 @@ export const gameRouter = createTRPCRouter({
             });
 
             // Store template code into to s3
-            await aws.s3.StoreTemplate(gameId, template.codes);
+            await aws.s3.StoreTemplateCode(gameId, template.codes);
 
             // Store nodes to db
             await ctx.db.insert(workspaceNodes).values(template.nodes);

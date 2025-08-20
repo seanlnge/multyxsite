@@ -1,6 +1,12 @@
 import type { WorkspaceFunction, WorkspaceInteractive, WorkspaceTrigger, WorkspaceSpace, WorkspaceClient } from "~/lib/templates";
 import type { WorkspaceNode } from "./reducer/types";
 
+export function getNodeFromCodeUuid(codeUuid: string, nodes: Record<string, WorkspaceNode>) {
+    return Object.values(nodes).find(node => {
+        return getAllCodes(node).find(code => code.uuid == codeUuid) !== undefined;
+    });
+}
+
 export function getCodeObject(codeUuid: string, nodes: WorkspaceNode[]): WorkspaceNode<"trigger">["node"]["code"] | undefined {
     for(const node of nodes) {
         if(node.nodeType == "function") {
@@ -30,12 +36,7 @@ export function getCodeObject(codeUuid: string, nodes: WorkspaceNode[]): Workspa
     return undefined;
 }
 
-export function getAllCodes(node: WorkspaceNode): {
-    uuid: string;
-    codeName: string;
-    language: "ts" | "js" | "html" | "css";
-    references: string[];
-}[] {
+export function getAllCodes(node: WorkspaceNode): { uuid: string; codeName: string; language: "ts" | "js" | "html" | "css"; references: string[] }[] {
     if(node.nodeType == "function") {
         const functionNode = node.node as WorkspaceFunction;
         return [{ uuid: functionNode.code.uuid, codeName: "Function", language: "ts" as const, references: functionNode.code.references }];
@@ -64,6 +65,9 @@ export function getAllCodes(node: WorkspaceNode): {
         const leaveCode = { uuid: clientNode.leave.uuid, codeName: "Leave", language: "ts" as const, references: clientNode.leave.references };
         const updateCode = { uuid: clientNode.update.uuid, codeName: "Update", language: "ts" as const, references: clientNode.update.references };
         return [joinCode, leaveCode, updateCode];
+    } else if(node.nodeType == "signal") {
+        // Signal nodes don't have code, they only have a typeString
+        return [];
     }
 
     return [];
@@ -98,6 +102,7 @@ function TypeToBorderColor(type: string) {
     if(type === "Function") return "border-blue-500";
     if(type === "Trigger") return "border-red-500";
     if(type === "Space") return "border-orange-500";
+    if(type === "Signal") return "border-teal-400";
     if(type === "Multyx") return "border-purple-500";
     return "border-m-black dark:border-m-white";
 }
@@ -109,6 +114,7 @@ function TypeToBgColor(type: string) {
     if(type === "Function") return "bg-blue-500/50";
     if(type === "Trigger") return "bg-red-500/50";
     if(type === "Space") return "bg-orange-500/50";
+    if(type === "Signal") return "bg-teal-400/50";
     if(type === "Multyx") return "bg-purple-500/50";
     return "bg-m-black dark:bg-m-white";
 }
@@ -120,6 +126,7 @@ function TypeToTextColor(type: string) {
     if(type === "Function") return "text-blue-500";
     if(type === "Trigger") return "text-red-500";
     if(type === "Space") return "text-orange-500";
+    if(type === "Signal") return "text-teal-400";
     if(type === "Multyx") return "text-purple-500";
     return "text-m-black dark:text-m-white";
 } 
@@ -131,6 +138,7 @@ function TypeToHoverTextColor(type: string) {
     if(type === "Function") return "hover:text-blue-500";
     if(type === "Trigger") return "hover:text-red-500";
     if(type === "Space") return "hover:text-orange-500";
+    if(type === "Signal") return "hover:text-teal-400";
     if(type === "Multyx") return "hover:text-purple-500";
     return "hover:text-m-black dark:hover:text-m-white";
 }
@@ -143,6 +151,7 @@ function TypeToHoverBorderColor(type: string) {
     if(type === "Function") return "hover:border-blue-500";
     if(type === "Trigger") return "hover:border-red-500";
     if(type === "Space") return "hover:border-orange-500";
+    if(type === "Signal") return "hover:border-teal-400";
     if(type === "Multyx") return "hover:border-purple-500";
     return "hover:border-m-black dark:hover:border-m-white";
 }
@@ -154,6 +163,7 @@ function TypeToHoverBgColor(type: string) {
     if(type === "Function") return "hover:bg-blue-500";
     if(type === "Trigger") return "hover:bg-red-500";
     if(type === "Space") return "hover:bg-orange-500";
+    if(type === "Signal") return "hover:bg-teal-400";
     if(type === "Multyx") return "hover:bg-purple-500";
     return "hover:bg-m-black dark:hover:bg-m-white";
 }

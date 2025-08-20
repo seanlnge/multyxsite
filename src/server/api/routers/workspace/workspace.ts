@@ -1,17 +1,16 @@
 import { z } from "zod";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import {
     createTRPCRouter,
     protectedProcedure,
-    publicProcedure
 } from "~/server/api/trpc";
 
-import { workspaceNodeTypes, workspaceNodes, workspaces } from "~/server/db/schema";
+import { WorkspaceNode, workspaceNodes, workspaces } from "~/server/db/schema";
 import { TRPCError } from "@trpc/server";
 import { aws } from "~/server/aws";
-import { zodNodeSchema, type zodNode } from "~/lib/types";
-import crypto from "crypto";
+import { zodNodeSchema } from "~/lib/types";
+import { GetAllCodes } from "./nodeflow";
 
 export const workspaceRouter = createTRPCRouter({
     get: protectedProcedure
@@ -96,16 +95,7 @@ export const workspaceRouter = createTRPCRouter({
                     }
 
                     // Add code UUIDs to the set
-                    if (["trigger", "function", "space"].includes(node.nodeType) && "code" in node.node && node.node.code) {
-                        codesSet.add(node.node.code.uuid);
-                    }
-                    if (node.nodeType === "interactive" && "events" in node.node && node.node.events) {
-                        Object.values(node.node.events).forEach(eventCodeUuid => {
-                            if (typeof eventCodeUuid === "string") {
-                                codesSet.add(eventCodeUuid);
-                            }
-                        });
-                    }
+                    GetAllCodes(node as WorkspaceNode).forEach(code => codesSet.add(code));
                 } catch (error) {
                     errors.push(`Failed to process node addition ${node.nodeId}: ${error}`);
                 }
@@ -118,24 +108,13 @@ export const workspaceRouter = createTRPCRouter({
                         where: eq(workspaceNodes.nodeId, nodeId)
                     });
 
-                    if (existingNode) {
-                        // Delete node from DB
-                        await ctx.db.delete(workspaceNodes)
-                            .where(eq(workspaceNodes.nodeId, nodeId));
-                    } else {
-                        // Remove code UUIDs from set and delete S3 files
-                        // This would require getting the node data to know which codes to remove
-                        // For now, we'll just remove from the set if it exists
-                        codesSet.delete(nodeId);
-                        
-                        // Delete S3 file if it exists
-                        try {
-                            await aws.s3.DeleteGameFiles(input.workspaceId, "server", [nodeId]);
-                        } catch (s3Error) {
-                            // Ignore S3 errors for non-existent files
-                            console.log(`S3 deletion failed for ${nodeId}:`, s3Error);
-                        }
-                    }
+                    if(!existingNode) continue;
+
+                    // Delete node from DB
+                    await ctx.db.delete(workspaceNodes).where(eq(workspaceNodes.nodeId, nodeId));
+
+                    // Remove code UUIDs from set
+                    GetAllCodes(existingNode as WorkspaceNode).forEach(code => codesSet.delete(code));
                 } catch (error) {
                     errors.push(`Failed to process node deletion ${nodeId}: ${error}`);
                 }
@@ -157,6 +136,9 @@ export const workspaceRouter = createTRPCRouter({
                     errors.push(`Failed to generate presigned URL for ${codeUuid}: ${error}`);
                 }
             }
+
+            const deletedCodes = workspace.codes.filter(code => !updatedCodes.includes(code));
+            await aws.s3.DeleteCodeFiles(input.workspaceId, deletedCodes);
 
             return {
                 success: errors.length === 0,
