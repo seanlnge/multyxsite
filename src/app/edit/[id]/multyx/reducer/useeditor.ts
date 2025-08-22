@@ -605,59 +605,39 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
         
         case "addCodeReference": {
             const { codeUuid, nodeId } = action.payload;
+
+            // Verify that the code and node exist
             const codeObject = state.codes[codeUuid];
-            if (!codeObject) return state;
+            if(!codeObject) return state;
             const nodeObject = state.nodes[codeObject.fromNode];
             if(!nodeObject) return state;
-            
-            // Add the node reference if it's not already there
-            if (codeObject.references.includes(nodeId)) return state;
-            const updatedCodes = { ...state.codes };
-            const updatedCodeObject = {
-                ...codeObject,
-                references: [...codeObject.references, nodeId]
-            };
-            updatedCodes[codeUuid] = updatedCodeObject;
 
-            // one fish two fish red fish blue fish
+            // Add the reference to the WorkspaceCode and WorkspaceNode objects
+            codeObject.references = [...codeObject.references, nodeId];
             const codeInNode = getCodeObject(codeUuid, [nodeObject]);
-            if(!codeInNode) return state;
-            const updatedCodeInNode = {
-                ...codeInNode,
-                references: [...codeInNode.references, nodeId]
-            };
-            const updatedNodes = { ...state.nodes, [nodeObject.nodeId]: { ...nodeObject, node: { ...nodeObject.node, code: updatedCodeInNode } } };
-            
-            return { ...state, nodes: updatedNodes, codes: updatedCodes };
+            if(!codeInNode) return { ...state };
+            codeInNode.references = [...codeInNode.references, nodeId]; 
+
+            return { ...state };
         }
         
         case "removeCodeReference": {
             const { codeUuid, nodeId } = action.payload;
+
+            // Verify that the code and node exist
             const codeObject = state.codes[codeUuid];
-            if (!codeObject) return state;
-            
-            // Remove the node reference if it exists
-            if (codeObject.references.includes(nodeId)) {
-                const updatedCodes = { ...state.codes };
-                const updatedCodeObject = {
-                    ...codeObject,
-                    references: codeObject.references.filter(ref => ref !== nodeId)
-                };
-                updatedCodes[codeUuid] = updatedCodeObject;
-                
-                // Update currentCode if it's the same code
-                const updatedCurrentCode = state.currentCode?.uuid === codeUuid ? updatedCodeObject : state.currentCode;
-                
-                // No need to track updates - will be calculated at save time
-                
-                return { 
-                    ...state, 
-                    codes: updatedCodes, 
-                    currentCode: updatedCurrentCode,
-                };
-            }
-            
-            return state;
+            if(!codeObject) return state;
+            const nodeObject = state.nodes[codeObject.fromNode];
+            if(!nodeObject) return state;
+
+            // Remove the reference from the WorkspaceCode and WorkspaceNode objects
+            codeObject.references = codeObject.references.filter(ref => ref !== nodeId);
+
+            const codeInNode = getCodeObject(codeUuid, [nodeObject]);
+            if(!codeInNode) return { ...state };
+            codeInNode.references = codeInNode.references.filter(ref => ref !== nodeId);
+
+            return { ...state };
         }
         
         case "clearChanges": {

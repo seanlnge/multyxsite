@@ -4,7 +4,7 @@ import { Editor, Monaco } from "@monaco-editor/react";
 import { type editor, type IDisposable } from "monaco-editor";
 import { MultyxTypeDeclaration } from "../../multyx";
 import nightOwl from "../../nightowl.json";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import { Button } from "~/app/components/ui/button";
 import { PlusIcon } from "lucide-react";
@@ -44,33 +44,33 @@ export default function CodeEditor() {
         const codeUuid = state.currentCode?.uuid ?? "";
         if (codeUuid && !state.currentCode.code) editor.openCode(codeUuid);
     }, [state.currentCode?.uuid, state.codes, state.nodes, monacoRef.current]);
-
+    
+    // When the code changes, update the scope items
+    const nodesMemo = useMemo(() => state.nodes, [state.nodes]);
     useEffect(() => {
-        console.log(state.currentCode, monacoRef.current);
         if(!state.currentCode) return;
+
+        setScopeItems(GenerateScopeItems(
+            state.currentCode.uuid,
+            nodesMemo
+        ));
+    }, [state.currentNode, state.currentCode?.references]);
+
+    // When the scope items change, update the type definitions
+    useEffect(() => {
         if(!monacoRef.current) return;
 
-        const newScopeItems = GenerateScopeItems(
-            state.currentCode.uuid,
-            state.nodes
-        );
-        console.log(newScopeItems);
-        setScopeItems(newScopeItems);
-
-        const declarationString = BuildDeclarationString(newScopeItems, state.nodes);
-        const disposable = monacoRef.current?.languages.typescript.typescriptDefaults.addExtraLib(declarationString, 'file:///globals.d.ts');
+        const declarationString = BuildDeclarationString(scopeItems, nodesMemo);
+        console.log(declarationString);
         
-        if(disposable) {
-            disposableRef.current?.dispose();
-            disposableRef.current = disposable;
-        }
-    }, [state.nodes, state.currentCode, monacoRef.current]);
+        // Remove previous library
+        disposableRef.current?.dispose();
+        const disposable = monacoRef.current?.languages.typescript.typescriptDefaults.addExtraLib(declarationString, 'file:///globals.d.ts');
+        disposableRef.current = disposable;
+    }, [scopeItems, nodesMemo, monacoRef.current]);
 
     // When the editor is mounted, add multyx autofill and type definitions
     const monacoMount = (editor: editor.IStandaloneCodeEditor, monaco: Monaco) => {
-        // Add multyx type definitions
-        if(state.currentCode?.language == "ts") monaco.languages.typescript.typescriptDefaults.addExtraLib(MultyxTypeDeclaration, 'file:///multyx.d.ts');
-
         // Ignore the "return outside function" error TS1108
         if(state.currentCode?.language == "ts") monaco.languages.typescript.typescriptDefaults.setDiagnosticsOptions({ diagnosticCodesToIgnore: [1108] });
 
@@ -82,6 +82,13 @@ export default function CodeEditor() {
         // Store monaco and editor references for useEffects above
         monacoRef.current = monaco;
         editorRef.current = editor;
+
+        // Generate scope items
+        console.log("in mount")
+        if(state.currentCode) setScopeItems(GenerateScopeItems(
+            state.currentCode?.uuid ?? "",
+            nodesMemo
+        ));
     }
 
     // Render the sidebar
@@ -158,7 +165,6 @@ export default function CodeEditor() {
             isOpen={addNodesDialogOpen}
             setIsOpen={setAddNodesDialogOpen}
             scopeItems={scopeItems}
-            setScopeItems={setScopeItems}
         />
     </div>);
 }

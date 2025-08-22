@@ -27,7 +27,7 @@ export function SignedInNavigation(props: { user: Session['user'] }) {
     const user = props.user;
     const router = useRouter();
     const [theme, setTheme] = useState<'light' | 'dark'>('dark');
-    const { data: notifications = [] } = api.profile.notifications.useQuery(undefined, { refetchInterval: 3000 });
+    const { data: notifications = [] } = api.profile.notifications.useQuery(undefined, { refetchInterval: 20000 });
     const { mutate: readMutate } = api.profile.markAsRead.useMutation();
     const unreadCount = notifications.filter(n => !n.read).length;
 

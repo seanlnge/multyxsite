@@ -11,35 +11,15 @@ import { WorkspaceNode } from "../reducer/types";
 
 export function AddScopeItemsDialog({
     scopeItems,
-    setScopeItems,
     isOpen,
     setIsOpen
 }: {
     scopeItems: ScopeItem[];
-    setScopeItems: (scopeItems: ScopeItem[]) => void;
     isOpen: boolean;
     setIsOpen: (isOpen: boolean) => void;
 }) {
     const { state, editor } = useEditor();
     const [searchQuery, setSearchQuery] = useState("");
-
-    const handleAddNode = (node: WorkspaceNode) => {
-        // Add the node to scope items
-        const newScopeItem: ScopeItem = {
-            name: variableName(node.nodeName),
-            typeString: node.nodeType,
-            colorString: MultyxTypeToColor(node.nodeType, ["text"]),
-            uuid: node.nodeId
-        };
-
-        setScopeItems([...scopeItems, newScopeItem]);
-        setSearchQuery("");
-
-        // Add the node reference to the code object
-        if (state.currentCode) {
-            editor.addCodeReference(state.currentCode.uuid, node.nodeId);
-        }
-    }
 
     const availableNodes = Object.values(state.nodes)
         .filter(node => node.nodeType != "space" && node.nodeType != "client")
@@ -72,7 +52,10 @@ export function AddScopeItemsDialog({
                                 <div
                                     key={node.nodeId}
                                     className="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer"
-                                    onClick={() => handleAddNode(node)}
+                                    onClick={() => {
+                                        editor.addCodeReference(state.currentCode?.uuid ?? "", node.nodeId);
+                                        setIsOpen(false);
+                                    }}
                                 >
                                     <div className="flex items-center gap-2">
                                         <Badge 

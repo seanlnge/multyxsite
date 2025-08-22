@@ -125,6 +125,7 @@ export function GenerateScopeItems(codeUuid: string, nodes: Record<string, Works
     }];
 
     // Add referenced nodes provided by the node type
+    console.log(node.nodeType);
     if(node.nodeType === "trigger") items.push(...TriggerReferences(node as WorkspaceNode<"trigger">, nodes));
     else if(node.nodeType === "interactive") items.push(...InteractiveReferences(node as WorkspaceNode<"interactive">, codeUuid));
     else if(node.nodeType === "function") items.push(...FunctionReferences(node as WorkspaceNode<"function">));
