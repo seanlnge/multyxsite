@@ -22,7 +22,7 @@ export function AddScopeItemsDialog({
     const [searchQuery, setSearchQuery] = useState("");
 
     const availableNodes = Object.values(state.nodes)
-        .filter(node => node.nodeType != "space" && node.nodeType != "client")
+        .filter(node => node.nodeType != "client")
         .filter(node => !scopeItems.some(item => item.uuid == node.nodeId));
 
     return (<Dialog open={isOpen} onOpenChange={setIsOpen}>

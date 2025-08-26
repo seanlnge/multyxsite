@@ -41,8 +41,9 @@ function GraphViewContent() {
 
     // Extract edges from trigger conditions and code references
     const edges: Edge[] = useMemo(() => {
-        return extractEdgesFromWorkflow(Object.values(state.nodes), state.codes);
-    }, [state.nodes, state.codes]);
+        const references = state.currentCode?.references || {};
+        return extractEdgesFromWorkflow(Object.values(state.nodes), references);
+    }, [state.nodes, state.currentCode?.references]);
 
     // Fit view on mount and when layout mode changes
     useEffect(() => {

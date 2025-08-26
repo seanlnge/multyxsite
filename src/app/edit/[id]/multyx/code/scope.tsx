@@ -48,7 +48,7 @@ export function BuildDeclarationString(scopeItems: ScopeItem[], nodes: { [key: s
         if(typeString == "Client[]") return `\tconst ${scopeItem.name}: Multyx.Client[];`;
         if(typeString == "Interactive") return `\tconst ${scopeItem.name}: Multyx.MultyxTeam;`;
         if(typeString == "Trigger") return `\tconst ${scopeItem.name}: (() => void) => void;`;
-        if(typeString == "Space") return `\tconst ${scopeItem.name}: Multyx.Space;`;
+        if(typeString == "Space") return `\tconst ${scopeItem.name}: string;`;
         if(typeString == "Signal") return `\tconst ${scopeItem.name}: string;`;
         if(typeString == "Function") {
             // Find the function node using the UUID

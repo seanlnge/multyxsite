@@ -14,11 +14,7 @@ export function TriggerReferences(node: WorkspaceNode<"trigger">, nodes: Record<
         // Add the condition node to the scope if it hasn't been added yet
         if(!scopeItemUuidSet.has(conditionNode.nodeId)) {
             scopeItemUuidSet.add(conditionNode.nodeId);
-            scopeItemList.push({
-                name: variableName(conditionNode.nodeName, true),
-                typeString: conditionNode.nodeType,
-                colorString: MultyxTypeToColor(conditionNode.nodeType, ["text"])
-            });
+            scopeItemList.push(...ReferenceSplitter(conditionNode, nodes, conditionNode.nodeId));
         };
 
         if(conditionNode.nodeType === "signal") {
@@ -112,6 +108,16 @@ export function ClientReferences(node: WorkspaceNode<"client">) {
     ];
 }
 
+function ReferenceSplitter(node: WorkspaceNode, nodes: Record<string, WorkspaceNode>, codeUuid: string) {
+    if(node.nodeType === "trigger") return TriggerReferences(node as WorkspaceNode<"trigger">, nodes);
+    if(node.nodeType === "interactive") return InteractiveReferences(node as WorkspaceNode<"interactive">, codeUuid);
+    if(node.nodeType === "function") return FunctionReferences(node as WorkspaceNode<"function">);
+    if(node.nodeType === "space") return SpaceReferences(node as WorkspaceNode<"space">);
+    if(node.nodeType === "signal") return SignalReferences(node as WorkspaceNode<"signal">);
+    if(node.nodeType === "client") return ClientReferences(node as WorkspaceNode<"client">);
+    return [];
+}
+
 export function GenerateScopeItems(codeUuid: string, nodes: Record<string, WorkspaceNode>) {
     const node = Object.values(nodes).find(node => getAllCodes(node).some(code => code.uuid == codeUuid));
     if(!node) return [];
@@ -125,13 +131,7 @@ export function GenerateScopeItems(codeUuid: string, nodes: Record<string, Works
     }];
 
     // Add referenced nodes provided by the node type
-    console.log(node.nodeType);
-    if(node.nodeType === "trigger") items.push(...TriggerReferences(node as WorkspaceNode<"trigger">, nodes));
-    else if(node.nodeType === "interactive") items.push(...InteractiveReferences(node as WorkspaceNode<"interactive">, codeUuid));
-    else if(node.nodeType === "function") items.push(...FunctionReferences(node as WorkspaceNode<"function">));
-    else if(node.nodeType === "space") items.push(...SpaceReferences(node as WorkspaceNode<"space">));
-    else if(node.nodeType === "signal") items.push(...SignalReferences(node as WorkspaceNode<"signal">));
-    else if(node.nodeType === "client") items.push(...ClientReferences(node as WorkspaceNode<"client">));
+    items.push(...ReferenceSplitter(node, nodes, codeUuid));
 
     // Add referenced nodes provided by the code object
     codeObject.references.forEach(nodeId => {

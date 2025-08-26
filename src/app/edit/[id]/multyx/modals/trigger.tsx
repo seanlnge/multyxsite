@@ -31,15 +31,23 @@ const NodeName = (nodes: Record<string, WorkspaceNode>, uuid: string) => {
 }
 
 const getAvailableEvents = (nodes: Record<string, WorkspaceNode>, uuid: string) => {
-    if(uuid === "client" || uuid === "multyx") {
-        return ["join", "leave", "update"];
-    }
     const node = nodes[uuid];
-    if(node?.nodeType === "interactive") {
+    if(!node) return [];
+
+    if(node.nodeType === "interactive") {
         return Object.keys((node as WorkspaceNode<"interactive">).node.states);
     }
-    if(node?.nodeType === "function" || node?.nodeType === "trigger") {
-        return ["before call", "after call"];
+    if(node.nodeType === "function") {
+        return ["call", "return"];
+    }
+    if(node.nodeType === "trigger") {
+        return ["call", "return"];
+    }
+    if(node.nodeType === "signal") {
+        return ["signal"];
+    }
+    if(node.nodeType === "client") {
+        return ["join", "leave", "update"];
     }
     return [];
 }
