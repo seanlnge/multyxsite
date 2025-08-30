@@ -17,7 +17,8 @@ export function TriggerReferences(node: WorkspaceNode<"trigger">, nodes: Record<
             scopeItemList.push(...ReferenceSplitter(conditionNode, nodes, conditionNode.nodeId));
         };
 
-        if(conditionNode.nodeType === "signal") {
+        if(conditionNode.nodeType === "signal" && !scopeItemUuidSet.has("client")) {
+            scopeItemUuidSet.add("client");
             scopeItemList.push({
                 name: "Client",
                 typeString: "Client",
@@ -94,7 +95,7 @@ export function SignalReferences(node: WorkspaceNode<"signal">) {
             name: variableName(node.nodeName, true),
             typeString: "Signal",
             colorString: MultyxTypeToColor("Signal", ["text"])
-        }
+        },
     ];
 }
 

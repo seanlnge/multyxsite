@@ -3,7 +3,6 @@ import { api } from '~/trpc/server';
 import Error404 from '@/pages/404';
 import { redirect } from "next/navigation";
 import { MultyxEditor } from "./multyx/page";
-import { TraditionalEditor } from "./traditional/page";
 
 export default async function({ params }: { params: Promise<{ id: string }> }) {
     const session = await auth();
@@ -27,9 +26,5 @@ export default async function({ params }: { params: Promise<{ id: string }> }) {
         redirect: '/profile/games'
     });
 
-    if(workspace.ide === 'multyx') {
-        return <MultyxEditor session={session} workspace={workspace} game={game} />;
-    } else {
-        return <TraditionalEditor session={session} workspace={workspace} game={game} />;
-    }
+    return <MultyxEditor session={session} workspace={workspace} game={game} />;
 }
