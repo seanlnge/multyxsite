@@ -186,13 +186,12 @@ export const deployments = createTable("deployment", {
     runCommand: varchar("run_command", { length: 1024 }).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull(),
-    clientFolderHash: varchar("client_folder_hash", { length: 256 }).notNull(),
-    serverFolderHash: varchar("server_folder_hash", { length: 256 }).notNull(),
     vCPU: deploymentVCPU("vcpu").notNull(),
     gbRAM: varchar("gbram", { length: 16 }).notNull(),
     terminationMinutes: integer("termination_minutes").notNull(),
     maxPlayers: integer("max_players").notNull(),
-    forceSignIn: boolean("force_sign_in").notNull()
+    forceSignIn: boolean("force_sign_in").notNull(),
+    version: varchar("version", { length: 16 }).notNull()
 });
 
 export const notifications = createTable("notifications", {

@@ -29,8 +29,6 @@ export const workspaceRouter = createTRPCRouter({
             return workspace;
         }),
 
-    /* Multyx IDE */
-
     getPresignedCodes: protectedProcedure
         .input(z.object({ gameId: z.number().int().positive() }))
         .query(async ({ ctx, input }) => {

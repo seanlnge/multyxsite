@@ -2,6 +2,7 @@ import { DescribeExecutionCommand, SFNClient, StartExecutionCommand } from "@aws
 import { env } from "~/env";
 import type { DeploymentConfiguration } from ".";
 import { GetRunningGameData } from "./redis";
+import { Workspace } from "../db/schema";
 
 const stepFunctionClient = new SFNClient({
     region: "us-east-2",
@@ -13,7 +14,7 @@ const stepFunctionClient = new SFNClient({
 
 const ExecutionArnMap: Map<number, string> = new Map();
 
-export async function StartDeployFlow(config: DeploymentConfiguration, buildServer: boolean) {
+export async function StartDeployFlow(config: DeploymentConfiguration, workspace: Workspace) {
     const gameData = await GetRunningGameData(config.gameId);
     if(gameData) await StartUndeployFlow(config.gameId, true);
 
@@ -25,7 +26,11 @@ export async function StartDeployFlow(config: DeploymentConfiguration, buildServ
         terminationMinutes: config.terminationMinutes,
         maxPlayers: config.maxPlayers,
         forceSignIn: config.forceSignIn,
-        buildServer
+        version: config.version,
+        runCommand: config.runCommand,
+        technology: config.technology,
+        nodes: workspace.nodes,
+        codes: workspace.codes,
     };
 
     const exec = await stepFunctionClient.send(new StartExecutionCommand({

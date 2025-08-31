@@ -60,7 +60,8 @@ export const deployRouter = createTRPCRouter({
             gbRAM: z.string().optional(),
             terminationMinutes: z.number().optional(),
             maxPlayers: z.number().int().min(0).optional(),
-            forceSignIn: z.boolean().optional()
+            forceSignIn: z.boolean().optional(),
+            version: z.string().optional()
         }))
         .mutation(async ({ ctx, input }) => {
             // Ensure game exists and is made by session user
@@ -91,7 +92,8 @@ export const deployRouter = createTRPCRouter({
                 maxPlayers: input.maxPlayers ?? previousDeployment?.maxPlayers ?? 100,
                 forceSignIn: input.forceSignIn ?? previousDeployment?.forceSignIn ?? false,
                 technology: input.technology ?? previousDeployment?.technology ?? "javascript",
-                runCommand: input.runCommand ?? previousDeployment?.runCommand ?? "node index.js"
+                runCommand: input.runCommand ?? previousDeployment?.runCommand ?? "node index.js",
+                version: input.version ?? previousDeployment?.version ?? "latest"
             };
 
 
@@ -146,7 +148,8 @@ export const deployRouter = createTRPCRouter({
 
             // Get game code
             const workspace = await ctx.db.query.workspaces.findFirst({
-                where: eq(workspaces.gameId, input.gameId)
+                where: eq(workspaces.gameId, input.gameId),
+                with: { nodes: true }
             });
             if(!workspace) throw new TRPCError({
                 code: "BAD_REQUEST",
@@ -192,7 +195,8 @@ export const deployRouter = createTRPCRouter({
                 vCPU: deployment.vCPU,
                 terminationMinutes: deployment.terminationMinutes,
                 maxPlayers: deployment.maxPlayers,
-                forceSignIn: deployment.forceSignIn
+                forceSignIn: deployment.forceSignIn,
+                version: deployment.version
             };
 
             // See if we need to deploy or just update cache
@@ -203,36 +207,18 @@ export const deployRouter = createTRPCRouter({
                 deploy ||= currentDeployment?.gbram != config.gbRAM;
             }
 
-            // Store game server in S3 bucket if deployment changed
-            const serverFolderHash = await aws.s3.StoreServerFiles(config);
-            if(!serverFolderHash) return new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Could not store the server files" });
-            const buildServer = serverFolderHash !== deployment.serverFolderHash;
-            deploy ||= serverFolderHash !== deployment.serverFolderHash;
-
-            // Store client files in S3 bucket
-            const clientFolderHash = await aws.s3.StoreClientFiles(config, deployment.clientFolderHash);
-            if(!clientFolderHash) return new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Could not store the client files" });
-            deploy ||= clientFolderHash !== deployment.clientFolderHash;
             
             await UpdateRunningGame(config);
 
-            // If deploying, start step functions
-            if(deploy) {
-                const sfnValid = await aws.sfn.StartDeployFlow(config, buildServer);
-                if(!sfnValid) throw new TRPCError({
-                    code: "INTERNAL_SERVER_ERROR",
-                    message: "Deploy flow did not start correctly"
-                });
-                
-                await ctx.db.update(games).set({
-                    status: "building"
-                }).where(eq(games.id, game.id));
-
-                await ctx.db.update(deployments).set({
-                    clientFolderHash,
-                    serverFolderHash,
-                }).where(eq(deployments.gameId, game.id));
-            }
+            const sfnValid = await aws.sfn.StartDeployFlow(config, workspace);
+            if(!sfnValid) throw new TRPCError({
+                code: "INTERNAL_SERVER_ERROR",
+                message: "Deploy flow did not start correctly"
+            });
+            
+            await ctx.db.update(games).set({
+                status: "building"
+            }).where(eq(games.id, game.id));
         }),
 
     terminate: protectedProcedure

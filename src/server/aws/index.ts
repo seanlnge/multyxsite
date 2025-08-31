@@ -16,6 +16,7 @@ export type DeploymentConfiguration = {
     terminationMinutes: number;
     maxPlayers: number;
     forceSignIn: boolean;
+    version: string;
 };
 
 export const aws = {
