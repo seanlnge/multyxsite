@@ -21,90 +21,6 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from "~/app/components/
 
 type ClientDeployConfig = Omit<DeploymentConfiguration, "clientFiles" | "serverFiles">
 
-function BuildSettings({ game, config, setConfig }: {
-    game: Game,
-    config: ClientDeployConfig,
-    setConfig: Dispatch<SetStateAction<ClientDeployConfig>>
-}) {
-    return (<main className="w-full h-full flex flex-row dark:bg-m-primary-blueshift dark:text-m-white">
-        <ScrollArea className="flex-1 h-[calc(100svh-152px)] p-6 flex flex-col justify-between">
-            <div className="flex flex-row justify-between">
-                <h1 className="flex flex-row gap-2"><Dice5 />{game.name}</h1>
-                <h1 className="font-semibold text-lg">Build Options</h1>
-                <p>{game.createdAt.toDateString()}</p>
-            </div>
-
-            <div className="flex flex-col gap-6 p-12">
-                <div>
-                    <h3>What Technology Are You Using?</h3>
-                    <div className="mt-2 flex flex-row gap-2 items-center">
-                        <Cpu className="w-4 h-4" />
-                        <Select
-                            defaultValue={config.technology}
-                            onValueChange={value => setConfig({
-                                ...config,
-                                technology: value as typeof config.technology
-                            })}
-                        >
-                            <SelectTrigger className="w-full">
-                                <SelectValue placeholder="Select a technology" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectGroup>
-                                    <SelectLabel>Technologies</SelectLabel>
-                                    <SelectItem value="javascript">Javascript + Node.js</SelectItem>
-                                    <SelectItem value="typescript">Typescript + Node.js</SelectItem>
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
-                    </div>
-                </div>
-                <div>
-                    <h3>What Command Runs Your Code?</h3>
-                    <div className="mt-2 flex flex-row gap-2 items-center">
-                        <ChevronsLeftRight className="w-4 h-4" />
-                        <Input defaultValue={config.runCommand} onChange={e => setConfig({
-                            ...config,
-                            runCommand: e.target.value
-                        })} placeholder="npm run build" />
-                    </div>
-                </div>
-                <div>
-                    <h3>What Region To Deploy Game In?</h3>
-                    <div className="mt-2 flex flex-row gap-2 items-center">
-                        <Earth className="w-4 h-4" />
-                        <Select defaultValue="us-east-2" onValueChange={value => {
-                            config.region = value;
-                            setConfig(config);
-                        }}>
-                            <SelectTrigger className="w-full">
-                                <SelectValue placeholder="Select a region" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectGroup>
-                                    <SelectLabel>Regions</SelectLabel>
-                                    <SelectItem value="us-east-2">Eastern US</SelectItem>
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
-                    </div>
-                </div>
-            </div>
-        </ScrollArea>
-        <ScrollArea className="flex flex-col justify-between h-[calc(100svh-152px)] p-12 bg-m-white-hover dark:bg-m-primary-white/10 font-mono text-m-black dark:text-m-white">
-            <div>
-                {GenerateDockerfile(config.runCommand, config.technology).split('\n').map((line, i) =>
-                    line[0] == "#" ? <h2 key={i} className="text-slate-500">{line}</h2> :
-                    line.length == 0 ? <br key={i} /> : <h2 key={i}>
-                        <span className="text-purple-500">{line.split(' ')[0]}</span>
-                        {' ' + line.split(' ').slice(1).join(' ')}
-                    </h2>
-                )}
-            </div>
-        </ScrollArea>
-    </main>);
-}
-
 function DeploymentSettings({ game, config, setConfig, creator }: {
     game: Game,
     config: ClientDeployConfig,
@@ -556,30 +472,28 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
 
 export default function DeployFlow({ game, creator, deployment }: { game: Game, creator: Creator, deployment: Deployment | null }) {
     const [page, setPage] = useState(0);
+    const maxPage = 1;
 
     const [deployConfig, setDeployConfig] = useState({
         gameId: game.id,
-        technology: deployment?.technology ?? "javascript",
-        runCommand: deployment?.runCommand ?? "npm run build",
         vCPU: deployment?.vCPU ?? "0.25",
         gbRAM: deployment?.gbRAM ?? "0.5",
-        region: deployment?.region ?? "us-east-2",
         terminationMinutes: deployment?.terminationMinutes ?? 180,
         maxPlayers: deployment?.maxPlayers ?? 0,
         forceSignIn: deployment?.forceSignIn ?? false,
+        version: "latest"
     } as ClientDeployConfig);
 
     return (<main className="flex flex-col h-[calc(100svh-72px)]">
         <div className="flex-1">
-            { page == 0 && <BuildSettings game={game} config={deployConfig} setConfig={setDeployConfig} /> }
-            { page == 1 && <DeploymentSettings game={game} config={deployConfig} setConfig={setDeployConfig} creator={creator} /> }
-            { page == 2 && <FinalSettings game={game} config={deployConfig} /> }
+            { page == 0 && <DeploymentSettings game={game} config={deployConfig} setConfig={setDeployConfig} creator={creator} /> }
+            { page == 1 && <FinalSettings game={game} config={deployConfig} /> }
         </div>
         <div className="h-20 flex flex-row items-center px-8 py-4 bg-m-accent-ultralight text-m-black">
             <p className="mr-auto text-lg font-medium">Deploying <span className="text-m-primary-dark">{game.name}</span></p>
             <div className="ml-auto flex flex-row gap-6">
                 <Button variant="ghost" onClick={() => setPage(Math.max(0, page-1))} disabled={page == 0}><ChevronLeft className="size-8" /></Button>
-                <Button variant="ghost" onClick={() => setPage(Math.min(2, page+1))} disabled={page == 2}><ChevronRight className="size-8" /></Button>
+                <Button variant="ghost" onClick={() => setPage(Math.min(maxPage, page+1))} disabled={page == maxPage}><ChevronRight className="size-8" /></Button>
             </div>
         </div>
     </main>)

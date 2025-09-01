@@ -147,7 +147,7 @@ export const gameRouter = createTRPCRouter({
 
 
 
-    createMultyx: protectedProcedure
+    create: protectedProcedure
         .input(z.object({
             name: z.string().max(64),
             tagline: z.string().max(256).optional(),
@@ -229,16 +229,19 @@ export const gameRouter = createTRPCRouter({
         .mutation(async ({ ctx, input }) => {
             const user = ctx.session.user;
 
-            const exists = await ctx.db.query.games.findFirst({
+            const game = await ctx.db.query.games.findFirst({
                 where: and(
                     eq(games.createdById, user.id),
                     eq(games.id, input.gameId)
-                )
+                ),
             });
-            if(!exists) throw new TRPCClientError("You do not have permission to delete this game");
+            if(!game) throw new TRPCClientError("You do not have permission to delete this game");
 
-            await ctx.db.delete(workspaceNodes).where(eq(workspaceNodes.workspaceId, input.gameId));
+            if(game.status == "running" || game.status == "paused") {
+                await aws.sfn.StartUndeployFlow(input.gameId, true);
+            }
             await ctx.db.delete(deployments).where(eq(deployments.gameId, input.gameId));
+            await ctx.db.delete(workspaceNodes).where(eq(workspaceNodes.workspaceId, input.gameId));
             await ctx.db.delete(workspaces).where(eq(workspaces.gameId, input.gameId));
             await ctx.db.delete(games).where(eq(games.id, input.gameId));
         })

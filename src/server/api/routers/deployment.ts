@@ -8,10 +8,11 @@ import {
     publicProcedure,
 } from "~/server/api/trpc";
 
-import { games, deployments, workspaces, VCPUOptions, creators, notifications, gamesToTags, tags } from "~/server/db/schema";
+import { games, deployments, workspaces, VCPUOptions, creators, notifications } from "~/server/db/schema";
 import { aws, DeploymentConfiguration } from "~/server/aws";
 import { GetRunningGameData, UpdateRunningGame } from "~/server/aws/redis";
 import { CalculateTokensPerHour } from "~/lib/utils";
+import { v4 as uuidv4 } from 'uuid';
 
 export const deployRouter = createTRPCRouter({
     getSavedDeployment: publicProcedure
@@ -58,8 +59,7 @@ export const deployRouter = createTRPCRouter({
             gbRAM: z.string().optional(),
             terminationMinutes: z.number().optional(),
             maxPlayers: z.number().int().min(0).optional(),
-            forceSignIn: z.boolean().optional(),
-            version: z.string().optional()
+            forceSignIn: z.boolean().optional()
         }))
         .mutation(async ({ ctx, input }) => {
             // Ensure game exists and is made by session user
@@ -88,7 +88,7 @@ export const deployRouter = createTRPCRouter({
                 terminationMinutes: input.terminationMinutes ?? previousDeployment?.terminationMinutes ?? 10,
                 maxPlayers: input.maxPlayers ?? previousDeployment?.maxPlayers ?? 100,
                 forceSignIn: input.forceSignIn ?? previousDeployment?.forceSignIn ?? false,
-                version: input.version ?? previousDeployment?.version ?? "latest"
+                version: uuidv4()
             };
 
 
@@ -188,14 +188,6 @@ export const deployRouter = createTRPCRouter({
                 forceSignIn: deployment.forceSignIn,
                 version: deployment.version
             };
-
-            // See if we need to deploy or just update cache
-            let deploy = deployment.game.status != "running" || input.force;
-            if(deployment.game.status == "running") {
-                const currentDeployment = await GetRunningGameData(game.id);
-                deploy ||= currentDeployment?.vcpu != config.vCPU
-                deploy ||= currentDeployment?.gbram != config.gbRAM;
-            }
             
             await UpdateRunningGame(config);
             if(!workspace.nodes || workspace.nodes.length == 0) throw new TRPCError({
@@ -243,12 +235,12 @@ export const deployRouter = createTRPCRouter({
             await ctx.db.insert(notifications).values({
                 userId: game.createdById,
                 action: `/game/${game.id}`,
-                title: "Deployment Terminated",
-                message: `Your deployment for ${game.name} has been terminated`
+                title: "Deployment Termination Intiated",
+                message: `Your deployment termination for ${game.name} has been initiated`
             });
 
             // Stop deployment
             await aws.sfn.StartUndeployFlow(input.gameId, true);
-            await ctx.db.update(games).set({ status: "undeployed" }).where(eq(games.id, input.gameId));
+            await ctx.db.update(games).set({ status: "stopping" }).where(eq(games.id, input.gameId));
         }),
 });

@@ -166,8 +166,6 @@ export function Settings({ game, savedDeployment, currentDeployment }: { game: G
 
         await updateDeployment.mutateAsync({
             gameId: game.id,
-            technology: savedDeployment.technology as "javascript" | "typescript",
-            runCommand: savedDeployment.runCommand,
             vCPU: savedDeployment.vCPU,
             gbRAM: savedDeployment.gbRAM,
             terminationMinutes: state.hasTermination ? state.terminationMinutes : 0,
@@ -317,11 +315,6 @@ export function Settings({ game, savedDeployment, currentDeployment }: { game: G
                             </div>
 
                             <div className="flex justify-between items-center">
-                                <span className="text-sm">Region</span>
-                                <span className="font-mono">{savedDeployment?.region || "-"}</span>
-                            </div>
-
-                            <div className="flex justify-between items-center">
                                 <span className="text-sm">Max Players</span>
                                 <span className="font-mono">{currentDeployment?.maxPlayers || "∞"}</span>
                             </div>
@@ -419,8 +412,9 @@ export function Settings({ game, savedDeployment, currentDeployment }: { game: G
                                         <div className="flex items-center gap-2">
                                             <div className={`h-3 w-3 rounded-full ${
                                                 status === "running" ? "bg-green-500" :
-                                                status === "building" ? "bg-yellow-500" :
-                                                status === "failed" ? "bg-red-500" :
+                                                status === "building" || status === "stopping" ? "bg-yellow-500" :
+                                                status === "stopped" || status === "failed" ? "bg-red-500" :
+                                                status === "paused" ? "bg-blue-500" :
                                                 "bg-gray-500"
                                             }`} />
                                             <span className="capitalize">{status}</span>
