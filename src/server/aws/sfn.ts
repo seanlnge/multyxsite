@@ -20,15 +20,12 @@ export async function StartDeployFlow(config: DeploymentConfiguration, workspace
 
     const sfnInput = {
         gameId: config.gameId,
-        region: config.region,
         vCPU: config.vCPU,
         gbRAM: config.gbRAM,
         terminationMinutes: config.terminationMinutes,
         maxPlayers: config.maxPlayers,
         forceSignIn: config.forceSignIn,
         version: config.version,
-        runCommand: config.runCommand,
-        technology: config.technology,
         nodes: workspace.nodes,
         codes: workspace.codes,
     };

@@ -54,8 +54,6 @@ export const deployRouter = createTRPCRouter({
     save: protectedProcedure
         .input(z.object({
             gameId: z.number(),
-            technology: z.string().optional(),
-            runCommand: z.string().optional(),
             vCPU: z.enum(VCPUOptions).optional(),
             gbRAM: z.string().optional(),
             terminationMinutes: z.number().optional(),
@@ -85,14 +83,11 @@ export const deployRouter = createTRPCRouter({
 
             const change: DeploymentConfiguration = {
                 gameId: input.gameId,
-                region: "us-east-2",
                 vCPU: input.vCPU ?? previousDeployment?.vCPU ?? "0.125",
                 gbRAM: input.gbRAM ?? previousDeployment?.gbRAM ?? "0.125",
                 terminationMinutes: input.terminationMinutes ?? previousDeployment?.terminationMinutes ?? 10,
                 maxPlayers: input.maxPlayers ?? previousDeployment?.maxPlayers ?? 100,
                 forceSignIn: input.forceSignIn ?? previousDeployment?.forceSignIn ?? false,
-                technology: input.technology ?? previousDeployment?.technology ?? "javascript",
-                runCommand: input.runCommand ?? previousDeployment?.runCommand ?? "node index.js",
                 version: input.version ?? previousDeployment?.version ?? "latest"
             };
 
@@ -104,9 +99,7 @@ export const deployRouter = createTRPCRouter({
             } else {
                 await ctx.db.insert(deployments).values({
                     ...change,
-                    createdById: ctx.session.user.id,
-                    clientFolderHash: "",
-                    serverFolderHash: "",
+                    createdById: ctx.session.user.id
                 });
             }
         }),
@@ -188,9 +181,6 @@ export const deployRouter = createTRPCRouter({
 
             const config: DeploymentConfiguration = {
                 gameId: game.id,
-                runCommand: deployment.runCommand,
-                technology: deployment.technology,
-                region: deployment.region,
                 gbRAM: deployment.gbRAM,
                 vCPU: deployment.vCPU,
                 terminationMinutes: deployment.terminationMinutes,
@@ -206,9 +196,12 @@ export const deployRouter = createTRPCRouter({
                 deploy ||= currentDeployment?.vcpu != config.vCPU
                 deploy ||= currentDeployment?.gbram != config.gbRAM;
             }
-
             
             await UpdateRunningGame(config);
+            if(!workspace.nodes || workspace.nodes.length == 0) throw new TRPCError({
+                code: "BAD_REQUEST",
+                message: "Workspace does not have any nodes"
+            });
 
             const sfnValid = await aws.sfn.StartDeployFlow(config, workspace);
             if(!sfnValid) throw new TRPCError({

@@ -58,16 +58,6 @@ type TemplateNode = Merge<(WorkspaceTrigger | WorkspaceInteractive | WorkspaceFu
     settings?: { [key: string]: any };
 }>[];
 
-type TemplateClient = {
-    methods: {
-        join: string;
-        leave: string;
-        update: string;
-    }
-    initialSpace: string;
-    nodeSettings?: { [key: string]: any };
-};
-
 const BasicTemplate: TemplateNode = [
     {
         nodeType: "client",

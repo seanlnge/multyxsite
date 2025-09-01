@@ -11,13 +11,7 @@ import {
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 import { env } from "~/env";
-import crypto from "crypto";
-
-import { DeploymentConfiguration } from ".";
-import { GenerateBuildspec, GenerateDockerImage } from "./buildfiles";
-import { GenerateTemplate, Template } from "~/lib/templates";
 import { Workspace } from "~/server/db/schema";
-import { ExtensionToContentType } from "~/lib/utils";
 
 // Initialize AWS client
 const s3Client = new S3Client({
@@ -62,94 +56,6 @@ export async function StoreDefaultAvatar(userId: string) {
     }));
 }
 
-
-
-
-/**
- * Store client files inside an S3 bucket with key `{gameId}_{hash}/{file}`
- * @param config Deployment configuration settings
- * @returns Hash to counter CDN caching
- */
-export async function StoreServerFiles(config: DeploymentConfiguration) {
-    const workspacePrefix = `workspace/${config.gameId}/server/`;
-
-    const objects = await s3Client.send(new ListObjectsV2Command({
-        Bucket: env.S3_BUCKET,
-        Prefix: workspacePrefix
-    }));
-    const keys = (objects.Contents ?? []).map(obj => ({
-        version: obj.ETag!,
-        key: obj.Key!
-    }));
-
-    // Sort keys by ETag to ensure hash is same no matter what order ListObjectsV2Command returns objects in
-    keys.sort((a, b) => a.version > b.version ? 1 : -1);
-
-    const dockerfileCommand = await s3Client.send(new PutObjectCommand({
-        Bucket: env.S3_BUCKET,
-        Key: workspacePrefix + "Dockerfile",
-        Body: GenerateDockerImage(config)
-    }));
-
-    const buildspecCommand = await s3Client.send(new PutObjectCommand({
-        Bucket: env.S3_BUCKET,
-        Key: workspacePrefix + "buildspec.yml",
-        Body: GenerateBuildspec(config)
-    }));
-    if(!dockerfileCommand.ETag || !buildspecCommand.ETag) return;
-
-    // Hash all the server files to see if redeployment needed
-    const hashStart = dockerfileCommand.ETag + buildspecCommand.ETag;
-    const buffer = Buffer.from(keys.reduce((a, c) => a + c.version, hashStart));
-    const hash = crypto.hash("sha-256", buffer, "base64url");
-
-    return hash;
-}
-
-/**
- * Store client files inside an S3 bucket with key `{gameId}_{hash}/{file}`
- * @param config Deployment configuration settings
- * @returns Hash to counter CDN caching
- */
-export async function StoreClientFiles(config: DeploymentConfiguration, previousHash: string = "") {
-    const workspacePrefix = `workspace/${config.gameId}/client/`;
-    const objects = await s3Client.send(new ListObjectsV2Command({
-        Bucket: env.S3_BUCKET,
-        Prefix: workspacePrefix
-    }));
-    const keys = (objects.Contents ?? []).map(obj => ({
-        version: obj.ETag!,
-        key: obj.Key!
-    }));
-
-    // Sort keys by ETag to ensure hash is same no matter what order ListObjectsV2Command returns objects in
-    keys.sort((a, b) => a.version > b.version ? 1 : -1);
-
-    const buffer = Buffer.from(keys.reduce((a, c) => a + c.version, ""));
-    const hash = crypto.hash("sha-256", buffer, "base64url");
-    if(hash === previousHash) return hash;
-
-    // Send all CopyObjectCommand commands at same time and wait for  
-    await Promise.all(keys.map(async ({ key }) => {
-        const workspaceKey = key.split(workspacePrefix)[1];
-
-        // Get content type through file extension
-        const ext = key.split('.').slice(-1)[0] as keyof typeof ExtensionToContentType;
-        const contentType = ExtensionToContentType[ext] ?? "application/octet-stream";
-
-        await s3Client.send(new CopyObjectCommand({
-            Bucket: env.S3_BUCKET,
-            CopySource: `${env.S3_BUCKET}/${key}`,
-            Key: `client/${config.gameId}_${hash}/${workspaceKey}`,
-            MetadataDirective: "REPLACE",
-            ContentType: contentType,
-            ContentDisposition: "inline" // let it display on client page instead of download
-        }));
-    }));
-
-    return hash;
-}
-
 export async function DeleteServerFiles(gameId: number) {
     await s3Client.send(new DeleteObjectCommand({
         Bucket: env.S3_BUCKET,
@@ -157,10 +63,10 @@ export async function DeleteServerFiles(gameId: number) {
     }));
 }
 
-export async function DeleteClientFiles(gameId: number, hash: string) {
+export async function DeleteClientFiles(gameId: number, version: string) {
     const objects = await s3Client.send(new ListObjectsV2Command({
         Bucket: env.S3_BUCKET,
-        Prefix: `client/${gameId}_${hash}/`
+        Prefix: `client/${gameId}_${version}/`
     }));
     if(!objects.Contents?.length) return;
     
@@ -174,34 +80,8 @@ export async function DeleteClientFiles(gameId: number, hash: string) {
     }));
 }
 
-export async function CopyTemplate(gameId: number, template: Template = "basic") {
-    const templatePrefix = `templates/${template}/`;
-    const gamePrefix = `workspace/${gameId}/`;
-
-    const objects = await s3Client.send(new ListObjectsV2Command({
-        Bucket: env.S3_BUCKET,
-        Prefix: templatePrefix
-    }));
-    
-    const templateKeys = (objects.Contents ?? []).map(obj => obj.Key!);
-
-    await Promise.all(templateKeys.map(async key => {
-        const workspaceKey = key.split(templatePrefix)[1];
-        if(!workspaceKey) return;
-
-        return await s3Client.send(new CopyObjectCommand({
-            Bucket: env.S3_BUCKET,
-            CopySource: `${env.S3_BUCKET}/${key}`,
-            Key: gamePrefix + workspaceKey,
-        }))
-    }));
-}
-
-
-/* Multyx IDE */
-
 /**
- * Store a template in an S3 bucket MULTYX IDE ONLY
+ * Store a template in an S3 bucket
  * @param gameId Game ID
  * @param code Code object
  */
@@ -221,7 +101,7 @@ export async function StoreTemplateCode(gameId: number, code: { [key: string]: s
 }
 
 /**
- * Delete code files from an S3 bucket MULTYX IDE ONLY
+ * Delete code files from an S3 bucket
  * @param gameId Game ID
  * @param codeIds Code IDs
  */
@@ -241,7 +121,7 @@ export async function DeleteCodeFiles(gameId: number, codeIds: string[]) {
 }
 
 /**
- * Get presigned urls for all the codes for a workspace MULTYX IDE ONLY
+ * Get presigned urls for all the codes for a workspace
  * @param workspace Workspace to get presigned urls for
  * @returns Presigned urls for all codes
  */
@@ -265,7 +145,7 @@ export async function GetPresignedCodes(workspace: Workspace) {
 }
 
 /**
- * Create a presigned url to put a code into an S3 bucket MULTYX IDE ONLY
+ * Create a presigned url to put a code into an S3 bucket
  * @param gameId Game ID
  * @param codeId Code ID
  * @returns Presigned url

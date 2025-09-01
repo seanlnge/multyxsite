@@ -171,7 +171,7 @@ export const workspaceNodes = createTable("workspace_node", {
     nodeId: varchar("node_id", { length: 256 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
     nodeType: workspaceNodeTypes("node_type").notNull(),
     nodeName: varchar("node_name", { length: 256 }).notNull(),
-    node: jsonb("node").notNull().$type<WorkspaceTrigger | WorkspaceInteractive | WorkspaceFunction | WorkspaceSpace | WorkspaceClient>(),
+    node: jsonb("node").notNull().$type<WorkspaceTrigger | WorkspaceInteractive | WorkspaceFunction | WorkspaceSpace | WorkspaceClient | WorkspaceSignal>(),
     createdAt: timestamp("created_at", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull(),
 });
@@ -181,9 +181,6 @@ export const deploymentVCPU = pgEnum("vcpu", ["0.125", "0.25", "0.5", "1", "2"])
 export const deployments = createTable("deployment", {
     gameId: integer("game_id").references(() => games.id).primaryKey(),
     createdById: varchar("created_by", { length: 256 }).notNull().references(() => creators.id),
-    region: varchar("region", { length: 32 }).notNull(),
-    technology: varchar("technology", { length: 16 }).notNull(),
-    runCommand: varchar("run_command", { length: 1024 }).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull(),
     vCPU: deploymentVCPU("vcpu").notNull(),
@@ -282,7 +279,7 @@ export type Game = Merge<typeof games.$inferSelect & { deployment?: Deployment, 
 export type Workspace = Merge<typeof workspaces.$inferSelect & { game?: Game, nodes?: WorkspaceNode[] }>;
 export type WorkspaceNode<T extends WorkspaceNodeTypes = WorkspaceNodeTypes> = Merge<
     typeof workspaceNodes.$inferSelect & { nodeType: T } &
-    { node: T extends "trigger" ? WorkspaceTrigger : T extends "interactive" ? WorkspaceInteractive : T extends "function" ? WorkspaceFunction : T extends "space" ? WorkspaceSpace : T extends "signal" ? WorkspaceSignal : never }
+    { node: T extends "trigger" ? WorkspaceTrigger : T extends "interactive" ? WorkspaceInteractive : T extends "function" ? WorkspaceFunction : T extends "space" ? WorkspaceSpace : T extends "signal" ? WorkspaceSignal : T extends "client" ? WorkspaceClient : never }
 >;
 export type NodeFlow = { [key: string]: string[] };
 export type Deployment = Merge<typeof deployments.$inferSelect & { game?: Game }>;
