@@ -489,7 +489,7 @@ export default function DeployFlow({ game, creator, deployment }: { game: Game, 
             { page == 0 && <DeploymentSettings game={game} config={deployConfig} setConfig={setDeployConfig} creator={creator} /> }
             { page == 1 && <FinalSettings game={game} config={deployConfig} /> }
         </div>
-        <div className="h-20 flex flex-row items-center px-8 py-4 bg-m-accent-ultralight text-m-black">
+        <div className="h-16 flex flex-row items-center px-8 py-4 bg-m-accent-ultralight text-m-black">
             <p className="mr-auto text-lg font-medium">Deploying <span className="text-m-primary-dark">{game.name}</span></p>
             <div className="ml-auto flex flex-row gap-6">
                 <Button variant="ghost" onClick={() => setPage(Math.max(0, page-1))} disabled={page == 0}><ChevronLeft className="size-8" /></Button>

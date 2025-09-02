@@ -132,7 +132,7 @@ export const creatorVerificationTokens = createTable("creator_verification_token
     compoundKey: primaryKey({ columns: [vt.identifier, vt.token] }),
 }));
 
-export const deploymentStatus = pgEnum("status", ["undeployed", "building", "running", "failed", "stopping", "stopped", "paused"]);
+export const deploymentStatus = pgEnum("status", ["building", "running", "stopped", "failed", "undeployed", "stopping", "paused"]);
 export const games = createTable("game", {
     id: integer("id").primaryKey().generatedByDefaultAsIdentity(),
     name: text("name").notNull(),
@@ -188,7 +188,7 @@ export const deployments = createTable("deployment", {
     terminationMinutes: integer("termination_minutes").notNull(),
     maxPlayers: integer("max_players").notNull(),
     forceSignIn: boolean("force_sign_in").notNull(),
-    version: varchar("version", { length: 16 }).notNull()
+    version: varchar("version", { length: 64 }).notNull()
 });
 
 export const notifications = createTable("notifications", {
