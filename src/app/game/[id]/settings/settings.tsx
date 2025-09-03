@@ -247,6 +247,14 @@ export function Settings({ game, savedDeployment, currentDeployment }: { game: G
         }
     };
 
+    const deployment: Record<string, any> = { ...currentDeployment };
+    for(let key in savedDeployment) {
+        const value = savedDeployment[key as keyof Deployment];
+        if(key == "gbRAM") key = "gbram";
+        if(key == "vCPU") key = "vcpu";
+        if(value) deployment[key] = value;
+    }
+
     return (
         <div className="flex h-[calc(100vh-72px)] w-full bg-[url(/gradient_purple.png)] bg-center bg-cover bg-fixed">
             {/* Left Sidebar */}
@@ -306,22 +314,22 @@ export function Settings({ game, savedDeployment, currentDeployment }: { game: G
                         <div className="flex flex-col gap-2">
                             <div className="flex justify-between items-center">
                                 <span className="text-sm">vCPUs</span>
-                                <span className="font-mono">{currentDeployment?.vcpu || "-"}</span>
+                                <span className="font-mono">{deployment?.vcpu || "-"}</span>
                             </div>
 
                             <div className="flex justify-between items-center">
                                 <span className="text-sm">Memory (RAM)</span>
-                                <span className="font-mono">{currentDeployment?.gbram || "-"} GB</span>
+                                <span className="font-mono">{deployment?.gbram || "-"} GB</span>
                             </div>
 
                             <div className="flex justify-between items-center">
                                 <span className="text-sm">Max Players</span>
-                                <span className="font-mono">{currentDeployment?.maxPlayers || "∞"}</span>
+                                <span className="font-mono">{deployment?.maxPlayers || "∞"}</span>
                             </div>
 
                             <div className="flex justify-between items-center">
                                 <span className="text-sm">Auto-Terminate After</span>
-                                <span className="font-mono">{currentDeployment?.terminationMinutes ? currentDeployment?.terminationMinutes + " min" : "Never"}</span>
+                                <span className="font-mono">{deployment?.terminationMinutes ? deployment?.terminationMinutes + " min" : "Never"}</span>
                             </div>
                         </div>
                     </div>
@@ -429,7 +437,7 @@ export function Settings({ game, savedDeployment, currentDeployment }: { game: G
                                     <CardContent>
                                         <div className="flex justify-between items-center">
                                             <span>Current Players</span>
-                                            <span className="font-medium">{currentDeployment?.players ?? 0}/{currentDeployment?.maxPlayers ?? 0}</span>
+                                            <span className="font-medium">{deployment?.players ?? 0}/{deployment?.maxPlayers ?? 0}</span>
                                         </div>
                                     </CardContent>
                                 </Card>
@@ -474,24 +482,24 @@ export function Settings({ game, savedDeployment, currentDeployment }: { game: G
                                     { currentDeployment ? (
                                         <div className="flex gap-16 justify-between items-center">
                                             <div className="flex-1 grid grid-cols-3 gap-2">
-                                                <h1>{currentDeployment.vcpu} vCPU</h1>
+                                                <h1>{deployment.vcpu} vCPU</h1>
                                                 <h1 className="text-right text-m-accent-ultralight">× 3.2797 tokens/hr</h1>
-                                                <h1 className="text-right text-m-accent-ultralight">= {(parseFloat(currentDeployment.vcpu) * 3.2797).toFixed(4)} tokens/hr</h1>
-                                                <h1>{currentDeployment.gbram} GB RAM</h1>
+                                                <h1 className="text-right text-m-accent-ultralight">= {(parseFloat(deployment.vcpu) * 3.2797).toFixed(4)} tokens/hr</h1>
+                                                <h1>{deployment.gbram} GB RAM</h1>
                                                 <h1 className="text-right text-m-accent-ultralight">× 0.3601 tokens/hr</h1>
-                                                <h1 className="text-right text-m-accent-ultralight">= {(parseFloat(currentDeployment.gbram) * 0.3601).toFixed(4)} tokens/hr</h1>
+                                                <h1 className="text-right text-m-accent-ultralight">= {(parseFloat(deployment.gbram) * 0.3601).toFixed(4)} tokens/hr</h1>
                                                 <hr className="col-span-3" />
                                                 <h1>Total</h1>
-                                                <h1 className="col-span-2 text-right text-m-accent-ultralight">= {CalculateTokensPerHour(currentDeployment.vcpu, currentDeployment.gbram).toFixed(4)} tokens/hr</h1>
+                                                <h1 className="col-span-2 text-right text-m-accent-ultralight">= {CalculateTokensPerHour(deployment.vcpu, deployment.gbram).toFixed(4)} tokens/hr</h1>
                                             </div>
                                             <div className="flex-1 grid grid-cols-2 gap-2">
                                                 <h1>Hours Running</h1>
                                                 <h1 className="text-right text-m-accent-ultralight">= {(game.deployTime ? (new Date().getTime() - game.deployTime.getTime()) / 1000 / 60 / 60 : 0).toFixed(2)} hrs</h1>
                                                 <h1>Tokens Used</h1>
-                                                <h1 className="text-right text-m-accent-ultralight">= {currentDeployment.tokensUsed.toFixed(2)} tokens</h1>
+                                                <h1 className="text-right text-m-accent-ultralight">= {deployment?.tokensUsed?.toFixed(2) ?? 0} tokens</h1>
                                                 <hr className="col-span-2" />
                                                 <h1>Projected Weekly Cost</h1>
-                                                <h1 className="text-right text-m-accent-ultralight">= {(CalculateTokensPerHour(currentDeployment.vcpu, currentDeployment.gbram) * 24 * 7).toFixed(2)} tokens/wk</h1>
+                                                <h1 className="text-right text-m-accent-ultralight">= {(CalculateTokensPerHour(deployment.vcpu, deployment.gbram) * 24 * 7).toFixed(2)} tokens/wk</h1>
                                             </div>
                                         </div>
                                     ) : (

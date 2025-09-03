@@ -55,24 +55,3 @@ export type ServerResponse = {
 export const createNodeHash = (nodeData: string): string => {
     return crypto.createHash('sha256').update(nodeData).digest('hex');
 };
-
-// Helper to get all codes from a node
-export const getAllCodesFromNode = (node: WorkspaceNode): string[] => {
-    const codes: string[] = [];
-    
-    // Add main code
-    if ("code" in node.node && node.node.code?.uuid) {
-        codes.push(node.node.code.uuid);
-    }
-    
-    // Add event codes for interactive nodes
-    if (node.nodeType === "interactive" && "events" in node.node) {
-        Object.values(node.node.events).forEach(eventCodeUuid => {
-            if (typeof eventCodeUuid === "string") {
-                codes.push(eventCodeUuid);
-            }
-        });
-    }
-    
-    return codes;
-};

@@ -7,12 +7,13 @@ import {
     publicProcedure
 } from "~/server/api/trpc";
 
-import { deployments, Game, games, workspaceNodes, workspaces } from "~/server/db/schema";
+import { deployments, Game, games, notifications, workspaceNodes, workspaces } from "~/server/db/schema";
 import { TRPCError } from "@trpc/server";
 import { aws } from "~/server/aws";
 import { TRPCClientError } from "@trpc/client";
 import { getTableColumns } from "drizzle-orm";
 import { Templates, Template, GenerateTemplate } from "~/lib/templates";
+import { CheckDeployFlowStatus } from "~/server/aws/sfn";
 
 export const gameRouter = createTRPCRouter({
     get: publicProcedure
@@ -82,6 +83,30 @@ export const gameRouter = createTRPCRouter({
                 code: "BAD_REQUEST",
                 message: "Game does not exist"
             });
+
+            if(status[0]?.status == "building") {
+                const response = await CheckDeployFlowStatus(input.gameId);
+                const invalid = response?.status == "FAILED" || response?.status == "ABORTED";
+                if(!invalid) return "building";
+
+                const game = await ctx.db.query.games.findFirst({
+                    where: eq(games.id, input.gameId)
+                });
+                if(!game) throw new TRPCError({
+                    code: "BAD_REQUEST",
+                    message: "Game does not exist"
+                });
+                await ctx.db.update(games).set({
+                    status: "failed"
+                }).where(eq(games.id, input.gameId));
+                await ctx.db.insert(notifications).values({
+                    userId: game.createdById,
+                    action: `/game/${input.gameId}/settings`,
+                    title: "Deployment Failed",
+                    message: `Your deployment for ${game.name} has failed in build stage`
+                });
+                return "failed";
+            }
 
             return status[0]?.status;
         }),

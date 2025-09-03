@@ -960,6 +960,9 @@ export function useEditorState(
             const changedNodes: any[] = [];
             const currentHashes = new Map<string, string>();
             
+            // Get code updates
+            const codeUpdates = Array.from(state.codeUpdates);
+            
             // Create current hashes
             Object.values(state.nodes).forEach(node => {
                 const nodeData = JSON.stringify(node);
@@ -968,7 +971,10 @@ export function useEditorState(
                 
                 // Check if node has changed
                 const originalHash = state.nodeHashes.get(node.nodeId);
-                if (!originalHash || originalHash !== hash) {
+                if(!originalHash) {
+                    getAllCodes(node).forEach(code => codeUpdates.push(code.uuid));
+                }
+                if(!originalHash || originalHash !== hash) {
                     changedNodes.push(node);
                 }
             });
@@ -980,9 +986,6 @@ export function useEditorState(
                     deletions.push(nodeId);
                 }
             });
-            
-            // Get code updates
-            const codeUpdates = Array.from(state.codeUpdates);
             
             if (changedNodes.length === 0 && deletions.length === 0 && codeUpdates.length === 0) {
                 return; // Nothing to save

@@ -114,9 +114,9 @@ export function createNode(nodeType: "interactive" | "function" | "trigger" | "s
                     }
                 },
                 codes: [
-                    GenerateCode("// This code runs when the space is active\n// Add your frontend logic here\n\n", nodeId, jsUuid, "Space", "js"),
-                    GenerateCode("<div>\n\t<h1>This is the HTML displayed for this space!</h1>\n</div>", nodeId, htmlUuid, "Space", "html"),
-                    GenerateCode("h1 { color: blue; }", nodeId, cssUuid, "Space", "css")
+                    GenerateCode("// This code runs when the space is active\n// Add your frontend logic here\n\n", nodeId, jsUuid, "JavaScript", "js"),
+                    GenerateCode("<div>\n\t<h1>This is the HTML displayed for this space!</h1>\n</div>", nodeId, htmlUuid, "HTML", "html"),
+                    GenerateCode("h1 { color: blue; }", nodeId, cssUuid, "CSS", "css")
                 ]
             }
         }

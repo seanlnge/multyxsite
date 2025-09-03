@@ -22,5 +22,5 @@ export default async function ({ params }: { params: Promise<{ id: string }> }) 
         redirect: "/explore"
     });
 
-    return <Gameplay id={id} clientHash={deployment.clientFolderHash} />
+    return <Gameplay id={id} clientHash={deployment.version} />
 }

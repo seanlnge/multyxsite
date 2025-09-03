@@ -16,7 +16,7 @@ const ExecutionArnMap: Map<number, string> = new Map();
 
 export async function StartDeployFlow(config: DeploymentConfiguration, workspace: Workspace) {
     const gameData = await GetRunningGameData(config.gameId);
-    if(gameData) await StartUndeployFlow(config.gameId, true);
+    if(gameData) await StartUndeployFlow(config.gameId, true, "Restarting game with new deployment");
 
     const sfnInput = {
         gameId: config.gameId,
@@ -40,7 +40,7 @@ export async function StartDeployFlow(config: DeploymentConfiguration, workspace
     return true;
 }
 
-export async function StartUndeployFlow(gameId: number, terminate: boolean) {
+export async function StartUndeployFlow(gameId: number, terminate: boolean, reason?: string) {
     const gameData = await GetRunningGameData(gameId);
     if(gameData?.status != "running") return false;
 
@@ -48,7 +48,7 @@ export async function StartUndeployFlow(gameId: number, terminate: boolean) {
         gameId: gameId,
         arn: gameData.arn,
         operation: terminate ? "stopping" : "pausing",
-        reason: terminate ? "User requested termination" : "User requested pause"
+        reason: reason ?? (terminate ? "User requested termination" : "User requested pause")
     };
 
     const exec = await stepFunctionClient.send(new StartExecutionCommand({
@@ -73,5 +73,6 @@ export async function CheckDeployFlowStatus(gameId: number) {
 
     const command = new DescribeExecutionCommand({ executionArn });
     const response = await stepFunctionClient.send(command);
+    const a = response.status;
     return { status: response.status, error: response.cause };
 }
