@@ -135,7 +135,7 @@ export function OwnerGamePopup({ game }: { game: Game }) {
 
     const { data: deployment, refetch: refetchDeployment } = api.deploy.getRunningDeployment.useQuery({ gameId: game.id });
     const { data: savedDeployment } = api.deploy.getSavedDeployment.useQuery({ gameId: game.id });
-    const { data: imageUrl } = api.game.getPresignedImageGetUrl.useQuery({ gameId: game.id });
+    const { data: imageUrl, refetch: refetchImageUrl } = api.game.getPresignedImageGetUrl.useQuery({ gameId: game.id });
 
     const { data: status, refetch: refetchStatus } = api.game.getStatus.useQuery(
         { gameId: game.id },
@@ -233,6 +233,10 @@ export function OwnerGamePopup({ game }: { game: Game }) {
             refetchDeployment();
         }
     }, [status]);
+
+    useEffect(() => {
+        refetchImageUrl();
+    }, [isImageUploadOpen]);
 
     return <Dialog>
         <DialogTrigger asChild>
