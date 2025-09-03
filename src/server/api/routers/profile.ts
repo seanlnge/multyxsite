@@ -116,6 +116,14 @@ export const profileRouter = createTRPCRouter({
         return userNotifications;
     }),
 
+    unreadNotifications: protectedProcedure.query(async ({ ctx }) => {
+        const userNotifications = await ctx.db.query.notifications.findMany({
+            where: and(eq(notifications.userId, ctx.session.user.id), eq(notifications.read, false)),
+        });
+
+        return userNotifications;
+    }),
+
     markAsRead: protectedProcedure.input(z.object({
         notificationIds: z.array(z.string())
     })).mutation(async ({ ctx, input }) => {

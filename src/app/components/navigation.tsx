@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import type { Session } from "next-auth";
 import { api } from "~/trpc/react";
 
@@ -27,9 +27,18 @@ export function SignedInNavigation(props: { user: Session['user'] }) {
     const user = props.user;
     const router = useRouter();
     const [theme, setTheme] = useState<'light' | 'dark'>('dark');
-    const { data: notifications = [] } = api.profile.notifications.useQuery(undefined, { refetchInterval: 20000 });
+    const { data: unreadNotifications = [], isFetched } = api.profile.unreadNotifications.useQuery(undefined, { refetchInterval: 5000 });
+    const { data: initialNotifications = [] } = api.profile.notifications.useQuery();
     const { mutate: readMutate } = api.profile.markAsRead.useMutation();
-    const unreadCount = notifications.filter(n => !n.read).length;
+
+    const notifications = useMemo(() => {
+        const all = unreadNotifications
+            .filter(notif => !initialNotifications.some(initialNotif => initialNotif.id === notif.id))
+            .concat(initialNotifications);
+        return all.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    }, [initialNotifications, unreadNotifications, isFetched]);
+
+    const unreadCount = notifications.filter(notif => !notif.read).length;
 
     useEffect(() => {
         // Check if user has a saved theme preference
