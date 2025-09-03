@@ -113,7 +113,7 @@ export default function ImageUpload({ gameId, isOpen, setIsOpen }: { gameId: num
                     <Upload className="h-4 w-4" />
                 </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[425px]">
+            <DialogContent className="sm:max-w-[425px] bg-m-white dark:bg-m-primary-blueshift border-slate-400 text-m-black dark:text-m-white">
                 <DialogHeader>
                     <DialogTitle>Upload Game Image</DialogTitle>
                     <DialogDescription>
@@ -125,16 +125,17 @@ export default function ImageUpload({ gameId, isOpen, setIsOpen }: { gameId: num
                     {/* Image Preview */}
                     <div className="flex justify-center">
                         <div 
-                            className="w-48 h-48 border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center bg-gray-50"
+                            className="aspect-square w-full px-8 border-2 border-dashed border-gray-300 rounded-lg flex items-center justify-center bg-gray-50 dark:bg-slate-800 cursor-pointer transition-all duration-300"
                             style={{
                                 backgroundImage: previewUrl ? `url("${previewUrl}")` : undefined,
                                 backgroundSize: 'cover',
                                 backgroundPosition: 'center',
                                 backgroundRepeat: 'no-repeat'
                             }}
+                            onClick={() => document.getElementById('image-upload')?.click()}
                         >
                             {!previewUrl && (
-                                <div className="text-center text-gray-500">
+                                <div className="text-center text-gray-500 dark:text-gray-400 hover:text-m-accent transition-all duration-300">
                                     <Upload className="h-8 w-8 mx-auto mb-2" />
                                     <p className="text-sm">No image selected</p>
                                 </div>
@@ -144,14 +145,6 @@ export default function ImageUpload({ gameId, isOpen, setIsOpen }: { gameId: num
 
                     {/* File Input */}
                     <div className="space-y-2">
-                        <Button 
-                            onClick={() => document.getElementById('image-upload')?.click()} 
-                            variant="outline" 
-                            className="w-full"
-                        >
-                            <Upload className="h-4 w-4 mr-2" />
-                            Choose Image
-                        </Button>
                         <Input 
                             onChange={handleFileChange}
                             type="file" 
@@ -160,7 +153,7 @@ export default function ImageUpload({ gameId, isOpen, setIsOpen }: { gameId: num
                             className="hidden"
                         />
                         {imageName && (
-                            <p className="text-sm text-gray-600 text-center">
+                            <p className="text-sm text-gray-600 text-center dark:text-gray-400 hover:text-m-accent transition-all duration-300">
                                 Selected: {imageName}
                             </p>
                         )}
@@ -168,11 +161,11 @@ export default function ImageUpload({ gameId, isOpen, setIsOpen }: { gameId: num
                 </div>
 
                 <DialogFooter>
-                    <Button variant="outline" onClick={handleCancel}>
+                    <Button className="bg-m-black/10 dark:bg-m-white/10" onClick={handleCancel}>
                         <X className="h-4 w-4 mr-2" />
                         Cancel
                     </Button>
-                    <Button onClick={handleSave}>
+                    <Button className="bg-m-black/20 dark:bg-m-white/20" onClick={handleSave}>
                         <Save className="h-4 w-4 mr-2" />
                         Save
                     </Button>
