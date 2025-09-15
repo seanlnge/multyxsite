@@ -36,6 +36,18 @@ export function TimeToString(date: Date) {
 }
 
 /**
+ * Create readable time string given a Unix timestamp
+ * @param unix Unix timestamp
+ * @returns Readable time string
+ */
+export function UnixToHourString(unix: number) {
+    const hrs = Math.floor(unix / 1000 / 60 / 60).toString();
+    const mins = Math.floor((unix % (1000 * 60 * 60)) / (1000 * 60)).toString();
+    const secs = Math.floor((unix % (1000 * 60)) / 1000).toString();
+    return `${hrs}h${mins}m${secs}s`;
+}
+
+/**
  * Calculate the number of tokens per hour the deployment will cost
  */
 export function CalculateTokensPerHour(vCPU: string, gbRAM: string) {

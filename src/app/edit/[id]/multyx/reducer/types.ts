@@ -1,6 +1,6 @@
 import type { ChangeTracker } from "./changes";
 import type { WorkspacePlugin } from "~/lib/types";
-import type { WorkspaceFunction, WorkspaceInteractive, WorkspaceSpace, WorkspaceTrigger, WorkspaceClient, WorkspaceSignal } from "~/lib/templates";
+import type { WorkspaceFunction, WorkspaceInteractive, WorkspaceSpace, WorkspaceTrigger, WorkspaceClient, WorkspaceSignal, WorkspaceCode as TemplateWorkspaceCode } from "~/lib/templates";
 
 export type WorkspaceNode<T extends "trigger" | "interactive" | "function" | "space" | "client" | "signal" = "trigger" | "interactive" | "function" | "space" | "client" | "signal"> = {
     nodeId: string;
@@ -116,6 +116,7 @@ export type EditorStateAPI = {
     
     // Interactive actions
     updatePluginSettings: (nodeId: string, plugin: WorkspacePlugin | undefined) => void;
+    updateSchema: (nodeId: string, schema: string | undefined) => void;
     addInteractiveState: (nodeId: string, stateName: string) => void;
     deleteInteractiveState: (nodeId: string, stateName: string) => void;
     renameInteractiveState: (nodeId: string, oldStateName: string, newStateName: string) => void;
@@ -157,6 +158,7 @@ export type EditorAction =
     | { type: "updateFunctionParameters"; payload: { nodeId: string; parameters: { name: string; typeString: string }[] } }
     | { type: "updateSignalTypeString"; payload: { nodeId: string; typeString: string } }
     | { type: "updatePluginSettings"; payload: { nodeId: string; plugin: WorkspacePlugin | undefined } }
+    | { type: "updateSchema"; payload: { nodeId: string; schema: string | undefined } }
     | { type: "addInteractiveState"; payload: { nodeId: string; stateName: string } }
     | { type: "deleteInteractiveState"; payload: { nodeId: string; stateName: string } }
     | { type: "renameInteractiveState"; payload: { nodeId: string; oldStateName: string; newStateName: string } }

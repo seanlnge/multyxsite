@@ -107,7 +107,7 @@ export const deployRouter = createTRPCRouter({
         
     // Initialize the deployment stage
     deploy: protectedProcedure
-        .input(z.object({ gameId: z.number(), force: z.boolean().default(false) }))
+        .input(z.object({ gameId: z.number() }))
         .mutation(async ({ ctx, input }) => {
             // Ensure game exists and is made by session user
             const game = await ctx.db.query.games.findFirst({
@@ -138,6 +138,17 @@ export const deployRouter = createTRPCRouter({
                 code: "BAD_REQUEST",
                 message: "Please wait for current deployment to start before redeploying"
             });
+            if(deployment.game.status == "stopping") throw new TRPCError({
+                code: "BAD_REQUEST",
+                message: "Please wait for current deployment to stop before redeploying"
+            });
+            if(deployment.game.status == "running" || deployment.game.status == "paused") throw new TRPCError({
+                code: "BAD_REQUEST",
+                message: "Please terminate current deployment to redeploy"
+            });
+
+            const version = uuidv4();
+            await ctx.db.update(deployments).set({ version: version }).where(eq(deployments.gameId, input.gameId));
 
             // Get game code
             const workspace = await ctx.db.query.workspaces.findFirst({
@@ -186,7 +197,7 @@ export const deployRouter = createTRPCRouter({
                 terminationMinutes: deployment.terminationMinutes,
                 maxPlayers: deployment.maxPlayers,
                 forceSignIn: deployment.forceSignIn,
-                version: deployment.version
+                version: version
             };
             
             await UpdateRunningGame(config);

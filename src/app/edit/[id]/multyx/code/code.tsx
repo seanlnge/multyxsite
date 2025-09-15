@@ -17,7 +17,6 @@ export default function CodeEditor() {
     const { state, editor } = useEditor();
     const darkModeRef = useRef(false); // Theme of the editor
     const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
-    const disposableRef = useRef<IDisposable | null>(null);
     const monacoRef = useRef<Monaco | null>(null);
     const [scopeItems, setScopeItems] = useState<ScopeItem[]>([]);
     const [addNodesDialogOpen, setAddNodesDialogOpen] = useState(false);
@@ -54,19 +53,18 @@ export default function CodeEditor() {
             state.currentCode.uuid,
             nodesMemo
         ));
-    }, [state.currentNode, state.currentCode?.references]);
+    }, [state.currentNode, state.currentCode?.references, monacoRef.current]);
 
     // When the scope items change, update the type definitions
     useEffect(() => {
         if(!monacoRef.current) return;
 
         const declarationString = BuildDeclarationString(scopeItems, nodesMemo);
-        console.log(declarationString);
+        const filePath = `file:///globals${Math.random().toString(36).substring(2, 15)}.d.ts`;
+        console.log(declarationString, filePath);
         
         // Remove previous library
-        disposableRef.current?.dispose();
-        const disposable = monacoRef.current?.languages.typescript.typescriptDefaults.addExtraLib(declarationString, 'file:///globals.d.ts');
-        disposableRef.current = disposable;
+        monacoRef.current?.languages.typescript.typescriptDefaults.setExtraLibs([{ content: declarationString, filePath: filePath }]);
     }, [scopeItems, nodesMemo, monacoRef.current]);
 
     // When the editor is mounted, add multyx autofill and type definitions
@@ -82,13 +80,6 @@ export default function CodeEditor() {
         // Store monaco and editor references for useEffects above
         monacoRef.current = monaco;
         editorRef.current = editor;
-
-        // Generate scope items
-        console.log("in mount")
-        if(state.currentCode) setScopeItems(GenerateScopeItems(
-            state.currentCode?.uuid ?? "",
-            nodesMemo
-        ));
     }
 
     // Render the sidebar
@@ -150,7 +141,7 @@ export default function CodeEditor() {
             onChange={code => {
                 if (state.currentCode) {
                     const codeUuid = Object.keys(state.codes).find(uuid => state.codes[uuid] === state.currentCode);
-                    if (codeUuid && code) {
+                    if (codeUuid && code !== undefined) {
                         editor.edit(codeUuid, code);
                     }
                 }

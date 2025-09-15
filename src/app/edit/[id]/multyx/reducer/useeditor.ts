@@ -1,5 +1,5 @@
 import { useCallback, useReducer, useRef } from "react";
-import { WorkspaceTrigger, WorkspaceInteractive, WorkspaceFunction, WorkspaceSpace, WorkspaceClient } from "~/lib/templates";
+import { WorkspaceTrigger, WorkspaceInteractive, WorkspaceFunction, WorkspaceSpace, WorkspaceClient, WorkspaceCode as TemplateWorkspaceCode } from "~/lib/templates";
 import { WorkspacePlugin } from "~/lib/types";
 import { getAllCodes, getCodeObject, randomUUID } from "../utils";
 import { EditorAction, EditorState, WorkspaceCode, WorkspaceNode } from "./types";
@@ -519,6 +519,22 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             };
         }
         
+        case "updateSchema": {
+            const { nodeId, schema } = action.payload;
+            const node = state.nodes[nodeId];
+            if (!node || node.nodeType !== "interactive") return state;
+            // Deep clone node
+            const updatedNode = { ...node, node: { ...node.node, schema } };
+            const updatedNodes = { ...state.nodes, [nodeId]: updatedNode };
+            
+            // No need to track updates - will be calculated at save time
+            
+            return { 
+                ...state, 
+                nodes: updatedNodes,
+            };
+        }
+        
         case "addInteractiveState": {
             const { nodeId, stateName } = action.payload;
             const node = state.nodes[nodeId];
@@ -849,7 +865,7 @@ export function useEditorState(
                 return;
             }
             
-            if (codeObject.code) {
+            if (codeObject.code !== null) {
                 callback?.();
                 return;
             }
@@ -900,6 +916,9 @@ export function useEditorState(
         // Interactive actions
         updatePluginSettings: useCallback((nodeId: string, plugin: WorkspacePlugin | undefined) => {
             dispatch({ type: "updatePluginSettings", payload: { nodeId, plugin } });
+        }, []),
+        updateSchema: useCallback((nodeId: string, schema: string | undefined) => {
+            dispatch({ type: "updateSchema", payload: { nodeId, schema } });
         }, []),
         addInteractiveState: useCallback((nodeId: string, stateName: string) => {
             dispatch({ type: "addInteractiveState", payload: { nodeId, stateName } });
@@ -1005,7 +1024,7 @@ export function useEditorState(
                         // Upload code files to S3
                         const uploadPromises = Object.entries(result.codeUploadUrls).map(async ([codeUuid, presignedUrl]) => {
                             const codeObject = state.codes[codeUuid];
-                            if (codeObject?.code) {
+                            if (codeObject?.code !== null && codeObject?.code !== undefined) {
                                 const response = await fetch(presignedUrl as string, {
                                     method: 'PUT',
                                     body: codeObject.code,

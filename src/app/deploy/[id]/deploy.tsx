@@ -9,7 +9,6 @@ import { Input } from "~/app/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "~/app/components/ui/select";
 import type { Creator, Deployment, Game } from "~/server/db/schema";
 import { api } from "~/trpc/react";
-import { GenerateDockerfile } from "./writefile";
 import { useRouter } from "next/navigation";
 import type { DeploymentConfiguration } from "~/server/aws";
 import { ScrollArea } from "~/app/components/ui/scroll-area";
@@ -296,9 +295,10 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
     const router = useRouter();
     const [tags, setTags] = useState<string[]>(game.tags?.map(t => t.tag) ?? []);
     const [tagInput, setTagInput] = useState("");
-
+    
     const { data: getUrl } = api.game.getPresignedImageGetUrl.useQuery({ gameId: game.id });
     const { data: putUrl } = api.game.getPresignedImagePutUrl.useQuery({ gameId: game.id });
+    const terminateDeployment = api.deploy.terminate.useMutation(); 
 
     const handleTagInput = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
@@ -356,7 +356,7 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
         }
     });
 
-    const { mutate: createDeployment, isPending: isLoadingDeploy } = api.deploy.deploy.useMutation({
+    const { mutate: createDeployment, mutateAsync: createDeploymentAsync, isPending: isLoadingDeploy } = api.deploy.deploy.useMutation({
         onError: toastError,
         onSuccess: () => {
             toast({
@@ -370,12 +370,36 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
         }
     });
 
+    // Wait for the game to be stopped, failed, or undeployed before redeploying
+    const [redeploying, setRedeploying] = useState(false);
+    useEffect(() => {
+        if(!redeploying) return;
+        if(status != "stopped" && status != "failed" && status != "undeployed") return;
+
+        setRedeploying(false);
+        createDeploymentAsync({ gameId: game.id }).then(() => {
+            toast({
+                title: "Success!",
+                description: "Your game is being deployed",
+                duration: 3000,
+                className: "bg-green-300",
+            });
+        });
+        router.push("/game/" + game.id);
+    }, [game.status, redeploying]);
+    const { data: status } = api.game.getStatus.useQuery({ gameId: game.id }, { refetchInterval: () => {
+        if(redeploying) return 1000;
+        return false;
+    } });
+
     const handleDeploy = async () => {
         try {
             // First save the deployment settings
             await saveDeploymentAsync({ ...config });
-            // Then deploy the game
-            createDeployment({ gameId: game.id });
+
+            // Then terminate the game if it is running and set redeploy trigger to true
+            if(status == "running") await terminateDeployment.mutateAsync({ gameId: game.id });
+            setRedeploying(true);
         } catch (error) {
             toastError(error);
         }
@@ -441,7 +465,7 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
                 
                 <div className="flex flex-row justify-between mt-auto">
                     <Button onClick={() => saveDeployment({ ...config })} disabled={isLoadingSave || isLoadingDeploy} className="bg-m-primary-shallow w-32">Save<Save /></Button>
-                    <Button onClick={handleDeploy} disabled={isLoadingSave || isLoadingDeploy} className="bg-m-primary-dark text-m-white w-32 font-semibold shadow-lg shadow-m-primary-light">Deploy<Rocket /></Button>
+                    <Button onClick={handleDeploy} disabled={isLoadingSave || isLoadingDeploy} className="bg-m-primary-dark text-m-white w-32 font-semibold shadow-lg shadow-m-primary-light">{redeploying ? "Deploying..." : status == "running" ? "Redeploy" : "Deploy"}<Rocket /></Button>
                 </div>
             </div>
             <div className="flex-1 flex items-center justify-center p-48 h-[calc(100vh-152px)] text-m-black">

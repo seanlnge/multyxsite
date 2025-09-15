@@ -43,6 +43,9 @@ export function createNode(nodeType: "interactive" | "function" | "trigger" | "s
             const leaveCodeUuid = randomUUID();
             const updateCodeUuid = randomUUID();
 
+            // Generate interface name from node name
+            const interfaceName = nodeName.replace(/[^a-zA-Z0-9]/g, '') + 'Schema';
+
             return {
                 node: {
                     nodeId,
@@ -56,7 +59,8 @@ export function createNode(nodeType: "interactive" | "function" | "trigger" | "s
                             leave: { uuid: leaveCodeUuid, references: [], language: "ts" },
                             update: { uuid: updateCodeUuid, references: [], language: "ts" }
                         },
-                        states: {}
+                        states: {},
+                        schema: `interface ${interfaceName} {\n    // Define your schema properties here\n}`
                     }
                 },
                 codes: [

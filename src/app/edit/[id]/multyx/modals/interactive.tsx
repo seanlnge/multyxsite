@@ -25,7 +25,6 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from "~/app/components/ui/alert-dialog";
-import { WorkspacePluginList } from "~/lib/types";
 import { useEffect, useState, useRef } from "react";
 import Editor from "@monaco-editor/react";
 import { Input } from "~/app/components/ui/input";
@@ -44,35 +43,28 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
     const currentNode = state.nodes[node.nodeId] as WorkspaceNode<"interactive">;
     if (!currentNode) return null;
     
-    // Local state for editing plugin settings
-    const [isDialogOpen, setIsDialogOpen] = useState(false);
-    const [selectedPlugin, setSelectedPlugin] = useState<string>(currentNode.node.plugin?.name || "none");
-    const [pluginCode, setPluginCode] = useState<string>("");
-    const [jsonError, setJsonError] = useState<string>("");
+    // Local state for schema modal
+    const [isSchemaDialogOpen, setIsSchemaDialogOpen] = useState(false);
+    const [schemaCode, setSchemaCode] = useState<string>(currentNode.node.schema || "");
     const monacoEditorRef = useRef<any>(null);
     
     // Local state for theme
-    const darkModeRef = useRef(false); // Theme of the editor
+    const darkModeRef = useRef(false);
     
-    // Initialize plugin code when dialog opens
+    
+
+    // Initialize schema code when dialog opens
     useEffect(() => {
-        if (isDialogOpen) {
-            setSelectedPlugin(currentNode.node.plugin?.name || "none");
-            if (currentNode.node.plugin?.settings) {
-                setPluginCode(JSON.stringify(currentNode.node.plugin.settings, null, 2));
+        if (isSchemaDialogOpen) {
+            if (currentNode.node.schema) {
+                setSchemaCode(currentNode.node.schema);
             } else {
-                // If no plugin is selected, show empty object
-                // If a plugin is selected but no settings, generate defaults
-                if (currentNode.node.plugin?.name) {
-                    const defaultSettings = generateDefaultSettings(currentNode.node.plugin.name);
-                    setPluginCode(JSON.stringify(defaultSettings, null, 2));
-                } else {
-                    setPluginCode("{}");
-                }
+                // Generate interface name from node name
+                const interfaceName = currentNode.nodeName.replace(/[^a-zA-Z0-9]/g, '') + 'Schema';
+                setSchemaCode(`interface ${interfaceName} {\n    // Define your schema properties here\n}`);
             }
-            setJsonError("");
         }
-    }, [isDialogOpen, currentNode.node.plugin]);
+    }, [isSchemaDialogOpen, currentNode.node.schema, currentNode.nodeName]);
     
     // Update the theme when the user toggles dark mode
     useEffect(() => {
@@ -84,113 +76,38 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
         });
         observer.observe(document.documentElement, { attributes: true });
     }, []);
+
+    useEffect(() => {
+        editor.openCode(node.node.events.initialize.uuid);
+    }, [node.node.events.initialize.uuid]);
     
-    // Validate JSON
-    const validateJSON = (jsonString: string) => {
-        try {
-            JSON.parse(jsonString);
-            setJsonError("");
-            return true;
-        } catch (error) {
-            setJsonError("Invalid JSON format");
-            return false;
-        }
+    // Schema modal handlers
+    const handleSchemaSave = () => {
+        editor.updateSchema(node.nodeId, schemaCode);
+        setIsSchemaDialogOpen(false);
     };
     
-    // Generate default settings for a plugin
-    const generateDefaultSettings = (pluginName: string) => {
-        const pluginDef = WorkspacePluginList.find(p => p.name === pluginName);
-        if (!pluginDef) return {};
-        
-        const defaults: Record<string, any> = {};
-        pluginDef.settings.forEach(setting => {
-            if (setting.type === "number") {
-                // Set more meaningful defaults based on setting name
-                if (setting.name.includes("minPlayers")) {
-                    defaults[setting.name] = 2;
-                } else if (setting.name.includes("maxPlayers")) {
-                    defaults[setting.name] = 8;
-                } else if (setting.name.includes("Timeout") || setting.name.includes("timeout")) {
-                    defaults[setting.name] = 30;
-                } else {
-                    defaults[setting.name] = 0;
-                }
-            } else if (setting.type === "enum" && setting.options) {
-                defaults[setting.name] = setting.options[0];
-            }
-        });
-        return defaults;
+    const handleSchemaCancel = () => {
+        setSchemaCode(currentNode.node.schema || "");
+        setIsSchemaDialogOpen(false);
     };
-
-    const handlePluginChange = (newPlugin: string) => {
-        setSelectedPlugin(newPlugin);
-        
-        // Generate default settings for the new plugin
-        if (newPlugin !== "none") {
-            const defaultSettings = generateDefaultSettings(newPlugin);
-            setPluginCode(JSON.stringify(defaultSettings, null, 2));
-        } else {
-            setPluginCode("{}");
-        }
-        
-        // Update the plugin in the editor
-        if (newPlugin === "none") {
-            editor.updatePluginSettings(node.nodeId, undefined);
-        } else {
-            const pluginDef = WorkspacePluginList.find(p => p.name === newPlugin);
-            if (pluginDef) {
-                const defaultSettings = generateDefaultSettings(newPlugin);
-                editor.updatePluginSettings(node.nodeId, {
-                    name: newPlugin as any,
-                    settings: defaultSettings
-                } as any);
-            }
-        }
-    };
-
-    const updatePluginSettings = () => {
-        if (!validateJSON(pluginCode)) return;
-        
-        try {
-            const settings = JSON.parse(pluginCode);
-            const pluginDef = WorkspacePluginList.find(p => p.name === selectedPlugin);
-            
-            if (selectedPlugin === "none") {
-                editor.updatePluginSettings(node.nodeId, undefined);
-            } else if (pluginDef) {
-                editor.updatePluginSettings(node.nodeId, {
-                    name: selectedPlugin as any,
-                    settings: settings
-                } as any);
-            }
-            
-            setIsDialogOpen(false);
-        } catch (error) {
-            console.error("Failed to update plugin settings:", error);
-        }
-    };
-
-    const formatPluginSettings = (settings: Record<string, any>) => {
-        return JSON.stringify(settings, null, 2);
-    };
-
-    const highlightJSON = (jsonString: string) => {
-        try {
-            const parsed = JSON.parse(jsonString);
-            return JSON.stringify(parsed, null, 2);
-        } catch {
-            return jsonString;
-        }
-    };
-
+    
     const handleEditorDidMount = (editor: any, monaco: any) => {
         monacoEditorRef.current = editor;
         
-        // Set up JSON validation
-        monaco.languages.json.jsonDefaults.setDiagnosticsOptions({
-            validate: true,
-            allowComments: false,
-            schemas: []
+        // Set up TypeScript validation for declaration files
+        monaco.languages.typescript.typescriptDefaults.setDiagnosticsOptions({
+            noSemanticValidation: false,
+            noSyntaxValidation: false
+        });
+        
+        // Configure the editor to treat content as TypeScript declaration file
+        monaco.languages.typescript.typescriptDefaults.setCompilerOptions({
+            declaration: true,
+            emitDeclarationOnly: true,
+            noEmit: false,
+            allowJs: false,
+            checkJs: false
         });
         
         // Set the theme
@@ -198,10 +115,6 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
         darkModeRef.current = document.documentElement.classList.contains("dark");
         monaco.editor.setTheme(darkModeRef.current ? "nightowl" : "vs");
     };
-
-    useEffect(() => {
-        editor.openCode(node.node.events.initialize.uuid);
-    }, [node.node.events.initialize.uuid]);
 
     return (
         <div className="flex flex-col h-full w-full gap-2 p-4">
@@ -240,116 +153,83 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
                 </AlertDialog>
             </div>
             <div className="flex flex-col h-full w-full gap-2">
-                <Accordion type="multiple" className="w-full mt-auto" defaultValue={["states", "events", "plugin"]}>
-                    <AccordionItem value="plugin">
-                        <AccordionTrigger className="font-semibold text-lg">Plugin</AccordionTrigger>
+                <Accordion type="multiple" className="w-full mt-auto" defaultValue={["states", "events", "schema"]}>
+                    <AccordionItem value="schema">
+                        <AccordionTrigger className="font-semibold text-lg">Schema</AccordionTrigger>
                         <AccordionContent>
                             <div className="flex flex-col gap-2 p-2">
                                 <div className="flex items-center justify-between mb-2">
                                     <div className="flex flex-col gap-1">
-                                        {currentNode.node.plugin ? (
-                                            <span className="font-medium mr-auto">Utilizing <span className="text-m-accent-light">{currentNode.node.plugin.name}</span></span>
-                                        ) : (
-                                            <span className="font-medium mr-auto">No Plugin Selected</span>
-                                        )}
+                                        <span className="font-medium mr-auto">TypeScript Schema Definition</span>
+                                        <span className="text-sm text-gray-500">Define the structure of your interactive node's data</span>
                                     </div>
-                                    <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                                    <Dialog open={isSchemaDialogOpen} onOpenChange={setIsSchemaDialogOpen}>
                                         <DialogTrigger asChild>
-                                            <Button variant="outline" className="dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800" size="sm">
+                                            <Button 
+                                                variant="outline" 
+                                                className="dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800" 
+                                                size="sm"
+                                            >
                                                 <Settings className="w-4 h-4 mr-2" />
-                                                {currentNode.node.plugin ? "Edit Plugin" : "Add Plugin"}
+                                                {currentNode.node.schema ? "Edit Schema" : "Create Schema"}
                                             </Button>
                                         </DialogTrigger>
                                         <DialogContent className="sm:max-w-[700px] dark:bg-m-black dark:text-white">
                                             <DialogHeader>
-                                                <DialogTitle>Edit Plugin Settings</DialogTitle>
+                                                <DialogTitle>Edit Schema</DialogTitle>
                                             </DialogHeader>
                                             
                                             <div className="flex flex-col gap-4 py-4 h-full">
-                                                <div className="flex flex-col gap-2">
-                                                    <label className="text-sm font-header">Plugin Type</label>
-                                                    <Select value={selectedPlugin} onValueChange={handlePluginChange}>
-                                                        <SelectTrigger>
-                                                            <SelectValue />
-                                                        </SelectTrigger>
-                                                        <SelectContent>
-                                                            <SelectItem value="none">None</SelectItem>
-                                                            {WorkspacePluginList.map(plugin => (
-                                                                <SelectItem key={plugin.name} value={plugin.name}>
-                                                                    {plugin.name}
-                                                                </SelectItem>
-                                                            ))}
-                                                        </SelectContent>
-                                                    </Select>
-                                                </div>
-                                                
-                                                {selectedPlugin !== "none" && (
-                                                    <div className="flex flex-col gap-2 flex-1">
-                                                        <div className="flex flex-row gap-2 items-end justify-between h-12">
-                                                            <label className="text-sm font-header">JSON Settings</label>
-                                                            {jsonError && (
-                                                                <div className="text-red-500 text-sm bg-red-50 dark:bg-red-900/20 p-2 rounded border border-red-200 dark:border-red-800">
-                                                                    {jsonError}
-                                                                </div>
-                                                            )}
-                                                        </div>
-                                                        
-                                                        <div className="border rounded-md overflow-hidden flex-1 min-h-72">
-                                                            <Editor
-                                                                height="100%"
-                                                                defaultLanguage="json"
-                                                                theme={darkModeRef.current ? "nightowl" : "vs"}
-                                                                value={pluginCode}
-                                                                onChange={(value) => {
-                                                                    setPluginCode(value || "");
-                                                                    if (value) validateJSON(value);
-                                                                }}
-                                                                onMount={handleEditorDidMount}
-                                                                options={{
-                                                                    minimap: { enabled: false },
-                                                                    scrollBeyondLastLine: false,
-                                                                    fontSize: 14,
-                                                                    lineNumbers: "on",
-                                                                    roundedSelection: false,
-                                                                    automaticLayout: true,
-                                                                }}
-                                                            />
-                                                        </div>
+                                                <div className="flex flex-col gap-2 flex-1">
+                                                    <label className="text-sm font-header">TypeScript Schema</label>
+                                                    <div className="border rounded-md overflow-hidden flex-1 min-h-72">
+                                                        <Editor
+                                                            height="100%"
+                                                            defaultLanguage="typescript"
+                                                            theme={darkModeRef.current ? "nightowl" : "vs"}
+                                                            value={schemaCode}
+                                                            onChange={(value) => setSchemaCode(value || "")}
+                                                            onMount={handleEditorDidMount}
+                                                            options={{
+                                                                minimap: { enabled: false },
+                                                                scrollBeyondLastLine: false,
+                                                                fontSize: 14,
+                                                                lineNumbers: "on",
+                                                                roundedSelection: false,
+                                                                automaticLayout: true,
+                                                            }}
+                                                        />
                                                     </div>
-                                                )}
+                                                </div>
                                             </div>
                                             
                                             <DialogFooter>
-                                                <Button variant="outline" onClick={() => setIsDialogOpen(false)} className="dark:bg-m-black">
+                                                <Button variant="outline" onClick={handleSchemaCancel} className="dark:bg-m-black">
                                                     Cancel
                                                 </Button>
                                                 <Button 
                                                     className="dark:bg-m-accent dark:text-m-black dark:hover:bg-m-white transition-colors duration-300" 
-                                                    onClick={updatePluginSettings}
-                                                    disabled={selectedPlugin !== "none" && !!jsonError}
+                                                    onClick={handleSchemaSave}
                                                 >
-                                                    Update Plugin
+                                                    Save Schema
                                                 </Button>
                                             </DialogFooter>
                                         </DialogContent>
                                     </Dialog>
                                 </div>
                                 
-                                {/* Display current plugin and settings */}
-                                { currentNode.node.plugin && <div className="flex flex-col gap-2 p-2 rounded-sm bg-m-primary-shallow/20">
-                                    {Object.entries(currentNode.node.plugin.settings).length === 0 ? (
-                                        <div className="text-gray-500 text-sm italic">No settings configured</div>
-                                    ) : (
+                                {/* Display current schema */}
+                                <div className="flex flex-col gap-2 p-2 rounded-sm bg-m-primary-shallow/20">
+                                    {currentNode.node.schema ? (
                                         <div className="rounded-sm p-2 bg-m-primary-shallow/20 border border-m-primary-shallow/50">
-                                            <pre 
-                                                className="text-sm font-mono text-gray-600 dark:text-gray-400 whitespace-pre-wrap overflow-x-auto"
-                                                dangerouslySetInnerHTML={{ 
-                                                    __html: highlightJSON(formatPluginSettings(currentNode.node.plugin.settings)) 
-                                                }}
-                                            />
+                                            <pre className="text-sm font-mono text-gray-600 dark:text-gray-400 whitespace-pre-wrap overflow-x-auto">
+                                                {currentNode.node.schema}
+                                            </pre>
                                         </div>
+                                    ) : (
+                                        <div className="text-gray-500 text-sm italic p-2">No schema defined</div>
                                     )}
-                                </div>}
+                                </div>
                             </div>
                         </AccordionContent>
                     </AccordionItem>

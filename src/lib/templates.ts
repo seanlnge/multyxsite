@@ -16,6 +16,7 @@ export type WorkspaceInteractive = {
         update: WorkspaceCode;
     };
     plugin?: WorkspacePlugin;
+    schema?: string;
 }
 
 export type WorkspaceFunction = {
@@ -588,7 +589,8 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
             node.node = {
                 events,
                 states,
-                plugin: templateInteractive.plugin
+                plugin: templateInteractive.plugin,
+                schema: templateInteractive.schema
             };
         } else if(templateNode.nodeType == "trigger") {
             const templateTrigger = templateNode as WorkspaceTrigger;

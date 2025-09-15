@@ -3,7 +3,7 @@
 import type { Game } from "~/server/db/schema";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "./ui/dialog";
 import { Button } from "./ui/button";
-import { Braces, CircleAlert, CircleCheck, CircleX, Eye, Code, FileText, Settings, Gamepad, MoreVertical, Edit, Trash2, Play, Square, CircleDot, Upload } from "lucide-react";
+import { Braces, CircleAlert, CircleCheck, CircleX, Eye, Code, FileText, Settings, Gamepad, MoreVertical, Edit, Trash2, Play, Square, CircleDot, Upload, RefreshCw } from "lucide-react";
 import { DateToString } from "~/lib/utils";
 import { CirclePause } from "lucide-react";
 import { api } from "~/trpc/react";
@@ -238,6 +238,23 @@ export function OwnerGamePopup({ game }: { game: Game }) {
         refetchImageUrl();
     }, [isImageUploadOpen]);
 
+    // Wait for the game to be stopped, failed, or undeployed before redeploying
+    const [redeploying, setRedeploying] = useState(false);
+    useEffect(() => {
+        if(!redeploying) return;
+        if(status != "stopped" && status != "failed" && status != "undeployed") return;
+
+        setRedeploying(false);
+        deployMutation.mutateAsync({ gameId: game.id }).then(() => {
+            toast({
+                title: "Success!",
+                description: "Your game is being deployed",
+                duration: 3000,
+                className: "bg-green-300",
+            });
+        });
+    }, [status, redeploying]);
+
     return <Dialog>
         <DialogTrigger asChild>
             <div className="relative bg-[url(/gradient_purple.png)] bg-cover bg-fixed bg-center aspect-square shadow-xl hover:shadow-xl shadow-m-black/50 dark:shadow-m-white/20 dark:hover:shadow-m-white/50 transition-all duration-300 hover:cursor-pointer flex flex-col">
@@ -340,6 +357,12 @@ export function OwnerGamePopup({ game }: { game: Game }) {
                                                 </>
                                             )}
                                         </DropdownMenuItem>
+                                        { status === "running" && (
+                                            <DropdownMenuItem className="cursor-pointer hover:bg-m-primary-ultralight/50" onClick={() => setRedeploying(true)}>
+                                                <RefreshCw className="h-4 w-4 mr-2" />
+                                                Redeploy
+                                            </DropdownMenuItem>
+                                        )}
                                         <DropdownMenuSeparator className="bg-m-primary-ultralight/50"/>
                                         <DropdownMenuItem className="cursor-pointer hover:bg-red-500 hover:text-white text-red-600 focus:text-red-600" onClick={handleDelete}>
                                             <Trash2 className="h-4 w-4 mr-2" />

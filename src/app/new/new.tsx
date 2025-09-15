@@ -138,7 +138,7 @@ export default function() {
     const [currentStep, setCurrentStep] = useState(1);
     const [loadingStatus, setLoadingStatus] = useState("");
 
-    const { mutate: createGameMultyx } = api.game.createMultyx.useMutation({
+    const { mutate: createGameMultyx } = api.game.create.useMutation({
         onMutate: () => setLoadingStatus("Creating your game..."),
 
         onSuccess: (response) => {

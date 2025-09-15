@@ -18,7 +18,7 @@ import { Badge } from "~/app/components/ui/badge";
 
 import { type Deployment, type Game } from "~/server/db/schema";
 import { type DeploymentCache } from "~/server/aws/redis";
-import { CalculateTokensPerHour, cn, TimeToString } from "~/lib/utils";
+import { CalculateTokensPerHour, cn, TimeToString, UnixToHourString } from "~/lib/utils";
 
 type SettingsState = {
     name: string;
@@ -225,18 +225,37 @@ export function Settings({ game, savedDeployment, currentDeployment }: { game: G
         }
     };
 
-    const handleDeploy = async () => {
-        try {
-            // First save the current settings
-            await callUpdateGame();
-            // Then deploy the game
-            await deployGame.mutateAsync({ gameId: game.id, force: true });
+    // Wait for the game to be stopped, failed, or undeployed before redeploying
+    const [redeploying, setRedeploying] = useState(false);
+    useEffect(() => {
+        if(!redeploying) return;
+        if(status != "stopped" && status != "failed" && status != "undeployed") return;
+
+        setRedeploying(false);
+        deployGame.mutateAsync({ gameId: game.id }).then(() => {
             toast({
                 title: "Success!",
                 description: "Your game is being deployed",
                 duration: 3000,
                 className: "bg-green-300",
             });
+        });
+    }, [status, redeploying]);
+
+    const [now, setNow] = useState(Date.now());
+    useEffect(() => {
+        const interval = setInterval(() => {
+            setNow(Date.now());
+        }, 1000);
+        return () => clearInterval(interval);
+    }, []);
+
+    const handleDeploy = async () => {
+        try {
+            // First save the current settings
+            await callUpdateGame();
+            if(status == "running") await handleUndeploy();
+            setRedeploying(true);
         } catch (error) {
             toast({
                 title: "Error",
@@ -298,7 +317,7 @@ export function Settings({ game, savedDeployment, currentDeployment }: { game: G
                 <div className="mt-auto mb-8">
                     <div className="flex flex-col gap-4 text-m-black dark:text-m-white">
                         <div className="flex flex-row gap-2 items-center">
-                            <h2 className="text-lg font-semibold text-m-primary-dark dark:text-m-accent-ultralight">Deployment Stats</h2>
+                            <h2 className="text-lg font-header font-semibold text-m-primary-dark dark:text-m-accent-ultralight">Deployment Stats</h2>
                             {currentDeployment && deploymentNotPublished && (
                                 <HoverCard>
                                     <HoverCardTrigger asChild>
@@ -409,58 +428,51 @@ export function Settings({ game, savedDeployment, currentDeployment }: { game: G
                         <TabsTrigger value="settings" className="w-full">Settings</TabsTrigger>
                     </TabsList>
                     <TabsContent value="overview">
-                        <div className="flex flex-col gap-6">
+                        <div className="flex flex-col gap-4">
                             {/* Status Card */}
-                            <div className="flex gap-6 mt-6">
-                                <Card className="flex-1 bg-m-white dark:bg-m-primary-blueshift text-m-black dark:text-m-white border-m-primary-ultralight">
-                                    <CardHeader>
-                                        <CardTitle>Status</CardTitle>
-                                    </CardHeader>
-                                    <CardContent>
-                                        <div className="flex items-center gap-2">
-                                            <div className={`h-3 w-3 rounded-full ${
-                                                status === "running" ? "bg-green-500" :
-                                                status === "building" || status === "stopping" ? "bg-yellow-500" :
-                                                status === "stopped" || status === "failed" ? "bg-red-500" :
-                                                status === "paused" ? "bg-blue-500" :
-                                                "bg-gray-500"
-                                            }`} />
-                                            <span className="capitalize">{status}</span>
-                                        </div>
-                                    </CardContent>
-                                </Card>
+                            <div className="flex gap-6 mt-2">
+                                <div className="flex-1 rounded-lg border p-4 bg-m-white dark:bg-m-primary-blueshift text-m-black dark:text-m-white border-m-primary-ultralight">
+                                    <h2 className="text-lg font-header font-semibold text-m-primary-dark dark:text-m-accent-ultralight pb-2">Status</h2>
+                                    <div className="flex items-center gap-2">
+                                        <div className={`h-3 w-3 rounded-full ${
+                                            status === "running" ? "bg-green-500" :
+                                            status === "building" || status === "stopping" ? "bg-yellow-500" :
+                                            status === "stopped" || status === "failed" ? "bg-red-500" :
+                                            status === "paused" ? "bg-blue-500" :
+                                            "bg-gray-500"
+                                        }`} />
+                                        <span className="capitalize font-header">{status}</span>
+                                        { status === "running" && game.deployTime && <span className="font-header tracking-wide ml-auto">for {UnixToHourString(now - game.deployTime.getTime())}</span>}
+                                    </div>
+                                </div>
 
-                                <Card className="flex-1 bg-m-white dark:bg-m-primary-blueshift text-m-black dark:text-m-white border-m-primary-ultralight">
-                                    <CardHeader>
-                                        <CardTitle>Players</CardTitle>
-                                    </CardHeader>
-                                    <CardContent>
-                                        <div className="flex justify-between items-center">
-                                            <span>Current Players</span>
-                                            <span className="font-medium">{deployment?.players ?? 0}/{deployment?.maxPlayers ?? 0}</span>
-                                        </div>
-                                    </CardContent>
-                                </Card>
+                                <div className="flex-1 rounded-lg border p-4 bg-m-white dark:bg-m-primary-blueshift text-m-black dark:text-m-white border-m-primary-ultralight">
+                                    <h2 className="text-lg font-header font-semibold text-m-primary-dark dark:text-m-accent-ultralight pb-2">Players</h2>
+                                    <div className="flex justify-between items-center">
+                                        <span className="font-header">Current / Max</span>
+                                        <span className="font-medium">{deployment?.players ?? 0}/{deployment?.maxPlayers ?? 0}</span>
+                                    </div>
+                                </div>
                             </div>
 
                             {/* Console Output */}
                             <Card className="col-span-2 bg-m-white dark:bg-m-primary-blueshift text-m-black dark:text-m-white border-m-primary-ultralight">
-                                <CardHeader>
+                                <CardHeader className="p-4 h-12">
                                     <CardTitle className="flex items-center justify-between">
-                                        <span>Console Output</span>
+                                        <span className="text-lg font-header font-semibold text-m-primary-dark dark:text-m-accent-ultralight">Console Output</span>
                                         <Button 
                                             variant="ghost"
                                             size="icon"
                                             onClick={() => logs.refetch()} 
                                             disabled={logs.isLoading}
-                                            className={`text-m-black p-0 m-0 border-2 border-m-black rounded-full hover:bg-transparent dark:border-m-white/70 dark:text-m-white cursor-pointer ${logs.isLoading && "cursor-not-allowed opacity-50"}`}
+                                            className={`text-m-black p-0 m-0 hover:bg-transparent dark:text-m-white cursor-pointer ${logs.isLoading && "cursor-not-allowed opacity-50"}`}
                                         >
-                                            <RefreshCw className={`w-4 h-4 ${logs.isLoading ? 'animate-spin' : ''}`} />
+                                            <RefreshCw className={`w-4 h-4 text-m-primary-dark dark:text-m-accent-ultralight ${logs.isLoading ? 'animate-spin' : ''}`} />
                                         </Button>
                                     </CardTitle>
                                 </CardHeader>
-                                <CardContent>
-                                    <div className="h-[400px] bg-black/90 rounded-lg p-4 font-mono text-sm text-green-400 overflow-y-auto">
+                                <CardContent className="p-4">
+                                    <div className="h-[400px] bg-black/90 rounded-md p-4 font-mono text-sm text-green-400 overflow-y-auto">
                                         <pre>
                                             {logs.data?.map((log, index) => (
                                                 <div key={index} className="flex gap-2">
