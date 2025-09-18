@@ -30,7 +30,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
 
             state.codes[codeUuid].code = code;
             
-            // Add to code updates for new save system
+            // Add to code updates for save system
             const updatedCodeUpdates = new Set(state.codeUpdates);
             updatedCodeUpdates.add(codeUuid);
             
@@ -285,8 +285,6 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             const updatedNodes = { ...state.nodes };
             updatedNodes[nodeId] = updatedNode;
             
-            // No need to track updates - will be calculated at save time
-            
             return { 
                 ...state, 
                 nodes: updatedNodes,
@@ -331,8 +329,6 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             
             const updatedNodes = { ...state.nodes };
             updatedNodes[nodeId] = updatedNode;
-            
-            // No need to track updates - will be calculated at save time
             
             return { 
                 ...state, 
@@ -383,9 +379,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             
             const updatedNodes = { ...state.nodes };
             updatedNodes[nodeId] = updatedNode;
-            
-            // No need to track updates - will be calculated at save time
-            
+
             return { 
                 ...state, 
                 nodes: updatedNodes,
@@ -454,9 +448,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             
             const updatedNodes = { ...state.nodes };
             updatedNodes[nodeId] = updatedNode;
-            
-            // No need to track updates - will be calculated at save time
-            
+
             return { 
                 ...state, 
                 nodes: updatedNodes,
@@ -473,71 +465,35 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
         
         case "updateFunctionParameters": {
             const { nodeId, parameters } = action.payload;
-            const node = state.nodes[nodeId];
+            const node = state.nodes[nodeId] as WorkspaceNode<"function">;
             if (!node || node.nodeType !== "function") return state;
-            // Deep clone node
-            const updatedNode = { ...node, node: { ...node.node, parameters } };
-            const updatedNodes = { ...state.nodes, [nodeId]: updatedNode };
-            
-            // No need to track updates - will be calculated at save time
-            
-            return { 
-                ...state, 
-                nodes: updatedNodes,
-            };
+            node.node.parameters = parameters;
+
+            return { ...state };
         }
         
         case "updateSignalTypeString": {
             const { nodeId, typeString } = action.payload;
-            const node = state.nodes[nodeId];
+            const node = state.nodes[nodeId] as WorkspaceNode<"signal">;
             if (!node || node.nodeType !== "signal") return state;
-            // Deep clone node
-            const updatedNode = { ...node, node: { ...node.node, typeString } };
-            const updatedNodes = { ...state.nodes, [nodeId]: updatedNode };
-            
-            // No need to track updates - will be calculated at save time
-            
-            return { 
-                ...state, 
-                nodes: updatedNodes,
-            };
-        }
-        
-        case "updatePluginSettings": {
-            const { nodeId, plugin } = action.payload;
-            const node = state.nodes[nodeId];
-            if (!node || node.nodeType !== "interactive") return state;
-            // Deep clone node
-            const updatedNode = { ...node, node: { ...node.node, plugin } };
-            const updatedNodes = { ...state.nodes, [nodeId]: updatedNode };
-            
-            // No need to track updates - will be calculated at save time
-            
-            return { 
-                ...state, 
-                nodes: updatedNodes,
-            };
+            node.node.typeString = typeString;
+
+            return { ...state };
         }
         
         case "updateSchema": {
             const { nodeId, schema } = action.payload;
-            const node = state.nodes[nodeId];
+            const node = state.nodes[nodeId] as WorkspaceNode<"interactive">;
             if (!node || node.nodeType !== "interactive") return state;
-            // Deep clone node
-            const updatedNode = { ...node, node: { ...node.node, schema } };
-            const updatedNodes = { ...state.nodes, [nodeId]: updatedNode };
+
+            node.node.schema = schema;
             
-            // No need to track updates - will be calculated at save time
-            
-            return { 
-                ...state, 
-                nodes: updatedNodes,
-            };
+            return { ...state };
         }
         
         case "addInteractiveState": {
             const { nodeId, stateName } = action.payload;
-            const node = state.nodes[nodeId];
+            const node = state.nodes[nodeId] as WorkspaceNode<"interactive">;
             if (!node || node.nodeType !== "interactive") return state;
             
             const interactive = node.node as WorkspaceInteractive;
@@ -567,7 +523,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
         
         case "deleteInteractiveState": {
             const { nodeId, stateName } = action.payload;
-            const node = state.nodes[nodeId];
+            const node = state.nodes[nodeId] as WorkspaceNode<"interactive">;
             if (!node || node.nodeType !== "interactive") return state;
 
             const interactive = node.node as WorkspaceInteractive;
@@ -584,7 +540,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
         
         case "renameInteractiveState": {
             const { nodeId, oldStateName, newStateName } = action.payload;
-            const node = state.nodes[nodeId];
+            const node = state.nodes[nodeId] as WorkspaceNode<"interactive">;
             if (!node || node.nodeType !== "interactive") return state;
 
             const interactive = node.node as WorkspaceInteractive;
@@ -914,9 +870,6 @@ export function useEditorState(
         }, [dispatch]),
         
         // Interactive actions
-        updatePluginSettings: useCallback((nodeId: string, plugin: WorkspacePlugin | undefined) => {
-            dispatch({ type: "updatePluginSettings", payload: { nodeId, plugin } });
-        }, []),
         updateSchema: useCallback((nodeId: string, schema: string | undefined) => {
             dispatch({ type: "updateSchema", payload: { nodeId, schema } });
         }, []),

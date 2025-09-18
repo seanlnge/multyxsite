@@ -2,7 +2,6 @@
 
 import { Editor, Monaco } from "@monaco-editor/react";
 import { type editor, type IDisposable } from "monaco-editor";
-import { MultyxTypeDeclaration } from "../../multyx";
 import nightOwl from "../../nightowl.json";
 import { useEffect, useState, useRef, useMemo } from "react";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
@@ -12,6 +11,7 @@ import { useEditor } from "../reducer/provider";
 import { ScopeItem, BuildDeclarationString } from "./scope";
 import { AddScopeItemsDialog } from "./addscope";
 import { GenerateScopeItems } from "./references";
+import { MultyxTypeDeclaration } from "../../multyx";
 
 export default function CodeEditor() {
     const { state, editor } = useEditor();
@@ -60,11 +60,12 @@ export default function CodeEditor() {
         if(!monacoRef.current) return;
 
         const declarationString = BuildDeclarationString(scopeItems, nodesMemo);
+        const multyxDeclarationString = MultyxTypeDeclaration;
         const filePath = `file:///globals${Math.random().toString(36).substring(2, 15)}.d.ts`;
         console.log(declarationString, filePath);
         
         // Remove previous library
-        monacoRef.current?.languages.typescript.typescriptDefaults.setExtraLibs([{ content: declarationString, filePath: filePath }]);
+        monacoRef.current?.languages.typescript.typescriptDefaults.setExtraLibs([{ content: multyxDeclarationString, filePath: "file:///multyx/src/index.d.ts" }, { content: declarationString, filePath: filePath }]);
     }, [scopeItems, nodesMemo, monacoRef.current]);
 
     // When the editor is mounted, add multyx autofill and type definitions

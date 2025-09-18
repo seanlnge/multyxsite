@@ -36,7 +36,8 @@ export function TriggerReferences(node: WorkspaceNode<"trigger">, nodes: Record<
         {
             name: variableName(node.nodeName, true),
             typeString: "Trigger",
-            colorString: MultyxTypeToColor("Trigger", ["text"])
+            colorString: MultyxTypeToColor("Trigger", ["text"]),
+            uuid: node.nodeId
         },
         ...scopeItemList
     ];
@@ -46,7 +47,8 @@ export function InteractiveReferences(node: WorkspaceNode<"interactive">, codeUu
     const scopeItemList: ScopeItem[] = [{
         name: variableName(node.nodeName, true),
         typeString: "Interactive",
-        colorString: MultyxTypeToColor("Interactive", ["text"])
+        colorString: MultyxTypeToColor("Interactive", ["text"]),
+        uuid: node.nodeId
     }, {
         name: "Clients",
         typeString: "Client[]",
@@ -69,7 +71,8 @@ export function FunctionReferences(node: WorkspaceNode<"function">) {
         {
             name: variableName(node.nodeName, true),
             typeString: "Function",
-            colorString: MultyxTypeToColor("Function", ["text"])
+            colorString: MultyxTypeToColor("Function", ["text"]),
+            uuid: node.nodeId
         },
         ...node.node.parameters.map(parameter => ({
             name: parameter.name,
@@ -84,7 +87,8 @@ export function SpaceReferences(node: WorkspaceNode<"space">) {
         {
             name: variableName(node.nodeName, true),
             typeString: "Space",
-            colorString: MultyxTypeToColor("Space", ["text"])
+            colorString: MultyxTypeToColor("Space", ["text"]),
+            uuid: node.nodeId
         }
     ];
 }
@@ -94,7 +98,8 @@ export function SignalReferences(node: WorkspaceNode<"signal">) {
         {
             name: variableName(node.nodeName, true),
             typeString: "Signal",
-            colorString: MultyxTypeToColor("Signal", ["text"])
+            colorString: MultyxTypeToColor("Signal", ["text"]),
+            uuid: node.nodeId
         },
     ];
 }

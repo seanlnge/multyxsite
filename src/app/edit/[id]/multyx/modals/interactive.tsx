@@ -32,6 +32,7 @@ import NodeNameEditor from "../components/nodenameeditor";
 import StateNameEditor from "../components/statenameeditor";
 import { useEditor } from "../reducer/provider";
 import nightOwl from "../../nightowl.json";
+import { variableName } from "../utils";
 
 export default function InteractiveModal({ node }: { node: WorkspaceNode<"interactive"> }) {
     const { state, editor } = useEditor();
@@ -47,22 +48,28 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
     const [isSchemaDialogOpen, setIsSchemaDialogOpen] = useState(false);
     const [schemaCode, setSchemaCode] = useState<string>(currentNode.node.schema || "");
     const monacoEditorRef = useRef<any>(null);
+    const modelRef = useRef<any>(null);
     
     // Local state for theme
     const darkModeRef = useRef(false);
-    
-    
 
-    // Initialize schema code when dialog opens
+    // Initialize schema code when dialog opens and cleanup when it closes
     useEffect(() => {
         if (isSchemaDialogOpen) {
             if (currentNode.node.schema) {
                 setSchemaCode(currentNode.node.schema);
             } else {
                 // Generate interface name from node name
-                const interfaceName = currentNode.nodeName.replace(/[^a-zA-Z0-9]/g, '') + 'Schema';
-                setSchemaCode(`interface ${interfaceName} {\n    // Define your schema properties here\n}`);
+                const interfaceName = variableName(currentNode.nodeName, true);
+                setSchemaCode(`interface ${interfaceName} {\n\tself: {\n\t\t// Define the schema for ${currentNode.nodeName}.self\n\t};\n}`);
             }
+        } else {
+            // Clean up Monaco model when dialog closes to prevent conflicts
+            if (modelRef.current) {
+                modelRef.current.dispose();
+                modelRef.current = null;
+            }
+            monacoEditorRef.current = null;
         }
     }, [isSchemaDialogOpen, currentNode.node.schema, currentNode.nodeName]);
     
@@ -75,6 +82,19 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
             });
         });
         observer.observe(document.documentElement, { attributes: true });
+        
+        return () => observer.disconnect();
+    }, []);
+
+    // Cleanup on component unmount
+    useEffect(() => {
+        return () => {
+            if (modelRef.current) {
+                modelRef.current.dispose();
+                modelRef.current = null;
+            }
+            monacoEditorRef.current = null;
+        };
     }, []);
 
     useEffect(() => {
@@ -95,22 +115,21 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
     const handleEditorDidMount = (editor: any, monaco: any) => {
         monacoEditorRef.current = editor;
         
-        // Set up TypeScript validation for declaration files
-        monaco.languages.typescript.typescriptDefaults.setDiagnosticsOptions({
-            noSemanticValidation: false,
-            noSyntaxValidation: false
-        });
+        // Create a separate TypeScript worker for this editor instance to avoid conflicts
+        // Use a unique URI scheme for this editor's models
+        const model = editor.getModel();
+        if (model) {
+            // Dispose the default model and create a new one with a unique URI
+            const currentValue = model.getValue();
+            model.dispose();
+            
+            const uniqueUri = monaco.Uri.parse(`inmemory://schema-editor-${Date.now()}.d.ts`);
+            const newModel = monaco.editor.createModel(currentValue, 'typescript', uniqueUri);
+            editor.setModel(newModel);
+            modelRef.current = newModel;
+        }
         
-        // Configure the editor to treat content as TypeScript declaration file
-        monaco.languages.typescript.typescriptDefaults.setCompilerOptions({
-            declaration: true,
-            emitDeclarationOnly: true,
-            noEmit: false,
-            allowJs: false,
-            checkJs: false
-        });
-        
-        // Set the theme
+        // Set the theme (but avoid touching global TypeScript config)
         monaco.editor.defineTheme('nightowl', nightOwl as any);
         darkModeRef.current = document.documentElement.classList.contains("dark");
         monaco.editor.setTheme(darkModeRef.current ? "nightowl" : "vs");
@@ -160,8 +179,7 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
                             <div className="flex flex-col gap-2 p-2">
                                 <div className="flex items-center justify-between mb-2">
                                     <div className="flex flex-col gap-1">
-                                        <span className="font-medium mr-auto">TypeScript Schema Definition</span>
-                                        <span className="text-sm text-gray-500">Define the structure of your interactive node's data</span>
+                                        <span className="text-sm text-gray-500">Define the structure of the shared data</span>
                                     </div>
                                     <Dialog open={isSchemaDialogOpen} onOpenChange={setIsSchemaDialogOpen}>
                                         <DialogTrigger asChild>

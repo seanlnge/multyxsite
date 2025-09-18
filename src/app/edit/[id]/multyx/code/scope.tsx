@@ -2,6 +2,7 @@ import { WorkspaceNode } from "../reducer/types";
 import { Badge } from "~/app/components/ui/badge";
 import { Button } from "~/app/components/ui/button";
 import { X } from "lucide-react";
+import { MultyxTypeDeclaration } from "../../multyx";
 
 export type ScopeItem = {
     name: string;
@@ -41,15 +42,28 @@ export function ScopeItem({
 }
 
 export function BuildDeclarationString(scopeItems: ScopeItem[], nodes: { [key: string]: WorkspaceNode }) {
-    return "import * as Multyx from 'multyx/src/index';\ndeclare global {\n" + scopeItems.map(scopeItem => {
+    const globalDeclarations = "import * as Multyx from 'multyx/src/index';\nexport {};\ndeclare global {\n" + scopeItems.map(scopeItem => {
         let typeString = scopeItem.typeString;
 
         if(typeString == "Client") return `\tconst ${scopeItem.name}: Multyx.Client;`;
         if(typeString == "Client[]") return `\tconst ${scopeItem.name}: Multyx.Client[];`;
-        if(typeString == "Interactive") return `\tconst ${scopeItem.name}: Multyx.MultyxTeam;`;
         if(typeString == "Trigger") return `\tconst ${scopeItem.name}: (() => void) => void;`;
         if(typeString == "Space") return `\tconst ${scopeItem.name}: string;`;
         if(typeString == "Signal") return `\tconst ${scopeItem.name}: string;`;
+
+        if(typeString == "Interactive") {
+            if(!scopeItem.uuid) return `\tconst ${scopeItem.name}: Multyx.MultyxTeam;`;
+            const interactiveNode = nodes[scopeItem.uuid] as WorkspaceNode<"interactive"> | undefined
+            if(!interactiveNode || !interactiveNode.node.schema) return `\tconst ${scopeItem.name}: Multyx.MultyxTeam;`;
+            
+            // Extract interface name from schema
+            const interfaceMatch = interactiveNode.node.schema.match(/interface\s+(\w+)/);
+            const interfaceName = interfaceMatch ? interfaceMatch[1] : 'InteractiveSchema';
+            
+            // Create a custom type that extends MultyxTeam with the specific self property
+            return `\t${interactiveNode.node.schema}\n\tconst ${scopeItem.name}: Multyx.MultyxTeam & { self: ${interfaceName}['self'] };`;
+        }
+
         if(typeString == "Function") {
             // Find the function node using the UUID
             const functionNode = scopeItem.uuid ? nodes[scopeItem.uuid] as WorkspaceNode<"function"> | undefined : undefined;
@@ -64,7 +78,10 @@ export function BuildDeclarationString(scopeItems: ScopeItem[], nodes: { [key: s
             // Fallback to default function signature if node not found
             return `\tconst ${scopeItem.name}: (b: number) => any;`;
         }
+
         if(typeString == "Multyx") return `\tconst multyx: Multyx.MultyxServer;`;
         return `\tconst ${scopeItem.name}: any;`;
-    }).join("\n") + "\n}\nexport {};";
+    }).join("\n") + "\n}";
+
+    return globalDeclarations;
 }

@@ -1,4 +1,4 @@
-import { randomUUID } from "../utils";
+import { randomUUID, variableName } from "../utils";
 import { WorkspaceCode, WorkspaceNode } from "./types";
 
 const GenerateCode = (code: string, fromNode: string, uuid: string, codeName: string, language: "ts" | "js" | "html" | "css" = "ts") => ({
@@ -44,7 +44,7 @@ export function createNode(nodeType: "interactive" | "function" | "trigger" | "s
             const updateCodeUuid = randomUUID();
 
             // Generate interface name from node name
-            const interfaceName = nodeName.replace(/[^a-zA-Z0-9]/g, '') + 'Schema';
+            const interfaceName = variableName(nodeName, true);
 
             return {
                 node: {
@@ -60,7 +60,7 @@ export function createNode(nodeType: "interactive" | "function" | "trigger" | "s
                             update: { uuid: updateCodeUuid, references: [], language: "ts" }
                         },
                         states: {},
-                        schema: `interface ${interfaceName} {\n    // Define your schema properties here\n}`
+                        schema: `interface ${interfaceName} {\n\tself: {\n\t\t// define the schema for ${nodeName}.self\n\t};\n}`
                     }
                 },
                 codes: [
