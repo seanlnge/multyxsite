@@ -487,7 +487,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             if (!node || node.nodeType !== "interactive") return state;
 
             node.node.schema = schema;
-            
+
             return { ...state };
         }
         

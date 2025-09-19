@@ -12,6 +12,7 @@ import { ScopeItem, BuildDeclarationString } from "./scope";
 import { AddScopeItemsDialog } from "./addscope";
 import { GenerateScopeItems } from "./references";
 import { MultyxTypeDeclaration } from "../../multyx";
+import { WorkspaceInteractive } from "~/lib/templates";
 
 export default function CodeEditor() {
     const { state, editor } = useEditor();
@@ -53,20 +54,22 @@ export default function CodeEditor() {
             state.currentCode.uuid,
             nodesMemo
         ));
-    }, [state.currentNode, state.currentCode?.references, monacoRef.current]);
+
+    }, [state.currentCode?.references, monacoRef.current]);
 
     // When the scope items change, update the type definitions
+    const multyxLib = { content: MultyxTypeDeclaration, filePath: "file:///multyx/src/index.d.ts" };
+    const schema = (state.currentNode?.node as WorkspaceInteractive)?.schema;
     useEffect(() => {
         if(!monacoRef.current) return;
 
         const declarationString = BuildDeclarationString(scopeItems, nodesMemo);
-        const multyxDeclarationString = MultyxTypeDeclaration;
+        console.log(declarationString);
         const filePath = `file:///globals${Math.random().toString(36).substring(2, 15)}.d.ts`;
-        console.log(declarationString, filePath);
         
         // Remove previous library
-        monacoRef.current?.languages.typescript.typescriptDefaults.setExtraLibs([{ content: multyxDeclarationString, filePath: "file:///multyx/src/index.d.ts" }, { content: declarationString, filePath: filePath }]);
-    }, [scopeItems, nodesMemo, monacoRef.current]);
+        monacoRef.current?.languages.typescript.typescriptDefaults.setExtraLibs([multyxLib, { content: declarationString, filePath: filePath }]);
+    }, [scopeItems, nodesMemo, monacoRef.current, state.currentNode, schema]);
 
     // When the editor is mounted, add multyx autofill and type definitions
     const monacoMount = (editor: editor.IStandaloneCodeEditor, monaco: Monaco) => {
@@ -77,6 +80,11 @@ export default function CodeEditor() {
         monaco.editor.defineTheme('nightowl', nightOwl as any);
         darkModeRef.current = document.documentElement.classList.contains("dark");
         monaco.editor.setTheme(darkModeRef.current ? "nightowl" : "vs");
+
+        if(state.currentCode?.uuid) setScopeItems(GenerateScopeItems(
+            state.currentCode.uuid,
+            nodesMemo
+        ));
 
         // Store monaco and editor references for useEffects above
         monacoRef.current = monaco;

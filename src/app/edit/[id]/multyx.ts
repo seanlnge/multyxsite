@@ -1,12 +1,12 @@
-export const MultyxTypeDeclaration = `declare module "multyx/src/types" {
+export const MultyxTypeDeclaration = `declare module "src/types" {
     export type Value = string | number | boolean;
     export type RawObject<T = any> = {
         [key: string]: T;
     };
     export type Callback = (...args: any[]) => any;
 }
-declare module "multyx/src/utils/objects" {
-    import { RawObject } from "multyx/src/types";
+declare module "src/utils/objects" {
+    import type { RawObject } from "src/types";
     /**
      * @example
      * \`\`\`js
@@ -32,85 +32,59 @@ declare module "multyx/src/utils/objects" {
      */
     export function MapToObject<K, V>(target: Map<K, V>, key?: (c: K) => string, value?: (v: V) => any): RawObject;
 }
-declare module "multyx/src/messages/update" {
-    import { RawObject } from "multyx/src/types";
-    export class EditUpdate {
-        instruction: 'edit';
+declare module "src/messages/update" {
+    import type { RawObject } from "src/types";
+    export interface EditUpdate {
         team: boolean;
         path: string[];
         value: any;
-        /**
-         * Used if visible data is being edited
-         * @param team Editing a team?
-         * @param path Full path [uuid, ...path, property]
-         * @param value Value of property
-         */
-        constructor(team: boolean, path: string[], value: any);
-        raw(): RawObject;
+        instruction: 'edit';
     }
-    export class SelfUpdate {
+    export interface SelfUpdate {
         instruction: 'self';
-        static Properties: readonly ["controller", "uuid", "constraint"];
-        property: typeof SelfUpdate.Properties[number];
+        property: 'controller' | 'uuid' | 'constraint' | 'space';
         data: any;
-        /**
-         * Used if client metadata is being changed, such as
-         * changing which inputs the controller is listening to
-         * @param property Property of client metadata being altered
-         * @param data Data to put in place of client property
-         */
-        constructor(property: typeof SelfUpdate.Properties[number], data: any);
-        raw(): RawObject;
     }
-    export class ResponseUpdate {
+    export interface InputUpdate {
+        instruction: 'input';
+        input: string;
+        data: any;
+    }
+    export interface ResponseUpdate {
         instruction: 'resp';
         name: string;
         response: any;
-        constructor(eventName: string, response: any);
-        raw(): RawObject;
     }
-    export class ConnectionUpdate {
+    export interface ConnectionUpdate {
         instruction: 'conn';
         uuid: string;
         publicData: RawObject;
-        /**
-         * Used if new client connects
-         * @param uuid UUID of new client
-         * @param publicData Visible data
-         */
-        constructor(uuid: string, publicData: RawObject);
-        raw(): RawObject;
     }
-    export class DisconnectUpdate {
+    export interface DisconnectUpdate {
         instruction: 'dcon';
         clientUUID: string;
-        /**
-         * Used if client disconnects
-         * @param clientUUID UUID of disconnected client
-         */
-        constructor(clientUUID: string);
-        raw(): RawObject;
     }
-    export class InitializeUpdate {
+    export interface InitializeUpdate {
         instruction: 'init';
         client: RawObject;
+        tps: number;
         constraintTable: RawObject;
         clients: RawObject;
         teams: RawObject;
-        /**
-         * Used when client first connecting
-         * @param client All client data
-         * @param constraintTable All client constraints
-         * @param clients All visible data of other clients
-         * @param teams All visible data of other teams
-         */
-        constructor(client: RawObject, constraintTable: RawObject, clients: RawObject, teams: RawObject);
-        raw(): RawObject;
+        space: string;
     }
-    export type Update = EditUpdate | SelfUpdate | ResponseUpdate | InitializeUpdate | ConnectionUpdate | DisconnectUpdate;
+    /**
+     * Compresses update into a string
+     * [instruction][specifier]:[data]
+     * @param update
+     * @returns Compressed update
+     */
+    export function CompressUpdate(update: Update): string | undefined;
+    export function UncompressUpdate(str: string): EditUpdate | InputUpdate | ResponseUpdate | null | undefined;
+    export type Update = EditUpdate | InputUpdate | SelfUpdate | ResponseUpdate | InitializeUpdate | ConnectionUpdate | DisconnectUpdate;
 }
-declare module "multyx/src/messages/message" {
-    import { Update } from "multyx/src/messages/update";
+declare module "src/messages/message" {
+    import type { Update } from "src/messages/update";
     export default class Message {
         name: string;
         data: any;
@@ -124,10 +98,180 @@ declare module "multyx/src/messages/message" {
         private constructor();
         static Native(updates: Update[]): string;
         static Create(name: string, data: any): string;
-        static Parse(str: string): Message;
+        static Parse(str: string): Message | null;
     }
 }
-declare module "multyx/src/utils/uuid" {
+declare module "src/utils/native" {
+    export const Parse: unique symbol;
+    export const Get: unique symbol;
+    export const Value: unique symbol;
+    export const Edit: unique symbol;
+    export const Send: unique symbol;
+    export const Self: unique symbol;
+    export const Build: unique symbol;
+    export const Remove: unique symbol;
+    export class EditWrapper {
+        value: any;
+        /**
+         * Used when client is editing value
+         * @param value Value to set
+         */
+        constructor(value: any);
+    }
+}
+declare module "src/messages/event" {
+    import type { Callback } from "src/types";
+    
+    // Forward declare Client to avoid circular imports
+    interface Client {
+        uuid: string;
+        [key: string]: any;
+    }
+    export const Events: {
+        Connect: symbol;
+        Disconnect: symbol;
+        Update: symbol;
+        PostUpdate: symbol;
+        Edit: symbol;
+        Input: symbol;
+        Any: symbol;
+        Native: symbol;
+        Custom: symbol;
+    };
+    export type EventName = typeof Events[keyof typeof Events] | string;
+    export class Event {
+        eventName: EventName;
+        callback: Callback;
+        saveHistory: boolean;
+        history: {
+            time: number;
+            client: Client | undefined;
+            data: any;
+            result: any;
+        }[];
+        constructor(eventName: EventName, callback: Callback);
+        call(client?: Client | undefined, data?: any): void;
+        delete(): void;
+    }
+}
+declare module "src/options" {
+    import type { Server } from "http";
+    import type { ServerOptions } from "ws";
+    export type Options = {
+        tps?: number;
+        port?: number;
+        server?: Server;
+        removeDisconnectedClients?: boolean;
+        respondOnFrame?: boolean;
+        sendConnectionUpdates?: boolean;
+        websocketOptions?: ServerOptions;
+    };
+    export const DefaultOptions: Options;
+}
+declare module "src/agents" {
+  export * from "src/agents/index";
+  export { default as Client } from "src/agents/client";
+  export { default as MultyxTeam } from "src/agents/team";
+}
+
+declare module "src/items" {
+  export * from "src/items/index";
+  export { default as MultyxList } from "src/items/list";
+  export { default as MultyxObject } from "src/items/object";
+  export { default as MultyxValue } from "src/items/value";
+}
+declare module "src/index" {
+    import type { WebSocket } from 'ws';
+    import type { Callback, RawObject } from "src/types";
+    import type { Client, Input, Controller, ControllerState, MultyxTeam } from 'src/agents';
+    import type { MultyxItem, MultyxList, MultyxObject, MultyxValue } from 'src/items';
+    import type { SelfUpdate, Update } from "src/messages/update";
+    import type { Event, EventName, Events } from "src/messages/event";
+    import type { Edit, Self, Build, Send, Remove } from "src/utils/native";
+    import type { Options } from "src/options";
+    export { Client, Input, Controller, ControllerState, Events, MultyxValue, MultyxList, MultyxObject, MultyxItem, MultyxTeam, MultyxServer, Options, RawObject };
+    class MultyxServer {
+        tps: number;
+        events: Map<EventName, Event[]>;
+        all: MultyxTeam;
+        updates: Map<Client, Update[]>;
+        lastFrame: number;
+        deltaTime: number;
+        options: Options;
+        ws: WeakMap<Client, WebSocket>;
+        constructor(options?: Options | Callback, callback?: Callback);
+        /**
+         * Setup connection between server and client, including
+         * sending client all initialization information, and relaying
+         * public information to all other clients
+         *
+         * @param ws Websocket object from connection
+         * @returns Client object
+         */
+        private connectionSetup;
+        private parseCustomMessage;
+        private parseNativeMessage;
+        private parseEditUpdate;
+        private addOperation;
+        /**
+         * Turn update list into smaller update list by combining data
+         * from the same MultyxObject
+         * @param updates List of updates to compress
+         * @returns Compressed updates
+         */
+        private compressUpdates;
+        /**
+         * Send all updates in past frame to clients
+         */
+        private sendUpdates;
+        /**
+         * Create an EditUpdate event to send to list of clients
+         * @param item MultyxItem to relay state of
+         * @param clients Set of all clients to relay event to
+         */
+        [Edit](item: MultyxItem, clients: Set<Client>): void;
+        /**
+         * Create an EditUpdate event to remove an item from update
+         * @param item MultyxItem to relay state of
+         * @param clients Set of all clients to relay event to
+         */
+        [Remove](item: MultyxItem, clients: Set<Client>): void;
+        /**
+         * Create a SelfUpdate event to send to client
+         * @param property Self property being updated
+         */
+        [Self](client: Client, property: SelfUpdate['property'], data: any): void;
+        /**
+         * Send message to client
+         * @param client Client to send to
+         * @param message Message to send
+         */
+        [Build](client: Client, message: string): void;
+        /**
+         * Create a ResponseUpdate to respond to client
+         * @param client Client to send response to
+         * @param eventName Name of event responding to
+         * @param response Response
+         */
+        [Send](client: Client, eventName: string, response: any): void;
+        /**
+         * Create an event listener for any MultyxEvents
+         * @param event
+         * @param callback
+         * @returns Event listener object
+         */
+        on(event: EventName, callback: (client: Client, data: any) => any): Event;
+        /**
+         * Apply a function to all connected clients, and all clients that will ever be connected
+         * @param callback
+         */
+        forAll(callback: Callback): void;
+    }
+}
+declare module "index" {
+    export * from "src/index";
+}
+declare module "src/utils/uuid" {
     /**
      * Generate a unique identifier across Multyx ecosystem
      * @param length Length of UUID
@@ -142,326 +286,15 @@ declare module "multyx/src/utils/uuid" {
      */
     export function AddUUID(uuid: string): boolean;
 }
-declare module "multyx/src/utils/native" {
-    export const Parse: unique symbol;
-    export const Get: unique symbol;
-    export const Value: unique symbol;
-    export const Edit: unique symbol;
-    export const Send: unique symbol;
-    export const Self: unique symbol;
-    export const Build: unique symbol;
-    export class EditWrapper {
-        value: any;
-        /**
-         * Used when client is editing value
-         * @param value Value to set
-         */
-        constructor(value: any);
-    }
-}
-declare module "multyx/src/items/undefined" {
-    import type { Agent } from "multyx/src/agents/index";
-    export default class MultyxUndefined {
-        value: undefined;
-        agent: Agent;
-        propertyPath: string[];
-        constructor(agent: Agent, propertyPath: string[]);
-        /**
-         * Send an EditUpdate to all public agents
-         */
-        private relayChanges;
-    }
-}
-declare module "multyx/src/items/value" {
-    import type { Agent, MultyxTeam } from "multyx/src/agents/index";
-    import { RawObject, Value } from "multyx/src/types";
-    import { Build, Edit, Self, Send } from "multyx/src/utils/native";
-    export default class MultyxValue {
-        value: Value;
-        propertyPath: string[];
-        agent: Agent;
-        private publicAgents;
-        disabled: boolean;
-        relayed: boolean;
-        constraints: Map<string, {
-            args: any[];
-            func: (value: Value) => Value | null;
-        }>;
-        manualConstraints: ((value: Value) => Value | null)[];
-        bannedValues: Set<Value>;
-        /**
-         * Create a MultyxItem representation of a primitive
-         * @param value Value to turn into MultyxItem
-         * @param agent Client or MultyxTeam hosting this MultyxItem
-         * @param propertyPath Entire path leading from agent to root
-         */
-        constructor(value: Value | MultyxValue, agent: Agent, propertyPath: string[]);
-        set(value: Value | MultyxValue): boolean;
-        /**
-         * Send an EditUpdate
-         * @param agent Agent to send EditUpdate to, if undefined, send to all public agents
-         */
-        [Send](agent?: Agent): void;
-        /**
-         * Send a ConstraintUpdate
-         */
-        [Self](name: string, args: Value[]): void;
-        /**
-         * Build a constraint table
-         * @returns Constraint table
-         */
-        [Build](): RawObject;
-        /**
-         * Edit the property path
-         * @param newPath New property path to set value at
-         */
-        [Edit](newPath: string[]): void;
-        /**
-         * Set a minimum value for this property
-         * If requested value is lower, the accepted value will be the minimum value
-         * @param value Minimum value to allow
-         * @returns Same multyx object
-         */
-        min: (value: Value | MultyxValue) => this;
-        /**
-         * Set a maximum value for this property
-         * If requested value is higher, the accepted value will be the maximum value
-         * @param value Maximum value to allow
-         * @returns Same multyx object
-         */
-        max: (value: Value | MultyxValue) => this;
-        /**
-         * Only allow integer values for this property
-         * If float is passed, the accepted value will be the floored value
-         */
-        int: () => this;
-        /**
-         * Disallow this property to have specified value
-         * Will revert to previous value if requested value is banned
-         * @param value Value to ban
-         * @returns Same Multyx object
-         */
-        ban: (value: Value | MultyxValue) => this;
-        /**
-         * Create custom constraint for value
-         * Only constrained server-side
-         * @param fn Function accepting requested value and returning either null or accepted value. If this function returns null, the value will not be accepted and the change reverted.
-         * @returns Same MultyxValue
-         */
-        constrain: (fn: ((value: any) => Value | null)) => this;
-        /**
-         * Disable setting value of MultyxValue
-         * @returns Same MultyxValue
-         */
-        disable(): this;
-        /**
-         * Enable setting value of MultyxValue
-         * @returns Same MultyxValue
-         */
-        enable(): this;
-        relay(): true | this;
-        unrelay(): this;
-        /**
-         * Publicize MultyxValue from specific MultyxTeam
-         * @param team MultyxTeam to share MultyxValue to
-         * @returns Same MultyxValue
-         */
-        addPublic(team: MultyxTeam): this;
-        /**
-         * Privitize MultyxValue from specific MultyxTeam
-         * @param team MultyxTeam to hide MultyxValue from
-         * @returns Same MultyxValue
-         */
-        removePublic(team: MultyxTeam): this;
-        /**
-         * Check if MultyxValue is visible to specific MultyxTeam
-         * @param team MultyxTeam to check for visibility from
-         * @returns Boolean, true if MultyxValue is visible to team, false otherwise
-         */
-        isPublic(team: MultyxTeam): boolean;
-        toString: () => string;
-        valueOf: () => Value;
-        [Symbol.toPrimitive]: () => Value;
-    }
-}
-declare module "multyx/src/items/router" {
-    export default function MultyxItemRouter(data: any): any;
-}
-declare module "multyx/src/items/object" {
-    import MultyxValue from "multyx/src/items/value";
-    import { MultyxItem } from "multyx/src/items/index";
-    import { RawObject } from "multyx/src/types";
-    import { Edit, Get, Build } from "multyx/src/utils/native";
-    import type { Agent, MultyxTeam } from "multyx/src/agents/index";
-    export default class MultyxObject {
-        data: {
-            [key: string]: MultyxItem;
-        };
-        propertyPath: string[];
-        agent: Agent;
-        disabled: boolean;
-        relayed: boolean;
-        private publicTeams;
+declare module "src/agents/controller" {
+    import type { InputUpdate } from "src/messages/update";
+    import type { Parse } from "src/utils/native";
+    
+    // Forward declare Client to avoid circular imports
+    interface Client {
+        uuid: string;
         [key: string]: any;
-        /**
-         * Create a MultyxItem representation of an object
-         * @param object Object to turn into MultyxItem
-         * @param agent Client or MultyxTeam hosting this MultyxItem
-         * @param propertyPath Entire path from agent to this MultyxObject
-         * @returns MultyxObject
-         */
-        constructor(object: RawObject | MultyxObject, agent: Agent, propertyPath?: string[]);
-        disable(): this;
-        enable(): this;
-        relay(): this;
-        unrelay(): this | undefined;
-        /**
-         * Publicize MultyxValue from specific MultyxTeam
-         * @param team MultyxTeam to share MultyxValue to
-         * @returns Same MultyxValue
-         */
-        addPublic(team: MultyxTeam): this;
-        /**
-         * Privitize MultyxValue from specific MultyxTeam
-         * @param team MultyxTeam to hide MultyxValue from
-         * @returns Same MultyxValue
-         */
-        removePublic(team: MultyxTeam): this;
-        /**
-         * Check if property is in object
-         */
-        has(property: string): boolean;
-        /**
-         * Get the value of a property
-         */
-        get(property: string): import("multyx/src/items").MultyxList | MultyxObject | MultyxValue;
-        /**
-         * Set the explicit value of the property
-         * @example
-         * \`\`\`js
-         * // Server
-         * multyx.on('reset', client => client.player.set('x', 5));
-         *
-         * // Client
-         * client.player.x = 20 * Math.random();
-         * multyx.send('reset');
-         * console.log(client.player.x); // 5
-         * \`\`\`
-         */
-        set(property: string, value: any): MultyxObject | false;
-        /**
-         * Delete property from MultyxObject
-         * @param property Name of property to delete
-         * @returns False if deletion failed, same MultyxObject otherwise
-         */
-        delete(property: string): this;
-        /**
-         * Turn MultyxObject back into regular object
-         * @returns RawObject mirroring shape and values of MultyxObject
-         */
-        get value(): RawObject;
-        /**
-         * Get all properties in object publicized to specific team
-         * @param team MultyxTeam to get public data for
-         * @returns Raw object
-         */
-        [Get](team: MultyxTeam): RawObject;
-        /**
-         * Build a constraint table
-         * @returns Constraint table
-         */
-        [Build](): RawObject;
-        /**
-         * Edit the property path of MultyxObject and any children
-         * @param newPath New property path to take
-         */
-        [Edit](newPath: string[]): void;
-        entries(): [string, any][];
-        keys(): string[];
-        values(): any[];
-        toString: () => string;
-        valueOf: () => RawObject;
-        [Symbol.toPrimitive]: () => RawObject;
     }
-}
-declare module "multyx/src/items/list" {
-    import type { Agent } from "multyx/src/agents/index";
-    import { RawObject, Value } from "multyx/src/types";
-    import MultyxObject from "multyx/src/items/object";
-    import { MultyxItem } from "multyx/src/items/index";
-    export default class MultyxList extends MultyxObject {
-        length: number;
-        allowItemChange: boolean;
-        allowItemAddition: boolean;
-        allowItemDeletion: boolean;
-        get value(): any[];
-        /**
-         * Create a MultyxItem representation of an array
-         * @param list Array to turn into MultyxObject
-         * @param agent Client or MultyxTeam hosting this MultyxItem
-         * @param propertyPath Entire path from agent to this MultyxList
-         * @returns MultyxList
-         */
-        constructor(list: (RawObject | Value | MultyxItem)[], agent: Agent, propertyPath?: string[]);
-        /**
-         * Get the ClientValue object of a property
-         */
-        get(index: string | number): MultyxList | MultyxObject | import("multyx/src/items").MultyxValue;
-        /**
-         * Set the value of the MultyxValue object of a property
-         * @example
-         * \`\`\`js
-         * // Server
-         * multyx.on('reset', client => client.player.set('x', 5));
-         *
-         * // Client
-         * client.player.x = 20 * Math.random();
-         * multyx.send('reset');
-         * console.log(client.player.x); // 5
-         * \`\`\`
-         */
-        set(index: string | number, value: any): this | false;
-        delete(index: number | string): this;
-        push(...items: any[]): number;
-        pop(): MultyxItem | undefined;
-        unshift(...items: any[]): number;
-        shift(): MultyxList | MultyxObject | import("multyx/src/items").MultyxValue | undefined;
-        splice(start: number, deleteCount?: number, ...items: any[]): void;
-        slice(start?: number, end?: number): this;
-        filter(predicate: (value: any, index: number, array: MultyxList) => boolean): void;
-        map(callbackfn: (value: any, index: number, array: MultyxList) => any): void;
-        flat(): void;
-        reduce(callbackfn: (accumulator: any, currentValue: any, index: number, array: MultyxList) => any, startingAccumulator: any): any;
-        reduceRight(callbackfn: (accumulator: any, currentValue: any, index: number, array: MultyxList) => any, startingAccumulator: any): any;
-        reverse(): this;
-        forEach(callbackfn: (value: any, index: number, array: MultyxList) => void): void;
-        every(predicate: (value: any, index: number, array: MultyxList) => boolean): boolean;
-        some(predicate: (value: any, index: number, array: MultyxList) => boolean): boolean;
-        find(predicate: (value: any, index: number, array: MultyxList) => boolean): MultyxList | MultyxObject | import("multyx/src/items").MultyxValue | undefined;
-        findIndex(predicate: (value: any, index: number, array: MultyxList) => boolean): number;
-        deorder(): MultyxItem[];
-        deorderEntries(): [number, MultyxItem][];
-        entries(): [any, any][];
-        keys(): any[];
-        values(): any[];
-        [Symbol.iterator](): Iterator<MultyxItem>;
-        toString: () => string;
-        valueOf: () => any[];
-        [Symbol.toPrimitive]: () => any[];
-    }
-}
-declare module "multyx/src/items/index" {
-    import MultyxList from "multyx/src/items/list";
-    import MultyxObject from "multyx/src/items/object";
-    import MultyxValue from "multyx/src/items/value";
-    import MultyxUndefined from "multyx/src/items/undefined";
-    type MultyxItem<T = any> = T extends any[] ? MultyxList : T extends object ? MultyxObject : MultyxValue;
-    export { MultyxList, MultyxObject, MultyxValue, MultyxItem, MultyxUndefined };
-}
-declare module "multyx/src/agents/controller" {
-    import Message from "multyx/src/messages/message";
-    import { Parse } from "multyx/src/utils/native";
-    import type Client from "multyx/src/agents/client";
     export enum Input {
         MouseMove = "mousemove",
         MouseDown = "mousedown",
@@ -477,7 +310,7 @@ declare module "multyx/src/agents/controller" {
         Enter = "Enter",
         Escape = "Escape",
         Delete = "Delete",
-        Game = "Game",
+        Space = "Space",
         CapsLock = "CapsLock",
         LeftShift = "ShiftLeft",
         RightShift = "ShiftRight",
@@ -526,15 +359,23 @@ declare module "multyx/src/agents/controller" {
          * Parse an input update from client
          * @param msg Message containing input data
          */
-        [Parse](msg: Message): void;
+        [Parse](update: InputUpdate): void;
     }
 }
-declare module "multyx/src/agents/team" {
-    import { MultyxServer } from "multyx/src/index";
-    import { RawObject } from "multyx/src/types";
-    import { Get } from "multyx/src/utils/native";
-    import { MultyxObject, MultyxItem } from "multyx/src/items/index";
-    import type Client from "multyx/src/agents/client";
+declare module "src/agents/team" {
+    import type { RawObject } from "src/types";
+    import type { Get } from "src/utils/native";
+    import type { MultyxObject, MultyxItem } from "src/items";
+    
+    // Forward declare to avoid circular imports
+    interface MultyxServer {
+        [key: string]: any;
+    }
+    
+    interface Client {
+        uuid: string;
+        [key: string]: any;
+    }
     export default class MultyxTeam {
         private _clients;
         private public;
@@ -589,185 +430,440 @@ declare module "multyx/src/agents/team" {
         [Get](): Map<Client, RawObject>;
     }
 }
-declare module "multyx/src/agents/client" {
-    import type { RawObject } from "multyx/src/types";
-    import type { MultyxServer } from "multyx/src/index";
-    import { MultyxObject } from "multyx/src/items/index";
-    import { Parse } from "multyx/src/utils/native";
-    import { Controller, ControllerState } from "multyx/src/agents/controller";
-    import type MultyxTeam from "multyx/src/agents/team";
+declare module "src/agents/client" {
+    import type { RawObject } from "src/types";
+    import type { MultyxObject } from "src/items";
+    import type { Parse } from "src/utils/native";
+    import type { Controller, ControllerState } from "src/agents/controller";
+    
+    // Forward declare to avoid circular imports
+    interface MultyxServer {
+        [key: string]: any;
+    }
+    
+    interface MultyxTeam {
+        uuid: string;
+        [key: string]: any;
+    }
     export default class Client {
         self: MultyxObject;
         controller: Controller;
         teams: Set<MultyxTeam>;
         server: MultyxServer;
         uuid: string;
+        warnings: number;
+        networkIssues: number;
         updateSize: number;
         joinTime: number;
         clients: Client[];
         onUpdate: (deltaTime: number, controllerState: ControllerState) => void;
+        private space;
         constructor(server: MultyxServer);
-        send(eventName: string, data: any): void;
+        on(eventName: string, callback: (data: any) => any): void;
+        send(eventName: string, data?: any): void;
+        await(eventName: string, data?: any): Promise<unknown>;
+        /**
+         * Set the space of the client
+         * @param space
+         */
+        setSpace(space: string): void;
+        /**
+         * Get the space of the client
+         */
+        getSpace(): string;
         /**
          * Create client-side representation of client object
          */
         [Parse](): RawObject;
     }
 }
-declare module "multyx/src/agents/index" {
-    import Client from "multyx/src/agents/client";
-    import MultyxTeam from "multyx/src/agents/team";
-    import { Controller, ControllerState, Input } from "multyx/src/agents/controller";
+declare module "src/agents/index" {
+    import type Client from "src/agents/client";
+    import type MultyxTeam from "src/agents/team";
+    import type { Controller, ControllerState, Input } from "src/agents/controller";
     type Agent = Client | MultyxTeam;
     export { Agent, Client, Controller, ControllerState, Input, MultyxTeam };
 }
-declare module "multyx/src/messages/event" {
-    import { Client } from "multyx/src/agents/index";
-    import { Callback } from "multyx/src/types";
-    export const Events: {
-        Connect: symbol;
-        Disconnect: symbol;
-        Update: symbol;
-        PostUpdate: symbol;
-        Edit: symbol;
-        Input: symbol;
-        Any: symbol;
-        Native: symbol;
-        Custom: symbol;
-    };
-    export type EventName = typeof Events[keyof typeof Events] | string;
-    export class Event {
-        eventName: EventName;
-        callback: Callback;
-        saveHistory: boolean;
-        history: {
-            time: number;
-            client: Client | undefined;
-            data: any;
-            result: any;
-        }[];
-        constructor(eventName: EventName, callback: Callback);
-        call(client?: Client | undefined, data?: any): void;
-        delete(): void;
+declare module "src/items/router" {
+    export default function MultyxItemRouter(data: any): any;
+}
+declare module "src/items/list" {
+    import type { RawObject, Value } from "src/types";
+    import type { MultyxItem } from "src/items";
+    import type { Build, Get, Self } from "src/utils/native";
+    
+    // Forward declare to avoid circular imports
+    type Agent = any;
+    interface MultyxTeam {
+        uuid: string;
+        [key: string]: any;
     }
-}
-declare module "multyx/src/options" {
-    import type { Server } from "http";
-    import type { ServerOptions } from "ws";
-    export type Options = {
-        tps?: number;
-        port?: number;
-        server?: Server;
-        removeDisconnectedClients?: boolean;
-        respondOnFrame?: boolean;
-        sendConnectionUpdates?: boolean;
-        websocketOptions?: ServerOptions;
-    };
-    export const DefaultOptions: Options;
-}
-declare module "multyx/src/index" {
-    import { WebSocket } from 'ws';
-    import { Callback, RawObject } from "multyx/src/types";
-    import { Client, Input, Controller, ControllerState, MultyxTeam } from "multyx/src/agents/index";
-    import { MultyxItem, MultyxList, MultyxObject, MultyxUndefined, MultyxValue } from "multyx/src/items/index";
-    import { SelfUpdate, Update } from "multyx/src/messages/update";
-    import { Event, EventName, Events } from "multyx/src/messages/event";
-    import { Edit, Self, Build, Send } from "multyx/src/utils/native";
-    import { Options } from "multyx/src/options";
-    export { Client, Input, Controller, ControllerState, Events, MultyxValue, MultyxList, MultyxObject, MultyxTeam, MultyxServer, Options, RawObject };
-    class MultyxServer {
-        tps: number;
-        events: Map<EventName, Event[]>;
-        all: MultyxTeam;
-        updates: Map<Client, Update[]>;
-        lastFrame: number;
-        deltaTime: number;
-        options: Options;
-        ws: WeakMap<Client, WebSocket>;
-        constructor(options?: Options | Callback, callback?: Callback);
+    export default class MultyxList<T = any> {
+        data: MultyxItem<T>[];
+        propertyPath: string[];
+        agent: Agent;
+        disabled: boolean;
+        relayed: boolean;
+        allowItemChange: boolean;
+        allowItemAddition: boolean;
+        allowItemDeletion: boolean;
+        private publicTeams;
+        private writeCallbacks;
+        [key: string]: any;
+        get value(): any[];
+        get relayedValue(): any[];
+        get length(): number;
+        set length(length: number);
+        private sendShiftOperation;
         /**
-         * Setup connection between server and client, including
-         * sending client all initialization information, and relaying
-         * public information to all other clients
+         * Create a MultyxItem representation of an array
+         * @param list Array to turn into MultyxObject
+         * @param agent Client or MultyxTeam hosting this MultyxItem
+         * @param propertyPath Entire path from agent to this MultyxList
+         * @returns MultyxList
+         */
+        constructor(list: (RawObject | Value | MultyxItem<T>)[], agent: Agent, propertyPath?: string[]);
+        disable(): this;
+        enable(): this;
+        relay(): this;
+        unrelay(): this;
+        /**
+         * Publicize MultyxValue from specific MultyxTeam
+         * @param team MultyxTeam to share MultyxValue to
+         * @returns Same MultyxValue
+         */
+        addPublic(team: MultyxTeam): this;
+        /**
+         * Privitize MultyxValue from specific MultyxTeam
+         * @param team MultyxTeam to hide MultyxValue from
+         * @returns Same MultyxValue
+         */
+        removePublic(team: MultyxTeam): this;
+        has(index: number): boolean;
+        /**
+         * Get the value of a property
+         */
+        get(property: number | string[]): MultyxItem | undefined;
+        /**
+         * Set the value of the MultyxValue object of a property
+         * @example
+         * \`\`\`js
+         * // Server
+         * multyx.on('reset', client => client.player.set('x', 5));
          *
-         * @param ws Websocket object from connection
-         * @returns Client object
+         * // Client
+         * client.position[1] = 20 * Math.random();
+         * multyx.send('reset');
+         * console.log(client.position[1]); // 5
+         * \`\`\`
          */
-        private connectionSetup;
-        private parseCustomMessage;
-        private parseNativeMessage;
-        private parseEditUpdate;
-        private addOperation;
+        set(index: string | number, value: any): this | false;
+        delete(index: string | number): this;
+        await(index: number): Promise<any>;
         /**
-         * Turn update list into smaller update list by combining data
-         * from the same MultyxObject
-         * @param updates List of updates to compress
-         * @returns Compressed updates
+         * Create a callback that gets called whenever the object is edited
+         * @param index Index to listen for writes on
+         * @param callback Function to call whenever object is edited
+         * @returns Event object representing write callback
          */
-        private compressUpdates;
+        onWrite(index: number, callback: (v: any) => void): any;
         /**
-         * Send all updates in past frame to clients
+         * Get all properties in list publicized to specific team
+         * @param team MultyxTeam to get public data for
+         * @returns Raw object
          */
-        private sendUpdates;
+        [Get](team: MultyxTeam): RawObject;
         /**
-         * Create an EditUpdate event to send to list of clients
-         * @param item MultyxItem to relay state of
-         * @param clients Set of all clients to relay event to
+         * Build a constraint table
+         * @returns Constraint table
          */
-        [Edit](item: MultyxItem | MultyxUndefined, clients: Set<Client>): void;
-        /**
-         * Create a SelfUpdate event to send to client
-         * @param property Self property being updated
-         */
-        [Self](client: Client, property: typeof SelfUpdate.Properties[number], data: any): void;
-        /**
-         * Send message to client
-         * @param client Client to send to
-         * @param message Message to send
-         */
-        [Build](client: Client, message: string): void;
-        /**
-         * Create a ResponseUpdate to respond to client
-         * @param client Client to send response to
-         * @param eventName Name of event responding to
-         * @param response Response
-         */
-        [Send](client: Client, eventName: string, response: any): void;
-        /**
-         * Create an event listener for any MultyxEvents
-         * @param event
-         * @param callback
-         * @returns Event listener object
-         */
-        on(event: EventName, callback: (client: Client, data: any) => any): Event;
-        /**
-         * Apply a function to all connected clients, and all clients that will ever be connected
-         * @param callback
-         */
-        forAll(callback: Callback): void;
+        [Build](): RawObject[];
+        [Self](newPath: string[]): void;
+        push(...items: any[]): number;
+        pop(): MultyxItem<T> | undefined;
+        unshift(...items: any[]): number;
+        shift(): any;
+        splice(start: number, deleteCount?: number, ...items: any[]): MultyxItem<T>[];
+        setSplice(start: number, deleteCount?: number, ...items: any[]): MultyxItem<T>[];
+        slice(start?: number, end?: number): MultyxItem<T>[];
+        setSlice(start?: number, end?: number): this;
+        filter(predicate: (value: any, index: number, array: MultyxList) => boolean): boolean[];
+        setFilter(predicate: (value: any, index: number, array: MultyxList) => boolean): this;
+        map(callbackfn: (value: any, index: number, array: MultyxList) => any): any[];
+        setMap(callbackfn: (value: any, index: number, array: MultyxList) => any): this;
+        flat(): any[];
+        setFlat(): void;
+        reduce(callbackfn: (accumulator: any, currentValue: any, index: number, array: MultyxList) => any, startingAccumulator: any): any;
+        reduceRight(callbackfn: (accumulator: any, currentValue: any, index: number, array: MultyxList) => any, startingAccumulator: any): any;
+        reverse(): this;
+        forEach(callbackfn: (value: any, index: number, array: MultyxList) => void): void;
+        every(predicate: (value: any, index: number, array: MultyxList) => boolean): boolean;
+        some(predicate: (value: any, index: number, array: MultyxList) => boolean): boolean;
+        find(predicate: (value: any, index: number, array: MultyxList) => boolean): any;
+        findIndex(predicate: (value: any, index: number, array: MultyxList) => boolean): number;
+        entries(): [any, any][];
+        keys(): any[];
+        values(): any[];
+        [Symbol.iterator](): Iterator<MultyxItem<T>>;
+        toString: () => string;
+        valueOf: () => any[];
+        [Symbol.toPrimitive]: () => any[];
     }
 }
-declare module "multyx" {
-    import * as Multyx from "multyx/src/index";
-    export const Client: typeof Multyx.Client;
-    export const Controller: typeof Multyx.Controller;
-    export const MultyxTeam: typeof Multyx.MultyxTeam;
-    export const Events: {
-        Connect: symbol;
-        Disconnect: symbol;
-        Update: symbol;
-        PostUpdate: symbol;
-        Edit: symbol;
-        Input: symbol;
-        Any: symbol;
-        Native: symbol;
-        Custom: symbol;
-    };
-    export const Input: typeof Multyx.Input;
-    export const MultyxServer: typeof Multyx.MultyxServer;
-    export type MultyxObject = Multyx.MultyxObject;
-    export type MultyxList = Multyx.MultyxList;
-    export type MultyxValue = Multyx.MultyxValue;
-    export default Multyx;
+declare module "src/items/value" {
+    import type { RawObject, Value } from "src/types";
+    import type { Build, Get, Send, Self } from "src/utils/native";
+    
+    // Forward declare to avoid circular imports
+    type Agent = any;
+    interface MultyxTeam {
+        uuid: string;
+        [key: string]: any;
+    }
+    export default class MultyxValue<T = Value | undefined> {
+        value: T;
+        propertyPath: string[];
+        agent: Agent;
+        private publicAgents;
+        disabled: boolean;
+        relayed: boolean;
+        constraints: Map<string, {
+            args: any[];
+            func: (value: T) => T | null;
+        }>;
+        manualConstraints: ((value: T) => T | null)[];
+        bannedValues: Set<T>;
+        get relayedValue(): T | undefined;
+        /**
+         * Create a MultyxItem representation of a primitive
+         * @param value Value to turn into MultyxItem
+         * @param agent Client or MultyxTeam hosting this MultyxItem
+         * @param propertyPath Entire path leading from agent to root
+         */
+        constructor(value: T | MultyxValue<T>, agent: Agent, propertyPath: string[]);
+        set(value: T | MultyxValue<T>): boolean;
+        /**
+         * Send an EditUpdate
+         * @param agent Agent to send EditUpdate to, if undefined, send to all public agents
+         */
+        [Send](agent?: Agent): void;
+        /**
+         * Send a ConstraintUpdate
+         */
+        [Get](name: string, args: any[]): void;
+        /**
+         * Build a constraint table
+         * @returns Constraint table
+         */
+        [Build](): RawObject;
+        /**
+         * Edit the property path
+         * @param newPath New property path to set value at
+         */
+        [Self](newPath: string[], relay?: boolean): void;
+        /**
+         * Set a minimum value for this property
+         * If requested value is lower, the accepted value will be the minimum value
+         * @param value Minimum value to allow
+         * @returns Same multyx object
+         */
+        min: (value: T | MultyxValue<T>) => this;
+        /**
+         * Set a maximum value for this property
+         * If requested value is higher, the accepted value will be the maximum value
+         * @param value Maximum value to allow
+         * @returns Same multyx object
+         */
+        max: (value: T | MultyxValue<T>) => this;
+        /**
+         * Only allow integer values for this property
+         * If float is passed, the accepted value will be the floored value
+         */
+        int: () => this;
+        /**
+         * Disallow this property to have specified value
+         * Will revert to previous value if requested value is banned
+         * @param value Value to ban
+         * @returns Same Multyx object
+         */
+        ban: (value: T | MultyxValue<T>) => this;
+        /**
+         * Create custom constraint for value
+         * Only constrained server-side
+         * @param fn Function accepting requested value and returning either null or accepted value. If this function returns null, the value will not be accepted and the change reverted.
+         * @returns Same MultyxValue
+         */
+        constrain: (fn: ((value: any) => T | null)) => this;
+        /**
+         * Disable setting value of MultyxValue
+         * @returns Same MultyxValue
+         */
+        disable(): this;
+        /**
+         * Enable setting value of MultyxValue
+         * @returns Same MultyxValue
+         */
+        enable(): this;
+        relay(): this;
+        unrelay(): this;
+        /**
+         * Publicize MultyxValue from specific MultyxTeam
+         * @param team MultyxTeam to share MultyxValue to
+         * @returns Same MultyxValue
+         */
+        addPublic(team: MultyxTeam): this;
+        /**
+         * Privitize MultyxValue from specific MultyxTeam
+         * @param team MultyxTeam to hide MultyxValue from
+         * @returns Same MultyxValue
+         */
+        removePublic(team: MultyxTeam): this;
+        /**
+         * Check if MultyxValue is visible to specific MultyxTeam
+         * @param team MultyxTeam to check for visibility from
+         * @returns Boolean, true if MultyxValue is visible to team, false otherwise
+         */
+        isPublic(team: MultyxTeam): boolean;
+        toString: () => string;
+        valueOf: () => T;
+        [Symbol.toPrimitive]: () => T;
+    }
 }
-//# sourceMappingURL=index.d.ts.map`;
+declare module "src/items/object" {
+    import type { MultyxItem, MultyxObjectData } from "src/items";
+    import type { RawObject } from "src/types";
+    import type { Get, Build, Self } from "src/utils/native";
+    
+    // Forward declare to avoid circular imports
+    type Agent = any;
+    interface MultyxTeam {
+        uuid: string;
+        [key: string]: any;
+    }
+    export default interface MultyxObject<T extends object = object> {
+        [key: string]: any;
+    }
+    export default class MultyxObject<T extends object = object> {
+        data: MultyxObjectData<T>;
+        propertyPath: string[];
+        agent: Agent;
+        disabled: boolean;
+        relayed: boolean;
+        private publicTeams;
+        /**
+         * Turn MultyxObject back into regular object
+         * @returns RawObject mirroring shape and values of MultyxObject
+         */
+        get value(): RawObject;
+        /**
+         * Get the value of MultyxObject that is relayed to public agents
+         * @returns RawObject mirroring shape and values of relayed MultyxObject
+         */
+        get relayedValue(): RawObject;
+        /**
+         * Create a MultyxItem representation of an object
+         * @param object Object to turn into MultyxItem
+         * @param agent Client or MultyxTeam hosting this MultyxItem
+         * @param propertyPath Entire path from agent to this MultyxObject
+         * @returns MultyxObject
+         */
+        constructor(object: RawObject | MultyxObject, agent: Agent, propertyPath?: string[]);
+        disable(): this;
+        enable(): this;
+        relay(): this;
+        unrelay(): this;
+        /**
+         * Publicize MultyxValue from specific MultyxTeam
+         * @param team MultyxTeam to share MultyxValue to
+         * @returns Same MultyxValue
+         */
+        addPublic(team: MultyxTeam): this;
+        /**
+         * Privitize MultyxValue from specific MultyxTeam
+         * @param team MultyxTeam to hide MultyxValue from
+         * @returns Same MultyxValue
+         */
+        removePublic(team: MultyxTeam): this;
+        /**
+         * Check if property is in object
+         */
+        has(property: string): boolean;
+        /**
+         * Get the value of a property
+         */
+        get(property: string | string[]): MultyxItem | undefined;
+        /**
+         * Set the explicit value of the property
+         * @example
+         * \`\`\`js
+         * // Server
+         * multyx.on('reset', client => client.player.set('x', 5));
+         *
+         * // Client
+         * client.player.x = 20 * Math.random();
+         * multyx.send('reset');
+         * console.log(client.player.x); // 5
+         * \`\`\`
+         */
+        set(property: string, value: any): MultyxObject | false;
+        /**
+         * Delete property from MultyxObject
+         * @param property Name of property to delete
+         * @returns False if deletion failed, same MultyxObject otherwise
+         */
+        delete(property: string): this;
+        /**
+         * Wait for a property in object to be defined
+         * @param property Name of property in object to wait for
+         * @returns Promise that resolves once object[property] is defined
+         */
+        await(property: string): Promise<any>;
+        /**
+         * Create a callback that gets called whenever the object is edited
+         * @param property Property to listen for writes on
+         * @param callback Function to call whenever object is edited
+         * @returns Event object representing write callback
+         */
+        onWrite(property: string, callback: (v: any) => void): any;
+        /**
+         * Get all properties in object publicized to specific team
+         * @param team MultyxTeam to get public data for
+         * @returns Raw object
+         */
+        [Get](team: MultyxTeam): RawObject;
+        /**
+         * Build a constraint table
+         * @returns Constraint table
+         */
+        [Build](): RawObject;
+        /**
+         * Edit the property path of MultyxObject and any children
+         * @param newPath New property path to take
+         */
+        [Self](newPath: string[]): void;
+        entries(): [string, any][];
+        keys(): string[];
+        values(): any[];
+        toString: () => string;
+        valueOf: () => RawObject;
+        [Symbol.toPrimitive]: () => RawObject;
+    }
+}
+declare module "src/items/index" {
+    import type MultyxList from "src/items/list";
+    import type MultyxObject from "src/items/object";
+    import type MultyxValue from "src/items/value";
+    function IsMultyxItem(data: any): data is MultyxItem;
+    type MultyxItem<T = any> = T extends any[] ? MultyxList<T[number]> & {
+        [K in keyof T]: MultyxItem<T[K]>;
+    } : T extends object ? MultyxObject<T> & {
+        [K in keyof T]: MultyxItem<T[K]>;
+    } : T extends undefined ? MultyxValue<T> : MultyxValue<T>;
+    type MultyxObjectData<T extends object> = {
+        [K in keyof T]: MultyxItem<T[K]>;
+    } & {
+        [key: string]: MultyxItem<any>;
+    };
+    export { IsMultyxItem, MultyxList, MultyxObject, MultyxValue, MultyxItem, MultyxObjectData };
+}
+//# sourceMappingURL=bundle.d.ts.map`;

@@ -42,7 +42,7 @@ export function ScopeItem({
 }
 
 export function BuildDeclarationString(scopeItems: ScopeItem[], nodes: { [key: string]: WorkspaceNode }) {
-    const globalDeclarations = "import * as Multyx from 'multyx/src/index';\nexport {};\ndeclare global {\n" + scopeItems.map(scopeItem => {
+    const globalDeclarations = "import * as Multyx from 'src/index';\nexport {};\ndeclare global {\n" + scopeItems.map(scopeItem => {
         let typeString = scopeItem.typeString;
 
         if(typeString == "Client") return `\tconst ${scopeItem.name}: Multyx.Client;`;
@@ -61,7 +61,7 @@ export function BuildDeclarationString(scopeItems: ScopeItem[], nodes: { [key: s
             const interfaceName = interfaceMatch ? interfaceMatch[1] : 'InteractiveSchema';
             
             // Create a custom type that extends MultyxTeam with the specific self property
-            return `\t${interactiveNode.node.schema}\n\tconst ${scopeItem.name}: Multyx.MultyxTeam & { self: ${interfaceName}['self'] };`;
+            return `\t${interactiveNode.node.schema}\n\tconst ${scopeItem.name}: Multyx.MultyxTeam & { self: Multyx.MultyxItem<${interfaceName}['self']> };`;
         }
 
         if(typeString == "Function") {
