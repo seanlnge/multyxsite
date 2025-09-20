@@ -20,15 +20,14 @@ function setupMultyxMarkerFilter(editor: editor.IStandaloneCodeEditor, monaco: M
     const model = editor.getModel()!;
     const TS_OWNER = "typescript"; // TS/JS markers
     const is2322 = (code: unknown) => code === 2322 || code === "2322" || (typeof code === "object" && (code as any).value === 2322);
+    const is2352 = (code: unknown) => code === 2352 || code === "2352" || (typeof code === "object" && (code as any).value === 2352);
 
     // Tweak these if your types differ a bit:
     function shouldDrop(m: editor.IMarkerData): boolean {
         if ((m as any).owner !== "typescript") return false;
-        if (!is2322(m.code)) return false;
-        // Hide only when the message mentions MultyxValue and a primitive on the other side
-        const hasMultyx = MULTYX_PAIR.test(m.message);
-        const hasPrimitive = /(number|string|boolean|bigint|null|undefined)/.test(m.message);
-        return hasMultyx && hasPrimitive;
+        if (!is2322(m.code) && !is2352(m.code)) return false;
+        // Hide only when the message mentions MultyxValue
+        return MULTYX_PAIR.test(m.message);
     }
     
     function filterTsMarkersForModel(m: editor.ITextModel) {
