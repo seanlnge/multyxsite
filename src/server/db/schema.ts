@@ -13,7 +13,7 @@ import {
     varchar,
 } from "drizzle-orm/pg-core";
 import { type AdapterAccount } from "next-auth/adapters";
-import { WorkspaceFunction, WorkspaceInteractive, WorkspaceSpace, WorkspaceTrigger, WorkspaceClient, WorkspaceSignal } from "~/lib/templates";
+import { WorkspaceFunction, WorkspaceInteractive, WorkspaceSpace, WorkspaceTrigger, WorkspaceClient, WorkspaceSignal } from "~/lib/types";
 
 export const createTable = pgTableCreator((name) => `multyxsite_${name}`);
 

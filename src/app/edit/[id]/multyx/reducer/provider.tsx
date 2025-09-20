@@ -46,7 +46,8 @@ export function ClientEditorProvider({
             language: codeObject?.language ?? "ts",
             persistent: false,
             codeName: codeObject?.codeName ?? "Untitled",
-            references: codeObject?.references ?? []
+            references: codeObject?.references ?? [],
+            async: codeObject?.async ?? false
         };
         return acc;
     }, {});

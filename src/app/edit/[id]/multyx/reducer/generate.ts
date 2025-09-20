@@ -10,7 +10,8 @@ const GenerateCode = (code: string, fromNode: string, uuid: string, codeName: st
     persistent: false,
     codeName,
     references: [],
-    language
+    language,
+    async: false
 });
 
 export function createNode(nodeType: "interactive" | "function" | "trigger" | "space" | "signal", nodeName: string, workspaceId: number): { node: WorkspaceNode | undefined, codes: WorkspaceCode[] } {
@@ -27,12 +28,12 @@ export function createNode(nodeType: "interactive" | "function" | "trigger" | "s
                     nodeName,
                     workspaceId,
                     node: {
-                        code: { uuid: codeUuid, references: [], language: "ts" },
+                        code: { uuid: codeUuid, references: [], language: "ts", async: false },
                         parameters: [],
                         returnType: "void"
                     }
                 },
-                codes: [GenerateCode(initCode, nodeId, codeUuid, "Function")]
+                codes: [GenerateCode(initCode, nodeId, codeUuid, "Function", "ts")]
             }
         }
 
@@ -54,10 +55,10 @@ export function createNode(nodeType: "interactive" | "function" | "trigger" | "s
                     workspaceId,
                     node: {
                         events: {
-                            initialize: { uuid: initializeCodeUuid, references: [], language: "ts" },
-                            join: { uuid: joinCodeUuid, references: [], language: "ts" },
-                            leave: { uuid: leaveCodeUuid, references: [], language: "ts" },
-                            update: { uuid: updateCodeUuid, references: [], language: "ts" }
+                            initialize: { uuid: initializeCodeUuid, references: [], language: "ts", async: false },
+                            join: { uuid: joinCodeUuid, references: [], language: "ts", async: false },
+                            leave: { uuid: leaveCodeUuid, references: [], language: "ts", async: false },
+                            update: { uuid: updateCodeUuid, references: [], language: "ts", async: false }
                         },
                         states: {},
                         schema: `interface ${interfaceName}Schema {\n\tself: {\n\t\t// Define the schema for ${nodeName}.self\n\t};\n}`
@@ -83,7 +84,7 @@ export function createNode(nodeType: "interactive" | "function" | "trigger" | "s
                     nodeName,
                     workspaceId,
                     node: {
-                        code: {uuid: triggerCodeUuid, references: [], language: "ts" },
+                        code: {uuid: triggerCodeUuid, references: [], language: "ts", async: false },
                         condition: {
                             positive: true,
                             and: null,
@@ -112,9 +113,9 @@ export function createNode(nodeType: "interactive" | "function" | "trigger" | "s
                     nodeName,
                     workspaceId,
                     node: {
-                        code: { uuid: jsUuid, references: [], language: "js" },
-                        html: { uuid: htmlUuid, references: [], language: "html" },
-                        css: { uuid: cssUuid, references: [], language: "css" }
+                        code: { uuid: jsUuid, references: [], language: "js", async: false },
+                        html: { uuid: htmlUuid, references: [], language: "html", async: false },
+                        css: { uuid: cssUuid, references: [], language: "css", async: false }
                     }
                 },
                 codes: [

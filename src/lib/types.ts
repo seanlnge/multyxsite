@@ -98,6 +98,8 @@ export const WorkspaceTriggerConditionSchema: ZodType<WorkspaceTriggerCondition>
 export const WorkspaceCodeSchema = z.object({
     uuid: z.string(),
     references: z.array(z.string()),
+    language: z.enum(["ts", "js", "html", "css"]),
+    async: z.boolean(),
 });
 
 export const WorkspaceTriggerSchema = z.object({
@@ -141,6 +143,14 @@ export const WorkspaceClientSchema = z.object({
 export const WorkspaceSignalSchema = z.object({
     typeString: z.string(),
 });
+
+export type WorkspaceTrigger = z.infer<typeof WorkspaceTriggerSchema>;
+export type WorkspaceInteractive = z.infer<typeof WorkspaceInteractiveSchema>;
+export type WorkspaceFunction = z.infer<typeof WorkspaceFunctionSchema>;
+export type WorkspaceSpace = z.infer<typeof WorkspaceSpaceSchema>;
+export type WorkspaceClient = z.infer<typeof WorkspaceClientSchema>;
+export type WorkspaceSignal = z.infer<typeof WorkspaceSignalSchema>;
+export type WorkspaceCode = z.infer<typeof WorkspaceCodeSchema>;
 
 // Zod schema for workspace node
 export const zodNodeSchema = z.object({

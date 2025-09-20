@@ -1,5 +1,5 @@
 import type { ChangeTracker } from "./changes";
-import type { WorkspaceFunction, WorkspaceInteractive, WorkspaceSpace, WorkspaceTrigger, WorkspaceClient, WorkspaceSignal, WorkspaceCode as TemplateWorkspaceCode } from "~/lib/templates";
+import type { WorkspaceFunction, WorkspaceInteractive, WorkspaceSpace, WorkspaceTrigger, WorkspaceClient, WorkspaceSignal } from "~/lib/types";
 
 export type WorkspaceNode<T extends "trigger" | "interactive" | "function" | "space" | "client" | "signal" = "trigger" | "interactive" | "function" | "space" | "client" | "signal"> = {
     nodeId: string;
@@ -27,6 +27,7 @@ export type WorkspaceCode = {
     persistent: boolean;
     codeName: string;
     references: string[]; // Array of node UUIDs that are referenced in this code
+    async: boolean;
 }
 
 export type EditorState = {
@@ -123,6 +124,9 @@ export type EditorStateAPI = {
     addCodeReference: (codeUuid: string, nodeId: string) => void;
     removeCodeReference: (codeUuid: string, nodeId: string) => void;
     
+    // Code async actions
+    updateCodeAsync: (codeUuid: string, async: boolean) => void;
+    
     // Change tracking methods
     getChanges: () => any[];
     hasUnsavedChanges: () => boolean;
@@ -161,6 +165,7 @@ export type EditorAction =
     | { type: "renameInteractiveState"; payload: { nodeId: string; oldStateName: string; newStateName: string } }
     | { type: "addCodeReference"; payload: { codeUuid: string; nodeId: string } }
     | { type: "removeCodeReference"; payload: { codeUuid: string; nodeId: string } }
+    | { type: "updateCodeAsync"; payload: { codeUuid: string; async: boolean } }
     | { type: "clearChanges" }
     | { type: "markSaved" }
     | { type: "updateNodeId"; payload: { oldId: string; newId: string } }

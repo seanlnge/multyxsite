@@ -1,5 +1,5 @@
 import { useCallback, useReducer, useRef } from "react";
-import { WorkspaceTrigger, WorkspaceInteractive, WorkspaceFunction, WorkspaceSpace, WorkspaceClient, WorkspaceCode as TemplateWorkspaceCode } from "~/lib/templates";
+import { WorkspaceTrigger, WorkspaceInteractive, WorkspaceFunction, WorkspaceSpace, WorkspaceClient, WorkspaceCode as TemplateWorkspaceCode } from "~/lib/types";
 import { WorkspacePlugin } from "~/lib/types";
 import { getAllCodes, getCodeObject, randomUUID } from "../utils";
 import { EditorAction, EditorState, WorkspaceCode, WorkspaceNode } from "./types";
@@ -511,7 +511,8 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 persistent: false,
                 codeName: stateName,
                 references: [],
-                language: "ts"
+                language: "ts",
+                async: false
             };
 
             interactive.states[stateName] = newStateCode;
@@ -610,6 +611,32 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             codeInNode.references = codeInNode.references.filter(ref => ref !== nodeId);
 
             return { ...state };
+        }
+        
+        case "updateCodeAsync": {
+            const { codeUuid, async } = action.payload;
+
+            // Verify that the code exists
+            const codeObject = state.codes[codeUuid];
+            if(!codeObject) return state;
+            const nodeObject = state.nodes[codeObject.fromNode];
+            if(!nodeObject) return state;
+
+            // Update the async property in the WorkspaceCode and WorkspaceNode objects
+            codeObject.async = async;
+
+            const codeInNode = getCodeObject(codeUuid, [nodeObject]);
+            if(!codeInNode) return { ...state };
+            codeInNode.async = async;
+
+            // Add to code updates for save system
+            const updatedCodeUpdates = new Set(state.codeUpdates);
+            updatedCodeUpdates.add(codeUuid);
+
+            return { 
+                ...state,
+                codeUpdates: updatedCodeUpdates,
+            };
         }
         
         case "clearChanges": {
@@ -889,6 +916,11 @@ export function useEditorState(
         }, [dispatch]),
         removeCodeReference: useCallback((codeUuid: string, nodeId: string) => {
             dispatch({ type: "removeCodeReference", payload: { codeUuid, nodeId } });
+        }, [dispatch]),
+        
+        // Code async actions
+        updateCodeAsync: useCallback((codeUuid: string, async: boolean) => {
+            dispatch({ type: "updateCodeAsync", payload: { codeUuid, async } });
         }, [dispatch]),
         
         // Change tracking methods

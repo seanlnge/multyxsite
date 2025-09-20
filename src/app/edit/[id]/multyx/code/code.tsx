@@ -6,13 +6,20 @@ import nightOwl from "../../nightowl.json";
 import { useEffect, useState, useRef, useMemo } from "react";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import { Button } from "~/app/components/ui/button";
-import { PlusIcon } from "lucide-react";
+import { PlusIcon, SettingsIcon } from "lucide-react";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "~/app/components/ui/dropdown-menu";
+import { Checkbox } from "~/app/components/ui/checkbox";
 import { useEditor } from "../reducer/provider";
 import { ScopeItem, BuildDeclarationString } from "./scope";
 import { AddScopeItemsDialog } from "./addscope";
 import { GenerateScopeItems } from "./references";
 import { MultyxTypeDeclaration } from "../../multyx";
-import { WorkspaceInteractive } from "~/lib/templates";
+import { WorkspaceInteractive } from "~/lib/types";
 
 // MultyX marker filter to suppress specific TypeScript errors
 const MULTYX_PAIR = /(MultyxValue<[^>]+>)|(MultyxObject<[^>]+>)|(MultyxList<[^>]+>)/;
@@ -125,10 +132,27 @@ export default function CodeEditor() {
         monacoRef.current?.languages.typescript.typescriptDefaults.setExtraLibs([multyxLib, { content: declarationString, filePath: filePath }]);
     }, [scopeItems, nodesMemo, monacoRef.current, state.currentNode, schema]);
 
+    // Update TypeScript diagnostics when async setting changes
+    useEffect(() => {
+        if(!monacoRef.current || state.currentCode?.language !== "ts") return;
+
+        const ignoreCodes = [1108]; // "return outside function" error
+        if(state.currentCode?.async) {
+            ignoreCodes.push(1375); // "await expressions are only allowed within async functions"
+        }
+        monacoRef.current.languages.typescript.typescriptDefaults.setDiagnosticsOptions({ diagnosticCodesToIgnore: ignoreCodes });
+    }, [state.currentCode?.async, monacoRef.current]);
+
     // When the editor is mounted, add multyx autofill and type definitions
     const monacoMount = (editor: editor.IStandaloneCodeEditor, monaco: Monaco) => {
-        // Ignore the "return outside function" error TS1108
-        if(state.currentCode?.language == "ts") monaco.languages.typescript.typescriptDefaults.setDiagnosticsOptions({ diagnosticCodesToIgnore: [1108] });
+        // Ignore specific TypeScript errors based on code settings
+        if(state.currentCode?.language == "ts") {
+            const ignoreCodes = [1108]; // "return outside function" error
+            if(state.currentCode?.async) {
+                ignoreCodes.push(1375); // "await expressions are only allowed within async functions"
+            }
+            monaco.languages.typescript.typescriptDefaults.setDiagnosticsOptions({ diagnosticCodesToIgnore: ignoreCodes });
+        }
 
         // Set the theme
         monaco.editor.defineTheme('nightowl', nightOwl as any);
@@ -154,8 +178,40 @@ export default function CodeEditor() {
     return (<div className="h-full w-full flex flex-col gap-0">
         {/* Display the variables in scope */}
         <div className="w-full h-10 bg-m-primary-light/20 border-b border-m-primary-light/50">
-            <div className="flex flex-row items-center justify-between w-full h-full">
-                <ScrollArea className="w-full">
+            <div className="flex flex-row items-center w-full h-full">
+                {/* Settings Button - Fixed on the left */}
+                <div className="flex-shrink-0 px-2">
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button 
+                                variant="ghost" 
+                                size="sm" 
+                                className="aspect-square hover:bg-m-primary-light/20"
+                            >
+                                <SettingsIcon className="w-3 h-3" />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start">
+                            <DropdownMenuItem 
+                                className="flex items-center justify-between cursor-pointer"
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    if (state.currentCode) {
+                                        editor.updateCodeAsync(state.currentCode.uuid, !state.currentCode.async);
+                                    }
+                                }}
+                            >
+                                <span>Async</span>
+                                <Checkbox 
+                                    checked={state.currentCode?.async || false}
+                                />
+                            </DropdownMenuItem>
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                </div>
+                
+                {/* Scrollable references area */}
+                <ScrollArea className="flex-1">
                     <div className="flex flex-row items-center gap-2 px-2">
                         {
                             scopeItems.map((scopeItem, index) => {
