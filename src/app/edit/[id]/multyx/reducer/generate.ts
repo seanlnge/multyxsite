@@ -60,7 +60,7 @@ export function createNode(nodeType: "interactive" | "function" | "trigger" | "s
                             update: { uuid: updateCodeUuid, references: [], language: "ts" }
                         },
                         states: {},
-                        schema: `interface ${interfaceName} {\n\tself: {\n\t\t// define the schema for ${nodeName}.self\n\t};\n}`
+                        schema: `interface ${interfaceName}Schema {\n\tself: {\n\t\t// Define the schema for ${nodeName}.self\n\t};\n}`
                     }
                 },
                 codes: [

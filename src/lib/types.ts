@@ -113,30 +113,7 @@ export const WorkspaceInteractiveSchema = z.object({
         leave: WorkspaceCodeSchema,
     }),
     states: z.record(z.string(), WorkspaceCodeSchema),
-    plugin: z.union([
-        z.object({
-            name: z.literal("TurnBasedGame"),
-            settings: z.object({
-                minPlayers: z.number(),
-                maxPlayers: z.number(),
-                turnOrder: z.enum(["sequential", "random"]),
-                turnCount: z.enum(["player-count", "fixed"]),
-                secondsTimeout: z.number(),
-            }),
-        }),
-        z.object({
-            name: z.literal("Lobby"),
-            settings: z.object({}),
-        }),
-        z.object({
-            name: z.literal("Chat"),
-            settings: z.object({
-                cooldownSeconds: z.number(),
-                maxMessages: z.number(),
-                maxMessageLength: z.number(),
-            }),
-        }),
-    ]).optional(),
+    schema: z.string().optional(),
 });
 
 export const WorkspaceFunctionSchema = z.object({

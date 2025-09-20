@@ -14,6 +14,61 @@ import { GenerateScopeItems } from "./references";
 import { MultyxTypeDeclaration } from "../../multyx";
 import { WorkspaceInteractive } from "~/lib/templates";
 
+// MultyX marker filter to suppress specific TypeScript errors
+const MULTYX_PAIR = /(MultyxValue<[^>]+>)|(MultyxObject<[^>]+>)|(MultyxList<[^>]+>)/;
+function setupMultyxMarkerFilter(editor: editor.IStandaloneCodeEditor, monaco: Monaco) {
+    const model = editor.getModel()!;
+    const TS_OWNER = "typescript"; // TS/JS markers
+    const is2322 = (code: unknown) => code === 2322 || code === "2322" || (typeof code === "object" && (code as any).value === 2322);
+
+    // Tweak these if your types differ a bit:
+    function shouldDrop(m: editor.IMarkerData): boolean {
+        if ((m as any).owner !== "typescript") return false;
+        if (!is2322(m.code)) return false;
+        // Hide only when the message mentions MultyxValue and a primitive on the other side
+        const hasMultyx = MULTYX_PAIR.test(m.message);
+        const hasPrimitive = /(number|string|boolean|bigint|null|undefined)/.test(m.message);
+        return hasMultyx && hasPrimitive;
+    }
+    
+    function filterTsMarkersForModel(m: editor.ITextModel) {
+        const all = monaco.editor.getModelMarkers({ resource: m.uri });
+        const keptTs = all.filter((mk: any) => mk.owner === TS_OWNER && !shouldDrop(mk));
+        const keptOthers = all.filter((mk: any) => mk.owner !== TS_OWNER);
+
+        // Replace TS markers with the filtered list
+        monaco.editor.setModelMarkers(m, TS_OWNER, keptTs);
+        // Re-apply non-TS markers under their owners (unchanged)
+        const byOwner = new Map<string, editor.IMarkerData[]>();
+        for (const k of keptOthers) {
+            const arr = byOwner.get((k as any).owner) ?? [];
+            arr.push(k);
+            byOwner.set((k as any).owner, arr);
+        }
+        for (const [owner, arr] of byOwner) {
+            monaco.editor.setModelMarkers(m, owner, arr);
+        }
+    }
+
+    // Re-filter whenever markers or content change
+    const runSoon = (() => { let t: any; return (fn: () => void) => { clearTimeout(t); t = setTimeout(fn, 0); }; })();
+
+    const sub1 = monaco.editor.onDidChangeMarkers((e: any) => {
+        for (const uri of e) {
+            const m = monaco.editor.getModel(uri);
+            if (m && m === model) runSoon(() => filterTsMarkersForModel(m));
+        }
+    });
+
+    const sub2 = editor.onDidChangeModelContent(() => runSoon(() => filterTsMarkersForModel(model)));
+
+    // initial pass
+    filterTsMarkersForModel(model);
+
+    // optional: cleanup when disposing the editor
+    (editor as any)._multyxFilterCleanup = () => { sub1.dispose(); sub2.dispose(); };
+}
+
 export default function CodeEditor() {
     const { state, editor } = useEditor();
     const darkModeRef = useRef(false); // Theme of the editor
@@ -89,6 +144,11 @@ export default function CodeEditor() {
         // Store monaco and editor references for useEffects above
         monacoRef.current = monaco;
         editorRef.current = editor;
+
+        // Setup MultyX marker filter to suppress specific TypeScript errors
+        if(state.currentCode?.language == "ts") {
+            setupMultyxMarkerFilter(editor, monaco);
+        }
     }
 
     // Render the sidebar

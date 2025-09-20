@@ -15,7 +15,6 @@ export type WorkspaceInteractive = {
         initialize: WorkspaceCode;
         update: WorkspaceCode;
     };
-    plugin?: WorkspacePlugin;
     schema?: string;
 }
 
@@ -356,10 +355,6 @@ const BlackjackTemplate: TemplateNode = [
                 language: "ts"
             }
         },
-        plugin: {
-            name: "Lobby",
-            settings: {}
-        },
         localId: "5"
     },
     {
@@ -436,16 +431,6 @@ const BlackjackTemplate: TemplateNode = [
                 uuid: "// Handle blackjack game updates",
                 references: [],
                 language: "ts"
-            }
-        },
-        plugin: {
-            name: "TurnBasedGame",
-            settings: {
-                minPlayers: 2,
-                maxPlayers: 6,
-                turnOrder: "sequential",
-                turnCount: "player-count",
-                secondsTimeout: 8
             }
         },
         localId: "8"
@@ -589,7 +574,6 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
             node.node = {
                 events,
                 states,
-                plugin: templateInteractive.plugin,
                 schema: templateInteractive.schema
             };
         } else if(templateNode.nodeType == "trigger") {

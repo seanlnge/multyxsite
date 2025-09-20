@@ -858,7 +858,7 @@ declare module "src/items/index" {
         [K in keyof T]: MultyxItem<T[K]>;
     } : T extends object ? MultyxObject<T> & {
         [K in keyof T]: MultyxItem<T[K]>;
-    } : T extends undefined ? MultyxValue<T> : MultyxValue<T>;
+    } : MultyxValue<T> & T;
     type MultyxObjectData<T extends object> = {
         [K in keyof T]: MultyxItem<T[K]>;
     } & {
