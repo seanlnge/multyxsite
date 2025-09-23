@@ -34,6 +34,17 @@ export const gameRouter = createTRPCRouter({
 
             return await ctx.db.query.games.findFirst(config) as Game;
         }),
+    
+    checkNameAvailability: protectedProcedure
+        .input(z.object({ name: z.string() }))
+        .query(async ({ ctx, input }) => {
+            const game = await ctx.db.query.games.findFirst({
+                where: eq(games.name, input.name),
+                columns: { id: true }
+            });
+
+            return !game;
+        }),
 
     getPresignedImageGetUrl: publicProcedure
         .input(z.object({ gameId: z.number() }))

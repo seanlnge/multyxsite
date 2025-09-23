@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useReducer } from "react";
+import { useState, useReducer, useEffect } from "react";
 import { api } from "~/trpc/react";
 import { useRouter } from "next/navigation";
 
@@ -55,7 +55,6 @@ function gameReducer(state: GameState, action: GameAction): GameState {
     }
 }
 
-// Step 1: Basic Information
 function BasicInfoStep({ state, dispatch }: { state: GameState; dispatch: React.Dispatch<GameAction> }) {
     return (
         <CardContent className="flex flex-col gap-6">
@@ -98,13 +97,6 @@ function BasicInfoStep({ state, dispatch }: { state: GameState; dispatch: React.
     );
 }
 
-
-
-
-
-
-
-// Step 4: Multyx IDE Configuration
 function MultyxIDEStep({ state, dispatch }: { state: GameState; dispatch: React.Dispatch<GameAction> }) {
     return (
         <CardContent className="flex flex-col gap-6">
@@ -138,6 +130,7 @@ export default function() {
     const [currentStep, setCurrentStep] = useState(1);
     const [loadingStatus, setLoadingStatus] = useState("");
 
+    const { refetch: checkNameAvailability, data: nameAvailability, isFetchedAfterMount: nameAvailabilityFetched } = api.game.checkNameAvailability.useQuery({ name: state.name }, { enabled: false });
     const { mutate: createGameMultyx } = api.game.create.useMutation({
         onMutate: () => setLoadingStatus("Creating your game..."),
 
@@ -160,7 +153,22 @@ export default function() {
         }
     });
 
-
+    useEffect(() => {
+        if (nameAvailabilityFetched) {
+            setLoadingStatus("");
+            if (!nameAvailability) {
+                toast({
+                    title: "Uh oh!",
+                    description: "Game with this name already exists",
+                    variant: "destructive",
+                    duration: 5000
+                });
+                return;
+            } else {
+                setCurrentStep(2);
+            }            
+        }
+    }, [nameAvailabilityFetched]);
 
     const nextStep = () => {
         if (currentStep === 1) {
@@ -171,9 +179,10 @@ export default function() {
                     variant: "destructive",
                     duration: 5000
                 });
-                return;
+            } else {
+                setLoadingStatus("Checking if game name is available...");
+                checkNameAvailability();
             }
-            setCurrentStep(2);
         } else if (currentStep === 2) {
             if (!state.template) {
                 toast({
@@ -182,16 +191,15 @@ export default function() {
                     variant: "destructive",
                     duration: 5000
                 });
-                return;
+            } else {    
+                // Create game with Multyx IDE
+                return createGameMultyx({
+                    name: state.name,
+                    tagline: state.tagline,
+                    description: state.description,
+                    template: state.template as Template
+                });
             }
-            
-            // Create game with Multyx IDE
-            return createGameMultyx({
-                name: state.name,
-                tagline: state.tagline,
-                description: state.description,
-                template: state.template as Template
-            });
         }
     };
 
@@ -229,14 +237,14 @@ export default function() {
                 <CardHeader>
                     <h1 className="text-xl font-bold">{getStepTitle()}</h1>
                                             <div className="w-full h-1 bg-gray-200 rounded-full mt-2">
-                            <div className="h-full bg-gradient-to-r from-blue-500 to-purple-500 rounded-full" style={{ width: `${(currentStep / 2) * 100 - 17}%` }}></div>
+                            <div className="h-full bg-gradient-to-r from-blue-500 to-purple-500 rounded-full" style={{ width: `${(2 * currentStep + (loadingStatus ? 1 : 0) - 1) / 4 * 100}%` }}></div>
                         </div>
                 </CardHeader>
                 
                 {renderCurrentStep()}
                 
                 <div className="flex flex-row justify-between items-center gap-4 mt-4">
-                    <div className="flex flex-row justify-start items-center gap-4">
+                    <div className="flex flex-row justify-start items-center gap-4 w-20">
                         {currentStep > 1 && (
                             <Button variant="outline" onClick={prevStep}>
                                 <ArrowLeftIcon className="w-4 h-4" />
@@ -244,14 +252,14 @@ export default function() {
                             </Button>
                         )}
                     </div>
-                    <div className="flex flex-row justify-end items-center gap-4">
+                    {loadingStatus && <p className="mt-2 text-center">{loadingStatus}</p>}
+                    <div className="flex flex-row justify-end items-center gap-4 w-20">
                         <Button onClick={nextStep} disabled={loadingStatus != "" || (currentStep == 1 && state.name.trim() == "") || (currentStep == 2 && !state.template)}>
                             {loadingStatus != "" && <Loader2 className="animate-spin" />}
                             {currentStep === 2 ? "Create Game" : "Next"}
                         </Button>
                     </div>
                 </div>
-                {loadingStatus && <p className="mt-2 text-center">{loadingStatus}</p>}
             </Card>
         </main>
     );
