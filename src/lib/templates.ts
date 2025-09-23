@@ -32,6 +32,7 @@ const BasicTemplate: TemplateNode = [
             async: false
         },
         controller: ["mousemove"],
+        schema: "interface ClientSchema {\n\tself: {\n\t\t// Define the schema for Client.self\n\t};\n}",
         localId: "client"
     },
     {
@@ -239,6 +240,7 @@ const BlackjackTemplate: TemplateNode = [
             async: false
         },
         controller: [],
+        schema: "interface ClientSchema {\n\tself: {\n\t\t// Define the schema for Client.self\n\t};\n}",
         localId: "client"
     },
     {
@@ -620,7 +622,8 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
                 join: { uuid: joinUuid, references: templateClient.join.references }, 
                 leave: { uuid: leaveUuid, references: templateClient.leave.references },
                 update: { uuid: updateUuid, references: templateClient.update.references },
-                controller: templateClient.controller
+                controller: templateClient.controller,
+                schema: templateClient.schema
             };
         } else if(templateNode.nodeType == "signal") {
             const templateSignal = templateNode as WorkspaceSignal;

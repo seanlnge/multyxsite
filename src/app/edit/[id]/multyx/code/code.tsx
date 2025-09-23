@@ -19,7 +19,7 @@ import { ScopeItem, BuildDeclarationString } from "./scope";
 import { AddScopeItemsDialog } from "./addscope";
 import { GenerateScopeItems } from "./references";
 import { MultyxTypeDeclaration } from "../../multyx";
-import { WorkspaceInteractive } from "~/lib/types";
+import { WorkspaceFunction, WorkspaceInteractive } from "~/lib/types";
 
 // MultyX marker filter to suppress specific TypeScript errors
 const MULTYX_PAIR = /(MultyxValue<[^>]+>)|(MultyxObject<[^>]+>)|(MultyxList<[^>]+>)/;
@@ -107,16 +107,15 @@ export default function CodeEditor() {
     }, [state.currentCode?.uuid, state.codes, state.nodes, monacoRef.current]);
     
     // When the code changes, update the scope items
-    const nodesMemo = useMemo(() => state.nodes, [state.nodes]);
     useEffect(() => {
         if(!state.currentCode) return;
 
         setScopeItems(GenerateScopeItems(
             state.currentCode.uuid,
-            nodesMemo
+            state.nodes
         ));
 
-    }, [state.currentCode?.references, monacoRef.current]);
+    }, [state.nodes, state.currentCode?.references, (state.currentNode?.node as WorkspaceFunction)?.parameters, state.currentNode]);
 
     // When the scope items change, update the type definitions
     const multyxLib = { content: MultyxTypeDeclaration, filePath: "file:///multyx/src/index.d.ts" };
@@ -124,13 +123,13 @@ export default function CodeEditor() {
     useEffect(() => {
         if(!monacoRef.current) return;
 
-        const declarationString = BuildDeclarationString(scopeItems, nodesMemo);
+        const declarationString = BuildDeclarationString(scopeItems, state.nodes);
         console.log(declarationString);
         const filePath = `file:///globals${Math.random().toString(36).substring(2, 15)}.d.ts`;
         
         // Remove previous library
         monacoRef.current?.languages.typescript.typescriptDefaults.setExtraLibs([multyxLib, { content: declarationString, filePath: filePath }]);
-    }, [scopeItems, nodesMemo, monacoRef.current, state.currentNode, schema]);
+    }, [scopeItems, state.nodes, monacoRef.current, state.currentNode, schema]);
 
     // Update TypeScript diagnostics when async setting changes
     useEffect(() => {
@@ -161,7 +160,7 @@ export default function CodeEditor() {
 
         if(state.currentCode?.uuid) setScopeItems(GenerateScopeItems(
             state.currentCode.uuid,
-            nodesMemo
+            state.nodes
         ));
 
         // Store monaco and editor references for useEffects above

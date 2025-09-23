@@ -86,8 +86,6 @@ export type EditorStateAPI = {
     createNode: (nodeType: "trigger" | "interactive" | "function" | "space" | "signal", nodeName: string) => void;
     updateNodeName: (nodeId: string, nodeName: string) => void;
     updateNode: (nodeId: string, node: WorkspaceNode) => void;
-    updateClientController: (nodeId: string, controller: string[]) => void;
-    
 
     // Code actions
     edit: (codeUuid: string, code: string) => void;
@@ -119,6 +117,10 @@ export type EditorStateAPI = {
     addInteractiveState: (nodeId: string, stateName: string) => void;
     deleteInteractiveState: (nodeId: string, stateName: string) => void;
     renameInteractiveState: (nodeId: string, oldStateName: string, newStateName: string) => void;
+
+    // Client actions
+    updateClientController: (nodeId: string, controller: string[]) => void;
+    updateClientSchema: (nodeId: string, schema: string | undefined) => void;
     
     // Reference actions
     addCodeReference: (codeUuid: string, nodeId: string) => void;
@@ -175,4 +177,5 @@ export type EditorAction =
     | { type: "clearCodeUpdates" }
     | { type: "updateNodeName"; payload: { nodeId: string; nodeName: string } }
     | { type: "updateNode"; payload: { nodeId: string; node: WorkspaceNode } }
-    | { type: "updateClientController"; payload: { nodeId: string; controller: string[] } };
+    | { type: "updateClientController"; payload: { nodeId: string; controller: string[] } }
+    | { type: "updateClientSchema"; payload: { nodeId: string; schema: string | undefined } };

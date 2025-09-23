@@ -22,7 +22,8 @@ export function TriggerReferences(node: WorkspaceNode<"trigger">, nodes: Record<
             scopeItemList.push({
                 name: "Client",
                 typeString: "Client",
-                colorString: MultyxTypeToColor("Client", ["text"])
+                colorString: MultyxTypeToColor("Client", ["text"]),
+                uuid: "client"
             });
         }
 
@@ -52,14 +53,16 @@ export function InteractiveReferences(node: WorkspaceNode<"interactive">, codeUu
     }, {
         name: "Clients",
         typeString: "Client[]",
-        colorString: MultyxTypeToColor("Client", ["text"])
+        colorString: MultyxTypeToColor("Client", ["text"]),
+        uuid: "client"
     }];
 
     if(node.node.events.join.uuid === codeUuid || node.node.events.leave.uuid === codeUuid) {
         scopeItemList.push({
             name: "Client",
             typeString: "Client",
-            colorString: MultyxTypeToColor("Client", ["text"])
+            colorString: MultyxTypeToColor("Client", ["text"]),
+            uuid: node.node.events.join.uuid
         });
     }
 
@@ -77,7 +80,7 @@ export function FunctionReferences(node: WorkspaceNode<"function">) {
         ...node.node.parameters.map(parameter => ({
             name: parameter.name,
             typeString: parameter.typeString,
-            colorString: MultyxTypeToColor("Function", ["text"])
+            colorString: MultyxTypeToColor("Function", ["text"]),
         }))
     ];
 }
@@ -109,7 +112,8 @@ export function ClientReferences(node: WorkspaceNode<"client">) {
         {
             name: variableName(node.nodeName, true),
             typeString: "Client",
-            colorString: MultyxTypeToColor("Client", ["text"])
+            colorString: MultyxTypeToColor("Client", ["text"]),
+            uuid: node.nodeId
         }
     ];
 }

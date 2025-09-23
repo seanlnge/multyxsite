@@ -743,6 +743,17 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             return { ...state };
         }
         
+        case "updateClientSchema": {
+            const { nodeId, schema } = action.payload;
+            const node = state.nodes[nodeId];
+            if (!node || node.nodeType !== "client") return state;
+                
+            const client = node.node as WorkspaceClient;
+            client.schema = schema;
+            
+            return { ...state };
+        }
+        
         default:
             return state;
     }
@@ -829,6 +840,8 @@ export function useEditorState(
             dispatch({ type: "updateNode", payload: { nodeId, node } }), [dispatch]),
         updateClientController: useCallback((nodeId: string, controller: string[]) => 
             dispatch({ type: "updateClientController", payload: { nodeId, controller } }), [dispatch]),
+        updateClientSchema: useCallback((nodeId: string, schema: string | undefined) => 
+            dispatch({ type: "updateClientSchema", payload: { nodeId, schema } }), [dispatch]),
         
         // Code actions
         edit: useCallback((codeUuid: string, code: string) => 

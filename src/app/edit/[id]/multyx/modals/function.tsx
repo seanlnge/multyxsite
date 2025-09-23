@@ -3,7 +3,7 @@
 import { Button } from "~/app/components/ui/button";
 import { Trash2, Settings } from "lucide-react";
 import { WorkspaceNode } from "../reducer/types";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Input } from "~/app/components/ui/input";
 import { Plus } from "lucide-react";
 import NodeNameEditor from "../components/nodenameeditor";
@@ -48,6 +48,11 @@ const TypeDisplay = ({ type }: { type: string }) => {
     );
 };
 
+type Parameter = {
+    name: string;
+    typeString: string;
+}
+
 export default function FunctionModal({ node }: { node: WorkspaceNode<"function"> }) {
     const { state, editor } = useEditor();
     
@@ -59,30 +64,18 @@ export default function FunctionModal({ node }: { node: WorkspaceNode<"function"
     }, [node.node.code.uuid]);
     
     // Local state for editing parameters
-    const [parameters, setParameters] = useState(node.node.parameters || []);
     const [newParam, setNewParam] = useState({ name: "", typeString: "" });
     const [isDialogOpen, setIsDialogOpen] = useState(false);
-    const [tempParameters, setTempParameters] = useState<typeof parameters>([]);
-
-    // Update parameters in editor and local state
-    const updateParameters = (params: typeof parameters) => {
-        setParameters(params);
-        editor.updateFunctionParameters(node.nodeId, params);
-    };
+    const [tempParameters, setTempParameters] = useState<Parameter[]>([]);
 
     // Handlers for dialog
     const handleOpenDialog = () => {
-        setTempParameters([...parameters]);
+        setTempParameters([...node.node.parameters]);
         setIsDialogOpen(true);
     };
 
-    const handleCancel = () => {
-        setIsDialogOpen(false);
-        setTempParameters([...parameters]);
-    };
-
     const handleUpdate = () => {
-        updateParameters(tempParameters);
+        editor.updateFunctionParameters(node.nodeId, tempParameters);
         setIsDialogOpen(false);
     };
 
@@ -213,10 +206,10 @@ export default function FunctionModal({ node }: { node: WorkspaceNode<"function"
                 
                 {/* Display current parameters */}
                 <div className="flex flex-col gap-2 p-2 rounded-sm bg-m-primary-shallow/20">
-                    {parameters.length === 0 ? (
+                    {node.node.parameters.length === 0 ? (
                         <div className="text-gray-500 text-sm italic">No parameters defined</div>
                     ) : (
-                        parameters.map((param, idx) => (
+                        node.node.parameters.map((param, idx) => (
                             <div key={idx} className="flex flex-row gap-2 items-center rounded-sm p-2 bg-m-primary-shallow/20 border border-m-primary-shallow/50">
                                 <span className="font-medium mr-auto">{param.name}</span>
                                 <TypeDisplay type={param.typeString} />

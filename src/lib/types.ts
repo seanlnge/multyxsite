@@ -138,6 +138,7 @@ export const WorkspaceClientSchema = z.object({
     leave: WorkspaceCodeSchema,
     update: WorkspaceCodeSchema,
     controller: z.array(z.string()),
+    schema: z.string().optional(),
 });
 
 export const WorkspaceSignalSchema = z.object({

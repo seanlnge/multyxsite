@@ -1,5 +1,4 @@
-import { WorkspaceNode } from "./types";
-import type { WorkspaceTrigger, WorkspaceInteractive, WorkspaceFunction, WorkspaceSpace, WorkspaceClient } from "~/lib/templates";
+import type { WorkspaceTrigger, WorkspaceInteractive, WorkspaceFunction, WorkspaceSpace, WorkspaceClient } from "~/lib/types";
 import crypto from "crypto";
 
 // Simplified change tracking - only track deletions
