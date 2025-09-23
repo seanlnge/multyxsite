@@ -118,17 +118,21 @@ export default function CodeEditor() {
     }, [state.nodes, state.currentCode?.references, (state.currentNode?.node as WorkspaceFunction)?.parameters, state.currentNode]);
 
     // When the scope items change, update the type definitions
-    const multyxLib = { content: MultyxTypeDeclaration, filePath: "file:///multyx/src/index.d.ts" };
     const schema = (state.currentNode?.node as WorkspaceInteractive)?.schema;
     useEffect(() => {
         if(!monacoRef.current) return;
 
         const declarationString = BuildDeclarationString(scopeItems, state.nodes);
         console.log(declarationString);
+
+        const multyxFilePath = `file:///multyx/${Math.random().toString(36).substring(2, 15)}.d.ts`;
         const filePath = `file:///globals${Math.random().toString(36).substring(2, 15)}.d.ts`;
         
         // Remove previous library
-        monacoRef.current?.languages.typescript.typescriptDefaults.setExtraLibs([multyxLib, { content: declarationString, filePath: filePath }]);
+        monacoRef.current?.languages.typescript.typescriptDefaults.setExtraLibs([
+            { content: MultyxTypeDeclaration, filePath: multyxFilePath },
+            { content: declarationString, filePath: filePath }
+        ]);
     }, [scopeItems, state.nodes, monacoRef.current, state.currentNode, schema]);
 
     // Update TypeScript diagnostics when async setting changes

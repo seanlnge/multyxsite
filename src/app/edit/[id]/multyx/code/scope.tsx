@@ -50,7 +50,6 @@ export function BuildDeclarationString(scopeItems: ScopeItem[], nodes: { [key: s
         if(!node || !("schema" in node.node)) return;
 
         // Extract the interface name from the schema using regex
-
         const schema = node.node.schema!;        
         const interfaceName = schema.match(/interface\s+([A-Za-z0-9_]+)\s*\{/)?.[1] ?? "";
         if(!interfaceName) return;

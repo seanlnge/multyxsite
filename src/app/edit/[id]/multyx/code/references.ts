@@ -3,7 +3,7 @@ import { ScopeItem } from "./scope";
 import { getAllCodes, variableName } from "../utils";
 import { MultyxTypeToColor } from "../utils";
 
-export function TriggerReferences(node: WorkspaceNode<"trigger">, nodes: Record<string, WorkspaceNode>) {
+export function TriggerReferences(node: WorkspaceNode<"trigger">, nodes: Record<string, WorkspaceNode>, clientUuid: string) {
     const scopeItemUuidSet = new Set<string>();
     const scopeItemList: ScopeItem[] = [];
 
@@ -14,16 +14,16 @@ export function TriggerReferences(node: WorkspaceNode<"trigger">, nodes: Record<
         // Add the condition node to the scope if it hasn't been added yet
         if(!scopeItemUuidSet.has(conditionNode.nodeId)) {
             scopeItemUuidSet.add(conditionNode.nodeId);
-            scopeItemList.push(...ReferenceSplitter(conditionNode, nodes, conditionNode.nodeId));
+            scopeItemList.push(...ReferenceSplitter(conditionNode, nodes, conditionNode.nodeId, clientUuid));
         };
 
-        if(conditionNode.nodeType === "signal" && !scopeItemUuidSet.has("client")) {
-            scopeItemUuidSet.add("client");
+        if(conditionNode.nodeType === "signal" && !scopeItemUuidSet.has(clientUuid)) {
+            scopeItemUuidSet.add(clientUuid);
             scopeItemList.push({
                 name: "Client",
                 typeString: "Client",
                 colorString: MultyxTypeToColor("Client", ["text"]),
-                uuid: "client"
+                uuid: clientUuid
             });
         }
 
@@ -44,7 +44,7 @@ export function TriggerReferences(node: WorkspaceNode<"trigger">, nodes: Record<
     ];
 }
 
-export function InteractiveReferences(node: WorkspaceNode<"interactive">, codeUuid: string) {
+export function InteractiveReferences(node: WorkspaceNode<"interactive">, codeUuid: string, clientUuid: string) {
     const scopeItemList: ScopeItem[] = [{
         name: variableName(node.nodeName, true),
         typeString: "Interactive",
@@ -54,7 +54,7 @@ export function InteractiveReferences(node: WorkspaceNode<"interactive">, codeUu
         name: "Clients",
         typeString: "Client[]",
         colorString: MultyxTypeToColor("Client", ["text"]),
-        uuid: "client"
+        uuid: clientUuid
     }];
 
     if(node.node.events.join.uuid === codeUuid || node.node.events.leave.uuid === codeUuid) {
@@ -62,7 +62,7 @@ export function InteractiveReferences(node: WorkspaceNode<"interactive">, codeUu
             name: "Client",
             typeString: "Client",
             colorString: MultyxTypeToColor("Client", ["text"]),
-            uuid: node.node.events.join.uuid
+            uuid: clientUuid
         });
     }
 
@@ -118,9 +118,9 @@ export function ClientReferences(node: WorkspaceNode<"client">) {
     ];
 }
 
-function ReferenceSplitter(node: WorkspaceNode, nodes: Record<string, WorkspaceNode>, codeUuid: string) {
-    if(node.nodeType === "trigger") return TriggerReferences(node as WorkspaceNode<"trigger">, nodes);
-    if(node.nodeType === "interactive") return InteractiveReferences(node as WorkspaceNode<"interactive">, codeUuid);
+function ReferenceSplitter(node: WorkspaceNode, nodes: Record<string, WorkspaceNode>, codeUuid: string, clientUuid: string) {
+    if(node.nodeType === "trigger") return TriggerReferences(node as WorkspaceNode<"trigger">, nodes, clientUuid);
+    if(node.nodeType === "interactive") return InteractiveReferences(node as WorkspaceNode<"interactive">, codeUuid, clientUuid);
     if(node.nodeType === "function") return FunctionReferences(node as WorkspaceNode<"function">);
     if(node.nodeType === "space") return SpaceReferences(node as WorkspaceNode<"space">);
     if(node.nodeType === "signal") return SignalReferences(node as WorkspaceNode<"signal">);
@@ -129,6 +129,7 @@ function ReferenceSplitter(node: WorkspaceNode, nodes: Record<string, WorkspaceN
 }
 
 export function GenerateScopeItems(codeUuid: string, nodes: Record<string, WorkspaceNode>) {
+    const clientUuid = Object.values(nodes).find(node => node.nodeType === "client")?.nodeId ?? "";
     const node = Object.values(nodes).find(node => getAllCodes(node).some(code => code.uuid == codeUuid));
     if(!node) return [];
     const codeObject = getAllCodes(node).find(code => code.uuid == codeUuid);
@@ -141,7 +142,7 @@ export function GenerateScopeItems(codeUuid: string, nodes: Record<string, Works
     }];
 
     // Add referenced nodes provided by the node type
-    items.push(...ReferenceSplitter(node, nodes, codeUuid));
+    items.push(...ReferenceSplitter(node, nodes, codeUuid, clientUuid));
 
     // Add referenced nodes provided by the code object
     codeObject.references.forEach(nodeId => {

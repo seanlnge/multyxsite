@@ -236,7 +236,7 @@ export default function() {
             <Card className="w-full max-w-xl p-6">
                 <CardHeader>
                     <h1 className="text-xl font-bold">{getStepTitle()}</h1>
-                                            <div className="w-full h-1 bg-gray-200 rounded-full mt-2">
+                            <div className="w-full h-1 bg-gray-200 rounded-full mt-2">
                             <div className="h-full bg-gradient-to-r from-blue-500 to-purple-500 rounded-full" style={{ width: `${(2 * currentStep + (loadingStatus ? 1 : 0) - 1) / 4 * 100}%` }}></div>
                         </div>
                 </CardHeader>
