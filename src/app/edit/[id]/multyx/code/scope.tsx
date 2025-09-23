@@ -73,21 +73,21 @@ export function BuildDeclarationString(scopeItems: ScopeItem[], nodes: { [key: s
             if(typeString == "Signal") return `\tconst ${scopeItem.name}: string;`;
             
             if(typeString == "Client[]") {
-                const interfaceName = interfaceNames[scopeItem.uuid ?? ""]
+                const interfaceName = interfaceNames[scopeItem.uuid ?? ""];
                 if(!interfaceName) return `\tconst ${scopeItem.name}: Multyx.Client[];`;
-                return `\tconst ${scopeItem.name}: (Multyx.Client & { self: Multyx.MultyxItem<${interfaceName}['self']> })[];`;
+                return `\tconst ${scopeItem.name}: (Multyx.Client & { self: Multyx.MultyxItem<globalThis.${interfaceName}['self']> })[];`;
             }
 
             if(typeString == "Client") {
-                const interfaceName = interfaceNames[scopeItem.uuid ?? ""]
+                const interfaceName = interfaceNames[scopeItem.uuid ?? ""];
                 if(!interfaceName) return `\tconst ${scopeItem.name}: Multyx.Client;`;
-                return `\tconst ${scopeItem.name}: Multyx.Client & { self: Multyx.MultyxItem<${interfaceName}['self']> };`;
+                return `\tconst ${scopeItem.name}: Multyx.Client & { self: Multyx.MultyxItem<globalThis.${interfaceName}['self']> };`;
             }
 
             if(typeString == "Interactive") {
-                const interfaceName = interfaceNames[scopeItem.uuid ?? ""]
+                const interfaceName = interfaceNames[scopeItem.uuid ?? ""];
                 if(!interfaceName) return `\tconst ${scopeItem.name}: Multyx.MultyxTeam;`;
-                return `\tconst ${scopeItem.name}: Multyx.MultyxTeam & { self: Multyx.MultyxItem<${interfaceName}['self']> };`;
+                return `\tconst ${scopeItem.name}: Multyx.MultyxTeam & { self: Multyx.MultyxItem<globalThis.${interfaceName}['self']> };`;
             }
 
             if(typeString == "Function") {
@@ -106,7 +106,7 @@ export function BuildDeclarationString(scopeItems: ScopeItem[], nodes: { [key: s
             }
 
             if(typeString == "Multyx") return `\tconst multyx: Multyx.MultyxServer;`;
-            return `\tconst ${scopeItem.name}: any;`;
+            return `\tconst ${scopeItem.name}: ${scopeItem.typeString};`;
         }).join("\n"),
         `}`
     ];

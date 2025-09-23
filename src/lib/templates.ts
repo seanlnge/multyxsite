@@ -564,7 +564,7 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
                 const stateCode = templateInteractive.states[stateName as keyof typeof templateInteractive.states]!;
                 const uuid = crypto.randomUUID();
                 uuidToCode[uuid] = stateCode.uuid;
-                states[stateName] = { uuid, references: stateCode.references };
+                states[stateName] = { ...stateCode, uuid };
             }
 
             const events: { [key: string]: { uuid: string, references: string[] } } = {};
@@ -572,7 +572,7 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
                 const eventCode = templateInteractive.events[eventName as keyof typeof templateInteractive.events];
                 const uuid = crypto.randomUUID();
                 uuidToCode[uuid] = eventCode.uuid;
-                events[eventName] = { uuid, references: eventCode.references };
+                events[eventName] = { ...eventCode, uuid };
             }
 
             node.node = {
@@ -587,13 +587,17 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
 
             node.node = {
                 condition: templateTrigger.condition,
-                code: { uuid: node.nodeId, references: templateTrigger.code.references }
+                code: { ...templateTrigger.code, uuid: node.nodeId }
             }
         } else if(templateNode.nodeType == "function") {
             const templateFunction = templateNode as WorkspaceFunction;
 
             uuidToCode[node.nodeId] = templateFunction.code.uuid;
-            node.node = { code: { uuid: node.nodeId, references: templateFunction.code.references }, parameters: templateFunction.parameters, returnType: templateFunction.returnType };
+            node.node = {
+                code: { ...templateFunction.code, uuid: node.nodeId }, 
+                parameters: templateFunction.parameters,
+                returnType: templateFunction.returnType
+            };
         } else if(templateNode.nodeType == "space") {
             const templateSpace = templateNode as WorkspaceSpace;
 
@@ -604,9 +608,9 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
 
             uuidToCode[node.nodeId] = templateSpace.code.uuid;
             node.node = { 
-                code: { uuid: node.nodeId, references: templateSpace.code.references }, 
-                html: { uuid: htmlUuid, references: [] }, 
-                css: { uuid: cssUuid, references: [] } 
+                code: { ...templateSpace.code, uuid: node.nodeId }, 
+                html: { ...templateSpace.html, uuid: htmlUuid }, 
+                css: { ...templateSpace.css, uuid: cssUuid } 
             };
         } else if(templateNode.nodeType == "client") {
             const templateClient = templateNode as WorkspaceClient;
@@ -619,9 +623,9 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
             uuidToCode[updateUuid] = templateClient.update.uuid;
 
             node.node = { 
-                join: { uuid: joinUuid, references: templateClient.join.references }, 
-                leave: { uuid: leaveUuid, references: templateClient.leave.references },
-                update: { uuid: updateUuid, references: templateClient.update.references },
+                join: { ...templateClient.join, uuid: joinUuid }, 
+                leave: { ...templateClient.leave, uuid: leaveUuid },
+                update: { ...templateClient.update, uuid: updateUuid },
                 controller: templateClient.controller,
                 schema: templateClient.schema
             };

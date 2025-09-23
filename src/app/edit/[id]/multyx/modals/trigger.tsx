@@ -38,10 +38,7 @@ const getAvailableEvents = (nodes: Record<string, WorkspaceNode>, uuid: string) 
         return Object.keys((node as WorkspaceNode<"interactive">).node.states);
     }
     if(node.nodeType === "function") {
-        return ["call", "return"];
-    }
-    if(node.nodeType === "trigger") {
-        return ["call", "return"];
+        return ["return"];
     }
     if(node.nodeType === "signal") {
         return ["signal"];
@@ -114,7 +111,7 @@ function ConditionBlock({ condition, nodes, nodeId, conditionPath }: {
                         <PopoverContent className="w-48 p-0" align="start">
                             <ScrollArea className="h-64">
                                 <div className="p-1">
-                                    {allNodeNames.map((node) => (
+                                    {allNodeNames.map((node) => (node.type === "trigger" ? <></> : 
                                         <div
                                             key={node.uuid}
                                             className={`flex items-center justify-between p-2 rounded-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 ${

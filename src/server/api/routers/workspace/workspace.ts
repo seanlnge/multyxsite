@@ -51,6 +51,7 @@ export const workspaceRouter = createTRPCRouter({
             codeUpdates: z.array(z.string()),
         }))
         .mutation(async ({ ctx, input }) => {
+            console.log("the input works lmfao retard")
             // Verify workspace ownership
             const workspace = await ctx.db.query.workspaces.findFirst({
                 where: and(eq(workspaces.gameId, input.workspaceId), eq(workspaces.createdById, ctx.session.user.id))
