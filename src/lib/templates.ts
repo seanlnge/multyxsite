@@ -51,6 +51,7 @@ const BasicTemplate: TemplateNode = [
             language: "ts",
             async: false
         },
+        triggerOn: "change",
         localId: "1"
     },
     {
@@ -185,6 +186,7 @@ const BasicTemplate: TemplateNode = [
             language: "ts",
             async: false
         },
+        triggerOn: "change",
         localId: "3"
     },
     {
@@ -359,6 +361,7 @@ const BlackjackTemplate: TemplateNode = [
             and: null,
             or: null,
         },
+        triggerOn: "change",
         localId: "6"
     },
     {
@@ -377,6 +380,7 @@ const BlackjackTemplate: TemplateNode = [
             and: null,
             or: null,
         },
+        triggerOn: "change",
         localId: "7"
     },
     {
@@ -446,6 +450,7 @@ const BlackjackTemplate: TemplateNode = [
             and: null,
             or: null,
         },
+        triggerOn: "change",
         localId: "9"
     },
     {
@@ -464,6 +469,7 @@ const BlackjackTemplate: TemplateNode = [
             and: null,
             or: null,
         },
+        triggerOn: "change",
         localId: "10"
     },
     {
@@ -482,6 +488,7 @@ const BlackjackTemplate: TemplateNode = [
             and: null,
             or: null,
         },
+        triggerOn: "change",
         localId: "11"
     },
     {
@@ -587,7 +594,8 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
 
             node.node = {
                 condition: templateTrigger.condition,
-                code: { ...templateTrigger.code, uuid: node.nodeId }
+                code: { ...templateTrigger.code, uuid: node.nodeId },
+                triggerOn: "change"
             }
         } else if(templateNode.nodeType == "function") {
             const templateFunction = templateNode as WorkspaceFunction;

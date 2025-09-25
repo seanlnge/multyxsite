@@ -105,6 +105,7 @@ export type EditorStateAPI = {
     toggleTriggerConditionOperator: (nodeId: string, conditionPath: string[]) => void;
     removeTriggerCondition: (nodeId: string, conditionPath: string[]) => void;
     addTriggerCondition: (nodeId: string, conditionPath: string[]) => void;
+    updateTriggerTriggerOn: (nodeId: string, triggerOn: "change" | "frame") => void;
     
     // Function actions
     updateFunctionParameters: (nodeId: string, parameters: { name: string; typeString: string }[]) => void;
@@ -158,6 +159,7 @@ export type EditorAction =
     | { type: "toggleTriggerConditionOperator"; payload: { nodeId: string; conditionPath: string[] } }
     | { type: "removeTriggerCondition"; payload: { nodeId: string; conditionPath: string[] } }
     | { type: "addTriggerCondition"; payload: { nodeId: string; conditionPath: string[] } }
+    | { type: "updateTriggerTriggerOn"; payload: { nodeId: string; triggerOn: "change" | "frame" } }
     | { type: "persist"; payload: string }
     | { type: "updateFunctionParameters"; payload: { nodeId: string; parameters: { name: string; typeString: string }[] } }
     | { type: "updateSignalTypeString"; payload: { nodeId: string; typeString: string } }

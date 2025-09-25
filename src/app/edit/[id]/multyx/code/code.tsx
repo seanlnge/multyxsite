@@ -141,7 +141,7 @@ export default function CodeEditor() {
 
         const ignoreCodes = [1108]; // "return outside function" error
         if(state.currentCode?.async) {
-            ignoreCodes.push(1375); // "await expressions are only allowed within async functions"
+            ignoreCodes.push(1375, 1378); // "await expressions are only allowed within async functions"
         }
         monacoRef.current.languages.typescript.typescriptDefaults.setDiagnosticsOptions({ diagnosticCodesToIgnore: ignoreCodes });
     }, [state.currentCode?.async, monacoRef.current]);

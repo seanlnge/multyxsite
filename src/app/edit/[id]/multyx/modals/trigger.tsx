@@ -9,6 +9,7 @@ import NodeNameEditor from "../components/nodenameeditor";
 import { Popover, PopoverContent, PopoverTrigger } from "~/app/components/ui/popover";
 import { ScrollArea } from "~/app/components/ui/scroll-area";
 import { Accordion, AccordionTrigger, AccordionContent, AccordionItem } from "~/app/components/ui/accordion";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "~/app/components/ui/tabs";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -307,7 +308,7 @@ function TruthTable({ condition, nodes }: { condition: Condition, nodes: { [key:
     return (
         <div className="flex flex-col gap-3">
             <div className="text-sm text-gray-600">
-                Showing the {trueCombinations.length} combination{trueCombinations.length == 1 ? "" : "s"} that call the trigger
+                Showing the {trueCombinations.length} combination{trueCombinations.length == 1 ? "" : "s"} that call{trueCombinations.length == 1 ? "s" : ""} the trigger
             </div>
             <div className="flex flex-col gap-2">
                 {trueCombinations.map((combo, index) => (
@@ -356,18 +357,6 @@ export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> 
     if(!state.currentNode || node.nodeType != "trigger") return null;
     if(state.currentNode.nodeId != node.nodeId) return null;
 
-    const [conditionQuantity, setConditionQuantity] = useState(0);
-
-    // Find the number of conditions 
-    useEffect(() => {
-        const recurse = (condition: Condition): number => {
-            const ands = condition.and ? recurse(condition.and) : 0;
-            const or = condition.or ? recurse(condition.or) : 0;
-            return 1 + ands + or;
-        }
-        setConditionQuantity(recurse(node.node.condition));
-    }, [node.node.condition]);
-
     useEffect(() => {
         editor.openCode(node.node.code.uuid);
     }, [node.node.code.uuid]);
@@ -414,7 +403,7 @@ export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> 
             </div>
 
             {/* Condition */}
-            <Accordion type="multiple" defaultValue={["condition", "truthTable"]}>
+            <Accordion type="multiple" defaultValue={["condition", "truthTable", "triggerOn"]}>
                 <AccordionItem value="condition">
                     <AccordionTrigger className="font-semibold text-lg">Condition</AccordionTrigger>
                     <AccordionContent>
@@ -428,6 +417,33 @@ export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> 
                     <AccordionTrigger className="font-semibold text-lg">Truth Table</AccordionTrigger>
                     <AccordionContent>
                         <TruthTable condition={node.node.condition} nodes={state.nodes} />
+                    </AccordionContent>
+                </AccordionItem>
+                <AccordionItem value="triggerOn">
+                    <AccordionTrigger className="font-semibold text-lg">Trigger On</AccordionTrigger>
+                    <AccordionContent>
+                        <div className="text-sm text-gray-600 mb-2">
+                            Choose when this trigger should execute
+                        </div>
+                        <Tabs 
+                            value={node.node.triggerOn ?? "frame"}
+                            onValueChange={(value) => editor.updateTriggerTriggerOn(node.nodeId, value as "change" | "frame")}
+                        >
+                            <TabsList className="w-full flex gap-2 bg-gray-50 dark:bg-gray-900/60 border border-gray-200 dark:border-gray-800 rounded-md">
+                                <TabsTrigger value="change" className="flex-1 text-xs sm:text-sm rounded-sm data-[state=active]:bg-white">Change</TabsTrigger>
+                                <TabsTrigger value="frame" className="flex-1 text-xs sm:text-sm rounded-sm data-[state=active]:bg-white">Frame</TabsTrigger>
+                            </TabsList>
+                            <TabsContent value="change" className="mt-2">
+                                <div className="text-sm text-gray-500">
+                                    Execute the code only once when the condition changes from false to true
+                                </div>
+                            </TabsContent>
+                            <TabsContent value="frame" className="mt-2">
+                                <div className="text-sm text-gray-500">
+                                    Execute the code every frame that the condition is true
+                                </div>
+                            </TabsContent>
+                        </Tabs>
                     </AccordionContent>
                 </AccordionItem>
             </Accordion>

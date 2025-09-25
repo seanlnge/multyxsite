@@ -105,6 +105,7 @@ export const WorkspaceCodeSchema = z.object({
 export const WorkspaceTriggerSchema = z.object({
     condition: WorkspaceTriggerConditionSchema,
     code: WorkspaceCodeSchema,
+    triggerOn: z.enum(["change", "frame"]).default("frame"),
 });
 
 export const WorkspaceInteractiveSchema = z.object({

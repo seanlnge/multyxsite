@@ -455,6 +455,17 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             };
         }
         
+        case "updateTriggerTriggerOn": {
+            const { nodeId, triggerOn } = action.payload;
+            const node = state.nodes[nodeId];
+            if (!node || node.nodeType !== "trigger") return state;
+            
+            // Update the triggerOn field
+            (node.node as WorkspaceTrigger).triggerOn = triggerOn;
+
+            return { ...state };
+        }
+        
         case "persist": {
             const codeUuid = action.payload;
             if (!state.codes[codeUuid]) return state;
@@ -895,6 +906,8 @@ export function useEditorState(
             dispatch({ type: "removeTriggerCondition", payload: { nodeId, conditionPath } }), [dispatch]),
         addTriggerCondition: useCallback((nodeId: string, conditionPath: string[]) => 
             dispatch({ type: "addTriggerCondition", payload: { nodeId, conditionPath } }), [dispatch]),
+        updateTriggerTriggerOn: useCallback((nodeId: string, triggerOn: "change" | "frame") => 
+            dispatch({ type: "updateTriggerTriggerOn", payload: { nodeId, triggerOn } }), [dispatch]),
         
         // Persist actions
         persist: useCallback((codeUuid: string) => dispatch({ type: "persist", payload: codeUuid }), [dispatch]),
