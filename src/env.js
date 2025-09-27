@@ -15,6 +15,7 @@ export const env = createEnv({
         NODE_ENV: z
             .enum(["development", "test", "production"])
             .default("development"),
+        AUTH_URL: z.string().url().optional(),
         AMAZON_ACCESS_KEY: z.string(),
         AMAZON_SECRET_KEY: z.string(),
         S3_BUCKET: z.string(),
@@ -32,6 +33,7 @@ export const env = createEnv({
     runtimeEnv: {
         NODE_ENV: process.env.NODE_ENV,
         AUTH_SECRET: process.env.AUTH_SECRET,
+        AUTH_URL: process.env.AUTH_URL,
 
         GOOGLE_ID: process.env.GOOGLE_ID,
         GOOGLE_SECRET: process.env.GOOGLE_SECRET,

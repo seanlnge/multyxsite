@@ -58,6 +58,7 @@ export function CustomDrizzleAdapter(dbref: typeof db, schema: DefaultPostgresSc
  * @see https://next-auth.js.org/configuration/options
  */
 export const authConfig = {
+    secret: process.env.AUTH_SECRET,
     providers: [
         Google({
             clientId: process.env.GOOGLE_ID,
