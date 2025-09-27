@@ -13,7 +13,7 @@ import {
     varchar,
 } from "drizzle-orm/pg-core";
 import { type AdapterAccount } from "next-auth/adapters";
-import { WorkspaceFunction, WorkspaceInteractive, WorkspaceSpace, WorkspaceTrigger, WorkspaceClient, WorkspaceSignal } from "~/lib/types";
+import type { WorkspaceFunction, WorkspaceInteractive, WorkspaceSpace, WorkspaceTrigger, WorkspaceClient, WorkspaceSignal } from "~/lib/types";
 
 export const createTable = pgTableCreator((name) => `multyxsite_${name}`);
 
@@ -281,7 +281,7 @@ export type WorkspaceNode<T extends WorkspaceNodeTypes = WorkspaceNodeTypes> = M
     typeof workspaceNodes.$inferSelect & { nodeType: T } &
     { node: T extends "trigger" ? WorkspaceTrigger : T extends "interactive" ? WorkspaceInteractive : T extends "function" ? WorkspaceFunction : T extends "space" ? WorkspaceSpace : T extends "signal" ? WorkspaceSignal : T extends "client" ? WorkspaceClient : never }
 >;
-export type NodeFlow = { [key: string]: string[] };
+export type NodeFlow = Record<string, string[]>;
 export type Deployment = Merge<typeof deployments.$inferSelect & { game?: Game }>;
 export const VCPUOptions = deploymentVCPU.enumValues;
 export type CheckoutSession = typeof checkoutSessions.$inferSelect;

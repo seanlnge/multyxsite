@@ -1,6 +1,6 @@
 import { auth } from "~/server/auth";
-import NavigationBar from "../components/navigation";
-import Footer from "../components/footer";
+import NavigationBar from "~/app/components/navigation";
+import Footer from "~/app/components/footer";
 
 export default async function Welcome() {
     const session = await auth();

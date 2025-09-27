@@ -2,10 +2,10 @@
 
 import { Button } from "~/app/components/ui/button";
 import { ArrowRight, Trash2, Check, ChevronDown, Plus, X } from "lucide-react";
-import { WorkspaceNode } from "../reducer/types";
+import type { WorkspaceNode } from "~/app/edit/[id]/multyx/reducer/types";
 import { useEffect, useState } from "react";
 import { Badge } from "~/app/components/ui/badge";
-import NodeNameEditor from "../components/nodenameeditor";
+import NodeNameEditor from "~/app/components/editor/nodenameeditor";
 import { Popover, PopoverContent, PopoverTrigger } from "~/app/components/ui/popover";
 import { ScrollArea } from "~/app/components/ui/scroll-area";
 import { Accordion, AccordionTrigger, AccordionContent, AccordionItem } from "~/app/components/ui/accordion";
@@ -21,7 +21,7 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from "~/app/components/ui/alert-dialog";
-import { useEditor } from "../reducer/provider";
+import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
 
 type Condition = WorkspaceNode<"trigger">["node"]["condition"];
 
@@ -53,7 +53,7 @@ const getAvailableEvents = (nodes: Record<string, WorkspaceNode>, uuid: string) 
 
 function ConditionBlock({ condition, nodes, nodeId, conditionPath }: { 
     condition: Condition, 
-    nodes: { [key: string]: WorkspaceNode },
+    nodes: Record<string, WorkspaceNode>,
     nodeId: string,
     conditionPath: string[]
 }) {
@@ -76,7 +76,7 @@ function ConditionBlock({ condition, nodes, nodeId, conditionPath }: {
 
         const handleNodeSelect = (selectedUuid: string, path: string[]) => {
             const availableEvents = getAvailableEvents(nodes, selectedUuid);
-            const defaultEvent = availableEvents[0] || "join";
+            const defaultEvent = availableEvents[0] ?? "join";
             
             editor.updateTriggerCondition(nodeId, path, selectedUuid, defaultEvent);
             setNodeNameOpen(false);
@@ -220,7 +220,7 @@ function ConditionBlock({ condition, nodes, nodeId, conditionPath }: {
             </>)}
             
             {/* Plus button to add new condition - only show at deepest layer */}
-            {!(condition.or ? condition.or.or || condition.or.and : condition.and ? condition.and.and || condition.and.or : false) && (
+            {!(condition.or ? condition.or.or ?? condition.or.and : condition.and ? condition.and.and ?? condition.and.or : false) && (
                 <div className="w-full flex flex-row items-center justify-center mt-2">
                     <Button
                         variant="outline"
@@ -237,7 +237,7 @@ function ConditionBlock({ condition, nodes, nodeId, conditionPath }: {
 }
 
 // Truth table component
-function TruthTable({ condition, nodes }: { condition: Condition, nodes: { [key: string]: WorkspaceNode } }) {
+function TruthTable({ condition, nodes }: { condition: Condition, nodes: Record<string, WorkspaceNode> }) {
     // Extract all unique conditions from the condition tree
     const extractConditions = (condition: Condition): Array<{ uuid: string, state: string, positive: boolean }> => {
         const conditions: Array<{ uuid: string, state: string, positive: boolean }> = [];
@@ -259,9 +259,9 @@ function TruthTable({ condition, nodes }: { condition: Condition, nodes: { [key:
     };
 
     // Evaluate condition tree with given variable values
-    const evaluateCondition = (condition: Condition, variables: { [key: string]: boolean }): boolean => {
+    const evaluateCondition = (condition: Condition, variables: Record<string, boolean>): boolean => {
         const conditionKey = `${condition.uuid}:${condition.state}`;
-        const value = variables[conditionKey] || false;
+        const value = variables[conditionKey] ?? false;
         const result = condition.positive ? value : !value;
         
         if (condition.and) {
@@ -277,10 +277,10 @@ function TruthTable({ condition, nodes }: { condition: Condition, nodes: { [key:
     // Generate all possible combinations (up to 24)
     const generateCombinations = (conditions: Array<{ uuid: string, state: string, positive: boolean }>) => {
         const maxCombinations = Math.min(24, Math.pow(2, conditions.length));
-        const combinations: Array<{ [key: string]: boolean }> = [];
+        const combinations: Array<Record<string, boolean>> = [];
         
         for (let i = 0; i < maxCombinations; i++) {
-            const combination: { [key: string]: boolean } = {};
+            const combination: Record<string, boolean> = {};
             conditions.forEach((cond, index) => {
                 const conditionKey = `${cond.uuid}:${cond.state}`;
                 combination[conditionKey] = (i & (1 << index)) !== 0;
@@ -353,13 +353,15 @@ function TruthTable({ condition, nodes }: { condition: Condition, nodes: { [key:
 export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> }) {
     const { state, editor } = useEditor();
     
+    useEffect(() => {
+        if(state.currentNode && state.currentNode.nodeId === node.nodeId && node.nodeType === "trigger") {
+            editor.openCode(node.node.code.uuid);
+        }
+    }, [editor, node.node.code.uuid, state.currentNode, node.nodeId, node.nodeType]);
+    
     // If the node is not a trigger or the current node is not the node, return null
     if(!state.currentNode || node.nodeType != "trigger") return null;
     if(state.currentNode.nodeId != node.nodeId) return null;
-
-    useEffect(() => {
-        editor.openCode(node.node.code.uuid);
-    }, [node.node.code.uuid]);
     
     return (
         <div className="flex flex-col gap-4 p-4 h-full w-full">
@@ -386,7 +388,7 @@ export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> 
                         <AlertDialogHeader>
                             <AlertDialogTitle>Delete Node</AlertDialogTitle>
                             <AlertDialogDescription>
-                                Are you sure you want to delete "{state.currentNode?.nodeName}"? This action cannot be undone.
+                                Are you sure you want to delete &quot;{state.currentNode?.nodeName}&quot;? This action cannot be undone.
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>

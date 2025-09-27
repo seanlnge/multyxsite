@@ -4,6 +4,7 @@ import { auth } from "~/server/auth";
 import { Button } from "./components/ui/button";
 import Link from "next/link";
 import Footer from "./components/footer";
+import Image from "next/image";
 
 export default async function Home() {
     const session = await auth();
@@ -57,11 +58,11 @@ export default async function Home() {
             </div>
             <div className="grid grid-cols-2 w-[800px] items-center text-center">
                 <div className="w-full h-full flex items-center p-8 bg-m-primary-black"><span className="text-lg">Fully fledged framework, simplifying the creation of multiplayer browser games by addressing shared state, server communication, and input handling.</span></div>
-                <div className="flex flex-row gap-4 justify-center items-center"><img src="/gradient_purple.png" className="rotate-180 shadow-2xl shadow-white/20 hover:shadow-white/40 z-10 duration-200" /></div>
-                <div className="flex flex-row gap-4 justify-center items-center"><img src="/gradient_purple.png" className="shadow-2xl shadow-white/20 hover:shadow-white/40 z-10 duration-200" /></div>
+                <div className="flex flex-row gap-4 justify-center items-center"><Image src="/gradient_purple.png" alt="Gradient" width={200} height={200} className="rotate-180 shadow-2xl shadow-white/20 hover:shadow-white/40 z-10 duration-200" /></div>
+                <div className="flex flex-row gap-4 justify-center items-center"><Image src="/gradient_purple.png" alt="Gradient" width={200} height={200} className="shadow-2xl shadow-white/20 hover:shadow-white/40 z-10 duration-200" /></div>
                 <div className="w-full h-full flex items-center p-8 bg-m-primary-black"><span className="text-lg">Hosting service for your multiplayer browser games, letting you code, configure, and deploy your games online with minimal hassle.</span></div>
                 <div className="w-full h-full flex items-center p-8 bg-m-primary-black"><span className="text-lg">Beginner friendly and oriented for the best developer experience, whilst still being a powerful and versatile tool for multiplayer browser games.</span></div>
-                <div className="flex flex-row gap-4 justify-center items-center"><img src="/gradient_purple.png" className="rotate-180 shadow-2xl shadow-white/20 hover:shadow-white/40 z-10 duration-200" /></div>
+                <div className="flex flex-row gap-4 justify-center items-center"><Image src="/gradient_purple.png" alt="Gradient" width={200} height={200} className="rotate-180 shadow-2xl shadow-white/20 hover:shadow-white/40 z-10 duration-200" /></div>
             </div>
         </div>
 
@@ -78,7 +79,7 @@ export default async function Home() {
 
         <div className="flex flex-row bg-m-primary-blueshift w-full p-8 items-center">
             <div className="flex-1 flex justify-start items-center">
-                <img className="w-[40vw]" src={"/servercode.png"} alt="Typescript server code" draggable="false" />
+                <Image className="w-[40vw]" src={"/servercode.png"} alt="Typescript server code" width={600} height={400} />
             </div>
             <div className="flex-1 flex flex-col text-center justify-center items-center gap-16">
                 <h1 className="text-m-accent-light text-4xl font-bold">Handle Client From Server</h1>

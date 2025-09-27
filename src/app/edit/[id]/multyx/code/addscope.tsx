@@ -3,11 +3,10 @@ import { ScrollArea } from "~/app/components/ui/scroll-area";
 import { Input } from "~/app/components/ui/input";
 import { Badge } from "~/app/components/ui/badge";
 import { PlusIcon, Search } from "lucide-react";
-import { ScopeItem } from "./scope";
-import { MultyxTypeToColor, variableName } from "../utils";
+import type { ScopeItem } from "./scope";
+import { MultyxTypeToColor } from "../utils";
 import { useEditor } from "../reducer/provider";
 import { useState } from "react";
-import { WorkspaceNode } from "../reducer/types";
 
 export function AddScopeItemsDialog({
     scopeItems,

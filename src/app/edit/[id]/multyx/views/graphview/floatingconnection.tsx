@@ -1,5 +1,6 @@
 import React from 'react';
-import { getBezierPath, Position, InternalNode } from '@xyflow/react';
+import { getBezierPath } from '@xyflow/react';
+import type { Position, InternalNode } from '@xyflow/react';
  
 import { getEdgeParams } from './floatingedge';
  

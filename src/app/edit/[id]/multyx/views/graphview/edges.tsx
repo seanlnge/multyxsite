@@ -1,5 +1,6 @@
-import { WorkspaceCode, WorkspaceNode } from "../../reducer/types";
-import { Edge, EdgeTypes, MarkerType } from "@xyflow/react";
+import type { WorkspaceCode, WorkspaceNode } from "../../reducer/types";
+import type { Edge, EdgeTypes } from "@xyflow/react";
+import { MarkerType } from "@xyflow/react";
 import FloatingEdge from "./floatingedge";
 
 export const edgeTypes: EdgeTypes = {
@@ -7,9 +8,9 @@ export const edgeTypes: EdgeTypes = {
 };
 
 // Function to extract all edges from trigger conditions and code references
-export const extractEdgesFromWorkflow = (nodes: WorkspaceNode[], codes: { [key: string]: WorkspaceCode }): Edge[] => {
+export const extractEdgesFromWorkflow = (nodes: WorkspaceNode[], codes: Record<string, WorkspaceCode>): Edge[] => {
     const edges: Edge[] = [];
-    const edgeIds: Set<string> = new Set();
+    const edgeIds: Set<string> = new Set<string>();
 
     const createEdge = (source: string, target: string, type: "solid" | "dashed" = "solid") => {
         const edgeId = `${source}-${type == 'dashed' ? 'reference-' : ''}${target}`;
@@ -38,7 +39,7 @@ export const extractEdgesFromWorkflow = (nodes: WorkspaceNode[], codes: { [key: 
             const triggerNode = node as WorkspaceNode<"trigger">;
             
             // Extract edges from trigger conditions (solid lines)
-            const extractReferencedNodes = (condition: { uuid: string; state: string; positive: boolean; and: any; or: any }): string[] => {
+            const extractReferencedNodes = (condition: { uuid: string; state: string; positive: boolean; and: unknown; or: unknown }): string[] => {
                 const referencedNodes: string[] = [];
                 
                 // Add the current condition's referenced node (including client and multyx)
@@ -47,13 +48,13 @@ export const extractEdgesFromWorkflow = (nodes: WorkspaceNode[], codes: { [key: 
                 }
                 
                 // Recursively check AND conditions
-                if (condition.and) {
-                    referencedNodes.push(...extractReferencedNodes(condition.and));
+                if (condition.and && typeof condition.and === 'object' && condition.and !== null) {
+                    referencedNodes.push(...extractReferencedNodes(condition.and as { uuid: string; state: string; positive: boolean; and: unknown; or: unknown }));
                 }
                 
                 // Recursively check OR conditions
-                if (condition.or) {
-                    referencedNodes.push(...extractReferencedNodes(condition.or));
+                if (condition.or && typeof condition.or === 'object' && condition.or !== null) {
+                    referencedNodes.push(...extractReferencedNodes(condition.or as { uuid: string; state: string; positive: boolean; and: unknown; or: unknown }));
                 }
                 
                 return referencedNodes;
@@ -67,8 +68,8 @@ export const extractEdgesFromWorkflow = (nodes: WorkspaceNode[], codes: { [key: 
             // Get references from both the node's code object (existing) and state codes (new)
             const triggerCodeUuid = triggerNode.node.code.uuid;
             const triggerCode = codes[triggerCodeUuid];
-            const nodeReferences = triggerNode.node.code.references || [];
-            const stateReferences = triggerCode?.references || [];
+            const nodeReferences = triggerNode.node.code.references ?? [];
+            const stateReferences = triggerCode?.references ?? [];
             
             // Combine both sources of references, removing duplicates
             const allReferences = [...new Set([...nodeReferences, ...stateReferences])];
@@ -81,8 +82,8 @@ export const extractEdgesFromWorkflow = (nodes: WorkspaceNode[], codes: { [key: 
             // Get references from both the node's code object (existing) and state codes (new)
             const functionCodeUuid = functionNode.node.code.uuid;
             const functionCode = codes[functionCodeUuid];
-            const nodeReferences = functionNode.node.code.references || [];
-            const stateReferences = functionCode?.references || [];
+            const nodeReferences = functionNode.node.code.references ?? [];
+            const stateReferences = functionCode?.references ?? [];
             
             // Combine both sources of references, removing duplicates
             const allReferences = [...new Set([...nodeReferences, ...stateReferences])];
@@ -117,8 +118,8 @@ export const extractEdgesFromWorkflow = (nodes: WorkspaceNode[], codes: { [key: 
             // Get references from both the node's code object (existing) and state codes (new)
             const spaceCodeUuid = spaceNode.node.code.uuid;
             const spaceCode = codes[spaceCodeUuid];
-            const nodeReferences = spaceNode.node.code.references || [];
-            const stateReferences = spaceCode?.references || [];
+            const nodeReferences = spaceNode.node.code.references ?? [];
+            const stateReferences = spaceCode?.references ?? [];
             
             // Combine both sources of references, removing duplicates
             const allReferences = [...new Set([...nodeReferences, ...stateReferences])];

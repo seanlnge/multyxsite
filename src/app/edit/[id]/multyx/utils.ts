@@ -82,9 +82,12 @@ export function randomUUID(): string {
 }
 
 // Converts any string into a camelCase variable name
-export function variableName(name: string, capitalizeFirst: boolean = false) {
+export function variableName(name: string, capitalizeFirst = false) {
     const result = name
-        .replace(/[^a-zA-Z0-9]+(.)/g, (_, chr) => chr.toUpperCase()) // capitalize after non-alphanum
+        .replace(/[^a-zA-Z0-9]+(.)/g, (_, chr) => {
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
+            return chr?.toUpperCase() ?? "";
+        }) // capitalize after non-alphanum
         .replace(/^[^a-zA-Z]+/, "") // remove leading non-letters
         .replace(/^([A-Z])/, (m) => m.toLowerCase()); // ensure first char is lowercase
     if(capitalizeFirst) return capitalize(result);

@@ -1,10 +1,10 @@
 import { auth } from "~/server/auth";
 import { api } from '~/trpc/server';
-import Error404 from '@/pages/404';
+import Error404 from '~/app/pages/404';
 import { redirect } from "next/navigation";
 import { MultyxEditor } from "./multyx/page";
 
-export default async function({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditPage({ params }: { params: Promise<{ id: string }> }) {
     const session = await auth();
     if(!session) return redirect("/login");
 

@@ -3,28 +3,20 @@
 import type { Game } from "~/server/db/schema";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "./ui/dialog";
 import { Button } from "./ui/button";
-import { Braces, CircleAlert, CircleCheck, CircleX, Eye, Code, FileText, Settings, Gamepad, MoreVertical, Edit, Trash2, Play, Square, CircleDot, Upload, RefreshCw } from "lucide-react";
+import { CircleAlert, CircleCheck, CircleX, Eye, Code, Settings, Gamepad, MoreVertical, Edit, Trash2, Play, Square, CircleDot, Upload, RefreshCw } from "lucide-react";
 import { DateToString } from "~/lib/utils";
 import { CirclePause } from "lucide-react";
+import Image from "next/image";
 import { api } from "~/trpc/react";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "./ui/hover-card";
-import { Css3Plain, Html5Plain, JavascriptOriginal, TypescriptPlain } from "devicons-react";
 import { useRouter } from "next/navigation";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "./ui/dropdown-menu";
 import { Input } from "./ui/input";
 import { useEffect, useState } from "react";
-import { useToast } from "./hooks/use-toast";
+import { useToast } from "~/app/components/hooks/use-toast";
 import ImageUpload from "./imageupload";
 
-const FileIcon = (props: { extension: string, className?: string }) => {
-    if(props.extension == 'js') return <JavascriptOriginal className={props.className} />
-    if(props.extension == 'css') return <Css3Plain className={props.className} />
-    if(props.extension == 'html') return <Html5Plain className={props.className} />
-    if(props.extension == 'ts') return <TypescriptPlain className={props.className} />
-    if(props.extension == 'json') return <Braces className={props.className} />
-    return <FileText className={props.className} />
-};
 
 export default function GamePopup({ game, owner }: { game: Game, owner: boolean }) {
     return owner ? <OwnerGamePopup game={game} /> : <PlayerGamePopup game={game} />;
@@ -38,7 +30,7 @@ export function PlayerGamePopup({ game }: { game: Game }) {
     return <Dialog>
         <DialogTrigger asChild>
             <div className="relative bg-[url(/gradient_purple.png)] bg-cover bg-fixed bg-center aspect-square shadow-xl hover:shadow-xl shadow-m-black/50 dark:shadow-m-white/20 dark:hover:shadow-m-white/50 transition-all duration-300 hover:cursor-pointer flex flex-col">
-                <img src={imageUrl ?? "/gradient_purple.png"} className="absolute inset-0 w-full h-full object-cover z-10" />
+                <Image src={imageUrl ?? "/gradient_purple.png"} alt="Game preview" fill className="object-cover z-10" />
                 <div className="flex z-20 bg-m-white dark:bg-m-primary-blueshift px-6 py-4">
                     <h1 className="text-lg mr-auto text-m-black dark:text-m-white">{game.name}</h1>
                     <HoverCard>
@@ -87,7 +79,7 @@ export function PlayerGamePopup({ game }: { game: Game }) {
                     
                     {/* Game preview image */}
                     <div id="preview-image" className="relative aspect-square w-full overflow-hidden rounded-lg bg-muted">
-                        <img src={imageUrl ?? "/gradient_purple.png"} alt={game.name} className="absolute inset-0 w-full h-full object-cover" />
+                        <Image src={imageUrl ?? "/gradient_purple.png"} alt={game.name} fill className="object-cover" />
                     </div>
 
                     <div className="flex flex-row gap-2">
@@ -159,7 +151,7 @@ export function OwnerGamePopup({ game }: { game: Game }) {
 
     const deployMutation = api.deploy.deploy.useMutation({
         onSuccess: () => {
-            refetchStatus();
+            void refetchStatus();
             toast({
                 title: "Success!",
                 description: "The game has successfully initiated deployment",
@@ -171,7 +163,7 @@ export function OwnerGamePopup({ game }: { game: Game }) {
     
     const terminateMutation = api.deploy.terminate.useMutation({
         onSuccess: () => {
-            refetchStatus();
+            void refetchStatus();
             toast({
                 title: "Success!",
                 description: "The game has successfully initiated termination",
@@ -230,13 +222,13 @@ export function OwnerGamePopup({ game }: { game: Game }) {
 
     useEffect(() => {
         if(status == "running") {
-            refetchDeployment();
+            void refetchDeployment();
         }
-    }, [status]);
+    }, [status, refetchDeployment]);
 
     useEffect(() => {
-        refetchImageUrl();
-    }, [isImageUploadOpen]);
+        void refetchImageUrl();
+    }, [isImageUploadOpen, refetchImageUrl]);
 
     // Wait for the game to be stopped, failed, or undeployed before redeploying
     const [redeploying, setRedeploying] = useState(false);
@@ -245,7 +237,7 @@ export function OwnerGamePopup({ game }: { game: Game }) {
         if(status != "stopped" && status != "failed" && status != "undeployed") return;
 
         setRedeploying(false);
-        deployMutation.mutateAsync({ gameId: game.id }).then(() => {
+        void deployMutation.mutateAsync({ gameId: game.id }).then(() => {
             toast({
                 title: "Success!",
                 description: "Your game is being deployed",
@@ -253,12 +245,12 @@ export function OwnerGamePopup({ game }: { game: Game }) {
                 className: "bg-green-300",
             });
         });
-    }, [status, redeploying]);
+    }, [deployMutation, game.id, status, toast, redeploying]);
 
     return <Dialog>
         <DialogTrigger asChild>
             <div className="relative bg-[url(/gradient_purple.png)] bg-cover bg-fixed bg-center aspect-square shadow-xl hover:shadow-xl shadow-m-black/50 dark:shadow-m-white/20 dark:hover:shadow-m-white/50 transition-all duration-300 hover:cursor-pointer flex flex-col">
-                <img src={imageUrl ?? "/gradient_purple.png"} className="absolute inset-0 w-full h-full object-cover z-10" />
+                <Image src={imageUrl ?? "/gradient_purple.png"} alt="Game preview" fill className="object-cover z-10" />
                 <div className="flex z-20 bg-m-white dark:bg-m-primary-blueshift px-6 py-4">
                     <h1 className="text-lg mr-auto text-m-black dark:text-m-white">{name}</h1>
                     <HoverCard>
@@ -377,7 +369,7 @@ export function OwnerGamePopup({ game }: { game: Game }) {
                     
                     {/* Game preview image */}
                     <div id="preview-image" className="relative aspect-square w-full overflow-hidden rounded-lg bg-muted group">
-                        <img src={imageUrl ?? "/gradient_purple.png"} alt={name} className="absolute inset-0 w-full h-full object-cover" />
+                        <Image src={imageUrl ?? "/gradient_purple.png"} alt={name} fill className="object-cover" />
                         
                         <Button className="absolute bottom-2 right-2 z-20 group-hover:opacity-100 opacity-0 transition-all duration-300 bg-gray-500/20 backdrop-blur-md" variant="ghost" size="icon" onClick={() => setIsImageUploadOpen(true)}>
                             <Upload />

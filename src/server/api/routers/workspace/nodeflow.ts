@@ -1,5 +1,5 @@
-import { WorkspaceClient, WorkspaceFunction, WorkspaceInteractive, WorkspaceSpace, WorkspaceTrigger } from "~/lib/types";
-import { WorkspaceNode } from "~/server/db/schema";
+import type { WorkspaceClient, WorkspaceFunction, WorkspaceInteractive, WorkspaceSpace, WorkspaceTrigger } from "~/lib/types";
+import type { WorkspaceNode } from "~/server/db/schema";
 
 export function GetAllCodes(node: WorkspaceNode): string[] {
     if(node.nodeType == "function") {
@@ -10,7 +10,7 @@ export function GetAllCodes(node: WorkspaceNode): string[] {
         return [triggerNode.code.uuid];
     } else if(node.nodeType == "interactive") {
         const interactiveNode = node.node as WorkspaceInteractive;
-        return [interactiveNode.events.join.uuid, interactiveNode.events.leave.uuid, interactiveNode.events.update.uuid, interactiveNode.events.initialize.uuid, ...Object.entries(interactiveNode.states).map(([key, value]) => value.uuid)];
+        return [interactiveNode.events.join.uuid, interactiveNode.events.leave.uuid, interactiveNode.events.update.uuid, interactiveNode.events.initialize.uuid, ...Object.entries(interactiveNode.states).map(([, value]) => value.uuid)];
     } else if(node.nodeType == "space") {
         const spaceNode = node.node as WorkspaceSpace;
         return [spaceNode.code.uuid, spaceNode.html.uuid, spaceNode.css.uuid];

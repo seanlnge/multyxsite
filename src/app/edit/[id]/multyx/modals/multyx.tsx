@@ -1,25 +1,7 @@
 "use client";
 
-import { Button } from "~/app/components/ui/button";
-import { Trash2 } from "lucide-react";
-import { WorkspaceNode } from "../reducer/types";
-import { useEffect } from "react";
-import NodeNameEditor from "../components/nodenameeditor";
-import {
-    AlertDialog,
-    AlertDialogAction,  
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from "~/app/components/ui/alert-dialog";
-import { useEditor } from "../reducer/provider";
 
 export default function MultyxModal() {
-    const { state, editor } = useEditor();
     
     return (
         <div>

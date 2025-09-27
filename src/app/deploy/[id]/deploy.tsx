@@ -1,7 +1,8 @@
 "use client";
 
-import { ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, ChevronsLeftRight, CircleCheck, Clock, Cpu, Dice5, Earth, Rocket, Save, Sun, Upload } from "lucide-react";
-import { Dispatch, SetStateAction, useEffect, useState } from "react";
+import { ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, CircleCheck, Clock, Cpu, Dice5, Rocket, Save, Sun, Upload } from "lucide-react";
+import type { Dispatch, SetStateAction } from "react";
+import { useEffect, useState } from "react";
 import { useToast } from "~/app/components/hooks/use-toast";
 import { Button } from "~/app/components/ui/button";
 import { Badge } from "~/app/components/ui/badge";
@@ -45,8 +46,8 @@ function DeploymentSettings({ game, config, setConfig, creator }: {
         const [templateVCPU, templateGBRAM] = MachineTemplates[machineOption];
         setConfig({
             ...config,
-            vCPU: templateVCPU as typeof config.vCPU,
-            gbRAM: templateGBRAM as typeof config.gbRAM
+            vCPU: templateVCPU! as typeof config.vCPU,
+            gbRAM: templateGBRAM!
         });
         setTokensPerHour(CalculateTokensPerHour(templateVCPU!, templateGBRAM!));
     }
@@ -69,7 +70,6 @@ function DeploymentSettings({ game, config, setConfig, creator }: {
         // Custom vCPU was just set, set custom gbRAM
         if(chosenGBRAM == customGBRAM) {
             setCustomVCPU(chosenVCPU as keyof typeof CustomVCPUtoGBRAM);
-            chosenGBRAM 
             const arr = CustomVCPUtoGBRAM[chosenVCPU as keyof typeof CustomVCPUtoGBRAM];
             const index = arr.indexOf(customGBRAM);
             chosenGBRAM = arr[index == -1 ? 0 : index]!;
@@ -79,7 +79,7 @@ function DeploymentSettings({ game, config, setConfig, creator }: {
         setConfig({
             ...config,
             vCPU: chosenVCPU as typeof config.vCPU,
-            gbRAM: chosenGBRAM as typeof config.gbRAM
+            gbRAM: chosenGBRAM
         });
         setTokensPerHour(CalculateTokensPerHour(chosenVCPU, chosenGBRAM));
     }
@@ -238,7 +238,7 @@ function DeploymentSettings({ game, config, setConfig, creator }: {
                         type="number"
                         value={Number.isNaN(config.maxPlayers) ? "" : config.maxPlayers}
                         onChange={e => {
-                            let value = parseInt(e.target.value);
+                            const value = parseInt(e.target.value);
                             setConfig({ ...config, maxPlayers: Math.max(1, Math.min(20000, value)) });
                         }}
                     />
@@ -334,10 +334,10 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
         });
     }
 
-    const toastError = (error: any) => {
+    const toastError = (error: { message: string }) => {
         if(error) return toast({
             title: "Uh oh!",
-            description: error?.message ?? "There was an issue trying to deploy your code",
+            description: error.message,
             duration: 3000,
             variant: "destructive"
         });
@@ -356,7 +356,7 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
         }
     });
 
-    const { mutate: createDeployment, mutateAsync: createDeploymentAsync, isPending: isLoadingDeploy } = api.deploy.deploy.useMutation({
+    const { mutateAsync: createDeploymentAsync, isPending: isLoadingDeploy } = api.deploy.deploy.useMutation({
         onError: toastError,
         onSuccess: () => {
             toast({
@@ -370,6 +370,11 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
         }
     });
 
+    const { data: status } = api.game.getStatus.useQuery({ gameId: game.id }, { refetchInterval: () => {
+        if(redeploying) return 1000;
+        return false;
+    } });
+
     // Wait for the game to be stopped, failed, or undeployed before redeploying
     const [redeploying, setRedeploying] = useState(false);
     useEffect(() => {
@@ -377,7 +382,7 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
         if(status != "stopped" && status != "failed" && status != "undeployed") return;
 
         setRedeploying(false);
-        createDeploymentAsync({ gameId: game.id }).then(() => {
+        void createDeploymentAsync({ gameId: game.id }).then(() => {
             toast({
                 title: "Success!",
                 description: "Your game is being deployed",
@@ -386,11 +391,7 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
             });
         });
         router.push("/game/" + game.id);
-    }, [game.status, redeploying]);
-    const { data: status } = api.game.getStatus.useQuery({ gameId: game.id }, { refetchInterval: () => {
-        if(redeploying) return 1000;
-        return false;
-    } });
+    }, [createDeploymentAsync, game.id, router, status, toast, redeploying]);
 
     const handleDeploy = async () => {
         try {
@@ -401,7 +402,7 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
             if(status == "running") await terminateDeployment.mutateAsync({ gameId: game.id });
             setRedeploying(true);
         } catch (error) {
-            toastError(error);
+            toastError(error as { message: string });
         }
     };
 
@@ -409,9 +410,12 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
 
     useEffect(() => {
         if(!getUrl || !document.getElementById("preview-image")) return;
-        fetch(getUrl).then(res => res.blob()).then(blob => {
+        void fetch(getUrl).then(res => res.blob()).then(blob => {
             const previewUrl = URL.createObjectURL(blob);
-            document.getElementById("preview-image")!.style.backgroundImage = `url("${previewUrl}")`;
+            const previewElement = document.getElementById("preview-image");
+            if (previewElement) {
+                previewElement.style.backgroundImage = `url("${previewUrl}")`;
+            }
         });
     }, [getUrl]);
 
@@ -422,7 +426,10 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
 
         // Create a preview URL for the uploaded image
         const previewUrl = URL.createObjectURL(image);
-        document.getElementById("preview-image")!.style.backgroundImage = `url("${previewUrl}")`;
+        const previewElement = document.getElementById("preview-image");
+        if (previewElement) {
+            previewElement.style.backgroundImage = `url("${previewUrl}")`;
+        }
     }, [imageName]);
 
     return (<main className="h-full flex justify-center items-center dark:bg-m-primary-blueshift dark:text-m-white">
@@ -434,7 +441,10 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
                 <div>
                     <h3>Upload an Image for Your Game? (optional)</h3>
                     <div className="mt-2 flex flex-row gap-2 items-center">
-                        <Button onClick={() => document.getElementById('image-upload')!.click()}><Upload className="size-4" />Choose File</Button>
+                        <Button onClick={() => {
+                            const element = document.getElementById('image-upload');
+                            if (element) element.click();
+                        }}><Upload className="size-4" />Choose File</Button>
                         <Input onChange={e => setImageName(e.target.value.split("\\").pop() ?? "No file chosen")} type="file" accept="image/*" id="image-upload" className="hidden"/>
                     </div>
                 </div>

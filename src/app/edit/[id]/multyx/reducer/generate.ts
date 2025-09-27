@@ -1,5 +1,5 @@
 import { randomUUID, variableName } from "../utils";
-import { WorkspaceCode, WorkspaceNode } from "./types";
+import type { WorkspaceCode, WorkspaceNode } from "./types";
 
 const GenerateCode = (code: string, fromNode: string, uuid: string, codeName: string, language: "ts" | "js" | "html" | "css" = "ts") => ({
     code,
@@ -92,6 +92,7 @@ export function createNode(nodeType: "interactive" | "function" | "trigger" | "s
                             uuid: "multyx",
                             state: "update"
                         },
+                        triggerOn: "frame"
                     }
                 },
                 codes: [

@@ -9,7 +9,8 @@ import {
 } from "~/server/api/trpc";
 
 import { games, deployments, workspaces, VCPUOptions, creators, notifications } from "~/server/db/schema";
-import { aws, DeploymentConfiguration } from "~/server/aws";
+import { aws } from "~/server/aws";
+import type { DeploymentConfiguration } from "~/server/aws";
 import { GetRunningGameData, UpdateRunningGame } from "~/server/aws/redis";
 import { CalculateTokensPerHour } from "~/lib/utils";
 import { v4 as uuidv4 } from 'uuid';
@@ -30,6 +31,8 @@ export const deployRouter = createTRPCRouter({
         .query(async ({ input }) => {
             const cache = await GetRunningGameData(input.gameId);
             if(!cache) return null;
+            
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
             const { arn, ip, ...gameData } = cache;
             return gameData;
         }),

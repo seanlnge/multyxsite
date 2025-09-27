@@ -2,10 +2,10 @@
 
 import { Button } from "~/app/components/ui/button";
 import { Trash2 } from "lucide-react";
-import { WorkspaceNode } from "../reducer/types";
-import { useEffect, useState } from "react";
+import type { WorkspaceNode } from "~/app/edit/[id]/multyx/reducer/types";
+import { useState } from "react";
 import { Input } from "~/app/components/ui/input";
-import NodeNameEditor from "../components/nodenameeditor";
+import NodeNameEditor from "~/app/components/editor/nodenameeditor";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -17,16 +17,21 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from "~/app/components/ui/alert-dialog";
-import { useEditor } from "../reducer/provider";
+import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
 
 export default function SignalModal({ node }: { node: WorkspaceNode<"signal"> }) {
     const { state, editor } = useEditor();
     
+    // Local state for editing typeString
+    const [typeString, setTypeString] = useState("");
+    
     // If the current node is not the node, return null
     if(!state.currentNode || state.currentNode.nodeId != node.nodeId) return null;
 
-    // Local state for editing typeString
-    const [typeString, setTypeString] = useState(node.node.typeString);
+    // Initialize typeString
+    if (!typeString) {
+        setTypeString(node.node.typeString);
+    }
 
     // Update typeString in editor and local state
     const updateTypeString = (newTypeString: string) => {
@@ -58,7 +63,7 @@ export default function SignalModal({ node }: { node: WorkspaceNode<"signal"> })
                         <AlertDialogHeader>
                             <AlertDialogTitle>Delete Node</AlertDialogTitle>
                             <AlertDialogDescription>
-                                Are you sure you want to delete "{node.nodeName}"? This action cannot be undone.
+                                Are you sure you want to delete &quot;{node.nodeName}&quot;? This action cannot be undone.
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>

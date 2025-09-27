@@ -46,7 +46,7 @@ export function EditFooter(props: { game: Game }) {
                         size="sm"
                         onClick={(e) => {
                             e.stopPropagation();
-                            handleSave();
+                            void handleSave();
                         }}
                         disabled={!editor.hasUnsavedChanges() || state.saving}
                         className="h-8 w-8 p-0"

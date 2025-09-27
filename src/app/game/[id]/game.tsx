@@ -12,6 +12,7 @@ import { Badge } from "~/app/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "~/app/components/ui/tooltip";
 import { api } from "~/trpc/react";
 import { useState } from "react";
+import Image from "next/image";
 
 export function GamePage({ game, owner, deployment }: { game: Game, owner: boolean, deployment: DeploymentCache | null }) {
     const router = useRouter();
@@ -47,7 +48,7 @@ export function GamePage({ game, owner, deployment }: { game: Game, owner: boole
                     
                     <div className="flex-1 flex flex-row gap-10 h-[calc(60vh-120px)]">
                         <div className="ml-16 mr-4">
-                            <img src={imageUrl ?? "/gradient_purple.png"} alt={game.name} className="rounded-lg w-full h-full aspect-square object-cover" />
+                            <Image src={imageUrl ?? "/gradient_purple.png"} alt={game.name} width={300} height={300} className="rounded-lg w-full h-full aspect-square object-cover" />
                         </div>
                         <div className="flex-1 flex flex-col gap-6 pr-6 md:pr-12 justify-center">
                             <div className="flex items-center gap-4">

@@ -1,11 +1,11 @@
 "use client";
 
 import { Button } from "~/app/components/ui/button";
-import { Pencil, Plus, Trash2, X, Settings } from "lucide-react";
-import { WorkspaceNode } from "../reducer/types";
+import { Pencil, Plus, Trash2, Settings } from "lucide-react";
+import type { WorkspaceNode } from "~/app/edit/[id]/multyx/reducer/types";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "~/app/components/ui/accordion";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/app/components/ui/tabs";
-import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
+import { ScrollArea } from "~/app/components/ui/scroll-area";
 import {
     Dialog,
     DialogContent,
@@ -14,24 +14,14 @@ import {
     DialogFooter,
     DialogTrigger,
 } from "~/app/components/ui/dialog";
-import {
-    AlertDialog,
-    AlertDialogAction,  
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from "~/app/components/ui/alert-dialog";
-import { useEditor } from "../reducer/provider";
+// AlertDialog components are imported but not used
+import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
 import { useState, useEffect, useRef } from "react";
-import Editor from "@monaco-editor/react";
-import nightOwl from "../../nightowl.json";
-import { variableName } from "../utils";
+import Editor, { type Monaco } from "@monaco-editor/react";
+import type { editor } from "monaco-editor";
+import nightOwl from "~/app/edit/[id]/nightowl.json";
+// variableName is imported but not used
 
-import { Badge } from "~/app/components/ui/badge";
 import { Input } from "~/app/components/ui/input";
 
 // Input events from multyx.ts
@@ -77,26 +67,76 @@ const INPUT_EVENTS = {
 export default function ClientModal({ node }: { node: WorkspaceNode<"client"> }) {
     const { state, editor } = useEditor();
     
-    // If the current node is not the node, return null
-    if(!state.currentNode || state.currentNode.nodeId != node.nodeId) return null;
-    
-    // Get the current node data from the editor state to ensure we have the latest data
-    const currentNode = state.nodes[node.nodeId] as WorkspaceNode<"client">;
-    if (!currentNode) return null;
-    
     // Local state for adding new inputs
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [customKey, setCustomKey] = useState<string>("");
-    const [selectedInputs, setSelectedInputs] = useState<string[]>(currentNode.node.controller);
+    const [selectedInputs, setSelectedInputs] = useState<string[]>([]);
     
     // Local state for schema modal
     const [isSchemaDialogOpen, setIsSchemaDialogOpen] = useState(false);
-    const [schemaCode, setSchemaCode] = useState<string>(currentNode.node.schema || "");
-    const monacoEditorRef = useRef<any>(null);
-    const modelRef = useRef<any>(null);
+    const [schemaCode, setSchemaCode] = useState<string>("");
+    const monacoEditorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
+    const modelRef = useRef<editor.ITextModel | null>(null);
     
     // Local state for theme
     const darkModeRef = useRef(false);
+    
+    // Get the current node data from the editor state to ensure we have the latest data
+    const currentNode = state.nodes[node.nodeId] as WorkspaceNode<"client">;
+    
+    // Initialize schema code when dialog opens and cleanup when it closes
+    useEffect(() => {
+        if (isSchemaDialogOpen && currentNode?.node.schema) {
+            setSchemaCode(currentNode.node.schema);
+        } else if (isSchemaDialogOpen && !currentNode?.node.schema) {
+            // Generate interface name from node name
+            setSchemaCode(`interface ClientSchema {\n\tself: {\n\t\t// Define the schema for Client.self\n\t};\n}`);
+        } else {
+            // Clean up Monaco model when dialog closes to prevent conflicts
+            if (modelRef.current) {
+                modelRef.current.dispose();
+                modelRef.current = null;
+            }
+            monacoEditorRef.current = null;
+        }
+    }, [isSchemaDialogOpen, currentNode?.node.schema]);
+    
+    // Update the theme when the user toggles dark mode
+    useEffect(() => {
+        const observer = new MutationObserver(() => {
+            darkModeRef.current = document.documentElement.classList.contains("dark");
+            monacoEditorRef.current?.updateOptions({
+                theme: darkModeRef.current ? "nightowl" : "vs"
+            });
+        });
+        observer.observe(document.documentElement, { attributes: true });
+        
+        return () => observer.disconnect();
+    }, []);
+
+    // Cleanup on component unmount
+    useEffect(() => {
+        return () => {
+            if (modelRef.current) {
+                modelRef.current.dispose();
+                modelRef.current = null;
+            }
+            monacoEditorRef.current = null;
+        };
+    }, []);
+    
+    // If the current node is not the node, return null
+    if(!state.currentNode || state.currentNode.nodeId != node.nodeId) return null;
+    
+    if (!currentNode) return null;
+    
+    // Update state when currentNode changes
+    if (selectedInputs.length === 0) {
+        setSelectedInputs(currentNode.node.controller);
+    }
+    if (!schemaCode) {
+        setSchemaCode(currentNode.node.schema ?? "");
+    }
     
     const toggleInput = (input: string) => {
         setSelectedInputs(prev => 
@@ -132,11 +172,11 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
     };
     
     const handleSchemaCancel = () => {
-        setSchemaCode(currentNode.node.schema || "");
+        setSchemaCode(currentNode.node.schema ?? "");
         setIsSchemaDialogOpen(false);
     };
     
-    const handleEditorDidMount = (editor: any, monaco: any) => {
+    const handleEditorDidMount = (editor: editor.IStandaloneCodeEditor, monaco: Monaco) => {
         monacoEditorRef.current = editor;
         
         // Create a separate TypeScript worker for this editor instance to avoid conflicts
@@ -154,53 +194,11 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
         }
         
         // Set the theme (but avoid touching global TypeScript config)
-        monaco.editor.defineTheme('nightowl', nightOwl as any);
+        monaco.editor.defineTheme('nightowl', nightOwl as editor.IStandaloneThemeData);
         darkModeRef.current = document.documentElement.classList.contains("dark");
         monaco.editor.setTheme(darkModeRef.current ? "nightowl" : "vs");
     };
 
-    // Initialize schema code when dialog opens and cleanup when it closes
-    useEffect(() => {
-        if (isSchemaDialogOpen) {
-            if (currentNode.node.schema) {
-                setSchemaCode(currentNode.node.schema);
-            } else {
-                // Generate interface name from node name
-                setSchemaCode(`interface ClientSchema {\n\tself: {\n\t\t// Define the schema for Client.self\n\t};\n}`);
-            }
-        } else {
-            // Clean up Monaco model when dialog closes to prevent conflicts
-            if (modelRef.current) {
-                modelRef.current.dispose();
-                modelRef.current = null;
-            }
-            monacoEditorRef.current = null;
-        }
-    }, [isSchemaDialogOpen, currentNode.node.schema]);
-    
-    // Update the theme when the user toggles dark mode
-    useEffect(() => {
-        const observer = new MutationObserver(() => {
-            darkModeRef.current = document.documentElement.classList.contains("dark");
-            monacoEditorRef.current?.updateOptions({
-                theme: darkModeRef.current ? "nightowl" : "vs"
-            });
-        });
-        observer.observe(document.documentElement, { attributes: true });
-        
-        return () => observer.disconnect();
-    }, []);
-
-    // Cleanup on component unmount
-    useEffect(() => {
-        return () => {
-            if (modelRef.current) {
-                modelRef.current.dispose();
-                modelRef.current = null;
-            }
-            monacoEditorRef.current = null;
-        };
-    }, []);
 
     return (
         <div className="flex flex-col h-full w-full gap-2 p-4">
@@ -248,7 +246,7 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
                                                             defaultLanguage="typescript"
                                                             theme={darkModeRef.current ? "nightowl" : "vs"}
                                                             value={schemaCode}
-                                                            onChange={(value) => setSchemaCode(value || "")}
+                                                            onChange={(value) => setSchemaCode(value ?? "")}
                                                             onMount={handleEditorDidMount}
                                                             options={{
                                                                 minimap: { enabled: false },
@@ -283,7 +281,7 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
                                     {currentNode.node.schema ? (
                                         <div className="rounded-sm p-2 bg-m-primary-shallow/20 border border-m-primary-shallow/50">
                                             <pre className="text-sm font-mono text-gray-600 dark:text-gray-400 whitespace-pre-wrap overflow-x-auto">
-                                                {currentNode.node.schema}
+                                                {currentNode.node.schema ?? ""}
                                             </pre>
                                         </div>
                                     ) : (

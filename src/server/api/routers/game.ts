@@ -7,12 +7,13 @@ import {
     publicProcedure
 } from "~/server/api/trpc";
 
-import { deployments, Game, games, notifications, workspaceNodes, workspaces } from "~/server/db/schema";
+import { deployments, games, notifications, workspaceNodes, workspaces } from "~/server/db/schema";
+import type { Game } from "~/server/db/schema";
 import { TRPCError } from "@trpc/server";
 import { aws } from "~/server/aws";
 import { TRPCClientError } from "@trpc/client";
 import { getTableColumns } from "drizzle-orm";
-import { Templates, Template, GenerateTemplate } from "~/lib/templates";
+import { Templates, GenerateTemplate } from "~/lib/templates";
 import { CheckDeployFlowStatus } from "~/server/aws/sfn";
 
 export const gameRouter = createTRPCRouter({
@@ -26,7 +27,7 @@ export const gameRouter = createTRPCRouter({
         .query(async ({ ctx, input }) => {
             const config = {
                 where: eq(games.id, input.gameId),
-                with: { tags: true } as Record<string, any>
+                with: { tags: true } as Record<string, unknown>
             };
             if(input.deployment) config.with.deployment = true;
             if(input.workspace) config.with.workspace = true;
@@ -172,7 +173,7 @@ export const gameRouter = createTRPCRouter({
                 orderBy: [desc(games.createdAt)],
                 where: eq(games.createdById, input.userId),
                 limit: input.quantity,
-                with: { tags: true } as Record<string, any>
+                with: { tags: true } as Record<string, unknown>
             };
 
             if(input.deployment) config.with.deployment = true;

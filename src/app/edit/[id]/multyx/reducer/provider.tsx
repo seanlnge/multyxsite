@@ -1,8 +1,9 @@
 "use client";
 
-import { createContext, useContext, ReactNode } from "react";
-import { getAllCodes } from "../utils";
-import { EditorState, EditorStateAPI, WorkspaceCode, WorkspaceNode } from "./types";
+import { createContext, useContext } from "react";
+import type { ReactNode } from "react";
+import { getAllCodes } from "~/app/edit/[id]/multyx/utils";
+import type { EditorState, EditorStateAPI, WorkspaceCode, WorkspaceNode } from "./types";
 import { useEditorState } from "./useeditor";
 
 // Context for the editor state
@@ -20,16 +21,13 @@ export function ClientEditorProvider({
     codes 
 }: { 
     children: ReactNode;
-    workspace: any;
+    workspace: { nodes: WorkspaceNode[]; gameId: number };
     codes: Record<string, string>;
 }) {
-    if (!workspace.nodes) return <>{children}</>;
-
-    const parsedNodes = workspace.nodes.reduce((acc: Record<string, WorkspaceNode>, node: WorkspaceNode) => {
+    const parsedNodes = workspace.nodes?.reduce((acc: Record<string, WorkspaceNode>, node: WorkspaceNode) => {
         acc[node.nodeId] = node;
         return acc;
-    }, {});
-
+    }, {} as Record<string, WorkspaceNode>) ?? {};
 
     const parsedCodes = Object.entries(codes).reduce((acc: Record<string, WorkspaceCode>, [uuid, url]) => {
         const fromNode = Object.keys(parsedNodes).find(nodeId => getAllCodes(parsedNodes[nodeId]!).some(x => x.uuid == uuid)) ?? "";
@@ -50,9 +48,11 @@ export function ClientEditorProvider({
             async: codeObject?.async ?? false
         };
         return acc;
-    }, {});
+    }, {} as Record<string, WorkspaceCode>);
 
     const { state, editor } = useEditorState(parsedNodes, parsedCodes, workspace.gameId);
+
+    if (!workspace.nodes) return <>{children}</>;
 
     return (
         <EditorContext.Provider value={{ state, editor }}>

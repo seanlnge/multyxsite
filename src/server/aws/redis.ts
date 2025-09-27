@@ -1,7 +1,6 @@
 import { createClient } from "redis";
 import { env } from "~/env";
-import { DeploymentConfiguration } from ".";
-import { Merge } from "~/server/db/schema";
+import type { DeploymentConfiguration } from ".";
 
 const client = createClient({
     username: env.REDIS_USERNAME,
@@ -33,17 +32,24 @@ export type DeploymentCache = {
 export async function GetRunningGameData(gameId: number) {
     await ConnectRedis();
 
-    const gameObject = await client.hGetAll(`game:${gameId}`) as Record<string, string | number>;
-    const game = JSON.parse(JSON.stringify(gameObject));
-    if(!game || Object.keys(game).length == 0) return null;
+    const gameObject = await client.hGetAll(`game:${gameId}`) as Record<string, string>;
+    const gameAsString = JSON.parse(JSON.stringify(gameObject)) as Record<string, string>;
+    if(!gameAsString || Object.keys(gameAsString).length == 0) return null;
 
-    if(typeof game.players == "string") game.players = parseInt(game.players);
-    if(typeof game.forceSignIn == "string") game.forceSignIn = game.forceSignIn == "1";
-    if(typeof game.maxPlayers == "string") game.maxPlayers = parseInt(game.maxPlayers);
-    if(typeof game.terminationMinutes == "string") game.terminationMinutes = parseInt(game.terminationMinutes);
-    if(typeof game.tokensUsed == "string") game.tokensUsed = parseFloat(game.tokensUsed);
-    
-    return game as Merge<DeploymentCache & { ip: string, arn: string }>;
+    return {
+        players: parseInt(gameAsString.players ?? "0"),
+        status: gameAsString.status ?? "stopped",
+        vcpu: gameAsString.vcpu ?? "1",
+        gbram: gameAsString.gbram ?? "1",
+        serverFolderHash: gameAsString.serverFolderHash ?? "",
+        clientFolderHash: gameAsString.clientFolderHash ?? "",
+        forceSignIn: gameAsString.forceSignIn == "1",
+        maxPlayers: parseInt(gameAsString.maxPlayers ?? "0"),
+        terminationMinutes: parseInt(gameAsString.terminationMinutes ?? "0"),
+        tokensUsed: parseFloat(gameAsString.tokensUsed ?? "0"),
+        ip: gameAsString.ip ?? "",
+        arn: gameAsString.arn ?? ""
+    };    
 }
 
 export async function UpdateRunningGame(config: DeploymentConfiguration) {

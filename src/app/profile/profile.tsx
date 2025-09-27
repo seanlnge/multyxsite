@@ -2,7 +2,7 @@
 
 import type { Creator } from "~/server/db/schema";
 import { Button } from "../components/ui/button";
-import { Gamepad, Globe, InstagramIcon, PackageOpen, Plus, Rocket, Search } from "lucide-react";
+import { Gamepad, Globe, InstagramIcon, PackageOpen, Plus, Rocket } from "lucide-react";
 import { DateToString } from "~/lib/utils";
 import { useState, useEffect } from "react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -13,6 +13,7 @@ import { Input } from "../components/ui/input";
 import lunr from "lunr";
 import Error500 from "../pages/500";
 import Link from "next/link";
+import Image from "next/image";
 import { GithubOriginal, LinkedinOriginal } from "devicons-react";
 import { api } from "~/trpc/react";
 import { useToast } from "../components/hooks/use-toast";
@@ -76,7 +77,7 @@ export default function ProfilePage({ user }: { user: Creator }) {
         return matchQuery.length ? matches : games.filter(x => runningFilter ? !!x.deployment : true);
     }
 
-    const parseLink = (link: string) => link.slice(0, 8) == 'https://' ? link.slice(8) : link;
+    const parseLink = (link: string) => link.startsWith('https://') ? link.slice(8) : link;
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -156,9 +157,11 @@ export default function ProfilePage({ user }: { user: Creator }) {
                             <div className="py-4">
                                 <div className="flex flex-col items-center gap-4">
                                     {previewUrl && (
-                                        <img 
+                                        <Image 
                                             src={previewUrl} 
-                                            alt="Preview" 
+                                            alt="Preview"
+                                            width={200}
+                                            height={200} 
                                             className="w-32 h-32 rounded-full object-cover" 
                                         />
                                     )}

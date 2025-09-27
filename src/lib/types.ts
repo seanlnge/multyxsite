@@ -1,4 +1,4 @@
-import { z, ZodType } from "zod";
+import { z, type ZodType } from "zod";
 
 // Workspace types from templates.ts
 export type WorkspaceTriggerCondition = {
@@ -76,7 +76,7 @@ export type WorkspacePlugin = {
     };
 } | {
     name: "Lobby";
-    settings: {};
+    settings: Record<string, never>;
 } | {
     name: "Chat";
     settings: {

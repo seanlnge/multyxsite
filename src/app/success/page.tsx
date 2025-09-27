@@ -5,7 +5,6 @@ import Navigation from "../components/navigation";
 import Footer from "../components/footer";
 import Link from "next/link";
 import { Button } from "../components/ui/button";
-import { TRPCError } from "@trpc/server";
 import Error400 from "../pages/400";
 
 export default async function Success({ searchParams }: { searchParams: Promise<{ id: string }> }) {
@@ -33,7 +32,7 @@ export default async function Success({ searchParams }: { searchParams: Promise<
             <p className="text-m-black">Thank you for supporting Multyx and we hope you enjoy your creation experience!</p>
             <div className="flex flex-row gap-24">
                 <Link href="/profile"><Button className="bg-m-primary-shallow text-m-white">Go to Profile</Button></Link>
-                <Link href="/new"><Button className="bg-m-primary-dark text-m-white">Let's Build Something</Button></Link>
+                <Link href="/new"><Button className="bg-m-primary-dark text-m-white">Let&apos;s Build Something</Button></Link>
             </div>
         </div>
         <Footer user={session?.user} />

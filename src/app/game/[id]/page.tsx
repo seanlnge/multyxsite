@@ -4,7 +4,7 @@ import NavigationBar from "~/app/components/navigation";
 import Error404 from '~/app/pages/404';
 import { GamePage } from "./game";
 
-export default async function({ params }: { params: Promise<{ id: string }> }) {
+export default async function GameViewPage({ params }: { params: Promise<{ id: string }> }) {
     const session = await auth();
     const id = parseInt((await params).id);
     

@@ -2,11 +2,11 @@
 
 import { Button } from "~/app/components/ui/button";
 import { Trash2, Settings } from "lucide-react";
-import { WorkspaceNode } from "../reducer/types";
-import { useEffect, useMemo, useState } from "react";
+import type { WorkspaceNode } from "~/app/edit/[id]/multyx/reducer/types";
+import { useEffect, useState } from "react";
 import { Input } from "~/app/components/ui/input";
 import { Plus } from "lucide-react";
-import NodeNameEditor from "../components/nodenameeditor";
+import NodeNameEditor from "~/app/components/editor/nodenameeditor";
 import {
     Dialog,
     DialogContent,
@@ -26,7 +26,7 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from "~/app/components/ui/alert-dialog";
-import { useEditor } from "../reducer/provider";
+import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
 
 // Type highlighting component
 const TypeDisplay = ({ type }: { type: string }) => {
@@ -56,17 +56,19 @@ type Parameter = {
 export default function FunctionModal({ node }: { node: WorkspaceNode<"function"> }) {
     const { state, editor } = useEditor();
     
-    // If the current node is not the node, return null
-    if(!state.currentNode || state.currentNode.nodeId != node.nodeId) return null;
-
-    useEffect(() => {
-        editor.openCode(node.node.code.uuid);
-    }, [node.node.code.uuid]);
-    
     // Local state for editing parameters
     const [newParam, setNewParam] = useState({ name: "", typeString: "" });
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [tempParameters, setTempParameters] = useState<Parameter[]>([]);
+    
+    useEffect(() => {
+        if(state.currentNode && state.currentNode.nodeId === node.nodeId) {
+            editor.openCode(node.node.code.uuid);
+        }
+    }, [editor, node.node.code.uuid, state.currentNode, node.nodeId]);
+    
+    // If the current node is not the node, return null
+    if(!state.currentNode || state.currentNode.nodeId != node.nodeId) return null;
 
     // Handlers for dialog
     const handleOpenDialog = () => {
@@ -121,7 +123,7 @@ export default function FunctionModal({ node }: { node: WorkspaceNode<"function"
                         <AlertDialogHeader>
                             <AlertDialogTitle>Delete Node</AlertDialogTitle>
                             <AlertDialogDescription>
-                                Are you sure you want to delete "{state.currentNode?.nodeName}"? This action cannot be undone.
+                                Are you sure you want to delete &quot;{state.currentNode?.nodeName}&quot;? This action cannot be undone.
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>

@@ -1,4 +1,4 @@
-import { WorkspaceNode } from "../reducer/types";
+import type { WorkspaceNode } from "../reducer/types";
 import FunctionModal from "./function";
 import InteractiveModal from "./interactive";
 import TriggerModal from "./trigger";

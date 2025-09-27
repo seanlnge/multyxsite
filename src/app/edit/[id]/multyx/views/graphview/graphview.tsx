@@ -3,13 +3,12 @@
 import { useMemo, useEffect } from "react";
 import { 
     ReactFlow,
-    Node,
-    Edge,
     Background,
     useReactFlow,
     ReactFlowProvider,
     BackgroundVariant,  
 } from '@xyflow/react';
+import type { Node, Edge } from '@xyflow/react';
 import { useEditor } from "../../reducer/provider";
 
 import '@xyflow/react/dist/style.css';
@@ -41,7 +40,7 @@ function GraphViewContent() {
 
     // Extract edges from trigger conditions and code references
     const edges: Edge[] = useMemo(() => {
-        const references = state.currentCode?.references || {};
+        const references = state.currentCode?.references ?? {};
         return extractEdgesFromWorkflow(Object.values(state.nodes), references);
     }, [state.nodes, state.currentCode?.references]);
 
@@ -49,7 +48,7 @@ function GraphViewContent() {
     useEffect(() => {
         // Use a small delay to ensure nodes are rendered
         const timer = setTimeout(() => {
-            fitView({ padding: 0.2, duration: 600 });
+            void fitView({ padding: 0.2, duration: 600 });
         }, 100);
         
         return () => clearTimeout(timer);
@@ -58,7 +57,7 @@ function GraphViewContent() {
 
     // Set camera position when component mounts or camera changes 
     useEffect(() => {
-        setViewport({
+        void setViewport({
             x: state.cameraX,
             y: state.cameraY,
             zoom: state.cameraZoom || 1,

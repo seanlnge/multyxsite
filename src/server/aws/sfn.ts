@@ -2,7 +2,7 @@ import { DescribeExecutionCommand, SFNClient, StartExecutionCommand } from "@aws
 import { env } from "~/env";
 import type { DeploymentConfiguration } from ".";
 import { GetRunningGameData } from "./redis";
-import { Workspace } from "../db/schema";
+import type { Workspace } from "../db/schema";
 
 const stepFunctionClient = new SFNClient({
     region: "us-east-2",
@@ -12,7 +12,7 @@ const stepFunctionClient = new SFNClient({
     }
 });
 
-const ExecutionArnMap: Map<number, string> = new Map();
+const ExecutionArnMap = new Map<number, string>();
 
 export async function StartDeployFlow(config: DeploymentConfiguration, workspace: Workspace) {
     const gameData = await GetRunningGameData(config.gameId);
@@ -73,6 +73,6 @@ export async function CheckDeployFlowStatus(gameId: number) {
 
     const command = new DescribeExecutionCommand({ executionArn });
     const response = await stepFunctionClient.send(command);
-    const a = response.status;
+    // response.status is used in the return statement
     return { status: response.status, error: response.cause };
 }

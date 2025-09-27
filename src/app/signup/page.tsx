@@ -3,7 +3,7 @@ import { api } from "~/trpc/server";
 import { redirect } from "next/navigation";
 import { UserSetupFlow } from "./signup";
 
-export default async function () {
+export default async function SignupPage() {
     const session = await auth();
     if(!session?.user) return redirect("/login");
 

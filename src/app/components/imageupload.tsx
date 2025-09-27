@@ -90,7 +90,7 @@ export default function ImageUpload({ gameId, isOpen, setIsOpen }: { gameId: num
             });
             
             setIsOpen(false);
-        } catch (error) {
+        } catch {
             toast({
                 title: "Upload failed",
                 description: "There was an issue uploading your image",

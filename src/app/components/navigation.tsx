@@ -8,7 +8,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetTrigger, SheetContent } from "@/components/ui/sheet";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Bell, CircleCheck, CircleSlash2, Grid2X2Plus, Menu, Moon, Search, Sun } from "lucide-react";
+import { Bell, CircleSlash2, Menu, Moon, Search, Sun } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 import {
@@ -27,7 +27,7 @@ export function SignedInNavigation(props: { user: Session['user'] }) {
     const user = props.user;
     const router = useRouter();
     const [theme, setTheme] = useState<'light' | 'dark'>('dark');
-    const { data: unreadNotifications = [], isFetched } = api.profile.unreadNotifications.useQuery(undefined, { refetchInterval: 5000 });
+    const { data: unreadNotifications = [] } = api.profile.unreadNotifications.useQuery(undefined, { refetchInterval: 5000 });
     const { data: initialNotifications = [] } = api.profile.notifications.useQuery();
     const { mutate: readMutate } = api.profile.markAsRead.useMutation();
 
@@ -36,7 +36,7 @@ export function SignedInNavigation(props: { user: Session['user'] }) {
             .filter(notif => !initialNotifications.some(initialNotif => initialNotif.id === notif.id))
             .concat(initialNotifications);
         return all.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-    }, [initialNotifications, unreadNotifications, isFetched]);
+    }, [initialNotifications, unreadNotifications]);
 
     const unreadCount = notifications.filter(notif => !notif.read).length;
 

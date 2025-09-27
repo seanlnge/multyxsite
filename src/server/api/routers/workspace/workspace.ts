@@ -6,7 +6,7 @@ import {
     protectedProcedure,
 } from "~/server/api/trpc";
 
-import { WorkspaceNode, workspaceNodes, workspaces } from "~/server/db/schema";
+import { workspaceNodes, workspaces } from "~/server/db/schema";
 import { TRPCError } from "@trpc/server";
 import { aws } from "~/server/aws";
 import { zodNodeSchema } from "~/lib/types";
@@ -79,7 +79,7 @@ export const workspaceRouter = createTRPCRouter({
                             .set({
                                 nodeType: node.nodeType,
                                 nodeName: node.nodeName,
-                                node: node.node as any,
+                                node: node.node,
                             })
                             .where(eq(workspaceNodes.nodeId, node.nodeId));
                     } else {
@@ -89,14 +89,15 @@ export const workspaceRouter = createTRPCRouter({
                             nodeId: node.nodeId,
                             nodeType: node.nodeType,
                             nodeName: node.nodeName,
-                            node: node.node as any,
+                            node: node.node,
                         });
                     }
 
                     // Add code UUIDs to the set
-                    GetAllCodes(node as WorkspaceNode).forEach(code => codesSet.add(code));
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-argument
+                    GetAllCodes(node as any).forEach(code => codesSet.add(code));
                 } catch (error) {
-                    errors.push(`Failed to process node addition ${node.nodeId}: ${error}`);
+                    errors.push(`Failed to process node addition ${node.nodeId}: ${String(error)}`);
                 }
             }
 
@@ -113,9 +114,10 @@ export const workspaceRouter = createTRPCRouter({
                     await ctx.db.delete(workspaceNodes).where(eq(workspaceNodes.nodeId, nodeId));
 
                     // Remove code UUIDs from set
-                    GetAllCodes(existingNode as WorkspaceNode).forEach(code => codesSet.delete(code));
+                    // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-argument
+                    GetAllCodes(existingNode as any).forEach(code => codesSet.delete(code));
                 } catch (error) {
-                    errors.push(`Failed to process node deletion ${nodeId}: ${error}`);
+                    errors.push(`Failed to process node deletion ${nodeId}: ${String(error)}`);
                 }
             }
 
@@ -126,13 +128,13 @@ export const workspaceRouter = createTRPCRouter({
                 .where(eq(workspaces.gameId, input.workspaceId));
 
             // Create presigned URLs for code updates
-            const codeUploadUrls: { [codeUuid: string]: string } = {};
+            const codeUploadUrls: Record<string, string> = {};
             for (const codeUuid of input.codeUpdates) {
                 try {
                     const presignedUrl = await aws.s3.CreatePresignedCodePut(input.workspaceId, codeUuid);
                     codeUploadUrls[codeUuid] = presignedUrl;
                 } catch (error) {
-                    errors.push(`Failed to generate presigned URL for ${codeUuid}: ${error}`);
+                    errors.push(`Failed to generate presigned URL for ${codeUuid}: ${String(error)}`);
                 }
             }
 

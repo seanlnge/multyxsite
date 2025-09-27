@@ -1,7 +1,7 @@
-import { Button } from '@/components/ui/button';
+import { Button } from '~/app/components/ui/button';
 import Link from 'next/link';
-import Navigation from '../components/navigation';
-import Footer from '../components/footer';
+import Navigation from '~/app/components/navigation';
+import Footer from '~/app/components/footer';
 
 export default function Error500({ message, redirect }: { message: string, redirect: string } = { message: "Internal server error", redirect: "/" }) {
     return (<main>

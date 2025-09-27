@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { Button } from '~/app/components/ui/button';
 import Link from 'next/link';
 
 export default function Error404({ message, redirect }: { message: string, redirect: string } = { message: "Page not found", redirect: "/" }) {

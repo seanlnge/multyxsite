@@ -1,4 +1,4 @@
-import { getBezierPath, useInternalNode, Position, MarkerType, InternalNode } from '@xyflow/react';
+import { getBezierPath, useInternalNode, Position, type MarkerType, type InternalNode } from '@xyflow/react';
 
 // this helper function returns the intersection point
 // of the line between the center of the intersectionNode and the target node

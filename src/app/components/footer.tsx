@@ -3,11 +3,9 @@
 import type { Session } from 'next-auth';
 import Link from 'next/link';
 import { Button } from './ui/button';
-import { useRouter } from 'next/navigation';
 import { Book, CircleSlash2, Compass, Gamepad, GitBranch, Key, LogIn, LogOut, Mail, Paperclip, Phone, PlusSquare, UserPen, Wallet } from 'lucide-react';
 
 export default function Footer(props: { user?: Session['user'] }) {
-    const router = useRouter();
 
     return <div className="p-16 flex flex-row items-center justify-center h-72 bg-m-black text-m-white gap-6 !z-50">
         <div className='flex flex-col w-[calc(40vw-32px)] h-full'>

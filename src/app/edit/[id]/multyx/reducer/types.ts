@@ -131,7 +131,7 @@ export type EditorStateAPI = {
     updateCodeAsync: (codeUuid: string, async: boolean) => void;
     
     // Change tracking methods
-    getChanges: () => any[];
+    getChanges: () => ChangeTracker[];
     hasUnsavedChanges: () => boolean;
     clearChanges: () => void;
     markSaved: () => void;

@@ -15,7 +15,7 @@ export const profileRouter = createTRPCRouter({
         .query(async ({ ctx, input }) => {
             const config = {
                 where: eq(creators.displayName, input.displayName),
-                with: {} as Record<string, any>
+                with: {} as Record<string, unknown>
             };
             if(input.games) config.with.games = true;
             if(input.deployments) config.with.games = { with: { deployment: true } };
@@ -32,7 +32,7 @@ export const profileRouter = createTRPCRouter({
         .query(async ({ ctx, input }) => {
             const config = {
                 where: eq(creators.id, input.userId),
-                with: {} as Record<string, any>
+                with: {} as Record<string, unknown>
             };
             if(input.games) config.with.games = true;
             if(input.deployments) config.with.games = { with: { deployment: true } };

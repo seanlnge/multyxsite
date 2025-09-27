@@ -1,5 +1,6 @@
 import type { WorkspaceNode } from "../../reducer/types";
-import { Node, NodeTypes, Handle, Position } from "@xyflow/react";
+import { Handle, Position } from "@xyflow/react";
+import type { Node, NodeTypes } from "@xyflow/react";
 import { getGridBasedRandomPosition, getCircularPosition, getGroupedPosition } from "./positions";
 import { MultyxTypeToColor } from "../../utils";
 import { useReactFlow } from "@xyflow/react";
@@ -13,7 +14,7 @@ function CustomNode({ data, id }: { data: { label: string; nodeType: string; onN
         if(internalNode) {
             const x = internalNode.position.x + (internalNode.measured?.width ?? 0) / 2;
             const y = internalNode.position.y + (internalNode.measured?.height ?? 0) / 2;
-            setCenter(x, y, { duration: 800, zoom: 1.5 });
+            void setCenter(x, y, { duration: 800, zoom: 1.5 });
         }
     };
 
@@ -260,7 +261,7 @@ export function extractNodesFromWorkflow(nodes: WorkspaceNode[], layoutMode: "hi
                 multyx: [{ nodeId: 'multyx', nodeName: 'Multyx', nodeType: 'multyx' }],
             };
             
-            const allNodes = [...nodes, ...systemNodes.map(n => ({ nodeId: n.id, nodeName: n.data.label, nodeType: n.data.nodeType }))];
+            const allNodes = [...nodes, ...systemNodes.map(n => ({ nodeId: n.id, nodeName: n.data.label as string, nodeType: n.data.nodeType as string }))];
             
             allNodes.forEach((node, index) => {
                 const position = getGroupedPosition(node, index, allNodesByType);

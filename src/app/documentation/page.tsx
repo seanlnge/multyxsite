@@ -1,23 +1,19 @@
-import { MarkdownAsync, MarkdownHooks } from 'react-markdown';
 import Navigation from '../components/navigation';
 import { auth } from '~/server/auth';
 import Footer from '../components/footer';
 import fs from 'fs';
 import path from 'path';
-import { Separator } from '../components/ui/separator';
 import Link from 'next/link';
-import rehypeStarryNight from 'rehype-starry-night';
 import Markdown from './markdown';
 import { ScrollArea } from '../components/ui/scroll-area';
-import { Input } from '../components/ui/input';
 import { Button } from '../components/ui/button';
 
 type Node = string | Node[];
 
-const createId = (prop: any) => {
-    let str = prop.toString();
-    if(str == ({}).toString) return createId(prop.children);
-    return str.toString().replaceAll(' ', '-').replaceAll(/[\(\)\?\!\.]/g, '').toLowerCase();
+const createId = (prop: unknown) => {
+    const str = String(prop);
+    if(str === '[object Object]') return createId((prop as { children: unknown }).children);
+    return str.replaceAll(' ', '-').replaceAll(/[\(\)\?\!\.]/g, '').toLowerCase();
 };
 
 function ListNode({ node, outer }: { node: Node[], outer?: boolean }) {

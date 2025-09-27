@@ -1,12 +1,12 @@
-import { Merge, WorkspaceNode } from "~/server/db/schema";
+import type { Merge, WorkspaceNode } from "~/server/db/schema";
 import crypto from "crypto";
-import { WorkspaceTriggerCondition, WorkspaceTrigger, WorkspaceInteractive, WorkspaceFunction, WorkspaceSpace, WorkspaceClient, WorkspaceSignal } from "./types";
+import type { WorkspaceTriggerCondition, WorkspaceTrigger, WorkspaceInteractive, WorkspaceFunction, WorkspaceSpace, WorkspaceClient, WorkspaceSignal } from "./types";
 
 type TemplateNode = Merge<(WorkspaceTrigger | WorkspaceInteractive | WorkspaceFunction | WorkspaceSpace | WorkspaceClient | WorkspaceSignal) & {
     localId: string,
     nodeType: "trigger" | "interactive" | "function" | "space" | "client" | "signal",
     nodeName: string,
-    settings?: { [key: string]: any };
+    settings?: Record<string, unknown>;
 }>[];
 
 const BasicTemplate: TemplateNode = [
@@ -541,14 +541,14 @@ const BlackjackTemplate: TemplateNode = [
 
 export function GenerateTemplate(workspaceId: number, template: Template): {
     nodes: WorkspaceNode[],
-    codes: { [key: string]: string },
+    codes: Record<string, string>,
 } {
     const templateNodes = Templates[template];
     
     const nodes: WorkspaceNode[] = [];
-    const localIdToNode: { [key: string]: WorkspaceNode } = {};
+    const localIdToNode: Record<string, WorkspaceNode> = {};
 
-    const uuidToCode: { [key: string]: string } = {};
+    const uuidToCode: Record<string, string> = {};
 
     for(const templateNode of templateNodes) {
         const id = crypto.randomUUID();
@@ -566,15 +566,16 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
         if(templateNode.nodeType == "interactive") {
             const templateInteractive = templateNode as WorkspaceInteractive;
 
-            const states: { [key: string]: { uuid: string, references: string[] } } = {};
+            const states: Record<string, { uuid: string, references: string[] }> = {};
             for(const stateName in templateInteractive.states) {
-                const stateCode = templateInteractive.states[stateName as keyof typeof templateInteractive.states]!;
+                // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
+                const stateCode = templateInteractive.states[stateName as keyof typeof templateInteractive.states] ?? templateInteractive.states[Object.keys(templateInteractive.states)[0]!]!;
                 const uuid = crypto.randomUUID();
                 uuidToCode[uuid] = stateCode.uuid;
                 states[stateName] = { ...stateCode, uuid };
             }
 
-            const events: { [key: string]: { uuid: string, references: string[] } } = {};
+            const events: Record<string, { uuid: string, references: string[] }> = {};
             for(const eventName in templateInteractive.events) {
                 const eventCode = templateInteractive.events[eventName as keyof typeof templateInteractive.events];
                 const uuid = crypto.randomUUID();
@@ -644,8 +645,10 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
             };
         }
 
-        nodes.push(node as WorkspaceNode);
-        localIdToNode[templateNode.localId] = node as WorkspaceNode;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-assignment
+        nodes.push(node as any);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment
+        localIdToNode[templateNode.localId] = node as any;
     }
 
     
@@ -665,7 +668,7 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
             for(const eventName in interactiveNode.events) {
                 const eventCodeUuid = interactiveNode.events[eventName as keyof typeof interactiveNode.events];
                 if (typeof eventCodeUuid === 'string') {
-                    (interactiveNode.events as any)[eventName] = localIdToNode[eventCodeUuid]?.nodeId ?? eventCodeUuid;
+                    (interactiveNode.events as Record<string, unknown>)[eventName] = localIdToNode[eventCodeUuid]?.nodeId ?? eventCodeUuid;
                 }
             }
         } else if(node.nodeType == "function") {

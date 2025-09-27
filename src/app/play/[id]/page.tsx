@@ -5,7 +5,7 @@ import { auth } from "~/server/auth";
 import { api } from "~/trpc/server";
 import Gameplay from "./game";
 
-export default async function ({ params }: { params: Promise<{ id: string }> }) {
+export default async function PlayPage({ params }: { params: Promise<{ id: string }> }) {
     const id = parseInt((await params).id);
     const session = await auth();
     if(!session) return redirect("/login");

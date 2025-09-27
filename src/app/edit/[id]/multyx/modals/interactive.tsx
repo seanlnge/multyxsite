@@ -1,11 +1,10 @@
 "use client";
 
 import { Button } from "~/app/components/ui/button";
-import { Pencil, Plus, Trash2, Settings } from "lucide-react";
-import { WorkspaceNode } from "../reducer/types";
+import { Pencil, Plus, Trash2, Settings, } from "lucide-react";
+import type { WorkspaceNode } from "~/app/edit/[id]/multyx/reducer/types";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "~/app/components/ui/accordion";
-import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/app/components/ui/select";
+import { ScrollArea } from "~/app/components/ui/scroll-area";
 import {
     Dialog,
     DialogContent,
@@ -26,43 +25,38 @@ import {
     AlertDialogTrigger,
 } from "~/app/components/ui/alert-dialog";
 import { useEffect, useState, useRef } from "react";
-import Editor from "@monaco-editor/react";
+import Editor, { type Monaco } from "@monaco-editor/react";
+import type { editor } from "monaco-editor";
 import { Input } from "~/app/components/ui/input";
-import NodeNameEditor from "../components/nodenameeditor";
-import StateNameEditor from "../components/statenameeditor";
-import { useEditor } from "../reducer/provider";
-import nightOwl from "../../nightowl.json";
-import { variableName } from "../utils";
+import NodeNameEditor from "~/app/components/editor/nodenameeditor";
+import StateNameEditor from "~/app/components/editor/statenameeditor";
+import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
+import nightOwl from "~/app/edit/[id]/nightowl.json";
+import { variableName } from "~/app/edit/[id]/multyx/utils";
 
 export default function InteractiveModal({ node }: { node: WorkspaceNode<"interactive"> }) {
     const { state, editor } = useEditor();
     
-    // If the current node is not the node, return null
-    if(!state.currentNode || state.currentNode.nodeId != node.nodeId) return null;
-    
-    // Get the current node data from the editor state to ensure we have the latest data
-    const currentNode = state.nodes[node.nodeId] as WorkspaceNode<"interactive">;
-    if (!currentNode) return null;
-    
     // Local state for schema modal
     const [isSchemaDialogOpen, setIsSchemaDialogOpen] = useState(false);
-    const [schemaCode, setSchemaCode] = useState<string>(currentNode.node.schema || "");
-    const monacoEditorRef = useRef<any>(null);
-    const modelRef = useRef<any>(null);
+    const [schemaCode, setSchemaCode] = useState<string>("");
+    const monacoEditorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
+    const modelRef = useRef<editor.ITextModel | null>(null);
     
     // Local state for theme
     const darkModeRef = useRef(false);
-
+    
+    // Get the current node data from the editor state to ensure we have the latest data
+    const currentNode = state.nodes[node.nodeId] as WorkspaceNode<"interactive">;
+    
     // Initialize schema code when dialog opens and cleanup when it closes
     useEffect(() => {
-        if (isSchemaDialogOpen) {
-            if (currentNode.node.schema) {
-                setSchemaCode(currentNode.node.schema);
-            } else {
-                // Generate interface name from node name
-                const interfaceName = variableName(currentNode.nodeName, true);
-                setSchemaCode(`interface ${interfaceName} {\n\tself: {\n\t\t// Define the schema for ${currentNode.nodeName}.self\n\t};\n}`);
-            }
+        if (isSchemaDialogOpen && currentNode?.node.schema) {
+            setSchemaCode(currentNode.node.schema);
+        } else if (isSchemaDialogOpen && currentNode && !currentNode.node.schema) {
+            // Generate interface name from node name
+            const interfaceName = variableName(currentNode.nodeName, true);
+            setSchemaCode(`interface ${interfaceName} {\n\tself: {\n\t\t// Define the schema for ${currentNode.nodeName}.self\n\t};\n}`);
         } else {
             // Clean up Monaco model when dialog closes to prevent conflicts
             if (modelRef.current) {
@@ -71,7 +65,7 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
             }
             monacoEditorRef.current = null;
         }
-    }, [isSchemaDialogOpen, currentNode.node.schema, currentNode.nodeName]);
+    }, [isSchemaDialogOpen, currentNode, currentNode?.node.schema, currentNode?.nodeName]);
     
     // Update the theme when the user toggles dark mode
     useEffect(() => {
@@ -98,8 +92,20 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
     }, []);
 
     useEffect(() => {
-        editor.openCode(node.node.events.initialize.uuid);
-    }, [node.node.events.initialize.uuid]);
+        if(state.currentNode && state.currentNode.nodeId === node.nodeId) {
+            editor.openCode(node.node.events.initialize.uuid);
+        }
+    }, [editor, node.node.events.initialize.uuid, state.currentNode, node.nodeId]);
+    
+    // If the current node is not the node, return null
+    if(!state.currentNode || state.currentNode.nodeId != node.nodeId) return null;
+    
+    if (!currentNode) return null;
+    
+    // Initialize schema code
+    if (!schemaCode) {
+        setSchemaCode(currentNode.node.schema ?? "");
+    }
     
     // Schema modal handlers
     const handleSchemaSave = () => {
@@ -108,11 +114,11 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
     };
     
     const handleSchemaCancel = () => {
-        setSchemaCode(currentNode.node.schema || "");
+        setSchemaCode(currentNode.node.schema ?? "");
         setIsSchemaDialogOpen(false);
     };
     
-    const handleEditorDidMount = (editor: any, monaco: any) => {
+    const handleEditorDidMount = (editor: editor.IStandaloneCodeEditor, monaco: Monaco) => {
         monacoEditorRef.current = editor;
         
         // Create a separate TypeScript worker for this editor instance to avoid conflicts
@@ -130,7 +136,7 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
         }
         
         // Set the theme (but avoid touching global TypeScript config)
-        monaco.editor.defineTheme('nightowl', nightOwl as any);
+        monaco.editor.defineTheme('nightowl', nightOwl as editor.IStandaloneThemeData);
         darkModeRef.current = document.documentElement.classList.contains("dark");
         monaco.editor.setTheme(darkModeRef.current ? "nightowl" : "vs");
     };
@@ -156,7 +162,7 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
                         <AlertDialogHeader>
                             <AlertDialogTitle>Delete Node</AlertDialogTitle>
                             <AlertDialogDescription>
-                                Are you sure you want to delete "{state.currentNode?.nodeName}"? This action cannot be undone.
+                                Are you sure you want to delete &quot;{state.currentNode?.nodeName}&quot;? This action cannot be undone.
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
@@ -206,7 +212,7 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
                                                             defaultLanguage="typescript"
                                                             theme={darkModeRef.current ? "nightowl" : "vs"}
                                                             value={schemaCode}
-                                                            onChange={(value) => setSchemaCode(value || "")}
+                                                            onChange={(value) => setSchemaCode(value ?? "")}
                                                             onMount={handleEditorDidMount}
                                                             options={{
                                                                 minimap: { enabled: false },
@@ -309,7 +315,7 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
                                                         <AlertDialogHeader>
                                                             <AlertDialogTitle>Delete State</AlertDialogTitle>
                                                             <AlertDialogDescription>
-                                                                Are you sure you want to delete the state "{key}"? This action cannot be undone.
+                                                                Are you sure you want to delete the state &quot;{key}&quot;? This action cannot be undone.
                                                             </AlertDialogDescription>
                                                         </AlertDialogHeader>
                                                         <AlertDialogFooter>

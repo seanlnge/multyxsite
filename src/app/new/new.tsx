@@ -10,7 +10,7 @@ import { Button } from "~/app/components/ui/button";
 import { useToast } from "@/components/hooks/use-toast";
 import { ArrowLeftIcon, Loader2 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/app/components/ui/select";
-import { Template } from "~/lib/templates";
+import type { Template } from "~/lib/templates";
 import { Textarea } from "~/app/components/ui/textarea";
 
 // Define the state type
@@ -71,7 +71,7 @@ function BasicInfoStep({ state, dispatch }: { state: GameState; dispatch: React.
             </div>
 
             <div>
-                <p>What's your game's tagline?</p>
+                <p>What&apos;s your game&apos;s tagline?</p>
                 <Input
                     type="text"
                     name="tagline"
@@ -97,7 +97,7 @@ function BasicInfoStep({ state, dispatch }: { state: GameState; dispatch: React.
     );
 }
 
-function MultyxIDEStep({ state, dispatch }: { state: GameState; dispatch: React.Dispatch<GameAction> }) {
+function MultyxIDEStep({ dispatch }: { state: GameState; dispatch: React.Dispatch<GameAction> }) {
     return (
         <CardContent className="flex flex-col gap-6">
             <div>
@@ -123,7 +123,7 @@ function MultyxIDEStep({ state, dispatch }: { state: GameState; dispatch: React.
     );
 }
 
-export default function() {
+function NewGamePage() {
     const router = useRouter();
     const { toast } = useToast();
     const [state, dispatch] = useReducer(gameReducer, initialState);
@@ -168,7 +168,7 @@ export default function() {
                 setCurrentStep(2);
             }            
         }
-    }, [nameAvailabilityFetched]);
+    }, [nameAvailabilityFetched, nameAvailability, toast]);
 
     const nextStep = () => {
         if (currentStep === 1) {
@@ -181,7 +181,7 @@ export default function() {
                 });
             } else {
                 setLoadingStatus("Checking if game name is available...");
-                checkNameAvailability();
+                void checkNameAvailability();
             }
         } else if (currentStep === 2) {
             if (!state.template) {
@@ -264,3 +264,5 @@ export default function() {
         </main>
     );
 }
+
+export default NewGamePage;

@@ -1,5 +1,4 @@
 import { auth } from "~/server/auth";
-import { redirect } from "next/navigation";
 import NavigationBar from "../components/navigation";
 import Footer from "../components/footer";
 import Pricing from "./pricing";

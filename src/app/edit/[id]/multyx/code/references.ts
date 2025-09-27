@@ -1,5 +1,5 @@
-import { WorkspaceNode, WorkspaceTriggerCondition } from "../reducer/types";
-import { ScopeItem } from "./scope";
+import type { WorkspaceNode, WorkspaceTriggerCondition } from "../reducer/types";
+import type { ScopeItem } from "./scope";
 import { getAllCodes, variableName } from "../utils";
 import { MultyxTypeToColor } from "../utils";
 

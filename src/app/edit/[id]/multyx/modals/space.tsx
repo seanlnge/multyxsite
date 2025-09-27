@@ -2,9 +2,9 @@
 
 import { Button } from "~/app/components/ui/button";
 import { Pencil, Trash2 } from "lucide-react";
-import { WorkspaceNode } from "../reducer/types";
+import type { WorkspaceNode } from "~/app/edit/[id]/multyx/reducer/types";
 import { useEffect } from "react";
-import NodeNameEditor from "../components/nodenameeditor";
+import NodeNameEditor from "~/app/components/editor/nodenameeditor";
 import {
     AlertDialog,
     AlertDialogAction,  
@@ -16,17 +16,19 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from "~/app/components/ui/alert-dialog";
-import { useEditor } from "../reducer/provider";
+import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
 
 export default function SpaceModal({ node }: { node: WorkspaceNode<"space"> }) {
     const { state, editor } = useEditor();
     
+    useEffect(() => {
+        if(state.currentNode && state.currentNode.nodeId === node.nodeId) {
+            editor.openCode(node.node.code.uuid);
+        }
+    }, [editor, node.node.code.uuid, state.currentNode, node.nodeId]);
+    
     // If the current node is not the node, return null
     if(!state.currentNode || state.currentNode.nodeId != node.nodeId) return null;
-
-    useEffect(() => {
-        editor.openCode(node.node.code.uuid);
-    }, [node.node.code.uuid]);
     
     return (
         <div>
@@ -52,7 +54,7 @@ export default function SpaceModal({ node }: { node: WorkspaceNode<"space"> }) {
                         <AlertDialogHeader>
                             <AlertDialogTitle>Delete Node</AlertDialogTitle>
                             <AlertDialogDescription>
-                                Are you sure you want to delete "{node.nodeName}"? This action cannot be undone.
+                                Are you sure you want to delete &quot;{node.nodeName}&quot;? This action cannot be undone.
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>

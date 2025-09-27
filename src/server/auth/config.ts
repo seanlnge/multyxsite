@@ -1,10 +1,10 @@
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
-import { getTableColumns } from "drizzle-orm";
+// getTableColumns is imported but not used
 import type { DefaultSession, NextAuthConfig } from "next-auth";
 import type { Adapter, AdapterUser } from "next-auth/adapters";
 import GitHub from "next-auth/providers/github";
 import Google from "next-auth/providers/google";
-import { DefaultPostgresSchema } from "node_modules/@auth/drizzle-adapter/lib/pg";
+import type { DefaultPostgresSchema } from "node_modules/@auth/drizzle-adapter/lib/pg";
 
 import { db } from "~/server/db";
 
@@ -36,7 +36,7 @@ export function CustomDrizzleAdapter(dbref: typeof db, schema: DefaultPostgresSc
     return {
         ...adapter,
 
-        // @ts-ignore
+        // @ts-expect-error - createUser method override
         async createUser(user: AdapterUser) {
             const inserted = await dbref.insert(schema.usersTable).values({
                 id: user.id,

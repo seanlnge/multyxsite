@@ -31,7 +31,7 @@ export async function PullFromGitHub(
 
     try {
         const response = await lambdaClient.send(command);
-        const result = JSON.parse(new TextDecoder().decode(response.Payload));
+        const result = JSON.parse(new TextDecoder().decode(response.Payload)) as { error?: string };
         
         if (result.error) {
             throw new Error(result.error);

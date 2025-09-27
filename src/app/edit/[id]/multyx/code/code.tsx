@@ -1,9 +1,10 @@
 "use client";
 
-import { Editor, Monaco } from "@monaco-editor/react";
-import { type editor, type IDisposable } from "monaco-editor";
+import { Editor } from "@monaco-editor/react";
+import type { Monaco } from "@monaco-editor/react";
+import type { Uri, editor } from "monaco-editor";
 import nightOwl from "../../nightowl.json";
-import { useEffect, useState, useRef, useMemo } from "react";
+import { useEffect, useState, useRef } from "react";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import { Button } from "~/app/components/ui/button";
 import { PlusIcon, SettingsIcon } from "lucide-react";
@@ -19,19 +20,19 @@ import { ScopeItem, BuildDeclarationString } from "./scope";
 import { AddScopeItemsDialog } from "./addscope";
 import { GenerateScopeItems } from "./references";
 import { MultyxTypeDeclaration } from "../../multyx";
-import { WorkspaceFunction, WorkspaceInteractive } from "~/lib/types";
+import type { WorkspaceInteractive } from "~/lib/types";
 
 // MultyX marker filter to suppress specific TypeScript errors
 const MULTYX_PAIR = /(MultyxValue<[^>]+>)|(MultyxObject<[^>]+>)|(MultyxList<[^>]+>)/;
 function setupMultyxMarkerFilter(editor: editor.IStandaloneCodeEditor, monaco: Monaco) {
     const model = editor.getModel()!;
     const TS_OWNER = "typescript"; // TS/JS markers
-    const is2322 = (code: unknown) => code === 2322 || code === "2322" || (typeof code === "object" && (code as any).value === 2322);
-    const is2352 = (code: unknown) => code === 2352 || code === "2352" || (typeof code === "object" && (code as any).value === 2352);
+    const is2322 = (code: unknown) => code === 2322 || code === "2322" || (typeof code === "object" && code && (code as { value?: number }).value === 2322);
+    const is2352 = (code: unknown) => code === 2352 || code === "2352" || (typeof code === "object" && code && (code as { value?: number }).value === 2352);
 
     // Tweak these if your types differ a bit:
     function shouldDrop(m: editor.IMarkerData): boolean {
-        if ((m as any).owner !== "typescript") return false;
+        if ((m as { owner?: string }).owner !== "typescript") return false;
         if (!is2322(m.code) && !is2352(m.code)) return false;
         // Hide only when the message mentions MultyxValue
         return MULTYX_PAIR.test(m.message);
@@ -39,17 +40,18 @@ function setupMultyxMarkerFilter(editor: editor.IStandaloneCodeEditor, monaco: M
     
     function filterTsMarkersForModel(m: editor.ITextModel) {
         const all = monaco.editor.getModelMarkers({ resource: m.uri });
-        const keptTs = all.filter((mk: any) => mk.owner === TS_OWNER && !shouldDrop(mk));
-        const keptOthers = all.filter((mk: any) => mk.owner !== TS_OWNER);
+        const keptTs = all.filter((mk) => (mk as { owner?: string }).owner === TS_OWNER && !shouldDrop(mk));
+        const keptOthers = all.filter((mk) => (mk as { owner?: string }).owner !== TS_OWNER);
 
         // Replace TS markers with the filtered list
         monaco.editor.setModelMarkers(m, TS_OWNER, keptTs);
         // Re-apply non-TS markers under their owners (unchanged)
         const byOwner = new Map<string, editor.IMarkerData[]>();
         for (const k of keptOthers) {
-            const arr = byOwner.get((k as any).owner) ?? [];
+            const owner = (k as { owner?: string }).owner ?? "unknown";
+            const arr = byOwner.get(owner) ?? [];
             arr.push(k);
-            byOwner.set((k as any).owner, arr);
+            byOwner.set(owner, arr);
         }
         for (const [owner, arr] of byOwner) {
             monaco.editor.setModelMarkers(m, owner, arr);
@@ -57,9 +59,9 @@ function setupMultyxMarkerFilter(editor: editor.IStandaloneCodeEditor, monaco: M
     }
 
     // Re-filter whenever markers or content change
-    const runSoon = (() => { let t: any; return (fn: () => void) => { clearTimeout(t); t = setTimeout(fn, 0); }; })();
+    const runSoon = (() => { let t: NodeJS.Timeout | undefined; return (fn: () => void) => { clearTimeout(t); t = setTimeout(fn, 0); }; })();
 
-    const sub1 = monaco.editor.onDidChangeMarkers((e: any) => {
+    const sub1 = monaco.editor.onDidChangeMarkers((e: readonly Uri[]) => {
         for (const uri of e) {
             const m = monaco.editor.getModel(uri);
             if (m && m === model) runSoon(() => filterTsMarkersForModel(m));
@@ -72,7 +74,7 @@ function setupMultyxMarkerFilter(editor: editor.IStandaloneCodeEditor, monaco: M
     filterTsMarkersForModel(model);
 
     // optional: cleanup when disposing the editor
-    (editor as any)._multyxFilterCleanup = () => { sub1.dispose(); sub2.dispose(); };
+    (editor as { _multyxFilterCleanup?: () => void })._multyxFilterCleanup = () => { sub1.dispose(); sub2.dispose(); };
 }
 
 export default function CodeEditor() {
@@ -104,7 +106,7 @@ export default function CodeEditor() {
         // Find the UUID for the current code and load it
         const codeUuid = state.currentCode?.uuid ?? "";
         if (codeUuid && !state.currentCode.code) editor.openCode(codeUuid);
-    }, [state.currentCode?.uuid, state.codes, state.nodes, monacoRef.current]);
+    }, [editor, state.currentCode?.uuid, state.codes, state.nodes, state.currentCode]);
     
     // When the code changes, update the scope items
     useEffect(() => {
@@ -115,7 +117,7 @@ export default function CodeEditor() {
             state.nodes
         ));
 
-    }, [state.nodes, state.currentCode?.references, (state.currentNode?.node as WorkspaceFunction)?.parameters, state.currentNode]);
+    }, [state.nodes, state.currentCode?.references, state.currentCode?.uuid, state.currentNode, state.currentCode]);
 
     // When the scope items change, update the type definitions
     const schema = (state.currentNode?.node as WorkspaceInteractive)?.schema;
@@ -133,7 +135,7 @@ export default function CodeEditor() {
             { content: MultyxTypeDeclaration, filePath: multyxFilePath },
             { content: declarationString, filePath: filePath }
         ]);
-    }, [scopeItems, state.nodes, monacoRef.current, state.currentNode, schema]);
+    }, [scopeItems, state.nodes, state.currentNode, schema]);
 
     // Update TypeScript diagnostics when async setting changes
     useEffect(() => {
@@ -144,7 +146,7 @@ export default function CodeEditor() {
             ignoreCodes.push(1375, 1378); // "await expressions are only allowed within async functions"
         }
         monacoRef.current.languages.typescript.typescriptDefaults.setDiagnosticsOptions({ diagnosticCodesToIgnore: ignoreCodes });
-    }, [state.currentCode?.async, monacoRef.current]);
+    }, [state.currentCode?.async, state.currentCode?.language]);
 
     // When the editor is mounted, add multyx autofill and type definitions
     const monacoMount = (editor: editor.IStandaloneCodeEditor, monaco: Monaco) => {
@@ -158,7 +160,7 @@ export default function CodeEditor() {
         }
 
         // Set the theme
-        monaco.editor.defineTheme('nightowl', nightOwl as any);
+        monaco.editor.defineTheme('nightowl', nightOwl as editor.IStandaloneThemeData);
         darkModeRef.current = document.documentElement.classList.contains("dark");
         monaco.editor.setTheme(darkModeRef.current ? "nightowl" : "vs");
 
@@ -206,7 +208,7 @@ export default function CodeEditor() {
                             >
                                 <span>Async</span>
                                 <Checkbox 
-                                    checked={state.currentCode?.async || false}
+                                    checked={state.currentCode?.async ?? false}
                                 />
                             </DropdownMenuItem>
                         </DropdownMenuContent>

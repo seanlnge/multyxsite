@@ -3,7 +3,7 @@ import * as sfn from "./sfn";
 import * as redis from "./redis";
 import * as lambda from './lambda';
 import * as cloudwatch from './cloudwatch';
-import { VCPUOptions } from "../db/schema";
+import type { VCPUOptions } from "../db/schema";
 
 export type DeploymentConfiguration = {
     gameId: number;

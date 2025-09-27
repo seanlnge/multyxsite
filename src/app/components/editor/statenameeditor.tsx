@@ -12,7 +12,7 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from "~/app/components/ui/alert-dialog";
-import { useEditor } from "../reducer/provider";
+import { useEditor } from "../../edit/[id]/multyx/reducer/provider";
 
 interface StateNameEditorProps {
     nodeId: string;
@@ -63,7 +63,7 @@ export default function StateNameEditor({ nodeId, currentStateName, children }: 
             <AlertDialogContent className="dark:bg-m-black/70 dark:text-white">
                 <AlertDialogHeader>
                     <AlertDialogTitle className="text-left">
-                        Rename state '{currentStateName}'
+                        Rename state &apos;{currentStateName}&apos;
                     </AlertDialogTitle>
                 </AlertDialogHeader>
                 <div className="py-4">

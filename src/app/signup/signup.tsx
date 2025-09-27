@@ -10,7 +10,7 @@ import Link from 'next/link';
 import { Textarea } from '../components/ui/textarea';
 import { useToast } from "../components/hooks/use-toast";
 import { Select, SelectContent, SelectValue, SelectTrigger, SelectItem } from '../components/ui/select';
-import { Template } from '~/lib/templates';
+import type { Template } from '~/lib/templates';
 
 export function UserSetupFlow() {
     const [step, setStep] = useState(1);
@@ -36,7 +36,7 @@ export function UserSetupFlow() {
         }
     });
 
-    const { mutate: createGame } = api.game.createMultyx.useMutation({
+    const { mutate: createGame } = api.game.create.useMutation({
         onSuccess: () => {
             setStep(prev => prev + 1);
             setLoaded(true);
@@ -92,7 +92,7 @@ export function UserSetupFlow() {
                 { !loaded && (<Spinner />)}
                 {step === 1 && loaded && (
                     <div>
-                        <p>We are excited to have you on board! Let's get started.</p>
+                        <p>We are excited to have you on board! Let&apos;s get started.</p>
                     </div>
                 )}
                 {step === 2 && loaded && (
@@ -151,7 +151,7 @@ export function UserSetupFlow() {
                     <div>
                         <p>You are all set! Head over to your dashboard to start exploring.</p>
                         <br />
-                        <p>To get you started, we've gifted you <span className="font-bold text-m-primary">400 deploy tokens</span>. Thank you for choosing Multyx!</p>
+                        <p>To get you started, we&apos;ve gifted you <span className="font-bold text-m-primary">400 deploy tokens</span>. Thank you for choosing Multyx!</p>
                     </div>
                 )}
             </CardContent>

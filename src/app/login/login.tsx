@@ -19,7 +19,7 @@ export function LoginBox() {
             if(!csrf) return new Error({ statusCode: 503, title: "No CRSF token" });
             setCsrfToken(csrf)
         }
-        loadProviders();
+        void loadProviders();
     }, []);
 
     return (

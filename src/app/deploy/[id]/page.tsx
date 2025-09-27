@@ -1,12 +1,12 @@
 import { auth } from "~/server/auth";
-import { api, HydrateClient } from '~/trpc/server';
+import { api } from '~/trpc/server';
 import NavigationBar from "~/app/components/navigation";
 import Error404 from '~/app/pages/404';
 import DeployFlow from "./deploy";
 import { redirect } from "next/navigation";
 import Footer from "~/app/components/footer";
 
-export default async function({ params }: { params: Promise<{ id: string }> }) {
+export default async function DeployPage({ params }: { params: Promise<{ id: string }> }) {
     const session = await auth();
     if(!session) return redirect("/login");
     
@@ -20,7 +20,7 @@ export default async function({ params }: { params: Promise<{ id: string }> }) {
     const game = await api.game.get({ gameId: id, creator: true });
     const deployment = await api.deploy.getSavedDeployment({ gameId: id });
 
-    if(game == null || !game.creator) return Error404({
+    if(!game?.creator) return Error404({
         message: "Unfortunately, this game was not found",
         redirect: '/games'
     });

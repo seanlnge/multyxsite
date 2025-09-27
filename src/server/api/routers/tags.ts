@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { createTRPCRouter, protectedProcedure } from "~/server/api/trpc";
 import { games, gamesToTags, tags } from "~/server/db/schema";
 import { TRPCError } from "@trpc/server";

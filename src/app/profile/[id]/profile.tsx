@@ -56,7 +56,7 @@ export default function ProfilePage({ user }: { user: Creator }) {
         return matchQuery.length ? matches : games.filter(x => runningFilter ? !!x.deployment : true);
     }
     
-    const parseLink = (link: string) => link.slice(0, 8) == 'https://' ? link.slice(8) : link;
+    const parseLink = (link: string) => link.startsWith('https://') ? link.slice(8) : link;
 
     return <main>
         <div className="bg-[url(/gradient_purple.png)] bg-cover bg-center bg-fixed h-[60vh] p-8 flex flex-row justify-between">
@@ -125,7 +125,7 @@ export default function ProfilePage({ user }: { user: Creator }) {
             { view == "games" && <div className="h-full p-32 bg-m-white dark:bg-m-primary-black text-m-black dark:text-m-white flex flex-col">
                 <div className="pb-8 flex flex-row items-center">
                     <div className="mr-auto flex flex-row items-center gap-4">
-                        <h1 className="text-4xl font-bold text-nowrap mr-8">{user.displayName}'s Games</h1>
+                        <h1 className="text-4xl font-bold text-nowrap mr-8">{user.displayName}&apos;s Games</h1>
                     </div>
                     <div className="ml-auto flex flex-row items-center gap-4">
                         <Input placeholder="Search..." onChange={e => setSearchQuery(e.target.value)} />

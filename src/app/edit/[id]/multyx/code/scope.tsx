@@ -1,4 +1,4 @@
-import { WorkspaceNode } from "../reducer/types";
+import type { WorkspaceNode } from "../reducer/types";
 import { Badge } from "~/app/components/ui/badge";
 import { Button } from "~/app/components/ui/button";
 import { X } from "lucide-react";
@@ -40,18 +40,18 @@ export function ScopeItem({
     );
 }
 
-export function BuildDeclarationString(scopeItems: ScopeItem[], nodes: { [key: string]: WorkspaceNode }) {
-    const interfaceSet: Set<string> = new Set();
+export function BuildDeclarationString(scopeItems: ScopeItem[], nodes: Record<string, WorkspaceNode>) {
+    const interfaceSet: Set<string> = new Set<string>();
     const interfaceNames: Record<string, string> = {};
     
-    scopeItems.map(scopeItem => {
+    scopeItems.forEach(scopeItem => {
         if(!scopeItem.uuid) return;
         const node = nodes[scopeItem.uuid];
         if(!node || !("schema" in node.node)) return;
 
         // Extract the interface name from the schema using regex
         const schema = node.node.schema!;        
-        const interfaceName = schema.match(/interface\s+([A-Za-z0-9_]+)\s*\{/)?.[1] ?? "";
+        const interfaceName = /interface\s+([A-Za-z0-9_]+)\s*\{/.exec(schema)?.[1] ?? "";
         if(!interfaceName) return;
 
         interfaceSet.add(schema);
@@ -65,7 +65,7 @@ export function BuildDeclarationString(scopeItems: ScopeItem[], nodes: { [key: s
         Array.from(interfaceSet).join("\n\t"),
         `\n\t`,
         scopeItems.map(scopeItem => {
-            let typeString = scopeItem.typeString;
+            const typeString = scopeItem.typeString;
 
             if(typeString == "Trigger") return `\tconst ${scopeItem.name}: (() => void) => void;`;
             if(typeString == "Space") return `\tconst ${scopeItem.name}: string;`;

@@ -1,6 +1,5 @@
 import { auth } from "~/server/auth";
 import { api } from "~/trpc/server";
-import { redirect } from "next/navigation";
 import NavigationBar from "~/app/components/navigation";
 import Footer from "@/components/footer";
 import ProfilePage from './profile';

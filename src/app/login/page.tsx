@@ -1,10 +1,10 @@
 import { auth } from "~/server/auth";
 import { redirect } from "next/navigation";
 import { LoginBox } from "./login";
-import Navigation from "../components/navigation";
-import Footer from "../components/footer";
+import Navigation from "~/app/components/navigation";
+import Footer from "~/app/components/footer";
 
-export default async function () {
+export default async function LoginPage() {
     const session = await auth();
 
     if(session?.user) return redirect("/profile");

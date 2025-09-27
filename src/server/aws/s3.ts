@@ -11,7 +11,7 @@ import {
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 import { env } from "~/env";
-import { Workspace } from "~/server/db/schema";
+import type { Workspace } from "~/server/db/schema";
 
 // Initialize AWS client
 const s3Client = new S3Client({
@@ -85,7 +85,7 @@ export async function DeleteClientFiles(gameId: number, version: string) {
  * @param gameId Game ID
  * @param code Code object
  */
-export async function StoreTemplateCode(gameId: number, code: { [key: string]: string }) {
+export async function StoreTemplateCode(gameId: number, code: Record<string, string>) {
     const workspacePrefix = `workspace/${gameId}/0/backend/`;
 
     await Promise.all(Object.entries(code).map(async ([key, value]) => {
@@ -127,7 +127,7 @@ export async function DeleteCodeFiles(gameId: number, codeIds: string[]) {
  */
 export async function GetPresignedCodes(workspace: Workspace) {
     const keyPrefix = `workspace/${workspace.gameId}/0/backend/`;
-    if(!workspace.codes) return {} as { [key: string]: string };
+    if(!workspace.codes) return {} as Record<string, string>;
 
     const presigns = workspace.codes.map(async uuid => ({
         uuid,
@@ -141,7 +141,7 @@ export async function GetPresignedCodes(workspace: Workspace) {
     return codes.reduce((acc, code) => {
         acc[code.uuid] = code.url;
         return acc;
-    }, {} as { [key: string]: string });
+    }, {} as Record<string, string>);
 }
 
 /**

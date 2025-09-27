@@ -44,7 +44,7 @@ export const getGridBasedRandomPosition = (nodeId: string, usedPositions: Set<st
 }
 
 // Circular layout function
-export const getCircularPosition = (nodeId: string, total: number, radius: number = 200, indexSet: Set<number> = new Set()) => {
+export const getCircularPosition = (nodeId: string, total: number, radius = 200, indexSet: Set<number> = new Set()) => {
     let index = hashNode(nodeId) % total;
 
     let iterCount = 0;
@@ -65,11 +65,13 @@ export const getCircularPosition = (nodeId: string, total: number, radius: numbe
 }
 
 // Grouped layout function
-export const getGroupedPosition = (node: any, index: number, nodesByType: any) => {
+type GroupedNode = { nodeId: string; nodeType: string; nodeName: string };
+export const getGroupedPosition = (node: GroupedNode, index: number, nodesByType: Record<string, GroupedNode[]>) => {
     const nodeType = node.nodeType;
     const typeIndex = Object.keys(nodesByType).indexOf(nodeType);
     const nodesInType = nodesByType[nodeType];
-    const indexInType = nodesInType.findIndex((n: any) => n.nodeId === node.nodeId);
+    if(!nodesInType) return { x: 0, y: 0 };
+    const indexInType = nodesInType.findIndex((n: GroupedNode) => n.nodeId === node.nodeId);
     
     // Position groups in a pattern
     const groupPositions = [
@@ -80,7 +82,7 @@ export const getGroupedPosition = (node: any, index: number, nodesByType: any) =
         { x: 0, y: 0 },       // client/multyx (center)
     ];
     
-    const basePos = groupPositions[typeIndex] || { x: 0, y: 0 };
+    const basePos = groupPositions[typeIndex] ?? { x: 0, y: 0 };
     const spacing = 150;
     
     return {

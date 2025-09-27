@@ -45,8 +45,8 @@ export type ServerChange = {
 export type ServerResponse = {
     success: boolean;
     changes: ServerChange[];
-    codeUploadUrls?: { [clientId: string]: { url: string; serverId: string } };
-    nodeIds?: { [clientId: string]: string };
+    codeUploadUrls?: Record<string, { url: string; serverId: string }>;
+    nodeIds?: Record<string, string>;
     errors?: string[];
 };
 

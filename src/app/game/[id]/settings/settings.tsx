@@ -10,7 +10,7 @@ import { Textarea } from "~/app/components/ui/textarea";
 import { Checkbox } from "~/app/components/ui/checkbox";
 import { api } from "~/trpc/react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "~/app/components/ui/card";
-import { Trash2, ArrowLeft, Pause, Code, RefreshCw, Save, Tag, AlertCircle, ArrowUpRight } from "lucide-react";
+import { Trash2, ArrowLeft, Code, RefreshCw, Save, Tag, AlertCircle, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "~/app/components/ui/hover-card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "~/app/components/ui/tabs";
@@ -18,7 +18,30 @@ import { Badge } from "~/app/components/ui/badge";
 
 import { type Deployment, type Game } from "~/server/db/schema";
 import { type DeploymentCache } from "~/server/aws/redis";
-import { CalculateTokensPerHour, cn, TimeToString, UnixToHourString } from "~/lib/utils";
+import { CalculateTokensPerHour, UnixToHourString } from "~/lib/utils";
+
+// Merged deployment type that combines savedDeployment and currentDeployment
+type MergedDeployment = {
+    // From Deployment (savedDeployment)
+    gameId?: number;
+    createdById?: string;
+    createdAt?: Date;
+    updatedAt?: Date;
+    vCPU?: string;
+    gbRAM?: string;
+    terminationMinutes?: number;
+    maxPlayers?: number;
+    forceSignIn?: boolean;
+    version?: string;
+    // From DeploymentCache (currentDeployment) - with renamed properties
+    players?: number;
+    status?: string;
+    vcpu?: string;
+    gbram?: string;
+    serverFolderHash?: string;
+    clientFolderHash?: string;
+    tokensUsed?: number;
+};
 
 type SettingsState = {
     name: string;
@@ -215,7 +238,7 @@ export function Settings({ game, savedDeployment, currentDeployment }: { game: G
                 duration: 3000,
                 className: "bg-green-300",
             });
-        } catch (error) {
+        } catch {
             toast({
                 title: "Error",
                 description: "Failed to undeploy the game",
@@ -232,7 +255,7 @@ export function Settings({ game, savedDeployment, currentDeployment }: { game: G
         if(status != "stopped" && status != "failed" && status != "undeployed") return;
 
         setRedeploying(false);
-        deployGame.mutateAsync({ gameId: game.id }).then(() => {
+        void deployGame.mutateAsync({ gameId: game.id }).then(() => {
             toast({
                 title: "Success!",
                 description: "Your game is being deployed",
@@ -240,7 +263,7 @@ export function Settings({ game, savedDeployment, currentDeployment }: { game: G
                 className: "bg-green-300",
             });
         });
-    }, [status, redeploying]);
+    }, [deployGame, game.id, status, toast, redeploying]);
 
     const [now, setNow] = useState(Date.now());
     useEffect(() => {
@@ -256,7 +279,7 @@ export function Settings({ game, savedDeployment, currentDeployment }: { game: G
             await callUpdateGame();
             if(status == "running") await handleUndeploy();
             setRedeploying(true);
-        } catch (error) {
+        } catch {
             toast({
                 title: "Error",
                 description: "Failed to deploy the game",
@@ -266,12 +289,15 @@ export function Settings({ game, savedDeployment, currentDeployment }: { game: G
         }
     };
 
-    const deployment: Record<string, any> = { ...currentDeployment };
-    for(let key in savedDeployment) {
-        const value = savedDeployment[key as keyof Deployment];
-        if(key == "gbRAM") key = "gbram";
-        if(key == "vCPU") key = "vcpu";
-        if(value) deployment[key] = value;
+    const deployment: MergedDeployment = { ...currentDeployment };
+    if (savedDeployment) {
+        // Merge savedDeployment properties into deployment
+        if (savedDeployment.vCPU) deployment.vcpu = savedDeployment.vCPU;
+        if (savedDeployment.gbRAM) deployment.gbram = savedDeployment.gbRAM;
+        if (savedDeployment.terminationMinutes !== undefined) deployment.terminationMinutes = savedDeployment.terminationMinutes;
+        if (savedDeployment.maxPlayers !== undefined) deployment.maxPlayers = savedDeployment.maxPlayers;
+        if (savedDeployment.forceSignIn !== undefined) deployment.forceSignIn = savedDeployment.forceSignIn;
+        if (savedDeployment.version) deployment.version = savedDeployment.version;
     }
 
     return (
@@ -333,17 +359,17 @@ export function Settings({ game, savedDeployment, currentDeployment }: { game: G
                         <div className="flex flex-col gap-2">
                             <div className="flex justify-between items-center">
                                 <span className="text-sm">vCPUs</span>
-                                <span className="font-mono">{deployment?.vcpu || "-"}</span>
+                                <span className="font-mono">{deployment?.vcpu ?? "-"}</span>
                             </div>
 
                             <div className="flex justify-between items-center">
                                 <span className="text-sm">Memory (RAM)</span>
-                                <span className="font-mono">{deployment?.gbram || "-"} GB</span>
+                                <span className="font-mono">{deployment?.gbram ?? "-"} GB</span>
                             </div>
 
                             <div className="flex justify-between items-center">
                                 <span className="text-sm">Max Players</span>
-                                <span className="font-mono">{deployment?.maxPlayers || "∞"}</span>
+                                <span className="font-mono">{deployment?.maxPlayers ?? "∞"}</span>
                             </div>
 
                             <div className="flex justify-between items-center">
@@ -376,7 +402,7 @@ export function Settings({ game, savedDeployment, currentDeployment }: { game: G
                                 </Button>
                             </HoverCardTrigger>
                             <HoverCardContent className="w-auto text-sm py-2 px-4 bg-white/50 backdrop-blur-sm border-none shadow-none">
-                                Edit your game's code
+                                Edit your game&apos;s code
                             </HoverCardContent>
                         </HoverCard>
 
@@ -496,22 +522,22 @@ export function Settings({ game, savedDeployment, currentDeployment }: { game: G
                                             <div className="flex-1 grid grid-cols-3 gap-2">
                                                 <h1>{deployment.vcpu} vCPU</h1>
                                                 <h1 className="text-right text-m-accent-ultralight">× 3.2797 tokens/hr</h1>
-                                                <h1 className="text-right text-m-accent-ultralight">= {(parseFloat(deployment.vcpu) * 3.2797).toFixed(4)} tokens/hr</h1>
+                                                <h1 className="text-right text-m-accent-ultralight">= {(parseFloat(String(deployment.vcpu)) * 3.2797).toFixed(4)} tokens/hr</h1>
                                                 <h1>{deployment.gbram} GB RAM</h1>
                                                 <h1 className="text-right text-m-accent-ultralight">× 0.3601 tokens/hr</h1>
-                                                <h1 className="text-right text-m-accent-ultralight">= {(parseFloat(deployment.gbram) * 0.3601).toFixed(4)} tokens/hr</h1>
+                                                <h1 className="text-right text-m-accent-ultralight">= {(parseFloat(String(deployment.gbram)) * 0.3601).toFixed(4)} tokens/hr</h1>
                                                 <hr className="col-span-3" />
                                                 <h1>Total</h1>
-                                                <h1 className="col-span-2 text-right text-m-accent-ultralight">= {CalculateTokensPerHour(deployment.vcpu, deployment.gbram).toFixed(4)} tokens/hr</h1>
+                                                <h1 className="col-span-2 text-right text-m-accent-ultralight">= {CalculateTokensPerHour(String(deployment.vcpu), String(deployment.gbram)).toFixed(4)} tokens/hr</h1>
                                             </div>
                                             <div className="flex-1 grid grid-cols-2 gap-2">
                                                 <h1>Hours Running</h1>
                                                 <h1 className="text-right text-m-accent-ultralight">= {(game.deployTime ? (new Date().getTime() - game.deployTime.getTime()) / 1000 / 60 / 60 : 0).toFixed(2)} hrs</h1>
                                                 <h1>Tokens Used</h1>
-                                                <h1 className="text-right text-m-accent-ultralight">= {deployment?.tokensUsed?.toFixed(2) ?? 0} tokens</h1>
+                                                <h1 className="text-right text-m-accent-ultralight">= {(deployment?.tokensUsed ?? 0).toFixed(2)} tokens</h1>
                                                 <hr className="col-span-2" />
                                                 <h1>Projected Weekly Cost</h1>
-                                                <h1 className="text-right text-m-accent-ultralight">= {(CalculateTokensPerHour(deployment.vcpu, deployment.gbram) * 24 * 7).toFixed(2)} tokens/wk</h1>
+                                                <h1 className="text-right text-m-accent-ultralight">= {(CalculateTokensPerHour(String(deployment.vcpu), String(deployment.gbram)) * 24 * 7).toFixed(2)} tokens/wk</h1>
                                             </div>
                                         </div>
                                     ) : (

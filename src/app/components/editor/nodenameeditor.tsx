@@ -12,7 +12,7 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from "~/app/components/ui/alert-dialog";
-import { useEditor } from "../reducer/provider";
+import { useEditor } from "../../edit/[id]/multyx/reducer/provider";
 
 interface NodeNameEditorProps {
     nodeId: string;
@@ -63,7 +63,7 @@ export default function NodeNameEditor({ nodeId, nodeName, children }: NodeNameE
             <AlertDialogContent className="dark:bg-m-black/70 dark:text-white">
                 <AlertDialogHeader>
                     <AlertDialogTitle className="text-left">
-                        Changing the name for '{nodeName}'
+                        Changing the name for &apos;{nodeName}&apos;
                     </AlertDialogTitle>
                 </AlertDialogHeader>
                 <div className="py-4">

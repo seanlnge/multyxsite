@@ -10,16 +10,18 @@ function PriceCard({ tokens, price, loggedIn }: { tokens: number, price: string,
     const [disabled, setDisabled] = useState(false);
     const { mutate: createCheckout } = api.stripe.createCheckoutSession.useMutation();
 
-    async function makePayment() {
+    function makePayment() {
         setDisabled(true);
         if(!loggedIn) redirect("/login");
 
-        const stripe = await loadStripe("pk_test_51Qz8WDQNJm6fSQ4qjO8Jl5FKLoBlIvyzV0omfW1FOzfgvs9iHjiEBwNtAKMVEtjNL7BweohhSviPpPPR4ctu8qwe002a7tg2Sx");
-        
-        createCheckout({ package: tokens.toString() as "500" | "1600" | "4000" }, {
-            onSuccess: id => stripe?.redirectToCheckout({ sessionId: id }),
-            onError: () => setDisabled(false)
-        });
+        void (async () => {
+            const stripe = await loadStripe("pk_test_51Qz8WDQNJm6fSQ4qjO8Jl5FKLoBlIvyzV0omfW1FOzfgvs9iHjiEBwNtAKMVEtjNL7BweohhSviPpPPR4ctu8qwe002a7tg2Sx");
+            
+            createCheckout({ package: tokens.toString() as "500" | "1600" | "4000" }, {
+                onSuccess: id => stripe?.redirectToCheckout({ sessionId: id }) as void,
+                onError: () => setDisabled(false)
+            });
+        })();
     }
     
     return <div className="rounded-lg flex flex-col bg-white/80 h-[30vw] w-[20vw] p-8 shadow-2xl shadow-black/70 hover:shadow-black/40 hover:-translate-y-1 transition-transform">
@@ -44,7 +46,9 @@ function PriceCard({ tokens, price, loggedIn }: { tokens: number, price: string,
             </div>
         </div>
 
-        <Button disabled={disabled} onClick={makePayment} className="mt-16 w-full bg-[url(/gradient_dream.png)] bg-fixed font-semibold text-lg shadow-lg transition-shadow hover:shadow-sm">Buy</Button>
+        <Button disabled={disabled} onClick={() => {
+            void makePayment();
+        }} className="mt-16 w-full bg-[url(/gradient_dream.png)] bg-fixed font-semibold text-lg shadow-lg transition-shadow hover:shadow-sm">Buy</Button>
     </div>;
 }
 
