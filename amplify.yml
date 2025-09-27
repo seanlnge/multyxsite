@@ -6,15 +6,10 @@ frontend:
         - npm ci --cache .npm --prefer-offline
     build:
       commands:
-        # Show what's in the file & environment (debug)
-        - echo "== env-allowlist.txt ==" && nl -ba env-allowlist.txt || true
-        - echo "== sample env =="
-        - printenv | sort | head -n 20
-
-        # Normalize CRLF just in case (Windows checkouts)
+        # Normalize CRLF
         - sed -i 's/\r$//' env-allowlist.txt || true
 
-        # Build .env.production from allowed prefixes (no trailing space in the regex!)
+        # Build .env from allowed prefixes
         - rm -f .env
         - touch .env
         - |
