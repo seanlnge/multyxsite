@@ -7,8 +7,8 @@ import { Workspace } from "../db/schema";
 const stepFunctionClient = new SFNClient({
     region: "us-east-2",
     credentials: {
-        accessKeyId: env.AWS_ACCESS_KEY,
-        secretAccessKey: env.AWS_SECRET_KEY
+        accessKeyId: env.AMAZON_ACCESS_KEY,
+        secretAccessKey: env.AMAZON_SECRET_KEY
     }
 });
 

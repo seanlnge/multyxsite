@@ -45,13 +45,14 @@ export function TriggerReferences(node: WorkspaceNode<"trigger">, nodes: Record<
 }
 
 export function InteractiveReferences(node: WorkspaceNode<"interactive">, codeUuid: string, clientUuid: string) {
+    const varb = variableName(node.nodeName, true);
     const scopeItemList: ScopeItem[] = [{
-        name: variableName(node.nodeName, true),
+        name: varb,
         typeString: "Interactive",
         colorString: MultyxTypeToColor("Interactive", ["text"]),
         uuid: node.nodeId
     }, {
-        name: "Clients",
+        name: varb + "Clients",
         typeString: "Client[]",
         colorString: MultyxTypeToColor("Client", ["text"]),
         uuid: clientUuid
@@ -148,12 +149,7 @@ export function GenerateScopeItems(codeUuid: string, nodes: Record<string, Works
     codeObject.references.forEach(nodeId => {
         const referencedNode = nodes[nodeId];
         if (referencedNode) {
-            items.push({
-                name: variableName(referencedNode.nodeName, true),
-                typeString: referencedNode.nodeType.charAt(0).toUpperCase() + referencedNode.nodeType.slice(1),
-                colorString: MultyxTypeToColor(referencedNode.nodeType.charAt(0).toUpperCase() + referencedNode.nodeType.slice(1), ["text"]),
-                uuid: referencedNode.nodeId
-            });
+            items.push(...ReferenceSplitter(referencedNode, nodes, referencedNode.nodeId, clientUuid));
         }
     });
 

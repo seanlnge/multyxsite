@@ -4,8 +4,8 @@ import { env } from '~/env';
 const logsClient = new CloudWatchLogsClient({
     region: "us-east-2",
     credentials: {
-        accessKeyId: env.AWS_ACCESS_KEY,
-        secretAccessKey: env.AWS_SECRET_KEY,
+        accessKeyId: env.AMAZON_ACCESS_KEY,
+        secretAccessKey: env.AMAZON_SECRET_KEY,
     }
 });
 

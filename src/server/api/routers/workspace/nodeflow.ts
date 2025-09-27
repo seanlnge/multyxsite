@@ -1,4 +1,4 @@
-import { WorkspaceClient, WorkspaceFunction, WorkspaceInteractive, WorkspaceSpace, WorkspaceTrigger } from "~/lib/templates";
+import { WorkspaceClient, WorkspaceFunction, WorkspaceInteractive, WorkspaceSpace, WorkspaceTrigger } from "~/lib/types";
 import { WorkspaceNode } from "~/server/db/schema";
 
 export function GetAllCodes(node: WorkspaceNode): string[] {

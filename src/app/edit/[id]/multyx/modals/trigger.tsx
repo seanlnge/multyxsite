@@ -45,7 +45,8 @@ const getAvailableEvents = (nodes: Record<string, WorkspaceNode>, uuid: string) 
         return ["signal"];
     }
     if(node.nodeType === "client") {
-        return ["join", "leave", "update"];
+        const clientNode = (node as WorkspaceNode<"client">).node;
+        return ["join", "leave", "update", ...clientNode.controller];
     }
     return [];
 }
@@ -70,7 +71,6 @@ function ConditionBlock({ condition, nodes, nodeId, conditionPath }: {
             ...Object.entries(nodes)
                 .map(([uuid, node]) => ({ uuid, name: node.nodeName, type: node.nodeType })),
             // Client and Multyx
-            { uuid: "client", name: "Client", type: "client" },
             { uuid: "multyx", name: "Multyx", type: "multyx" },
         ];
 
@@ -110,11 +110,11 @@ function ConditionBlock({ condition, nodes, nodeId, conditionPath }: {
                             </Badge>
                         </PopoverTrigger>
                         <PopoverContent className="w-48 p-0" align="start">
-                            <ScrollArea className="h-64">
+                            <ScrollArea className="max-h-64">
                                 <div className="p-1">
-                                    {allNodeNames.map((node) => (node.type === "trigger" ? <></> : 
+                                    {allNodeNames.map((node, index) => (node.type === "trigger" ? <></> : 
                                         <div
-                                            key={node.uuid}
+                                            key={index}
                                             className={`flex items-center justify-between p-2 rounded-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 ${
                                                 node.uuid === nodeUuid ? "bg-blue-50 dark:bg-blue-900/20" : ""
                                             }`}

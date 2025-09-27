@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useToast } from "~/app/components/hooks/use-toast";
 import ListView from "./views/listview";
 import GraphView from "./views/graphview/graphview";
@@ -46,6 +46,25 @@ export function MainEditor() {
         });
         editor.clear();
     }, [state.success, editor]);
+
+    const handleSave = useCallback(() => {
+        if(state.saving) return;
+        editor.saveChanges();
+    }, [editor, state.saving]);
+
+    useEffect(() => {
+        const handleKeyDown = (event: KeyboardEvent) => {
+            const ctrlKey = event.ctrlKey || event.metaKey;
+            if (ctrlKey && event.key === 's') {
+                event.preventDefault();
+                handleSave();
+            }
+        };
+
+        document.addEventListener('keydown', handleKeyDown);
+        return () => document.removeEventListener('keydown', handleKeyDown);
+    }, [handleSave]);
+
 
     // Update the active unpersisted code when the current node changes
     const [unpersistedOpen, setUnpersistedOpen] = useState(false);

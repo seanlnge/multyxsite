@@ -15,8 +15,8 @@ export const env = createEnv({
         NODE_ENV: z
             .enum(["development", "test", "production"])
             .default("development"),
-        AWS_ACCESS_KEY: z.string(),
-        AWS_SECRET_KEY: z.string(),
+        AMAZON_ACCESS_KEY: z.string(),
+        AMAZON_SECRET_KEY: z.string(),
         S3_BUCKET: z.string(),
         REDIS_HOST: z.string(),
         REDIS_PORT: z.string(),
@@ -39,8 +39,8 @@ export const env = createEnv({
         GITHUB_SECRET: process.env.GITHUB_SECRET,
 
         DATABASE_URL: process.env.DATABASE_URL,
-        AWS_ACCESS_KEY: process.env.AWS_ACCESS_KEY,
-        AWS_SECRET_KEY: process.env.AWS_SECRET_KEY,
+        AMAZON_ACCESS_KEY: process.env.AMAZON_ACCESS_KEY,
+        AMAZON_SECRET_KEY: process.env.AMAZON_SECRET_KEY,
         S3_BUCKET: process.env.S3_BUCKET,
 
         REDIS_HOST: process.env.REDIS_HOST,
