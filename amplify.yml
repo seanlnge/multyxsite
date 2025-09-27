@@ -6,19 +6,27 @@ frontend:
         - npm ci --cache .npm --prefer-offline
     build:
       commands:
-        # Build .env.production from allowed prefixes
+        # Show what's in the file & environment (debug)
+        - echo "== env-allowlist.txt ==" && nl -ba env-allowlist.txt || true
+        - echo "== sample env =="
+        - printenv | sort | head -n 20
+
+        # Normalize CRLF just in case (Windows checkouts)
+        - sed -i 's/\r$//' env-allowlist.txt || true
+
+        # Build .env.production from allowed prefixes (no trailing space in the regex!)
         - rm -f .env
         - touch .env
         - |
-          while IFS= read -r prefix; do
-            if [ -n "$prefix" ]; then
-              printenv | awk -v p="^"$(echo "$prefix" | sed 's/[^^$.*+?()[\]{}|]/[&]/g')" " -F= '$0 ~ p {print $1"="$2}' >> .env
-            fi
+          while IFS= read -r prefix || [ -n "$prefix" ]; do
+            [ -z "$prefix" ] && continue
+            # Append all vars that start with the prefix
+            printenv | grep -E "^${prefix}[A-Z0-9_]*=" >> .env || true
           done < env-allowlist.txt
-        # (optional) show what got written
-        - echo "----- .env keys -----"
+
+        # Show what got written (keys only)
+        - echo "== .env keys =="
         - cut -d= -f1 .env | sort | uniq
-        - npm run build
   artifacts:
     baseDirectory: .next
     files:
