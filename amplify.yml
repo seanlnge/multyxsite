@@ -22,6 +22,9 @@ frontend:
         # Show what got written (keys only)
         - echo "== .env keys =="
         - cut -d= -f1 .env | sort | uniq
+
+        # Run build
+        - npm run build
   artifacts:
     baseDirectory: .next
     files:
