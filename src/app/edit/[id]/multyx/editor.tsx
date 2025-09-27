@@ -34,7 +34,7 @@ export function MainEditor() {
             duration: 3000
         });
         editor.clear();
-    }, [state.error, editor, toast]);
+    }, [state.error, toast]);
 
     useEffect(() => {
         if(!state.success) return;
@@ -45,12 +45,12 @@ export function MainEditor() {
             duration: 3000
         });
         editor.clear();
-    }, [state.success, editor, toast]);
+    }, [state.success, toast]);
 
     const handleSave = useCallback(() => {
         if(state.saving) return;
                 void editor.saveChanges();
-    }, [editor, state.saving]);
+    }, [state.saving]);
 
     useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
@@ -83,7 +83,7 @@ export function MainEditor() {
         
         setActiveUnpersistedCode(allCodes[0]?.uuid ?? null);
         editor.openCode(allCodes[0]?.uuid ?? "");
-    }, [state.currentNode, editor]);
+    }, [state.currentNode]);
 
     // Open the first unpersisted code when the current code changes
     useEffect(() => {

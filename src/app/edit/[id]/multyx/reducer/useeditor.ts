@@ -861,9 +861,11 @@ export function useEditorState(
         edit: useCallback((codeUuid: string, code: string) => 
             dispatch({ type: "edit", payload: { codeUuid, code } }), [dispatch]),
         
-        openCode: useCallback((_codeUuid: string) => {
-            // This will be set after the editor object is created
-        }, []),
+        openCode: useCallback((codeUuid: string) => {
+            editor.load(codeUuid, () => {
+                dispatch({ type: "openCode", payload: codeUuid });
+            });
+        }, [dispatch]),
         
         // Load code asynchronously
         load: useCallback(async (codeUuid: string, callback?: () => void): Promise<void> => {

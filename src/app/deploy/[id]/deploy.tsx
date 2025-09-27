@@ -370,13 +370,13 @@ function FinalSettings({ game, config }: { game: Game, config: ClientDeployConfi
         }
     });
 
+    // Wait for the game to be stopped, failed, or undeployed before redeploying
+    const [redeploying, setRedeploying] = useState(false);
     const { data: status } = api.game.getStatus.useQuery({ gameId: game.id }, { refetchInterval: () => {
         if(redeploying) return 1000;
         return false;
     } });
-
-    // Wait for the game to be stopped, failed, or undeployed before redeploying
-    const [redeploying, setRedeploying] = useState(false);
+    
     useEffect(() => {
         if(!redeploying) return;
         if(status != "stopped" && status != "failed" && status != "undeployed") return;
