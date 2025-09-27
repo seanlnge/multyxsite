@@ -33,12 +33,12 @@ export const ChakraPetch = localFont({
       style: "italic",
     },
     {
-      path: "./fonts/ChakraPetch-Semibold.ttf",
+      path: "./fonts/ChakraPetch-SemiBold.ttf",
       weight: "600",
       style: "normal",
     },
     {
-      path: "./fonts/ChakraPetch-SemiboldItalic.ttf",
+      path: "./fonts/ChakraPetch-SemiBoldItalic.ttf",
       weight: "600",
       style: "italic",
     },
