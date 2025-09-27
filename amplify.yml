@@ -7,17 +7,17 @@ frontend:
     build:
       commands:
         # Build .env.production from allowed prefixes
-        - rm -f .env.production
-        - touch .env.production
+        - rm -f .env
+        - touch .env
         - |
           while IFS= read -r prefix; do
             if [ -n "$prefix" ]; then
-              printenv | awk -v p="^"$(echo "$prefix" | sed 's/[^^$.*+?()[\]{}|]/[&]/g')" " -F= '$0 ~ p {print $1"="$2}' >> .env.production
+              printenv | awk -v p="^"$(echo "$prefix" | sed 's/[^^$.*+?()[\]{}|]/[&]/g')" " -F= '$0 ~ p {print $1"="$2}' >> .env
             fi
           done < env-allowlist.txt
         # (optional) show what got written
-        - echo "----- .env.production keys -----"
-        - cut -d= -f1 .env.production | sort | uniq
+        - echo "----- .env keys -----"
+        - cut -d= -f1 .env | sort | uniq
         - npm run build
   artifacts:
     baseDirectory: .next
