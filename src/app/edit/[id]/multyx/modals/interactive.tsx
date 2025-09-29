@@ -95,7 +95,7 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
         if(state.currentNode && state.currentNode.nodeId === node.nodeId) {
             editor.openCode(node.node.events.initialize.uuid);
         }
-    }, [node.node.events.initialize.uuid, state.currentNode, node.nodeId]);
+    }, [node.node.events.initialize.uuid, state.currentNode, node.nodeId, editor]);
     
     // If the current node is not the node, return null
     if(!state.currentNode || state.currentNode.nodeId != node.nodeId) return null;

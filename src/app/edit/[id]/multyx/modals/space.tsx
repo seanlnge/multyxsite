@@ -25,7 +25,7 @@ export default function SpaceModal({ node }: { node: WorkspaceNode<"space"> }) {
         if(state.currentNode && state.currentNode.nodeId === node.nodeId) {
             editor.openCode(node.node.code.uuid);
         }
-    }, [node.node.code.uuid, state.currentNode, node.nodeId]);
+    }, [node.node.code.uuid, state.currentNode, node.nodeId, editor]);
     
     // If the current node is not the node, return null
     if(!state.currentNode || state.currentNode.nodeId != node.nodeId) return null;

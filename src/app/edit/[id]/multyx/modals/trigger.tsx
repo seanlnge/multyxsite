@@ -357,7 +357,7 @@ export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> 
         if(state.currentNode && state.currentNode.nodeId === node.nodeId && node.nodeType === "trigger") {
             editor.openCode(node.node.code.uuid);
         }
-    }, [node.node.code.uuid, state.currentNode, node.nodeId, node.nodeType]);
+    }, [node.node.code.uuid, state.currentNode, node.nodeId, node.nodeType, editor]);
     
     // If the node is not a trigger or the current node is not the node, return null
     if(!state.currentNode || node.nodeType != "trigger") return null;

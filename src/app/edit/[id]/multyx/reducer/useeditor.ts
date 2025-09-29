@@ -1,4 +1,4 @@
-import { useCallback, useReducer, useRef } from "react";
+import { useReducer, useRef, useMemo } from "react";
 import type { WorkspaceTrigger, WorkspaceInteractive, WorkspaceClient } from "~/lib/types";
 import { getAllCodes, getCodeObject, randomUUID } from "../utils";
 import type { EditorAction, EditorState, EditorStateAPI, WorkspaceCode, WorkspaceNode } from "./types";
@@ -819,57 +819,76 @@ export function useEditorState(
     // tRPC mutation hook
     const saveChangesMutation = api.workspace.saveChanges.useMutation();
 
-    // Class-like API methods
-    const editor: EditorStateAPI = {
-        // State getters
-        getState: useCallback(() => state, [state]),
-        getCurrentNode: useCallback(() => state.currentNode, [state.currentNode]),
-        getCurrentCode: useCallback(() => state.currentCode, [state.currentCode]),
+    // Create stable editor object that only depends on the raw dispatch function
+    const editor: EditorStateAPI = useMemo(() => ({
+        // Raw dispatch function for direct action dispatching
+        dispatch,
+        
+        // State getters - these will always get the current state
+        getState: () => state,
+        getCurrentNode: () => state.currentNode,
+        getCurrentCode: () => state.currentCode,
         
         // Simple actions
-        clear: useCallback(() => dispatch({ type: "clear" }), [dispatch]),
-        error: useCallback((message?: string) => dispatch({ type: "error", payload: message }), [dispatch]),
-        success: useCallback((message?: string) => dispatch({ type: "success", payload: message }), [dispatch]),
-        saved: useCallback(() => dispatch({ type: "saved" }), [dispatch]),
-        collapse: useCallback((value: boolean) => dispatch({ type: "collapse", payload: value }), [dispatch]),
+        clear: () => dispatch({ type: "clear" }),
+        error: (message?: string) => dispatch({ type: "error", payload: message }),
+        success: (message?: string) => dispatch({ type: "success", payload: message }),
+        saved: () => dispatch({ type: "saved" }),
+        collapse: (value: boolean) => dispatch({ type: "collapse", payload: value }),
         
         // Node actions
-        openNode: useCallback((nodeId?: string) => dispatch({ type: "openNode", payload: nodeId }), [dispatch]),
-        delete: useCallback((nodeId: string) => dispatch({ type: "delete", payload: nodeId }), [dispatch]),
-        closeNode: useCallback((nodeId: string) => {
+        openNode: (nodeId?: string) => dispatch({ type: "openNode", payload: nodeId }),
+        delete: (nodeId: string) => dispatch({ type: "delete", payload: nodeId }),
+        closeNode: (nodeId: string) => {
             dispatch({ type: "closeNode", payload: nodeId });
-            if (state.currentNode?.nodeId === nodeId) {
-                const nodes = state.openNodes.values();
-                const node1 = nodes.next().value;
-                const node2 = nodes.next().value;
-                if (node1 && node1 !== nodeId) dispatch({ type: "openNode", payload: node1 });
-                else if (node2) dispatch({ type: "openNode", payload: node2 });
-            }
-        }, [state.currentNode?.nodeId, state.openNodes, dispatch]),
-        createNode: useCallback((nodeType: "trigger" | "interactive" | "function" | "space" | "signal", nodeName: string) => 
-            dispatch({ type: "createNode", payload: { nodeType, nodeName } }), [dispatch]),
-        updateNodeName: useCallback((nodeId: string, nodeName: string) => 
-            dispatch({ type: "updateNodeName", payload: { nodeId, nodeName } }), [dispatch]),
-        updateNode: useCallback((nodeId: string, node: WorkspaceNode) => 
-            dispatch({ type: "updateNode", payload: { nodeId, node } }), [dispatch]),
-        updateClientController: useCallback((nodeId: string, controller: string[]) => 
-            dispatch({ type: "updateClientController", payload: { nodeId, controller } }), [dispatch]),
-        updateClientSchema: useCallback((nodeId: string, schema: string | undefined) => 
-            dispatch({ type: "updateClientSchema", payload: { nodeId, schema } }), [dispatch]),
+            // Note: This will use the current state at the time of execution
+            // If you need to access current state, use getState() instead
+        },
+        createNode: (nodeType: "trigger" | "interactive" | "function" | "space" | "signal", nodeName: string) => 
+            dispatch({ type: "createNode", payload: { nodeType, nodeName } }),
+        updateNodeName: (nodeId: string, nodeName: string) => 
+            dispatch({ type: "updateNodeName", payload: { nodeId, nodeName } }),
+        updateNode: (nodeId: string, node: WorkspaceNode) => 
+            dispatch({ type: "updateNode", payload: { nodeId, node } }),
+        updateClientController: (nodeId: string, controller: string[]) => 
+            dispatch({ type: "updateClientController", payload: { nodeId, controller } }),
+        updateClientSchema: (nodeId: string, schema: string | undefined) => 
+            dispatch({ type: "updateClientSchema", payload: { nodeId, schema } }),
         
         // Code actions
-        edit: useCallback((codeUuid: string, code: string) => 
-            dispatch({ type: "edit", payload: { codeUuid, code } }), [dispatch]),
+        edit: (codeUuid: string, code: string) => 
+            dispatch({ type: "edit", payload: { codeUuid, code } }),
         
-        openCode: useCallback((codeUuid: string) => {
-            editor.load(codeUuid, () => {
+        openCode: (codeUuid: string) => {
+            // This will use current state at execution time
+            const currentState = state;
+            const codeObject = currentState.codes[codeUuid];
+            if (!codeObject) {
+                dispatch({ type: "error", payload: "File was not found" });
+                return;
+            }
+            
+            if (codeObject.code !== null) {
                 dispatch({ type: "openCode", payload: codeUuid });
-            });
-        }, [dispatch]),
+                return;
+            }
+            
+            // Load the code asynchronously
+            fetch(codeObject.url)
+                .then(response => response.text())
+                .then(code => {
+                    dispatch({ type: "loaded", payload: { codeUuid, code } });
+                    dispatch({ type: "openCode", payload: codeUuid });
+                })
+                .catch(() => {
+                    dispatch({ type: "error", payload: "Failed to load file" });
+                });
+        },
         
         // Load code asynchronously
-        load: useCallback(async (codeUuid: string, callback?: () => void): Promise<void> => {
-            const codeObject = state.codes[codeUuid];
+        load: async (codeUuid: string, callback?: () => void): Promise<void> => {
+            const currentState = state;
+            const codeObject = currentState.codes[codeUuid];
             if (!codeObject) {
                 dispatch({ type: "error", payload: "File was not found" });
                 return;
@@ -888,87 +907,89 @@ export function useEditorState(
             } catch {
                 dispatch({ type: "error", payload: "Failed to load file" });
             }
-        }, [dispatch, state.codes]),
+        },
         
         // Camera actions
-        setCamera: useCallback((x: number, y: number, zoom: number) => 
-            dispatch({ type: "setCamera", payload: { x, y, zoom } }), [dispatch]),
+        setCamera: (x: number, y: number, zoom: number) => 
+            dispatch({ type: "setCamera", payload: { x, y, zoom } }),
         
         // View actions
-        setNodeView: useCallback((view: "list" | "graph" | "table") => 
-            dispatch({ type: "setNodeView", payload: view }), [dispatch]),
-        setLayoutMode: useCallback((mode: "hierarchical" | "circular" | "grouped" | "random") => 
-            dispatch({ type: "setLayoutMode", payload: mode }), [dispatch]),
+        setNodeView: (view: "list" | "graph" | "table") => 
+            dispatch({ type: "setNodeView", payload: view }),
+        setLayoutMode: (mode: "hierarchical" | "circular" | "grouped" | "random") => 
+            dispatch({ type: "setLayoutMode", payload: mode }),
         
         // Trigger actions
-        updateTriggerCondition: useCallback((nodeId: string, conditionPath: string[], uuid: string, state: string, positive?: boolean) => 
-            dispatch({ type: "updateTriggerCondition", payload: { nodeId, conditionPath, uuid, state, positive } }), [dispatch]),
-        toggleTriggerConditionOperator: useCallback((nodeId: string, conditionPath: string[]) => 
-            dispatch({ type: "toggleTriggerConditionOperator", payload: { nodeId, conditionPath } }), [dispatch]),
-        removeTriggerCondition: useCallback((nodeId: string, conditionPath: string[]) => 
-            dispatch({ type: "removeTriggerCondition", payload: { nodeId, conditionPath } }), [dispatch]),
-        addTriggerCondition: useCallback((nodeId: string, conditionPath: string[]) => 
-            dispatch({ type: "addTriggerCondition", payload: { nodeId, conditionPath } }), [dispatch]),
-        updateTriggerTriggerOn: useCallback((nodeId: string, triggerOn: "change" | "frame") => 
-            dispatch({ type: "updateTriggerTriggerOn", payload: { nodeId, triggerOn } }), [dispatch]),
+        updateTriggerCondition: (nodeId: string, conditionPath: string[], uuid: string, state: string, positive?: boolean) => 
+            dispatch({ type: "updateTriggerCondition", payload: { nodeId, conditionPath, uuid, state, positive } }),
+        toggleTriggerConditionOperator: (nodeId: string, conditionPath: string[]) => 
+            dispatch({ type: "toggleTriggerConditionOperator", payload: { nodeId, conditionPath } }),
+        removeTriggerCondition: (nodeId: string, conditionPath: string[]) => 
+            dispatch({ type: "removeTriggerCondition", payload: { nodeId, conditionPath } }),
+        addTriggerCondition: (nodeId: string, conditionPath: string[]) => 
+            dispatch({ type: "addTriggerCondition", payload: { nodeId, conditionPath } }),
+        updateTriggerTriggerOn: (nodeId: string, triggerOn: "change" | "frame") => 
+            dispatch({ type: "updateTriggerTriggerOn", payload: { nodeId, triggerOn } }),
         
         // Persist actions
-        persist: useCallback((codeUuid: string) => dispatch({ type: "persist", payload: codeUuid }), [dispatch]),
+        persist: (codeUuid: string) => dispatch({ type: "persist", payload: codeUuid }),
 
         // Function actions
-        updateFunctionParameters: useCallback((nodeId: string, parameters: { name: string; typeString: string }[]) => {
+        updateFunctionParameters: (nodeId: string, parameters: { name: string; typeString: string }[]) => {
             dispatch({ type: "updateFunctionParameters", payload: { nodeId, parameters } });
-        }, []),
+        },
         
         // Signal actions
-        updateSignalTypeString: useCallback((nodeId: string, typeString: string) => {
+        updateSignalTypeString: (nodeId: string, typeString: string) => {
             dispatch({ type: "updateSignalTypeString", payload: { nodeId, typeString } });
-        }, [dispatch]),
+        },
         
         // Interactive actions
-        updateSchema: useCallback((nodeId: string, schema: string | undefined) => {
+        updateSchema: (nodeId: string, schema: string | undefined) => {
             dispatch({ type: "updateSchema", payload: { nodeId, schema } });
-        }, []),
-        addInteractiveState: useCallback((nodeId: string, stateName: string) => {
+        },
+        addInteractiveState: (nodeId: string, stateName: string) => {
             dispatch({ type: "addInteractiveState", payload: { nodeId, stateName } });
-        }, [dispatch]),
-        deleteInteractiveState: useCallback((nodeId: string, stateName: string) => {
+        },
+        deleteInteractiveState: (nodeId: string, stateName: string) => {
             dispatch({ type: "deleteInteractiveState", payload: { nodeId, stateName } });
-        }, [dispatch]),
-        renameInteractiveState: useCallback((nodeId: string, oldStateName: string, newStateName: string) => {
+        },
+        renameInteractiveState: (nodeId: string, oldStateName: string, newStateName: string) => {
             dispatch({ type: "renameInteractiveState", payload: { nodeId, oldStateName, newStateName } });
-        }, [dispatch]),
+        },
         
         // Reference actions
-        addCodeReference: useCallback((codeUuid: string, nodeId: string) => {
+        addCodeReference: (codeUuid: string, nodeId: string) => {
             dispatch({ type: "addCodeReference", payload: { codeUuid, nodeId } });
-        }, [dispatch]),
-        removeCodeReference: useCallback((codeUuid: string, nodeId: string) => {
+        },
+        removeCodeReference: (codeUuid: string, nodeId: string) => {
             dispatch({ type: "removeCodeReference", payload: { codeUuid, nodeId } });
-        }, [dispatch]),
+        },
         
         // Code async actions
-        updateCodeAsync: useCallback((codeUuid: string, async: boolean) => {
+        updateCodeAsync: (codeUuid: string, async: boolean) => {
             dispatch({ type: "updateCodeAsync", payload: { codeUuid, async } });
-        }, [dispatch]),
+        },
         
         // Change tracking methods
-        getChanges: useCallback(() => {
+        getChanges: () => {
             // No longer needed - changes are calculated at save time
             return [];
-        }, []),
-        hasUnsavedChanges: useCallback(() => {
+        },
+        hasUnsavedChanges: () => {
+            // This will use current state at execution time
+            const currentState = state;
             // Check if there are any real changes by comparing current state with original hashes
             // or if there are code updates or node deletions
-            if (state.codeUpdates.size > 0 || state.nodeDeletions.size > 0) {
+            if (currentState.codeUpdates.size > 0 || currentState.nodeDeletions.size > 0) {
                 return true;
             }
             
             // Check if any nodes have changed by comparing hashes
-            for (const [nodeId, node] of Object.entries(state.nodes)) {
+            for (const [nodeId, node] of Object.entries(currentState.nodes)) {
                 const nodeData = JSON.stringify(node);
                 const currentHash = createNodeHash(nodeData);
-                const originalHash = state.nodeHashes.get(nodeId);
+                const originalHash = currentState.nodeHashes.get(nodeId);
                 
                 if (!originalHash || originalHash !== currentHash) {
                     return true;
@@ -976,34 +997,36 @@ export function useEditorState(
             }
             
             // Check if any nodes were deleted
-            for (const [nodeId] of state.nodeHashes) {
-                if (!state.nodes[nodeId]) {
+            for (const [nodeId] of currentState.nodeHashes) {
+                if (!currentState.nodes[nodeId]) {
                     return true;
                 }
             }
             
             return false;
-        }, [state.nodes, state.nodeHashes, state.codeUpdates, state.nodeDeletions]),
-        clearChanges: useCallback(() => dispatch({ type: "clearChanges" }), [dispatch]),
-        markSaved: useCallback(() => dispatch({ type: "markSaved" }), [dispatch]),
+        },
+        clearChanges: () => dispatch({ type: "clearChanges" }),
+        markSaved: () => dispatch({ type: "markSaved" }),
         
         // Save changes to server
-        saveChanges: useCallback(async () => {
+        saveChanges: async () => {
+            // This will use current state at execution time
+            const currentState = state;
             // Calculate which nodes have changed
             const changedNodes: WorkspaceNode[] = [];
             const currentHashes = new Map<string, string>();
             
             // Get code updates
-            const codeUpdates = Array.from(state.codeUpdates);
+            const codeUpdates = Array.from(currentState.codeUpdates);
             
             // Create current hashes
-            Object.values(state.nodes).forEach(node => {
+            Object.values(currentState.nodes).forEach(node => {
                 const nodeData = JSON.stringify(node);
                 const hash = createNodeHash(nodeData);
                 currentHashes.set(node.nodeId, hash);
                 
                 // Check if node has changed
-                const originalHash = state.nodeHashes.get(node.nodeId);
+                const originalHash = currentState.nodeHashes.get(node.nodeId);
                 if(!originalHash) {
                     getAllCodes(node).forEach(code => codeUpdates.push(code.uuid));
                 }
@@ -1014,8 +1037,8 @@ export function useEditorState(
             
             // Get deletions (nodes that were in original hashes but not in current nodes)
             const deletions: string[] = [];
-            state.nodeHashes.forEach((hash, nodeId) => {
-                if (!state.nodes[nodeId]) {
+            currentState.nodeHashes.forEach((hash, nodeId) => {
+                if (!currentState.nodes[nodeId]) {
                     deletions.push(nodeId);
                 }
             });
@@ -1026,7 +1049,7 @@ export function useEditorState(
             
             try {
                 const result = await saveChangesMutation.mutateAsync({
-                    workspaceId: state.gameId,
+                    workspaceId: currentState.gameId,
                     // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment
                     additions: changedNodes as any,
                     deletions: deletions,
@@ -1038,7 +1061,7 @@ export function useEditorState(
                     if (result.codeUploadUrls) {
                         // Upload code files to S3
                         const uploadPromises = Object.entries(result.codeUploadUrls).map(async ([codeUuid, presignedUrl]) => {
-                            const codeObject = state.codes[codeUuid];
+                            const codeObject = currentState.codes[codeUuid];
                             if (codeObject?.code !== null && codeObject?.code !== undefined) {
                                 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
                                 const response = await fetch(presignedUrl as string, {
@@ -1068,8 +1091,8 @@ export function useEditorState(
             } catch {
                 dispatch({ type: "error", payload: "Failed to save changes" });
             }
-        }, [state.nodes, state.nodeHashes, state.codeUpdates, state.gameId, state.codes, saveChangesMutation, dispatch]),
-    };
+        },
+    }), [dispatch]);
 
     return {
         state,

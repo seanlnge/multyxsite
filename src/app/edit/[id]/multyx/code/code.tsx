@@ -106,7 +106,7 @@ export default function CodeEditor() {
         // Find the UUID for the current code and load it
         const codeUuid = state.currentCode?.uuid ?? "";
         if (codeUuid && state.currentCode.code === null) editor.openCode(codeUuid);
-    }, [state.currentCode?.uuid, state.codes]);
+    }, [state.currentCode, state.currentCode?.uuid, editor]);
     
     // When the code changes, update the scope items
     useEffect(() => {
@@ -117,7 +117,7 @@ export default function CodeEditor() {
             state.nodes
         ));
 
-    }, [state.nodes, state.currentCode?.references, state.currentCode?.uuid, state.currentNode]);
+    }, [state.nodes, state.currentCode, state.currentCode?.references, state.currentCode?.uuid, state.currentNode]);
 
     // When the scope items change, update the type definitions
     const schema = (state.currentNode?.node as WorkspaceInteractive)?.schema;
@@ -135,7 +135,7 @@ export default function CodeEditor() {
             { content: MultyxTypeDeclaration, filePath: multyxFilePath },
             { content: declarationString, filePath: filePath }
         ]);
-    }, [scopeItems, state.nodes, state.currentNode, schema]);
+    }, [scopeItems, state.nodes, schema]);
 
     // Update TypeScript diagnostics when async setting changes
     useEffect(() => {
