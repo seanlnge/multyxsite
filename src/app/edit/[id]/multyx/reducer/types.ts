@@ -67,11 +67,6 @@ export type EditorState = {
 
 // Type for the new class-like API
 export type EditorStateAPI = {
-    // State getters
-    getState: () => EditorState;
-    getCurrentNode: () => WorkspaceNode | undefined;
-    getCurrentCode: () => WorkspaceCode | undefined;
-    
     // Simple actions
     clear: () => void;
     error: (message?: string) => void;

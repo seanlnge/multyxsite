@@ -164,11 +164,6 @@ export default function CodeEditor() {
         darkModeRef.current = document.documentElement.classList.contains("dark");
         monaco.editor.setTheme(darkModeRef.current ? "nightowl" : "vs");
 
-        if(state.currentCode?.uuid) setScopeItems(GenerateScopeItems(
-            state.currentCode.uuid,
-            state.nodes
-        ));
-
         // Store monaco and editor references for useEffects above
         monacoRef.current = monaco;
         editorRef.current = editor;
@@ -177,6 +172,11 @@ export default function CodeEditor() {
         if(state.currentCode?.language == "ts") {
             setupMultyxMarkerFilter(editor, monaco);
         }
+        
+        if(state.currentCode?.uuid) setScopeItems(GenerateScopeItems(
+            state.currentCode.uuid,
+            state.nodes
+        ));
     }
 
     // Render the sidebar

@@ -250,12 +250,9 @@ export function MainEditor() {
                                 <ScrollBar orientation="horizontal" className="h-1 mt-1" />
                             </ScrollArea>
                         </TabsList>
-                        <TabsContent 
-                            value={state.currentCode?.uuid ?? ""}
-                            className="flex-1 mt-0"
-                        >
+                        <div className="flex-1 mt-0">
                             <CodeEditor />
-                        </TabsContent>
+                        </div>
                     </Tabs>
                 </ResizablePanel>
             </ResizablePanelGroup>

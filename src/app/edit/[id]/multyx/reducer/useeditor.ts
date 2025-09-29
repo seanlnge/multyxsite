@@ -1,4 +1,4 @@
-import { useReducer, useRef, useMemo } from "react";
+import { useReducer, useRef, useMemo, useEffect } from "react";
 import type { WorkspaceTrigger, WorkspaceInteractive, WorkspaceClient } from "~/lib/types";
 import { getAllCodes, getCodeObject, randomUUID } from "../utils";
 import type { EditorAction, EditorState, EditorStateAPI, WorkspaceCode, WorkspaceNode } from "./types";
@@ -819,15 +819,21 @@ export function useEditorState(
     // tRPC mutation hook
     const saveChangesMutation = api.workspace.saveChanges.useMutation();
 
+    // Keep latest state and mutate function in refs for stable API methods
+    const stateRef = useRef(state);
+    useEffect(() => {
+        stateRef.current = state;
+    }, [state]);
+
+    const mutateAsyncRef = useRef(saveChangesMutation.mutateAsync);
+    useEffect(() => {
+        mutateAsyncRef.current = saveChangesMutation.mutateAsync;
+    }, [saveChangesMutation.mutateAsync]);
+
     // Create stable editor object that only depends on the raw dispatch function
     const editor: EditorStateAPI = useMemo(() => ({
         // Raw dispatch function for direct action dispatching
         dispatch,
-        
-        // State getters - these will always get the current state
-        getState: () => state,
-        getCurrentNode: () => state.currentNode,
-        getCurrentCode: () => state.currentCode,
         
         // Simple actions
         clear: () => dispatch({ type: "clear" }),
@@ -860,8 +866,7 @@ export function useEditorState(
             dispatch({ type: "edit", payload: { codeUuid, code } }),
         
         openCode: (codeUuid: string) => {
-            // This will use current state at execution time
-            const currentState = state;
+            const currentState = stateRef.current;
             const codeObject = currentState.codes[codeUuid];
             if (!codeObject) {
                 dispatch({ type: "error", payload: "File was not found" });
@@ -887,7 +892,7 @@ export function useEditorState(
         
         // Load code asynchronously
         load: async (codeUuid: string, callback?: () => void): Promise<void> => {
-            const currentState = state;
+            const currentState = stateRef.current;
             const codeObject = currentState.codes[codeUuid];
             if (!codeObject) {
                 dispatch({ type: "error", payload: "File was not found" });
@@ -977,8 +982,7 @@ export function useEditorState(
             return [];
         },
         hasUnsavedChanges: () => {
-            // This will use current state at execution time
-            const currentState = state;
+            const currentState = stateRef.current;
             // Check if there are any real changes by comparing current state with original hashes
             // or if there are code updates or node deletions
             if (currentState.codeUpdates.size > 0 || currentState.nodeDeletions.size > 0) {
@@ -1010,8 +1014,7 @@ export function useEditorState(
         
         // Save changes to server
         saveChanges: async () => {
-            // This will use current state at execution time
-            const currentState = state;
+            const currentState = stateRef.current;
             // Calculate which nodes have changed
             const changedNodes: WorkspaceNode[] = [];
             const currentHashes = new Map<string, string>();
@@ -1048,7 +1051,7 @@ export function useEditorState(
             }
             
             try {
-                const result = await saveChangesMutation.mutateAsync({
+                const result = await mutateAsyncRef.current({
                     workspaceId: currentState.gameId,
                     // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment
                     additions: changedNodes as any,
