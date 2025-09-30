@@ -35,7 +35,7 @@ import nightOwl from "~/app/edit/[id]/nightowl.json";
 import { variableName } from "~/app/edit/[id]/multyx/utils";
 
 export default function InteractiveModal({ node }: { node: WorkspaceNode<"interactive"> }) {
-    const { state, editor } = useEditor();
+    const { editor } = useEditor();
     
     // Local state for schema modal
     const [isSchemaDialogOpen, setIsSchemaDialogOpen] = useState(false);
@@ -46,17 +46,14 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
     // Local state for theme
     const darkModeRef = useRef(false);
     
-    // Get the current node data from the editor state to ensure we have the latest data
-    const currentNode = state.nodes[node.nodeId] as WorkspaceNode<"interactive">;
-    
     // Initialize schema code when dialog opens and cleanup when it closes
     useEffect(() => {
-        if (isSchemaDialogOpen && currentNode?.node.schema) {
-            setSchemaCode(currentNode.node.schema);
-        } else if (isSchemaDialogOpen && currentNode && !currentNode.node.schema) {
+        if (isSchemaDialogOpen && node.node.schema) {
+            setSchemaCode(node.node.schema);
+        } else if (isSchemaDialogOpen && !node.node.schema) {
             // Generate interface name from node name
-            const interfaceName = variableName(currentNode.nodeName, true);
-            setSchemaCode(`interface ${interfaceName} {\n\tself: {\n\t\t// Define the schema for ${currentNode.nodeName}.self\n\t};\n}`);
+            const interfaceName = variableName(node.nodeName, true);
+            setSchemaCode(`interface ${interfaceName} {\n\tself: {\n\t\t// Define the schema for ${node.nodeName}.self\n\t};\n}`);
         } else {
             // Clean up Monaco model when dialog closes to prevent conflicts
             if (modelRef.current) {
@@ -65,20 +62,8 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
             }
             monacoEditorRef.current = null;
         }
-    }, [isSchemaDialogOpen, currentNode, currentNode?.node.schema, currentNode?.nodeName]);
-    
-    // Update the theme when the user toggles dark mode
-    useEffect(() => {
-        const observer = new MutationObserver(() => {
-            darkModeRef.current = document.documentElement.classList.contains("dark");
-            monacoEditorRef.current?.updateOptions({
-                theme: darkModeRef.current ? "nightowl" : "vs"
-            });
-        });
-        observer.observe(document.documentElement, { attributes: true });
-        
-        return () => observer.disconnect();
-    }, []);
+    }, [isSchemaDialogOpen, node.node.schema, node.nodeName]);
+
 
     // Cleanup on component unmount
     useEffect(() => {
@@ -91,21 +76,10 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
         };
     }, []);
 
-    useEffect(() => {
-        if(state.currentNode && state.currentNode.nodeId === node.nodeId) {
-            editor.openCode(node.node.events.initialize.uuid);
-        }
-    }, [node.node.events.initialize.uuid, state.currentNode, node.nodeId, editor]);
-    
-    // If the current node is not the node, return null
-    if(!state.currentNode || state.currentNode.nodeId != node.nodeId) return null;
-    
-    if (!currentNode) return null;
+    useEffect(() => void editor.openCode(node.node.events.initialize.uuid), [editor, node.node.events.initialize.uuid]);
     
     // Initialize schema code
-    if (!schemaCode) {
-        setSchemaCode(currentNode.node.schema ?? "");
-    }
+    useEffect(() => void setSchemaCode(node.node.schema ?? ""), [node.node.schema, setSchemaCode]);
     
     // Schema modal handlers
     const handleSchemaSave = () => {
@@ -114,7 +88,7 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
     };
     
     const handleSchemaCancel = () => {
-        setSchemaCode(currentNode.node.schema ?? "");
+        setSchemaCode(node.node.schema ?? "");
         setIsSchemaDialogOpen(false);
     };
     
@@ -145,9 +119,9 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
         <div className="flex flex-col h-full w-full gap-2 p-4">
             <div className="flex flex-row gap-2 items-center justify-between h-18">
                 <div className="flex flex-row gap-2 items-center">
-                    <NodeNameEditor nodeId={state.currentNode.nodeId} nodeName={state.currentNode.nodeName}>
+                    <NodeNameEditor nodeId={node.nodeId} nodeName={node.nodeName}>
                         <span className="text-2xl font-semibold">
-                            {state.currentNode.nodeName}
+                            {node.nodeName}
                         </span>
                     </NodeNameEditor>
                     <span className="text-gray-500 font-medium capitalize">Interactive</span>
@@ -162,13 +136,13 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
                         <AlertDialogHeader>
                             <AlertDialogTitle>Delete Node</AlertDialogTitle>
                             <AlertDialogDescription>
-                                Are you sure you want to delete &quot;{state.currentNode?.nodeName}&quot;? This action cannot be undone.
+                                Are you sure you want to delete &quot;{node.nodeName}&quot;? This action cannot be undone.
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
                             <AlertDialogCancel>Cancel</AlertDialogCancel>
                             <AlertDialogAction 
-                                onClick={() => editor.delete(currentNode.nodeId)}
+                                onClick={() => editor.delete(node.nodeId)}
                                 className="bg-red-500 hover:bg-red-600"
                             >
                                 Delete
@@ -195,7 +169,7 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
                                                 size="sm"
                                             >
                                                 <Settings className="w-4 h-4 mr-2" />
-                                                {currentNode.node.schema ? "Edit Schema" : "Create Schema"}
+                                                {node.node.schema ? "Edit Schema" : "Create Schema"}
                                             </Button>
                                         </DialogTrigger>
                                         <DialogContent className="sm:max-w-[700px] dark:bg-m-black dark:text-white">
@@ -244,10 +218,10 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
                                 
                                 {/* Display current schema */}
                                 <div className="flex flex-col gap-2 p-2 rounded-sm bg-m-primary-shallow/20">
-                                    {currentNode.node.schema ? (
+                                    {node.node.schema ? (
                                         <div className="rounded-sm p-2 bg-m-primary-shallow/20 border border-m-primary-shallow/50">
                                             <pre className="text-sm font-mono text-gray-600 dark:text-gray-400 whitespace-pre-wrap overflow-x-auto">
-                                                {currentNode.node.schema}
+                                                {node.node.schema}
                                             </pre>
                                         </div>
                                     ) : (
@@ -270,7 +244,7 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
                                             if (e.key === 'Enter') {
                                                 const input = e.target as HTMLInputElement;
                                                 const stateName = input.value.trim();
-                                                if (stateName && !currentNode.node.states[stateName]) {
+                                                if (stateName && !node.node.states[stateName]) {
                                                     editor.addInteractiveState(node.nodeId, stateName);
                                                     input.value = '';
                                                 }
@@ -283,7 +257,7 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
                                         onClick={(e) => {
                                             const input = e.currentTarget.previousElementSibling as HTMLInputElement;
                                             const stateName = input.value.trim();
-                                            if (stateName && !currentNode.node.states[stateName]) {
+                                            if (stateName && !node.node.states[stateName]) {
                                                 editor.addInteractiveState(node.nodeId, stateName);
                                                 input.value = '';
                                             }
@@ -297,7 +271,7 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
                                 
                                 <ScrollArea>
                                     <div className="flex flex-col gap-2 p-2 rounded-sm bg-m-primary-shallow/20">
-                                        {Object.entries(currentNode.node.states).map(([key, value], index) => (
+                                        {Object.entries(node.node.states).map(([key, value], index) => (
                                             <div key={index} className="flex flex-row gap-2 items-center justify-between p-1 pl-2 rounded-sm border bg-m-primary-shallow/20 border-m-primary-light/50">
                                                 <StateNameEditor currentStateName={key} nodeId={node.nodeId}>
                                                     <span className="text-sm font-medium">{key}</span>
@@ -332,7 +306,7 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
                                             </div>
                                         ))}
                                         
-                                        {Object.keys(currentNode.node.states || {}).length === 0 && (
+                                        {Object.keys(node.node.states || {}).length === 0 && (
                                             <div className="text-gray-500 text-sm italic p-2">No states defined</div>
                                         )}
                                     </div>
@@ -345,7 +319,7 @@ export default function InteractiveModal({ node }: { node: WorkspaceNode<"intera
                         <AccordionContent>
                             <ScrollArea>
                                 <div className="flex flex-col gap-2 p-2 rounded-sm bg-m-primary-shallow/20">
-                                    {Object.entries(currentNode.node.events).map(([key, value], index) => (
+                                    {Object.entries(node.node.events).map(([key, value], index) => (
                                         <div key={index} className="flex flex-row gap-2 items-center justify-between p-1 pl-2 rounded-sm border bg-m-primary-shallow/20 border-m-primary-light/50">
                                             <span className="text-sm font-medium capitalize">{key}</span>
                                             <Button variant="ghost" size="icon" className="hover:bg-blue-500/10 ml-auto" onClick={() => editor.openCode(value.uuid)}>

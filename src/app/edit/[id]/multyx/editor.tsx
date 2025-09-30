@@ -8,7 +8,7 @@ import TableView from "./views/tableview";
 import { ResizablePanel, ResizablePanelGroup, ResizableHandle } from "~/app/components/ui/resizable";
 import CodeEditor from "./code/code";
 import Modal from "./modals/modal";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/app/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "~/app/components/ui/tabs";
 import { Button } from "~/app/components/ui/button";
 import { ChevronDown, ChevronRight, Check, Plus, X, List, Table, Network } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "~/app/components/ui/popover";

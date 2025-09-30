@@ -44,10 +44,10 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             const codeObject = state.codes[codeUuid];
             if (!codeObject) return { ...state, error: "File was not found" };
             
-            const updatedCodes = { ...state.codes };
-            updatedCodes[codeUuid] = { ...codeObject, code, initialCode: code };
+            codeObject.code = code;
+            codeObject.initialCode = code;
             
-            return { ...state, codes: updatedCodes };
+            return { ...state };
         }
         
         case "delete": {

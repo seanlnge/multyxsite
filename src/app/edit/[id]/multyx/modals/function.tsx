@@ -54,22 +54,15 @@ type Parameter = {
 }
 
 export default function FunctionModal({ node }: { node: WorkspaceNode<"function"> }) {
-    const { state, editor } = useEditor();
+    const { editor } = useEditor();
     
     // Local state for editing parameters
     const [newParam, setNewParam] = useState({ name: "", typeString: "" });
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [tempParameters, setTempParameters] = useState<Parameter[]>([]);
     
-    useEffect(() => {
-        if(state.currentNode && state.currentNode.nodeId === node.nodeId) {
-            editor.openCode(node.node.code.uuid);
-        }
-    }, [node.node.code.uuid, state.currentNode, node.nodeId, editor]);
+    useEffect(() => void editor.openCode(node.node.code.uuid), [editor, node.node.code.uuid]);
     
-    // If the current node is not the node, return null
-    if(!state.currentNode || state.currentNode.nodeId != node.nodeId) return null;
-
     // Handlers for dialog
     const handleOpenDialog = () => {
         setTempParameters([...node.node.parameters]);
@@ -104,11 +97,11 @@ export default function FunctionModal({ node }: { node: WorkspaceNode<"function"
             <div className="flex flex-row gap-2 p-4 items-center justify-between h-18">
                 <h1 className="flex flex-row gap-2 items-center truncate">
                     <NodeNameEditor 
-                        nodeId={state.currentNode.nodeId} 
-                        nodeName={state.currentNode.nodeName} 
+                        nodeId={node.nodeId} 
+                        nodeName={node.nodeName} 
                     >
                         <span className="text-2xl font-semibold">
-                            {state.currentNode.nodeName}
+                            {node.nodeName}
                         </span>
                     </NodeNameEditor>
                     <span className="text-gray-500 font-medium capitalize">Function</span>
@@ -123,13 +116,13 @@ export default function FunctionModal({ node }: { node: WorkspaceNode<"function"
                         <AlertDialogHeader>
                             <AlertDialogTitle>Delete Node</AlertDialogTitle>
                             <AlertDialogDescription>
-                                Are you sure you want to delete &quot;{state.currentNode?.nodeName}&quot;? This action cannot be undone.
+                                Are you sure you want to delete &quot;{node.nodeName}&quot;? This action cannot be undone.
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
                             <AlertDialogCancel>Cancel</AlertDialogCancel>
                             <AlertDialogAction 
-                                onClick={() => editor.delete(state.currentNode!.nodeId)}
+                                onClick={() => editor.delete(node.nodeId)}
                                 className="bg-red-500 hover:bg-red-600"
                             >
                                 Delete

@@ -18,20 +18,16 @@ import {
     AlertDialogTrigger,
 } from "~/app/components/ui/alert-dialog";
 import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
+import { useEffect } from "react";
 
 export default function SignalModal({ node }: { node: WorkspaceNode<"signal"> }) {
-    const { state, editor } = useEditor();
+    const { editor } = useEditor();
     
     // Local state for editing typeString
     const [typeString, setTypeString] = useState("");
     
-    // If the current node is not the node, return null
-    if(!state.currentNode || state.currentNode.nodeId != node.nodeId) return null;
-
     // Initialize typeString
-    if (!typeString) {
-        setTypeString(node.node.typeString);
-    }
+    useEffect(() => void setTypeString(node.node.typeString), [node.node.typeString, setTypeString]);
 
     // Update typeString in editor and local state
     const updateTypeString = (newTypeString: string) => {
