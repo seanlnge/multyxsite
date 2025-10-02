@@ -83,10 +83,14 @@ export function BuildDeclarationString(scopeItems: ScopeItem[], nodes: Record<st
                 return `\tconst ${scopeItem.name}: Multyx.Client & { self: Multyx.MultyxItem<globalThis.${interfaceName}['self']> };`;
             }
 
-            if(typeString == "Interactive") {
+            if(typeString == "Team") {
                 const interfaceName = interfaceNames[scopeItem.uuid ?? ""];
                 if(!interfaceName) return `\tconst ${scopeItem.name}: Multyx.MultyxTeam;`;
                 return `\tconst ${scopeItem.name}: Multyx.MultyxTeam & { self: Multyx.MultyxItem<globalThis.${interfaceName}['self']> };`;
+            }
+
+            if(typeString == "State") {
+                return `\tconst ${scopeItem.name}: Multyx.MultyxState;`;
             }
 
             if(typeString == "Function") {

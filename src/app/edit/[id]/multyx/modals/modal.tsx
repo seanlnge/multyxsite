@@ -1,8 +1,9 @@
 import type { WorkspaceNode } from "../reducer/types";
 import FunctionModal from "./function";
-import InteractiveModal from "./interactive";
+import TeamModal from "./team";
+import StateModal from "./state";
 import TriggerModal from "./trigger";
-import SpaceModal from "./space";
+import DisplayModal from "./display";
 import SignalModal from "./signal";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import ClientModal from "./client";
@@ -15,9 +16,10 @@ export default function Modal({ node, multyx }: { node?: WorkspaceNode, multyx?:
                 { multyx && <MultyxModal /> }
                 { node?.nodeType == "client" && <ClientModal node={node as WorkspaceNode<"client">} /> }
                 { node?.nodeType == "function" && <FunctionModal node={node as WorkspaceNode<"function">} /> }
-                { node?.nodeType == "interactive" && <InteractiveModal node={node as WorkspaceNode<"interactive">} /> }
+                { node?.nodeType == "team" && <TeamModal node={node as WorkspaceNode<"team">} /> }
+                { node?.nodeType == "state" && <StateModal node={node as WorkspaceNode<"state">} /> }
                 { node?.nodeType == "trigger" && <TriggerModal node={node as WorkspaceNode<"trigger">} /> }
-                { node?.nodeType == "space" && <SpaceModal node={node as WorkspaceNode<"space">} /> }
+                { node?.nodeType == "display" && <DisplayModal node={node as WorkspaceNode<"display">} /> }
                 { node?.nodeType == "signal" && <SignalModal node={node as WorkspaceNode<"signal">} /> }
             </div>
             <ScrollBar orientation="vertical" className="w-1" />

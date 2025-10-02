@@ -33,7 +33,8 @@ const TypeDisplay = ({ type }: { type: string }) => {
     const getTypeColor = (type: string) => {
         if(type === "Client") return "text-yellow-500";
         if(type === "Client[]") return "text-yellow-500";
-        if(type === "Interactive") return "text-blue-500";
+        if(type === "Team") return "text-blue-500";
+        if(type === "State") return "text-green-500";
         if(type === "Trigger") return "text-red-500";
         if(type === "Multyx") return "text-purple-500";
         return "text-m-black dark:text-m-white";

@@ -1,4 +1,4 @@
-import type { WorkspaceTrigger, WorkspaceInteractive, WorkspaceFunction, WorkspaceSpace, WorkspaceClient } from "~/lib/types";
+import type { WorkspaceTrigger, WorkspaceTeam, WorkspaceState, WorkspaceFunction, WorkspaceDisplay, WorkspaceClient } from "~/lib/types";
 import crypto from "crypto";
 
 // Simplified change tracking - only track deletions
@@ -39,7 +39,7 @@ export type ServerChange = {
     entityId: string;
     clientGeneratedId?: string;
     nodeType?: string;
-    nodeData?: WorkspaceTrigger | WorkspaceInteractive | WorkspaceFunction | WorkspaceSpace | WorkspaceClient;
+    nodeData?: WorkspaceTrigger | WorkspaceTeam | WorkspaceState | WorkspaceFunction | WorkspaceDisplay | WorkspaceClient;
 };
 
 export type ServerResponse = {

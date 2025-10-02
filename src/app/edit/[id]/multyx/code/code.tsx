@@ -20,7 +20,7 @@ import { ScopeItem, BuildDeclarationString } from "./scope";
 import { AddScopeItemsDialog } from "./addscope";
 import { GenerateScopeItems } from "./references";
 import { MultyxTypeDeclaration } from "../../multyx";
-import type { WorkspaceInteractive } from "~/lib/types";
+import type { WorkspaceTeam } from "~/lib/types";
 
 // MultyX marker filter to suppress specific TypeScript errors
 const MULTYX_PAIR = /(MultyxValue<[^>]+>)|(MultyxObject<[^>]+>)|(MultyxList<[^>]+>)/;
@@ -120,7 +120,7 @@ export default function CodeEditor() {
     }, [state.nodes, state.currentCode, state.currentCode?.references, state.currentCode?.uuid, state.currentNode]);
 
     // When the scope items change, update the type definitions
-    const schema = (state.currentNode?.node as WorkspaceInteractive)?.schema;
+    const schema = (state.currentNode?.node as WorkspaceTeam)?.schema;
     useEffect(() => {
         if(!monacoRef.current) return;
 

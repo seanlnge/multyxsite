@@ -1,10 +1,10 @@
 import type { Merge, WorkspaceNode } from "~/server/db/schema";
 import crypto from "crypto";
-import type { WorkspaceTriggerCondition, WorkspaceTrigger, WorkspaceInteractive, WorkspaceFunction, WorkspaceSpace, WorkspaceClient, WorkspaceSignal } from "./types";
+import type { WorkspaceTriggerCondition, WorkspaceTrigger, WorkspaceTeam, WorkspaceState, WorkspaceFunction, WorkspaceDisplay, WorkspaceClient, WorkspaceSignal } from "./types";
 
-type TemplateNode = Merge<(WorkspaceTrigger | WorkspaceInteractive | WorkspaceFunction | WorkspaceSpace | WorkspaceClient | WorkspaceSignal) & {
+type TemplateNode = Merge<(WorkspaceTrigger | WorkspaceTeam | WorkspaceState | WorkspaceFunction | WorkspaceDisplay | WorkspaceClient | WorkspaceSignal) & {
     localId: string,
-    nodeType: "trigger" | "interactive" | "function" | "space" | "client" | "signal",
+    nodeType: "trigger" | "team" | "state" | "function" | "display" | "client" | "signal",
     nodeName: string,
     settings?: Record<string, unknown>;
 }>[];
@@ -55,28 +55,8 @@ const BasicTemplate: TemplateNode = [
         localId: "1"
     },
     {
-        nodeType: "interactive",
+        nodeType: "team",
         nodeName: "Game Chat",
-        states: {
-            "ready": {
-                uuid: "return clients.all(client => client.self.ready);",
-                references: [],
-                language: "ts",
-                async: false,
-            },
-            "paused": {
-                uuid: "return current.paused;",
-                references: [],
-                language: "ts",
-                async: false,
-            },
-            "active": {
-                uuid: "return !current.paused;",
-                references: [],
-                language: "ts",
-                async: false,
-            }
-        },
         events: {
             initialize: {
                 uuid: "// lmao there is no code here\n// this is just a test trigger that lowk does nothing",
@@ -107,28 +87,44 @@ const BasicTemplate: TemplateNode = [
         localId: "2"
     },
     {
-        nodeType: "interactive",
-        nodeName: "Waiting Room",
-        states: {
-            "paused": {
-                uuid: "return current.paused;",
-                references: [],
-                language: "ts",
-                async: false,
-            },
-            "active": {
-                uuid: "return !current.paused;",
-                references: [],
-                language: "ts",
-                async: false,
-            },
-            "ready": {
-                uuid: "return clients.all(client => client.self.ready);",
-                references: [],
-                language: "ts",
-                async: false,
-            }
+        nodeType: "state",
+        nodeName: "Ready",
+        code: {
+            uuid: "return clients.all(client => client.self.ready);",
+            references: [],
+            language: "ts",
+            async: false
         },
+        perClient: false,
+        localId: "2a"
+    },
+    {
+        nodeType: "state",
+        nodeName: "Paused",
+        code: {
+            uuid: "return current.paused;",
+            references: [],
+            language: "ts",
+            async: false
+        },
+        perClient: false,
+        localId: "2b"
+    },
+    {
+        nodeType: "state",
+        nodeName: "Active",
+        code: {
+            uuid: "return !current.paused;",
+            references: [],
+            language: "ts",
+            async: false
+        },
+        perClient: false,
+        localId: "2c"
+    },
+    {
+        nodeType: "team",
+        nodeName: "Waiting Room",
         events: {
             initialize: {
                 uuid: "// lmao there is no code here\n// this is just a test trigger that lowk does nothing",
@@ -295,28 +291,8 @@ const BlackjackTemplate: TemplateNode = [
         localId: "3"
     },
     {
-        nodeType: "interactive",
+        nodeType: "team",
         nodeName: "Lobby",
-        states: {
-            "paused": {
-                uuid: "return current.paused;",
-                references: [],
-                language: "ts",
-                async: false,
-            },
-            "active": {
-                uuid: "return !current.paused;",
-                references: [],
-                language: "ts",
-                async: false,
-            },
-            "ready": {
-                uuid: "return clients.all(client => client.self.ready);",
-                references: [],
-                language: "ts",
-                async: false,
-            }
-        },
         events: {
             initialize: {
                 uuid: "// Initialize lobby",
@@ -384,28 +360,8 @@ const BlackjackTemplate: TemplateNode = [
         localId: "7"
     },
     {
-        nodeType: "interactive",
+        nodeType: "team",
         nodeName: "Blackjack",
-        states: {
-            "inactive": {
-                uuid: "return !current.active;",
-                references: [],
-                language: "ts",
-                async: false,
-            },
-            "active": {
-                uuid: "return current.active;",
-                references: [],
-                language: "ts",
-                async: false,
-            },
-            "ready": {
-                uuid: "return clients.all(client => client.self.ready);",
-                references: [],
-                language: "ts",
-                async: false,
-            }
-        },
         events: {
             initialize: {
                 uuid: "current.active = false;\ncurrent.self.deck = createDeck();\nshuffle(current.self.deck);",
@@ -492,7 +448,7 @@ const BlackjackTemplate: TemplateNode = [
         localId: "11"
     },
     {
-        nodeType: "space",
+        nodeType: "display",
         nodeName: "Blackjack Table",
         code: {
             uuid: "// add code here at some point lmao",
@@ -515,7 +471,7 @@ const BlackjackTemplate: TemplateNode = [
         localId: "12"
     },
     {
-        nodeType: "space",
+        nodeType: "display",
         nodeName: "Waiting Room",
         code: {
             uuid: "// add code here at some point lmao",
@@ -563,21 +519,12 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
             node: {}
         };
 
-        if(templateNode.nodeType == "interactive") {
-            const templateInteractive = templateNode as WorkspaceInteractive;
-
-            const states: Record<string, { uuid: string, references: string[] }> = {};
-            for(const stateName in templateInteractive.states) {
-                // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
-                const stateCode = templateInteractive.states[stateName as keyof typeof templateInteractive.states] ?? templateInteractive.states[Object.keys(templateInteractive.states)[0]!]!;
-                const uuid = crypto.randomUUID();
-                uuidToCode[uuid] = stateCode.uuid;
-                states[stateName] = { ...stateCode, uuid };
-            }
+        if(templateNode.nodeType == "team") {
+            const templateTeam = templateNode as WorkspaceTeam;
 
             const events: Record<string, { uuid: string, references: string[] }> = {};
-            for(const eventName in templateInteractive.events) {
-                const eventCode = templateInteractive.events[eventName as keyof typeof templateInteractive.events];
+            for(const eventName in templateTeam.events) {
+                const eventCode = templateTeam.events[eventName as keyof typeof templateTeam.events];
                 const uuid = crypto.randomUUID();
                 uuidToCode[uuid] = eventCode.uuid;
                 events[eventName] = { ...eventCode, uuid };
@@ -585,8 +532,14 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
 
             node.node = {
                 events,
-                states,
-                schema: templateInteractive.schema
+                schema: templateTeam.schema
+            };
+        } else if(templateNode.nodeType == "state") {
+            const templateState = templateNode as WorkspaceState;
+
+            uuidToCode[node.nodeId] = templateState.code.uuid;
+            node.node = {
+                code: { ...templateState.code, uuid: node.nodeId }
             };
         } else if(templateNode.nodeType == "trigger") {
             const templateTrigger = templateNode as WorkspaceTrigger;
@@ -607,19 +560,19 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
                 parameters: templateFunction.parameters,
                 returnType: templateFunction.returnType
             };
-        } else if(templateNode.nodeType == "space") {
-            const templateSpace = templateNode as WorkspaceSpace;
+        } else if(templateNode.nodeType == "display") {
+            const templateDisplay = templateNode as WorkspaceDisplay;
 
             const htmlUuid = crypto.randomUUID();
             const cssUuid = crypto.randomUUID();
-            uuidToCode[htmlUuid] = templateSpace.html.uuid;
-            uuidToCode[cssUuid] = templateSpace.css.uuid;
+            uuidToCode[htmlUuid] = templateDisplay.html.uuid;
+            uuidToCode[cssUuid] = templateDisplay.css.uuid;
 
-            uuidToCode[node.nodeId] = templateSpace.code.uuid;
+            uuidToCode[node.nodeId] = templateDisplay.code.uuid;
             node.node = { 
-                code: { ...templateSpace.code, uuid: node.nodeId }, 
-                html: { ...templateSpace.html, uuid: htmlUuid }, 
-                css: { ...templateSpace.css, uuid: cssUuid } 
+                code: { ...templateDisplay.code, uuid: node.nodeId }, 
+                html: { ...templateDisplay.html, uuid: htmlUuid }, 
+                css: { ...templateDisplay.css, uuid: cssUuid } 
             };
         } else if(templateNode.nodeType == "client") {
             const templateClient = templateNode as WorkspaceClient;
@@ -663,20 +616,23 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
         if(node.nodeType == "trigger") {
             const trigger = node.node as WorkspaceTrigger;
             recurseTriggerId(trigger.condition);
-        } else if(node.nodeType == "interactive") {
-            const interactiveNode = node.node as WorkspaceInteractive;
-            for(const eventName in interactiveNode.events) {
-                const eventCodeUuid = interactiveNode.events[eventName as keyof typeof interactiveNode.events];
+        } else if(node.nodeType == "team") {
+            const teamNode = node.node as WorkspaceTeam;
+            for(const eventName in teamNode.events) {
+                const eventCodeUuid = teamNode.events[eventName as keyof typeof teamNode.events];
                 if (typeof eventCodeUuid === 'string') {
-                    (interactiveNode.events as Record<string, unknown>)[eventName] = localIdToNode[eventCodeUuid]?.nodeId ?? eventCodeUuid;
+                    (teamNode.events as Record<string, unknown>)[eventName] = localIdToNode[eventCodeUuid]?.nodeId ?? eventCodeUuid;
                 }
             }
+        } else if(node.nodeType == "state") {
+            const stateNode = node.node as WorkspaceState;
+            stateNode.code.references = stateNode.code.references.map(reference => localIdToNode[reference]?.nodeId ?? reference);
         } else if(node.nodeType == "function") {
             const functionNode = node.node as WorkspaceFunction;
             functionNode.code.references = functionNode.code.references.map(reference => localIdToNode[reference]?.nodeId ?? reference);
-        } else if(node.nodeType == "space") {
-            const spaceNode = node.node as WorkspaceSpace;
-            spaceNode.code.references = spaceNode.code.references.map(reference => localIdToNode[reference]?.nodeId ?? reference);
+        } else if(node.nodeType == "display") {
+            const displayNode = node.node as WorkspaceDisplay;
+            displayNode.code.references = displayNode.code.references.map(reference => localIdToNode[reference]?.nodeId ?? reference);
         }
     }
 

@@ -1,6 +1,6 @@
 import { useReducer, useRef, useMemo, useEffect } from "react";
-import type { WorkspaceTrigger, WorkspaceInteractive, WorkspaceClient } from "~/lib/types";
-import { getAllCodes, getCodeObject, randomUUID } from "../utils";
+import type { WorkspaceTrigger, WorkspaceClient } from "~/lib/types";
+import { getAllCodes, getCodeObject } from "../utils";
 import type { EditorAction, EditorState, EditorStateAPI, WorkspaceCode, WorkspaceNode } from "./types";
 import { addDeletion, createNodeHash } from "./changes";
 import { api } from "~/trpc/react";
@@ -408,7 +408,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             
             // Add a new "and" condition with random node and state
             const availableNodes = Object.keys(state.nodes).filter(uuid => 
-                state.nodes[uuid]?.nodeType === "interactive" || uuid === "client" || uuid === "multyx"
+                state.nodes[uuid]?.nodeType === "team" || uuid === "client" || uuid === "multyx"
             );
             const randomNode = availableNodes[Math.floor(Math.random() * availableNodes.length)] ?? "client";
             
@@ -417,8 +417,8 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                     return ["join", "leave", "update"];
                 }
                 const node = state.nodes[uuid];
-                if(node?.nodeType === "interactive") {
-                    return (node.node as WorkspaceInteractive).states ?? ["join"];
+                if(node?.nodeType === "team") {
+                    return ["join", "leave", "update"];
                 }
                 return ["join"];
             };
@@ -497,7 +497,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
         case "updateSchema": {
             const { nodeId, schema } = action.payload;
             const node = state.nodes[nodeId];
-            if (!node || node.nodeType !== "interactive") return state;
+            if (!node || node.nodeType !== "team") return state;
 
             // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access
             (node.node as any).schema = schema;
@@ -505,90 +505,6 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             return { ...state };
         }
         
-        case "addInteractiveState": {
-            const { nodeId, stateName } = action.payload;
-            const node = state.nodes[nodeId];
-            if (!node || node.nodeType !== "interactive") return state;
-            
-            const interactive = node.node as WorkspaceInteractive;
-
-            // Generate a new UUID for the state
-            const stateCodeUuid = randomUUID();
-            
-            // Create the state code
-            const newStateCode: WorkspaceCode = {
-                code: `// State: ${stateName}\n// Add your state logic here\n\n`,
-                initialCode: `// State: ${stateName}\n// Add your state logic here\n\n`,
-                url: "",
-                uuid: stateCodeUuid,
-                fromNode: nodeId,
-                persistent: false,
-                codeName: stateName,
-                references: [],
-                language: "ts",
-                async: false
-            };
-
-            interactive.states[stateName] = newStateCode;
-            state.openCodes.add(stateCodeUuid);
-            state.codes[stateCodeUuid] = newStateCode;
-            
-            return { ...state };
-        }
-        
-        case "deleteInteractiveState": {
-            const { nodeId, stateName } = action.payload;
-            const node = state.nodes[nodeId];
-            if (!node || node.nodeType !== "interactive") return state;
-
-            const interactive = node.node as WorkspaceInteractive;
-
-            const stateToDelete = interactive.states[stateName];
-            if (!stateToDelete) return state;
-
-            delete interactive.states[stateName];
-            delete state.codes[stateToDelete.uuid];
-            state.openCodes.delete(stateToDelete.uuid);
-            
-            return { ...state };
-        }
-        
-        case "renameInteractiveState": {
-            const { nodeId, oldStateName, newStateName } = action.payload;
-            const node = state.nodes[nodeId];
-            if (!node || node.nodeType !== "interactive") return state;
-
-            const interactive = node.node as WorkspaceInteractive;
-
-            const stateToRename = interactive.states[oldStateName];
-            if (!stateToRename) return state;
-
-            // Check if new name already exists
-            if (interactive.states[newStateName]) return { ...state, error: "There is already a state with this name" };
-
-            // Rename the state
-            interactive.states[newStateName] = stateToRename;
-            delete interactive.states[oldStateName];
-
-            const codeToUpdate = state.codes[stateToRename.uuid];
-            if (codeToUpdate) {
-                const updatedCodes = { ...state.codes };
-                updatedCodes[stateToRename.uuid] = {
-                    ...codeToUpdate,
-                    codeName: newStateName
-                };
-                
-                // Update currentCode if it's the same code
-                const updatedCurrentCode = state.currentCode?.uuid === stateToRename.uuid ? updatedCodes[stateToRename.uuid] : state.currentCode;
-                
-                return { 
-                    ...state, 
-                    codes: updatedCodes,
-                    currentCode: updatedCurrentCode
-                };
-            }
-            return state;
-        }
         
         case "addCodeReference": {
             const { codeUuid, nodeId } = action.payload;
@@ -830,7 +746,7 @@ export function useEditorState(
         mutateAsyncRef.current = saveChangesMutation.mutateAsync;
     }, [saveChangesMutation.mutateAsync]);
 
-    // Create stable editor object that only depends on the raw dispatch function
+    // Create stable editor object that depends on dispatch and stateRef
     const editor: EditorStateAPI = useMemo(() => ({
         // Raw dispatch function for direct action dispatching
         dispatch,
@@ -850,7 +766,7 @@ export function useEditorState(
             // Note: This will use the current state at the time of execution
             // If you need to access current state, use getState() instead
         },
-        createNode: (nodeType: "trigger" | "interactive" | "function" | "space" | "signal", nodeName: string) => 
+        createNode: (nodeType: "trigger" | "team" | "state" | "function" | "display" | "signal", nodeName: string) => 
             dispatch({ type: "createNode", payload: { nodeType, nodeName } }),
         updateNodeName: (nodeId: string, nodeName: string) => 
             dispatch({ type: "updateNodeName", payload: { nodeId, nodeName } }),
@@ -866,28 +782,31 @@ export function useEditorState(
             dispatch({ type: "edit", payload: { codeUuid, code } }),
         
         openCode: (codeUuid: string) => {
-            const currentState = stateRef.current;
-            const codeObject = currentState.codes[codeUuid];
-            if (!codeObject) {
-                dispatch({ type: "error", payload: "File was not found" });
-                return;
-            }
-            
-            if (codeObject.code !== null) {
-                dispatch({ type: "openCode", payload: codeUuid });
-                return;
-            }
-            
-            // Load the code asynchronously
-            fetch(codeObject.url)
-                .then(response => response.text())
-                .then(code => {
-                    dispatch({ type: "loaded", payload: { codeUuid, code } });
+            // Request a new frame to ensure state is updated (specifically for newly created nodes)
+            requestAnimationFrame(() => {
+                const currentState = stateRef.current;
+                const codeObject = currentState.codes[codeUuid];
+                if (!codeObject) {
+                    dispatch({ type: "error", payload: "File was not found" });
+                    return;
+                }
+                
+                if (codeObject.code !== null) {
                     dispatch({ type: "openCode", payload: codeUuid });
-                })
-                .catch(() => {
-                    dispatch({ type: "error", payload: "Failed to load file" });
-                });
+                    return;
+                }
+                
+                // Load the code asynchronously
+                fetch(codeObject.url)
+                    .then(response => response.text())
+                    .then(code => {
+                        dispatch({ type: "loaded", payload: { codeUuid, code } });
+                        dispatch({ type: "openCode", payload: codeUuid });
+                    })
+                    .catch(() => {
+                        dispatch({ type: "error", payload: "Failed to load file" });
+                    });
+            });
         },
         
         // Load code asynchronously
@@ -949,18 +868,9 @@ export function useEditorState(
             dispatch({ type: "updateSignalTypeString", payload: { nodeId, typeString } });
         },
         
-        // Interactive actions
+        // Team actions
         updateSchema: (nodeId: string, schema: string | undefined) => {
             dispatch({ type: "updateSchema", payload: { nodeId, schema } });
-        },
-        addInteractiveState: (nodeId: string, stateName: string) => {
-            dispatch({ type: "addInteractiveState", payload: { nodeId, stateName } });
-        },
-        deleteInteractiveState: (nodeId: string, stateName: string) => {
-            dispatch({ type: "deleteInteractiveState", payload: { nodeId, stateName } });
-        },
-        renameInteractiveState: (nodeId: string, oldStateName: string, newStateName: string) => {
-            dispatch({ type: "renameInteractiveState", payload: { nodeId, oldStateName, newStateName } });
         },
         
         // Reference actions

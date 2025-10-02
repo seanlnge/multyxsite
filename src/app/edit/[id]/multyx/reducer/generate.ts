@@ -14,7 +14,7 @@ const GenerateCode = (code: string, fromNode: string, uuid: string, codeName: st
     async: false
 });
 
-export function createNode(nodeType: "interactive" | "function" | "trigger" | "space" | "signal", nodeName: string, workspaceId: number): { node: WorkspaceNode | undefined, codes: WorkspaceCode[] } {
+export function createNode(nodeType: "team" | "state" | "function" | "trigger" | "display" | "signal", nodeName: string, workspaceId: number): { node: WorkspaceNode | undefined, codes: WorkspaceCode[] } {
     switch(nodeType) {
         case "function": {
             const nodeId = randomUUID();
@@ -37,7 +37,7 @@ export function createNode(nodeType: "interactive" | "function" | "trigger" | "s
             }
         }
 
-        case "interactive": {
+        case "team": {
             const nodeId = randomUUID();
             const initializeCodeUuid = randomUUID();
             const joinCodeUuid = randomUUID();
@@ -50,7 +50,7 @@ export function createNode(nodeType: "interactive" | "function" | "trigger" | "s
             return {
                 node: {
                     nodeId,
-                    nodeType: "interactive" as const,
+                    nodeType: "team" as const,
                     nodeName,
                     workspaceId,
                     node: {
@@ -60,15 +60,35 @@ export function createNode(nodeType: "interactive" | "function" | "trigger" | "s
                             leave: { uuid: leaveCodeUuid, references: [], language: "ts", async: false },
                             update: { uuid: updateCodeUuid, references: [], language: "ts", async: false }
                         },
-                        states: {},
                         schema: `interface ${interfaceName}Schema {\n\tself: {\n\t\t// Define the schema for ${nodeName}.self\n\t};\n}`
                     }
                 },
                 codes: [
                     GenerateCode("// This code runs at the beginning\n// Add your initialization logic here", nodeId, initializeCodeUuid, "Initialize"),
-                    GenerateCode("// This code runs when a client joins the interactive\n// Add your join logic here", nodeId, joinCodeUuid, "Join"),
-                    GenerateCode("// This code runs when a client leaves the interactive\n// Add your leave logic here", nodeId, leaveCodeUuid, "Leave"),
+                    GenerateCode("// This code runs when a client joins the team\n// Add your join logic here", nodeId, joinCodeUuid, "Join"),
+                    GenerateCode("// This code runs when a client leaves the team\n// Add your leave logic here", nodeId, leaveCodeUuid, "Leave"),
                     GenerateCode("// This code runs every frame\n// Add your update logic here", nodeId, updateCodeUuid, "Update")
+                ]
+            }
+        }
+
+        case "state": {
+            const nodeId = randomUUID();
+            const codeUuid = randomUUID();
+
+            return {
+                node: {
+                    nodeId,
+                    nodeType: "state" as const,
+                    nodeName,
+                    workspaceId,
+                    node: {
+                        code: { uuid: codeUuid, references: [], language: "ts", async: false },
+                        perClient: false
+                    }
+                },
+                codes: [
+                    GenerateCode("// Add your state logic for " + nodeName + " here\n\nreturn true;", nodeId, codeUuid, "State")
                 ]
             }
         }
@@ -101,7 +121,7 @@ export function createNode(nodeType: "interactive" | "function" | "trigger" | "s
             }
         }
 
-        case "space": {
+        case "display": {
             const nodeId = randomUUID();
             const jsUuid = randomUUID();
             const htmlUuid = randomUUID();
@@ -110,7 +130,7 @@ export function createNode(nodeType: "interactive" | "function" | "trigger" | "s
             return {
                 node: {
                     nodeId,
-                    nodeType: "space" as const,
+                    nodeType: "display" as const,
                     nodeName,
                     workspaceId,
                     node: {
@@ -120,8 +140,8 @@ export function createNode(nodeType: "interactive" | "function" | "trigger" | "s
                     }
                 },
                 codes: [
-                    GenerateCode("// This code runs when the space is active\n// Add your frontend logic here\n\n", nodeId, jsUuid, "JavaScript", "js"),
-                    GenerateCode("<div>\n\t<h1>This is the HTML displayed for this space!</h1>\n</div>", nodeId, htmlUuid, "HTML", "html"),
+                    GenerateCode("// This code runs when the display is active\n// Add your frontend logic here\n\n", nodeId, jsUuid, "JavaScript", "js"),
+                    GenerateCode("<div>\n\t<h1>This is the HTML displayed for this display!</h1>\n</div>", nodeId, htmlUuid, "HTML", "html"),
                     GenerateCode("h1 { color: blue; }", nodeId, cssUuid, "CSS", "css")
                 ]
             }

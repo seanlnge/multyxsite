@@ -18,7 +18,7 @@ import {
 } from "~/app/components/ui/alert-dialog";
 import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
 
-export default function SpaceModal({ node }: { node: WorkspaceNode<"space"> }) {
+export default function DisplayModal({ node }: { node: WorkspaceNode<"display"> }) {
     const { state, editor } = useEditor();
     
     useEffect(() => {
@@ -42,7 +42,7 @@ export default function SpaceModal({ node }: { node: WorkspaceNode<"space"> }) {
                             {node.nodeName}
                         </span>
                     </NodeNameEditor>
-                    <span className="text-gray-500 font-medium capitalize">Space</span>
+                    <span className="text-gray-500 font-medium capitalize">Display</span>
                 </h1>
                 <AlertDialog>
                     <AlertDialogTrigger asChild>

@@ -1,4 +1,4 @@
-import type { WorkspaceFunction, WorkspaceInteractive, WorkspaceTrigger, WorkspaceSpace, WorkspaceClient } from "~/lib/types";
+import type { WorkspaceFunction, WorkspaceTeam, WorkspaceState, WorkspaceTrigger, WorkspaceDisplay, WorkspaceClient } from "~/lib/types";
 import type { WorkspaceNode } from "./reducer/types";
 
 export function getNodeFromCodeUuid(codeUuid: string, nodes: Record<string, WorkspaceNode>) {
@@ -15,17 +15,20 @@ export function getCodeObject(codeUuid: string, nodes: WorkspaceNode[]): Workspa
         } else if(node.nodeType == "trigger") {
             const triggerNode = node.node as WorkspaceTrigger;
             if(triggerNode.code.uuid == codeUuid) return triggerNode.code;
-        } else if(node.nodeType == "interactive") {
-            const interactiveNode = node.node as WorkspaceInteractive;
-            if(interactiveNode.events.join.uuid == codeUuid) return interactiveNode.events.join;
-            if(interactiveNode.events.leave.uuid == codeUuid) return interactiveNode.events.leave;
-            if(interactiveNode.events.update.uuid == codeUuid) return interactiveNode.events.update;
-            if(interactiveNode.events.initialize.uuid == codeUuid) return interactiveNode.events.initialize;
-        } else if(node.nodeType == "space") {
-            const spaceNode = node.node as WorkspaceSpace;
-            if(spaceNode.code.uuid == codeUuid) return spaceNode.code;
-            if(spaceNode.html.uuid == codeUuid) return spaceNode.html;
-            if(spaceNode.css.uuid == codeUuid) return spaceNode.css;
+        } else if(node.nodeType == "team") {
+            const teamNode = node.node as WorkspaceTeam;
+            if(teamNode.events.join.uuid == codeUuid) return teamNode.events.join;
+            if(teamNode.events.leave.uuid == codeUuid) return teamNode.events.leave;
+            if(teamNode.events.update.uuid == codeUuid) return teamNode.events.update;
+            if(teamNode.events.initialize.uuid == codeUuid) return teamNode.events.initialize;
+        } else if(node.nodeType == "state") {
+            const stateNode = node.node as WorkspaceState;
+            if(stateNode.code.uuid == codeUuid) return stateNode.code;
+        } else if(node.nodeType == "display") {
+            const displayNode = node.node as WorkspaceDisplay;
+            if(displayNode.code.uuid == codeUuid) return displayNode.code;
+            if(displayNode.html.uuid == codeUuid) return displayNode.html;
+            if(displayNode.css.uuid == codeUuid) return displayNode.css;
         } else if(node.nodeType == "client") {
             const clientNode = node.node as WorkspaceClient;
             if(clientNode.join.uuid == codeUuid) return clientNode.join;
@@ -43,21 +46,24 @@ export function getAllCodes(node: WorkspaceNode): { uuid: string; codeName: stri
     } else if(node.nodeType == "trigger") {
         const triggerNode = node.node as WorkspaceTrigger;
         return [{ uuid: triggerNode.code.uuid, codeName: "Trigger", language: "ts" as const, references: triggerNode.code.references, async: triggerNode.code.async }];
-    } else if(node.nodeType == "interactive") {
-        const interactiveNode = node.node as WorkspaceInteractive;
-        const eventCodes = [
-            { uuid: interactiveNode.events.join.uuid, codeName: "Join", language: "ts" as const, references: interactiveNode.events.join.references, async: interactiveNode.events.join.async },
-            { uuid: interactiveNode.events.leave.uuid, codeName: "Leave", language: "ts" as const, references: interactiveNode.events.leave.references, async: interactiveNode.events.leave.async },
-            { uuid: interactiveNode.events.update.uuid, codeName: "Update", language: "ts" as const, references: interactiveNode.events.update.references, async: interactiveNode.events.update.async },
-            { uuid: interactiveNode.events.initialize.uuid, codeName: "Initialize", language: "ts" as const, references: interactiveNode.events.initialize.references, async: interactiveNode.events.initialize.async }
+    } else if(node.nodeType == "team") {
+        const teamNode = node.node as WorkspaceTeam;
+        return [
+            { uuid: teamNode.events.join.uuid, codeName: "Join", language: "ts" as const, references: teamNode.events.join.references, async: teamNode.events.join.async },
+            { uuid: teamNode.events.leave.uuid, codeName: "Leave", language: "ts" as const, references: teamNode.events.leave.references, async: teamNode.events.leave.async },
+            { uuid: teamNode.events.update.uuid, codeName: "Update", language: "ts" as const, references: teamNode.events.update.references, async: teamNode.events.update.async },
+            { uuid: teamNode.events.initialize.uuid, codeName: "Initialize", language: "ts" as const, references: teamNode.events.initialize.references, async: teamNode.events.initialize.async }
         ];
-        const stateCodes = Object.entries(interactiveNode.states).map(([key, value]) => ({ uuid: value.uuid, codeName: key, language: "ts" as const, references: [], async: value.async }));
-        return [...eventCodes, ...stateCodes];
-    } else if(node.nodeType == "space") {
-        const spaceNode = node.node as WorkspaceSpace;
-        const code = { uuid: spaceNode.code.uuid, codeName: "JavaScript", language: "js" as const, references: spaceNode.code.references, async: spaceNode.code.async };
-        const htmlCode = { uuid: spaceNode.html.uuid, codeName: "HTML", language: "html" as const, references: [], async: spaceNode.html.async };
-        const cssCode = { uuid: spaceNode.css.uuid, codeName: "CSS", language: "css" as const, references: [], async: spaceNode.css.async };
+    } else if(node.nodeType == "state") {
+        const stateNode = node.node as WorkspaceState;
+        return [
+            { uuid: stateNode.code.uuid, codeName: "State", language: "ts" as const, references: stateNode.code.references, async: stateNode.code.async }
+        ];
+    } else if(node.nodeType == "display") {
+        const displayNode = node.node as WorkspaceDisplay;
+        const code = { uuid: displayNode.code.uuid, codeName: "JavaScript", language: "js" as const, references: displayNode.code.references, async: displayNode.code.async };
+        const htmlCode = { uuid: displayNode.html.uuid, codeName: "HTML", language: "html" as const, references: [], async: displayNode.html.async };
+        const cssCode = { uuid: displayNode.css.uuid, codeName: "CSS", language: "css" as const, references: [], async: displayNode.css.async };
         return [code, htmlCode, cssCode];
     } else if(node.nodeType == "client") {
         const clientNode = node.node as WorkspaceClient;
@@ -99,84 +105,51 @@ export function capitalize(str: string) {
 }
 
 function TypeToBorderColor(type: string) {
-    if(type === "Client") return "border-green-500";
-    if(type === "Client[]") return "border-green-500";
-    if(type === "Interactive") return "border-yellow-500";
-    if(type === "Function") return "border-blue-500";
-    if(type === "Trigger") return "border-red-500";
-    if(type === "Space") return "border-orange-500";
-    if(type === "Signal") return "border-teal-400";
+    if(type === "Client") return "border-cyan-500";
+    if(type === "Client[]") return "border-cyan-500";
+    if(type === "Team") return "border-emerald-500";
+    if(type === "State") return "border-rose-500";
+    if(type === "Function") return "border-stone-500";
+    if(type === "Trigger") return "border-fuchsia-500";
+    if(type === "Display") return "border-amber-500";
+    if(type === "Signal") return "border-slate-400";
     if(type === "Multyx") return "border-purple-500";
     return "border-m-black dark:border-m-white";
 }
 
 function TypeToBgColor(type: string) {
-    if(type === "Client") return "bg-green-500/50";
-    if(type === "Client[]") return "bg-green-500/50";
-    if(type === "Interactive") return "bg-yellow-500/50";
-    if(type === "Function") return "bg-blue-500/50";
-    if(type === "Trigger") return "bg-red-500/50";
-    if(type === "Space") return "bg-orange-500/50";
-    if(type === "Signal") return "bg-teal-400/50";
+    if(type === "Client") return "bg-cyan-500/50";
+    if(type === "Client[]") return "bg-cyan-500/50";
+    if(type === "Team") return "bg-emerald-500/50";
+    if(type === "State") return "bg-rose-500/50";
+    if(type === "Function") return "bg-stone-500/50";
+    if(type === "Trigger") return "bg-fuchsia-500/50";
+    if(type === "Display") return "bg-amber-500/50";
+    if(type === "Signal") return "bg-slate-400/50";
     if(type === "Multyx") return "bg-purple-500/50";
     return "bg-m-black dark:bg-m-white";
 }
 
 function TypeToTextColor(type: string) {
-    if(type === "Client") return "text-green-500";
-    if(type === "Client[]") return "text-green-500";
-    if(type === "Interactive") return "text-yellow-500";
-    if(type === "Function") return "text-blue-500";
-    if(type === "Trigger") return "text-red-500";
-    if(type === "Space") return "text-orange-500";
-    if(type === "Signal") return "text-teal-400";
+    if(type === "Client") return "text-cyan-500";
+    if(type === "Client[]") return "text-cyan-500";
+    if(type === "Team") return "text-emerald-500";
+    if(type === "State") return "text-rose-500";
+    if(type === "Function") return "text-stone-500";
+    if(type === "Trigger") return "text-fuchsia-500";
+    if(type === "Display") return "text-amber-500";
+    if(type === "Signal") return "text-slate-400";
     if(type === "Multyx") return "text-purple-500";
     return "text-m-black dark:text-m-white";
-} 
-
-function TypeToHoverTextColor(type: string) {
-    if(type === "Client") return "hover:text-green-500";
-    if(type === "Client[]") return "hover:text-green-500";
-    if(type === "Interactive") return "hover:text-yellow-500";
-    if(type === "Function") return "hover:text-blue-500";
-    if(type === "Trigger") return "hover:text-red-500";
-    if(type === "Space") return "hover:text-orange-500";
-    if(type === "Signal") return "hover:text-teal-400";
-    if(type === "Multyx") return "hover:text-purple-500";
-    return "hover:text-m-black dark:hover:text-m-white";
-}
-// Note: Tailwind JIT classes are now defined in tailwind-jit.tsx
-
-function TypeToHoverBorderColor(type: string) {
-    if(type === "Client") return "hover:border-green-500";
-    if(type === "Client[]") return "hover:border-green-500";
-    if(type === "Interactive") return "hover:border-yellow-500";
-    if(type === "Function") return "hover:border-blue-500";
-    if(type === "Trigger") return "hover:border-red-500";
-    if(type === "Space") return "hover:border-orange-500";
-    if(type === "Signal") return "hover:border-teal-400";
-    if(type === "Multyx") return "hover:border-purple-500";
-    return "hover:border-m-black dark:hover:border-m-white";
-}
-
-function TypeToHoverBgColor(type: string) {
-    if(type === "Client") return "hover:bg-green-500";
-    if(type === "Client[]") return "hover:bg-green-500";
-    if(type === "Interactive") return "hover:bg-yellow-500";
-    if(type === "Function") return "hover:bg-blue-500";
-    if(type === "Trigger") return "hover:bg-red-500";
-    if(type === "Space") return "hover:bg-orange-500";
-    if(type === "Signal") return "hover:bg-teal-400";
-    if(type === "Multyx") return "hover:bg-purple-500";
-    return "hover:bg-m-black dark:hover:bg-m-white";
 }
 
 export function MultyxTypeToColor(type: string, styles: string[]) {
     const nType = type.charAt(0).toUpperCase() + type.slice(1);
-    const colors = [];
-    if(styles.includes("bg")) colors.push(TypeToBgColor(nType), TypeToHoverBgColor(nType));
-    if(styles.includes("text")) colors.push(TypeToTextColor(nType), TypeToHoverTextColor(nType));
-    if(styles.includes("border")) colors.push(TypeToBorderColor(nType), TypeToHoverBorderColor(nType));
+    const colors: string[] = [];
+    const AddColor = (color: string) => colors.push(color, "hover:" + color);
+    if(styles.includes("bg")) AddColor(TypeToBgColor(nType));
+    if(styles.includes("text")) AddColor(TypeToTextColor(nType));
+    if(styles.includes("border")) AddColor(TypeToBorderColor(nType));
     return colors.join(" ");
 }
 

@@ -44,12 +44,12 @@ export function TriggerReferences(node: WorkspaceNode<"trigger">, nodes: Record<
     ];
 }
 
-export function InteractiveReferences(node: WorkspaceNode<"interactive">, codeUuid: string, clientUuid: string) {
+export function TeamReferences(node: WorkspaceNode<"team">, codeUuid: string, clientUuid: string) {
     const varb = variableName(node.nodeName, true);
     const scopeItemList: ScopeItem[] = [{
         name: varb,
-        typeString: "Interactive",
-        colorString: MultyxTypeToColor("Interactive", ["text"]),
+        typeString: "Team",
+        colorString: MultyxTypeToColor("Team", ["text"]),
         uuid: node.nodeId
     }, {
         name: varb + "Clients",
@@ -70,6 +70,29 @@ export function InteractiveReferences(node: WorkspaceNode<"interactive">, codeUu
     return scopeItemList;
 }
 
+export function StateReferences(node: WorkspaceNode<"state">, clientUuid: string) {
+    const scopeItems = [
+        {
+            name: variableName(node.nodeName, true),
+            typeString: "State",
+            colorString: MultyxTypeToColor("State", ["text"]),
+            uuid: node.nodeId
+        }
+    ];
+
+    // Add Client to scope if perClient is true
+    if (node.node.perClient) {
+        scopeItems.push({
+            name: "Client",
+            typeString: "Client",
+            colorString: MultyxTypeToColor("Client", ["text"]),
+            uuid: clientUuid
+        });
+    }
+
+    return scopeItems;
+}
+
 export function FunctionReferences(node: WorkspaceNode<"function">) {
     return [
         {
@@ -86,12 +109,12 @@ export function FunctionReferences(node: WorkspaceNode<"function">) {
     ];
 }
 
-export function SpaceReferences(node: WorkspaceNode<"space">) {
+export function DisplayReferences(node: WorkspaceNode<"display">) {
     return [
         {
             name: variableName(node.nodeName, true),
-            typeString: "Space",
-            colorString: MultyxTypeToColor("Space", ["text"]),
+            typeString: "Display",
+            colorString: MultyxTypeToColor("Display", ["text"]),
             uuid: node.nodeId
         }
     ];
@@ -121,9 +144,10 @@ export function ClientReferences(node: WorkspaceNode<"client">) {
 
 function ReferenceSplitter(node: WorkspaceNode, nodes: Record<string, WorkspaceNode>, codeUuid: string, clientUuid: string) {
     if(node.nodeType === "trigger") return TriggerReferences(node as WorkspaceNode<"trigger">, nodes, clientUuid);
-    if(node.nodeType === "interactive") return InteractiveReferences(node as WorkspaceNode<"interactive">, codeUuid, clientUuid);
+    if(node.nodeType === "team") return TeamReferences(node as WorkspaceNode<"team">, codeUuid, clientUuid);
+    if(node.nodeType === "state") return StateReferences(node as WorkspaceNode<"state">, clientUuid);
     if(node.nodeType === "function") return FunctionReferences(node as WorkspaceNode<"function">);
-    if(node.nodeType === "space") return SpaceReferences(node as WorkspaceNode<"space">);
+    if(node.nodeType === "display") return DisplayReferences(node as WorkspaceNode<"display">);
     if(node.nodeType === "signal") return SignalReferences(node as WorkspaceNode<"signal">);
     if(node.nodeType === "client") return ClientReferences(node as WorkspaceNode<"client">);
     return [];

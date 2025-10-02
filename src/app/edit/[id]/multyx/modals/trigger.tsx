@@ -35,8 +35,8 @@ const getAvailableEvents = (nodes: Record<string, WorkspaceNode>, uuid: string) 
     const node = nodes[uuid];
     if(!node) return [];
 
-    if(node.nodeType === "interactive") {
-        return Object.keys((node as WorkspaceNode<"interactive">).node.states);
+    if(node.nodeType === "team") {
+        return ["join", "leave", "update", "initialize"];
     }
     if(node.nodeType === "function") {
         return ["return"];
@@ -47,6 +47,9 @@ const getAvailableEvents = (nodes: Record<string, WorkspaceNode>, uuid: string) 
     if(node.nodeType === "client") {
         const clientNode = (node as WorkspaceNode<"client">).node;
         return ["join", "leave", "update", ...clientNode.controller];
+    }
+    if(node.nodeType === "state") {
+        return ["truthy"];
     }
     return [];
 }
@@ -65,9 +68,9 @@ function ConditionBlock({ condition, nodes, nodeId, conditionPath }: {
         
         const availableEvents = getAvailableEvents(nodes, nodeUuid);
         
-        // Order nodes: interactive first, then client/multyx, then others
+        // Order nodes: team first, then client/multyx, then others
         const allNodeNames = [
-            // Interactive nodes first
+            // Team nodes first
             ...Object.entries(nodes)
                 .map(([uuid, node]) => ({ uuid, name: node.nodeName, type: node.nodeType })),
             // Client and Multyx
@@ -114,7 +117,7 @@ function ConditionBlock({ condition, nodes, nodeId, conditionPath }: {
                                 <div className="p-1">
                                     {allNodeNames.map((node, index) => (node.type === "trigger" ? <></> : 
                                         <div
-                                            key={index}
+                                            key={node.uuid + index}
                                             className={`flex items-center justify-between p-2 rounded-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 ${
                                                 node.uuid === nodeUuid ? "bg-blue-50 dark:bg-blue-900/20" : ""
                                             }`}
@@ -146,9 +149,9 @@ function ConditionBlock({ condition, nodes, nodeId, conditionPath }: {
                         </PopoverTrigger>
                         <PopoverContent className="w-32 p-0" align="start">
                             <div className="p-1">
-                                {availableEvents.map((eventName: string) => (
+                                {availableEvents.map((eventName: string, index) => (
                                     <div
-                                        key={eventName}
+                                        key={eventName + index}
                                         className={`flex items-center justify-between p-2 rounded-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 ${
                                             eventName === condition.state ? "bg-blue-50 dark:bg-blue-900/20" : ""
                                         }`}

@@ -89,37 +89,58 @@ export const extractEdgesFromWorkflow = (nodes: WorkspaceNode[], codes: Record<s
             const allReferences = [...new Set([...nodeReferences, ...stateReferences])];
             
             allReferences.forEach((referencedNodeId) => createEdge(nodeId, referencedNodeId));
-        } else if (node.nodeType === "interactive") {
-            const interactiveNode = node as WorkspaceNode<"interactive">;
+        } else if (node.nodeType === "team") {
+            const teamNode = node as WorkspaceNode<"team">;
             
-            // Create edges from interactive to each referenced node in all event codes (dashed lines)
+            // Create edges from team to each referenced node in all event codes (dashed lines)
             // Get references from all event codes (initialize, join, leave, update)
             const allEventCodes = [
-                interactiveNode.node.events.initialize,
-                interactiveNode.node.events.join,
-                interactiveNode.node.events.leave,
-                interactiveNode.node.events.update
+                teamNode.node.events.initialize,
+                teamNode.node.events.join,
+                teamNode.node.events.leave,
+                teamNode.node.events.update
             ];
             
             // Collect all references from all event codes
             const allReferences = new Set<string>();
-            allEventCodes.forEach(eventCode => {
+            allEventCodes.forEach((eventCode: { references: string[]; }) => {
                 if (eventCode.references) {
-                    eventCode.references.forEach(ref => allReferences.add(ref));
+                    eventCode.references.forEach((ref: string) => allReferences.add(ref));
                 }
             });
             
             // Create edges for each referenced node
             allReferences.forEach((referencedNodeId) => createEdge(nodeId, referencedNodeId));
-        } else if (node.nodeType === "space") {
-            const spaceNode = node as WorkspaceNode<"space">;
+        } else if (node.nodeType === "state") {
+            const stateNode = node as WorkspaceNode<"state">;
             
-            // Create edges from space to each referenced node in code.references (dashed lines)
+            // Create edges from state to each referenced node in code.references (dashed lines)
+            const stateCodeUuid = stateNode.node.code.uuid;
+            const stateCode = codes[stateCodeUuid];
+            const nodeReferences = stateNode.node.code.references ?? [];
+            const codeReferences = stateCode?.references ?? [];
+            
+            // Combine both sources of references, removing duplicates
+            const allReferences = [...new Set([...nodeReferences, ...codeReferences])];
+            
+            allReferences.forEach((referencedNodeId) => createEdge(nodeId, referencedNodeId));
+            
+            // If perClient is true, create edge to Client node
+            if (stateNode.node.perClient) {
+                const clientNode = nodes.find(n => n.nodeType === "client");
+                if (clientNode) {
+                    createEdge(nodeId, clientNode.nodeId, "dashed");
+                }
+            }
+        } else if (node.nodeType === "display") {
+            const displayNode = node as WorkspaceNode<"display">;
+            
+            // Create edges from display to each referenced node in code.references (dashed lines)
             // Get references from both the node's code object (existing) and state codes (new)
-            const spaceCodeUuid = spaceNode.node.code.uuid;
-            const spaceCode = codes[spaceCodeUuid];
-            const nodeReferences = spaceNode.node.code.references ?? [];
-            const stateReferences = spaceCode?.references ?? [];
+            const displayCodeUuid = displayNode.node.code.uuid;
+            const displayCode = codes[displayCodeUuid];
+            const nodeReferences = displayNode.node.code.references ?? [];
+            const stateReferences = displayCode?.references ?? [];
             
             // Combine both sources of references, removing duplicates
             const allReferences = [...new Set([...nodeReferences, ...stateReferences])];

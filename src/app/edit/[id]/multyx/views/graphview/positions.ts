@@ -10,19 +10,17 @@ export const hashNode = (nodeId: string) => {
 }
 
 // Grid-based random positioning with overlap prevention
-export const getGridBasedRandomPosition = (nodeId: string, usedPositions: Set<string>, totalNodes: number) => {
-    const hashInt = hashNode(nodeId);
-    
+export const getGridBasedRandomPosition = (index: number, usedPositions: Set<string>, totalNodes: number) => {
     // Grid parameters
     const gridSize = 150; // Size of each grid cell
     const gridWidth = Math.ceil(Math.sqrt(totalNodes));
     
     // Try different grid positions until we find an unused one
     for (let attempt = 0; attempt < 100; attempt++) {
-        // Use hash to determine grid position (0 to gridWidth exclusive)
+        // Use index to determine grid position (0 to gridWidth exclusive)
         // 103/64 is a very good approximation of kmh/mph! so these numbers are good for random relative primes
-        const gridX = Math.round(Math.sin(hashInt + attempt * 64) * gridWidth / 2);
-        const gridY = Math.round(Math.sin(hashInt + attempt * 103) * gridWidth / 2);
+        const gridX = Math.round(Math.sin(index + attempt * 64) * gridWidth / 2);
+        const gridY = Math.round(Math.sin(index + attempt * 103) * gridWidth / 2);
 
         // Calculate actual position
         const finalX = gridX * gridSize;
@@ -38,25 +36,13 @@ export const getGridBasedRandomPosition = (nodeId: string, usedPositions: Set<st
     }
     
     // Fallback: if we can't find a non-overlapping position, use a more spread out position
-    const fallbackX = Math.sin(hashInt) * 600;
-    const fallbackY = Math.cos(hashInt) * 600;
+    const fallbackX = Math.sin(index) * 600;
+    const fallbackY = Math.cos(index) * 600;
     return { x: fallbackX, y: fallbackY };
 }
 
 // Circular layout function
-export const getCircularPosition = (nodeId: string, total: number, radius = 200, indexSet: Set<number> = new Set()) => {
-    let index = hashNode(nodeId) % total;
-
-    let iterCount = 0;
-    while(iterCount < 100) {
-        index += 1;
-        index %= total;
-        iterCount++;
-
-        if(!indexSet.has(index)) break;
-    }
-    indexSet.add(index);
-    
+export const getCircularPosition = (index: number, total: number, radius = 200) => {
     const angle = (index / total) * 2 * Math.PI;
     return {
         x: Math.cos(angle) * radius,
@@ -76,7 +62,8 @@ export const getGroupedPosition = (node: GroupedNode, index: number, nodesByType
     // Position groups in a pattern
     const groupPositions = [
         { x: -300, y: -200 }, // triggers (top-left)
-        { x: 300, y: -200 },  // interactive (top-right)
+        { x: 300, y: -200 },  // team (top-right)
+        { x: 0, y: -200 },    // state (top-center)
         { x: -300, y: 200 },  // functions (bottom-left)
         { x: 300, y: 200 },   // space (bottom-right)
         { x: 0, y: 0 },       // client/multyx (center)

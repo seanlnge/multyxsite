@@ -108,15 +108,19 @@ export const WorkspaceTriggerSchema = z.object({
     triggerOn: z.enum(["change", "frame"]).default("frame"),
 });
 
-export const WorkspaceInteractiveSchema = z.object({
+export const WorkspaceTeamSchema = z.object({
     events: z.object({
         initialize: WorkspaceCodeSchema,
         update: WorkspaceCodeSchema,
         join: WorkspaceCodeSchema,
         leave: WorkspaceCodeSchema,
     }),
-    states: z.record(z.string(), WorkspaceCodeSchema),
     schema: z.string().optional(),
+});
+
+export const WorkspaceStateSchema = z.object({
+    code: WorkspaceCodeSchema,
+    perClient: z.boolean().default(false),
 });
 
 export const WorkspaceFunctionSchema = z.object({
@@ -128,7 +132,7 @@ export const WorkspaceFunctionSchema = z.object({
     returnType: z.string(),
 });
 
-export const WorkspaceSpaceSchema = z.object({
+export const WorkspaceDisplaySchema = z.object({
     code: WorkspaceCodeSchema,
     html: WorkspaceCodeSchema,
     css: WorkspaceCodeSchema,
@@ -147,9 +151,10 @@ export const WorkspaceSignalSchema = z.object({
 });
 
 export type WorkspaceTrigger = z.infer<typeof WorkspaceTriggerSchema>;
-export type WorkspaceInteractive = z.infer<typeof WorkspaceInteractiveSchema>;
+export type WorkspaceTeam = z.infer<typeof WorkspaceTeamSchema>;
+export type WorkspaceState = z.infer<typeof WorkspaceStateSchema>;
 export type WorkspaceFunction = z.infer<typeof WorkspaceFunctionSchema>;
-export type WorkspaceSpace = z.infer<typeof WorkspaceSpaceSchema>;
+export type WorkspaceDisplay = z.infer<typeof WorkspaceDisplaySchema>;
 export type WorkspaceClient = z.infer<typeof WorkspaceClientSchema>;
 export type WorkspaceSignal = z.infer<typeof WorkspaceSignalSchema>;
 export type WorkspaceCode = z.infer<typeof WorkspaceCodeSchema>;
@@ -167,9 +172,18 @@ export const zodNodeSchema = z.discriminatedUnion("nodeType", [
     }),
     z.object({
         nodeId: z.string(),
-        nodeType: z.literal("interactive"),
+        nodeType: z.literal("team"),
         nodeName: z.string(),
-        node: WorkspaceInteractiveSchema,
+        node: WorkspaceTeamSchema,
+        createdAt: z.any(),
+        updatedAt: z.any(),
+        workspaceId: z.number(),
+    }),
+    z.object({
+        nodeId: z.string(),
+        nodeType: z.literal("state"),
+        nodeName: z.string(),
+        node: WorkspaceStateSchema,
         createdAt: z.any(),
         updatedAt: z.any(),
         workspaceId: z.number(),
@@ -185,9 +199,9 @@ export const zodNodeSchema = z.discriminatedUnion("nodeType", [
     }),
     z.object({
         nodeId: z.string(),
-        nodeType: z.literal("space"),
+        nodeType: z.literal("display"),
         nodeName: z.string(),
-        node: WorkspaceSpaceSchema,
+        node: WorkspaceDisplaySchema,
         createdAt: z.any(),
         updatedAt: z.any(),
         workspaceId: z.number(),

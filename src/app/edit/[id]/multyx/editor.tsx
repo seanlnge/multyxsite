@@ -73,7 +73,7 @@ export function MainEditor() {
     // Create node dialog state
     const [isCreateNodeDialogOpen, setIsCreateNodeDialogOpen] = useState(false);
     const [newNodeName, setNewNodeName] = useState("");
-    const [newNodeType, setNewNodeType] = useState<"trigger" | "interactive" | "function" | "space" | "signal">("function");
+    const [newNodeType, setNewNodeType] = useState<"trigger" | "team" | "state" | "function" | "display" | "signal">("function");
 
     // Open the first unpersisted code when the current node changes
     useEffect(() => {
@@ -274,15 +274,16 @@ export function MainEditor() {
                         </div>
                         <div className="grid gap-2">
                             <div className="text-sm font-medium">Node Type</div>
-                            <Select value={newNodeType} onValueChange={(value) => setNewNodeType(value as "trigger" | "interactive" | "function" | "space" | "signal")}>
+                            <Select value={newNodeType} onValueChange={(value) => setNewNodeType(value as "trigger" | "team" | "state" | "function" | "display" | "signal")}>
                                 <SelectTrigger>
                                     <SelectValue />
                                 </SelectTrigger>
-                                <SelectContent>
+                                <SelectContent className="dark:bg-m-black dark:text-m-white">
                                     <SelectItem value="function">Function</SelectItem>
-                                    <SelectItem value="interactive">Interactive</SelectItem>
+                                    <SelectItem value="team">Team</SelectItem>
+                                    <SelectItem value="state">State</SelectItem>
                                     <SelectItem value="trigger">Trigger</SelectItem>
-                                    <SelectItem value="space">Space</SelectItem>
+                                    <SelectItem value="display">Display</SelectItem>
                                     <SelectItem value="signal">Signal</SelectItem>
                                 </SelectContent>
                             </Select>

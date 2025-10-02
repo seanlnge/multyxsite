@@ -57,9 +57,10 @@ export function extractNodesFromWorkflow(nodes: WorkspaceNode[], layoutMode: "hi
     // Group nodes by type
     const nodeTypes = {
         trigger: nodes.filter(n => n.nodeType === 'trigger'),
-        interactive: nodes.filter(n => n.nodeType === 'interactive'),
+        team: nodes.filter(n => n.nodeType === 'team'),
+        state: nodes.filter(n => n.nodeType === 'state'),
         function: nodes.filter(n => n.nodeType === 'function'),
-        space: nodes.filter(n => n.nodeType === 'space'),
+        display: nodes.filter(n => n.nodeType === 'display'),
         client: nodes.filter(n => n.nodeType === 'client'),
         signal: nodes.filter(n => n.nodeType === 'signal'),
     };
@@ -108,10 +109,32 @@ export function extractNodesFromWorkflow(nodes: WorkspaceNode[], layoutMode: "hi
             
             yOffset += verticalSpacing;
             
-            // Position interactive nodes in the middle
-            nodeTypes.interactive.forEach((node, index) => {
-                const totalInteractive = nodeTypes.interactive.length;
-                const startX = -(totalInteractive - 1) * horizontalSpacing / 2;
+            // Position team nodes in the middle
+            nodeTypes.team.forEach((node, index) => {
+                const totalTeam = nodeTypes.team.length;
+                const startX = -(totalTeam - 1) * horizontalSpacing / 2;
+                
+                workflowNodes.push({
+                    id: node.nodeId,
+                    type: 'custom',
+                    position: { 
+                        x: startX + index * horizontalSpacing, 
+                        y: yOffset
+                    },
+                    data: { 
+                        label: node.nodeName, 
+                        nodeType: node.nodeType, 
+                        onNodeClick 
+                    },
+                });
+            });
+            
+            yOffset += verticalSpacing;
+            
+            // Position state nodes
+            nodeTypes.state.forEach((node, index) => {
+                const totalState = nodeTypes.state.length;
+                const startX = -(totalState - 1) * horizontalSpacing / 2;
                 
                 workflowNodes.push({
                     id: node.nodeId,
@@ -152,10 +175,10 @@ export function extractNodesFromWorkflow(nodes: WorkspaceNode[], layoutMode: "hi
             
             yOffset += verticalSpacing;
             
-            // Position space nodes
-            nodeTypes.space.forEach((node, index) => {
-                const totalSpaces = nodeTypes.space.length;
-                const startX = -(totalSpaces - 1) * horizontalSpacing / 2;
+            // Position display nodes
+            nodeTypes.display.forEach((node, index) => {
+                const totalDisplays = nodeTypes.display.length;
+                const startX = -(totalDisplays - 1) * horizontalSpacing / 2;
                 
                 workflowNodes.push({
                     id: node.nodeId,
@@ -225,9 +248,11 @@ export function extractNodesFromWorkflow(nodes: WorkspaceNode[], layoutMode: "hi
             const allNodes = [...nodes, ...systemNodes.map(n => ({ nodeId: n.id, nodeName: n.data.label, nodeType: n.data.nodeType }))];
             const radius = 200 + allNodes.length * 10;
             
-            const indexSet = new Set<number>();
-            allNodes.forEach((node) => {
-                const position = getCircularPosition(node.nodeId, allNodes.length, radius, indexSet);
+            // Sort nodes by nodeId (UUID) for consistent positioning
+            const sortedNodes = allNodes.sort((a, b) => a.nodeId.localeCompare(b.nodeId));
+            
+            sortedNodes.forEach((node, index) => {
+                const position = getCircularPosition(index, sortedNodes.length, radius);
                 
                 if (node.nodeId === 'multyx') {
                     const systemNode = systemNodes.find(n => n.id === node.nodeId);
@@ -253,9 +278,10 @@ export function extractNodesFromWorkflow(nodes: WorkspaceNode[], layoutMode: "hi
         case "grouped": {
             const allNodesByType = {
                 trigger: nodeTypes.trigger,
-                interactive: nodeTypes.interactive,
+                team: nodeTypes.team,
+                state: nodeTypes.state,
                 function: nodeTypes.function,
-                space: nodeTypes.space,
+                display: nodeTypes.display,
                 client: nodeTypes.client,
                 signal: nodeTypes.signal,
                 multyx: [{ nodeId: 'multyx', nodeName: 'Multyx', nodeType: 'multyx' }],
@@ -291,8 +317,11 @@ export function extractNodesFromWorkflow(nodes: WorkspaceNode[], layoutMode: "hi
             const allNodes = [...nodes, ...systemNodes.map(n => ({ nodeId: n.id, nodeName: n.data.label, nodeType: n.data.nodeType }))];
             const usedPositions = new Set<string>();
             
-            allNodes.forEach((node) => {
-                const position = getGridBasedRandomPosition(node.nodeId, usedPositions, allNodes.length);
+            // Sort nodes by nodeId (UUID) for consistent positioning
+            const sortedNodes = allNodes.sort((a, b) => a.nodeId.localeCompare(b.nodeId));
+            
+            sortedNodes.forEach((node, index) => {
+                const position = getGridBasedRandomPosition(index, usedPositions, sortedNodes.length);
                 
                 if (node.nodeId === 'multyx') {
                     const systemNode = systemNodes.find(n => n.id === node.nodeId);
