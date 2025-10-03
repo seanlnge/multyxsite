@@ -49,7 +49,7 @@ function GraphViewContent() {
         // Use a small delay to ensure nodes are rendered
         const timer = setTimeout(() => {
             void fitView({ padding: 0.2, duration: 600 });
-        }, 100);
+        }, 0);
         
         return () => clearTimeout(timer);
     }, [fitView, state.layoutMode, state.nodes]);

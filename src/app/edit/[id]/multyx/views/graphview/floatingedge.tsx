@@ -1,4 +1,4 @@
-import { getBezierPath, useInternalNode, Position, type MarkerType, type InternalNode } from '@xyflow/react';
+import { getBezierPath, useInternalNode, Position, type MarkerType, type InternalNode, BaseEdge } from '@xyflow/react';
 
 // this helper function returns the intersection point
 // of the line between the center of the intersectionNode and the target node
@@ -91,7 +91,7 @@ function FloatingEdge({ id, source, target, markerEnd, style }: { id: string, so
     targetY: ty,
   });
  
-  return (
+  return (<BaseEdge id={id} path={edgePath} markerEnd={markerEnd} style={style} />);/*
     <path
       id={id}
       className="react-flow__edge-path"
@@ -99,7 +99,7 @@ function FloatingEdge({ id, source, target, markerEnd, style }: { id: string, so
       markerEnd={markerEnd}
       style={style}
     />
-  );
+  );*/
 }
  
 export default FloatingEdge;
