@@ -14,7 +14,7 @@ export function TriggerReferences(node: WorkspaceNode<"trigger">, nodes: Record<
         // Add the condition node to the scope if it hasn't been added yet
         if(!scopeItemUuidSet.has(conditionNode.nodeId)) {
             scopeItemUuidSet.add(conditionNode.nodeId);
-            scopeItemList.push(...ReferenceSplitter(conditionNode, nodes, conditionNode.nodeId, clientUuid));
+            scopeItemList.push(...ReferenceSplitter(conditionNode, nodes, conditionNode.nodeId, clientUuid, true));
         };
 
         if(conditionNode.nodeType === "signal" && !scopeItemUuidSet.has(clientUuid)) {
@@ -93,7 +93,7 @@ export function StateReferences(node: WorkspaceNode<"state">, clientUuid: string
     return scopeItems;
 }
 
-export function FunctionReferences(node: WorkspaceNode<"function">) {
+export function FunctionReferences(node: WorkspaceNode<"function">, external = false) {
     return [
         {
             name: variableName(node.nodeName, true),
@@ -101,11 +101,11 @@ export function FunctionReferences(node: WorkspaceNode<"function">) {
             colorString: MultyxTypeToColor("Function", ["text"]),
             uuid: node.nodeId
         },
-        ...node.node.parameters.map(parameter => ({
+        ...(external ? [] : node.node.parameters.map(parameter => ({
             name: parameter.name,
             typeString: parameter.typeString,
             colorString: MultyxTypeToColor("Function", ["text"]),
-        }))
+        })))
     ];
 }
 
@@ -142,11 +142,11 @@ export function ClientReferences(node: WorkspaceNode<"client">) {
     ];
 }
 
-function ReferenceSplitter(node: WorkspaceNode, nodes: Record<string, WorkspaceNode>, codeUuid: string, clientUuid: string) {
+function ReferenceSplitter(node: WorkspaceNode, nodes: Record<string, WorkspaceNode>, codeUuid: string, clientUuid: string, external = false) {
     if(node.nodeType === "trigger") return TriggerReferences(node as WorkspaceNode<"trigger">, nodes, clientUuid);
     if(node.nodeType === "team") return TeamReferences(node as WorkspaceNode<"team">, codeUuid, clientUuid);
     if(node.nodeType === "state") return StateReferences(node as WorkspaceNode<"state">, clientUuid);
-    if(node.nodeType === "function") return FunctionReferences(node as WorkspaceNode<"function">);
+    if(node.nodeType === "function") return FunctionReferences(node as WorkspaceNode<"function">, external);
     if(node.nodeType === "display") return DisplayReferences(node as WorkspaceNode<"display">);
     if(node.nodeType === "signal") return SignalReferences(node as WorkspaceNode<"signal">);
     if(node.nodeType === "client") return ClientReferences(node as WorkspaceNode<"client">);

@@ -22,7 +22,7 @@ export function ScopeItem({
     return (
         <Badge variant="default" className="text-sm font-mono flex flex-row items-center gap-1 bg-gray-900 hover:bg-gray-500/20 cursor-pointer">
             <span className="text-white font-medium">{item.name}:</span>
-            <span className={`${item.colorString ?? ""} font-bold`}>{item.typeString}</span>
+            <span className={`${item.colorString ?? ""} font-bold text-nowrap`}>{item.typeString}</span>
             {isRemovable && onRemove && (
                 <Button
                     variant="ghost"

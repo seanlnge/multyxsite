@@ -4,7 +4,7 @@ import { Editor } from "@monaco-editor/react";
 import type { Monaco } from "@monaco-editor/react";
 import type { Uri, editor } from "monaco-editor";
 import nightOwl from "../../nightowl.json";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useMemo } from "react";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import { Button } from "~/app/components/ui/button";
 import { PlusIcon, SettingsIcon } from "lucide-react";
@@ -20,7 +20,7 @@ import { ScopeItem, BuildDeclarationString } from "./scope";
 import { AddScopeItemsDialog } from "./addscope";
 import { GenerateScopeItems } from "./references";
 import { MultyxTypeDeclaration } from "../../multyx";
-import type { WorkspaceTeam } from "~/lib/types";
+import type { WorkspaceFunction } from "~/lib/types";
 
 // MultyX marker filter to suppress specific TypeScript errors
 const MULTYX_PAIR = /(MultyxValue<[^>]+>)|(MultyxObject<[^>]+>)|(MultyxList<[^>]+>)/;
@@ -109,6 +109,7 @@ export default function CodeEditor() {
     }, [state.currentCode, state.currentCode?.uuid, editor]);
     
     // When the code changes, update the scope items
+    const params = (state.currentNode?.node as WorkspaceFunction)?.parameters;
     useEffect(() => {
         if(!state.currentCode) return;
 
@@ -117,10 +118,28 @@ export default function CodeEditor() {
             state.nodes
         ));
 
-    }, [state.nodes, state.currentCode, state.currentCode?.references, state.currentCode?.uuid, state.currentNode]);
+    }, [state.nodes, state.currentCode, state.currentCode?.references, state.currentCode?.uuid, state.currentNode, params]);
 
-    // When the scope items change, update the type definitions
-    const schema = (state.currentNode?.node as WorkspaceTeam)?.schema;
+    // Create a dependency that captures schema content of all scoped nodes
+    const scopedNodeSchemas = useMemo(() => {
+        const schemas: string[] = [];
+        
+        for (const item of scopeItems) {
+            if (!item.uuid) continue;
+            const node = state.nodes[item.uuid];
+            if (!node) continue;
+            
+            if (node.nodeType === "team" && "schema" in node.node) {
+                schemas.push(node.node.schema ?? "");
+            } else if (node.nodeType === "client" && "schema" in node.node) {
+                schemas.push(node.node.schema ?? "");
+            }
+        }
+        
+        return schemas.join("|");
+    }, [scopeItems, state.nodes]);
+
+    // Rebuild the type definitions when the scope items or scoped node schemas change
     useEffect(() => {
         if(!monacoRef.current) return;
 
@@ -135,7 +154,7 @@ export default function CodeEditor() {
             { content: MultyxTypeDeclaration, filePath: multyxFilePath },
             { content: declarationString, filePath: filePath }
         ]);
-    }, [scopeItems, state.nodes, schema]);
+    }, [scopeItems, scopedNodeSchemas, state.nodes]);
 
     // Update TypeScript diagnostics when async setting changes
     useEffect(() => {

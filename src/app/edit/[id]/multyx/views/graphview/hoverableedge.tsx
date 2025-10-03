@@ -2,7 +2,7 @@ import { useState } from "react";
 import { getBezierPath, useInternalNode, type MarkerType, EdgeLabelRenderer } from '@xyflow/react';
 import { getEdgeParams } from './floatingedge';
 import type { WorkspaceNode } from "../../reducer/types";
-import { ArrowRight, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 
 interface HoverableEdgeProps {
   id: string;
@@ -67,7 +67,7 @@ function HoverableEdge({
             "Signal": "border-slate-400 bg-slate-400/20",
             "Multyx": "border-purple-500 bg-purple-500/20",
         };
-        return colorMap[capitalizedType] || "border-gray-500 bg-gray-500/20";
+        return colorMap[capitalizedType] ?? "border-gray-500 bg-gray-500/20";
     };
 
     const sourceColor = getNodeColor(sourceNode.nodeType);
@@ -123,13 +123,14 @@ function HoverableEdge({
         >
 
             <div 
-            onMouseEnter={() => setIsHovered(true)}
-            onMouseLeave={() => setIsHovered(false)} style={{
-          position: 'absolute',
-          transform: `translate(-50%, -50%) translate(${centerX}px, ${centerY}px)`,
-          pointerEvents: 'auto',   // enable hover/click
-        }}
- className="w-min bg-gray-100 dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-lg shadow-lg p-2">
+                onMouseEnter={() => setIsHovered(true)}
+                onMouseLeave={() => setIsHovered(false)} style={{
+                    position: 'absolute',
+                    transform: `translate(-50%, -50%) translate(${centerX}px, ${centerY}px)`,
+                    pointerEvents: 'auto',   // enable hover/click
+                }}
+                className="w-min bg-gray-100 z-[999] dark:bg-slate-900 border border-gray-300 dark:border-slate-700 rounded-lg shadow-lg p-2"
+            >
                 <div className="space-y-1">
                     {/* Node color indicators */}
                     <div className="flex items-center justify-center gap-0">

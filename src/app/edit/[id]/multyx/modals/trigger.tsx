@@ -94,6 +94,7 @@ function ConditionBlock({ condition, nodes, nodeId, conditionPath }: {
 
         return (
             <div
+                key={nodeUuid + path.join("-")}
                 className={`group border rounded-sm p-2 transition-colors cursor-pointer relative ${
                 condition.positive
                     ? "border-green-500 bg-green-500/30 hover:bg-green-500/60"

@@ -854,11 +854,13 @@ declare module "src/items/index" {
     import type MultyxObject from "src/items/object";
     import type MultyxValue from "src/items/value";
     function IsMultyxItem(data: any): data is MultyxItem;
-    type MultyxItem<T = any> = T extends any[] ? MultyxList<T[number]> & {
-        [K in keyof T]: MultyxItem<T[K]>;
-    } : T extends object ? MultyxObject<T> & {
-        [K in keyof T]: MultyxItem<T[K]>;
-    } : MultyxValue<T> & T;
+    type MultyxItem<T = any> = T extends unknown ?
+        T extends any[] ? MultyxList<T[number]> & {
+            [K in keyof T]: MultyxItem<T[K]>;
+        } : T extends object ? MultyxObject<T> & {
+            [K in keyof T]: MultyxItem<T[K]>;
+        } : MultyxValue<T> & T
+    : never;
     type MultyxObjectData<T extends object> = {
         [K in keyof T]: MultyxItem<T[K]>;
     } & {

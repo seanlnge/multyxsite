@@ -67,19 +67,6 @@ export function extractNodesFromWorkflow(nodes: WorkspaceNode[], layoutMode: "hi
     
     const workflowNodes: Node[] = [];
     
-    // Add system nodes first - only multyx is a system node now
-    const systemNodes: Node[] = [
-        {
-            id: 'multyx',
-            type: 'custom',
-            position: { x: 0, y: 0 }, // Will be positioned based on layout mode
-            data: {
-                label: 'Multyx',
-                nodeType: 'multyx',
-            },
-        },
-    ];
-    
     // Position nodes based on layout mode
     switch (layoutMode) {
         case "hierarchical": {
@@ -239,38 +226,28 @@ export function extractNodesFromWorkflow(nodes: WorkspaceNode[], layoutMode: "hi
                 });
             });
             
-            // Position system nodes
-            if (systemNodes[0]) systemNodes[0].position = { x: -400, y: 0 };
             break;
         }
         
         case "circular": {
-            const allNodes = [...nodes, ...systemNodes.map(n => ({ nodeId: n.id, nodeName: n.data.label, nodeType: n.data.nodeType }))];
-            const radius = 200 + allNodes.length * 10;
+            const radius = 200 + nodes.length * 10;
             
             // Sort nodes by nodeId (UUID) for consistent positioning
-            const sortedNodes = allNodes.sort((a, b) => a.nodeId.localeCompare(b.nodeId));
+            const sortedNodes = nodes.sort((a, b) => a.nodeId.localeCompare(b.nodeId));
             
             sortedNodes.forEach((node, index) => {
                 const position = getCircularPosition(index, sortedNodes.length, radius);
                 
-                if (node.nodeId === 'multyx') {
-                    const systemNode = systemNodes.find(n => n.id === node.nodeId);
-                    if (systemNode) {
-                        systemNode.position = position;
-                    }
-                } else {
-                    workflowNodes.push({
-                        id: node.nodeId,
-                        type: 'custom',
-                        position,
-                        data: { 
-                            label: node.nodeName, 
-                            nodeType: node.nodeType, 
-                            onNodeClick 
-                        },
-                    });
-                }
+                workflowNodes.push({
+                    id: node.nodeId,
+                    type: 'custom',
+                    position,
+                    data: { 
+                        label: node.nodeName, 
+                        nodeType: node.nodeType, 
+                        onNodeClick 
+                    },
+                });
             });
             break;
         }
@@ -284,66 +261,46 @@ export function extractNodesFromWorkflow(nodes: WorkspaceNode[], layoutMode: "hi
                 display: nodeTypes.display,
                 client: nodeTypes.client,
                 signal: nodeTypes.signal,
-                multyx: [{ nodeId: 'multyx', nodeName: 'Multyx', nodeType: 'multyx' }],
             };
             
-            const allNodes = [...nodes, ...systemNodes.map(n => ({ nodeId: n.id, nodeName: n.data.label as string, nodeType: n.data.nodeType as string }))];
-            
-            allNodes.forEach((node, index) => {
+            nodes.forEach((node, index) => {
                 const position = getGroupedPosition(node, index, allNodesByType);
-                
-                if (node.nodeId === 'multyx') {
-                    const systemNode = systemNodes.find(n => n.id === node.nodeId);
-                    if (systemNode) {
-                        systemNode.position = position;
-                    }
-                } else {
-                    workflowNodes.push({
-                        id: node.nodeId,
-                        type: 'custom',
-                        position,
-                        data: { 
-                            label: node.nodeName, 
-                            nodeType: node.nodeType, 
-                            onNodeClick 
-                        },
-                    });
-                }
+            
+                workflowNodes.push({
+                    id: node.nodeId,
+                    type: 'custom',
+                    position,
+                    data: { 
+                        label: node.nodeName, 
+                        nodeType: node.nodeType, 
+                        onNodeClick 
+                    },
+                });
             });
             break;
         }
         
-        case "random": {
-            const allNodes = [...nodes, ...systemNodes.map(n => ({ nodeId: n.id, nodeName: n.data.label, nodeType: n.data.nodeType }))];
-            const usedPositions = new Set<string>();
-            
+        case "random": {const usedPositions = new Set<string>();
             // Sort nodes by nodeId (UUID) for consistent positioning
-            const sortedNodes = allNodes.sort((a, b) => a.nodeId.localeCompare(b.nodeId));
+            const sortedNodes = nodes.sort((a, b) => a.nodeId.localeCompare(b.nodeId));
             
             sortedNodes.forEach((node, index) => {
                 const position = getGridBasedRandomPosition(index, usedPositions, sortedNodes.length);
                 
-                if (node.nodeId === 'multyx') {
-                    const systemNode = systemNodes.find(n => n.id === node.nodeId);
-                    if (systemNode) {
-                        systemNode.position = position;
-                    }
-                } else {
-                    workflowNodes.push({
-                        id: node.nodeId,
-                        type: 'custom',
-                        position,
-                        data: { 
-                            label: node.nodeName, 
-                            nodeType: node.nodeType, 
-                            onNodeClick 
-                        },
-                    });
-                }
+                workflowNodes.push({
+                    id: node.nodeId,
+                    type: 'custom',
+                    position,
+                    data: { 
+                        label: node.nodeName, 
+                        nodeType: node.nodeType, 
+                        onNodeClick 
+                    },
+                });
             });
             break;
         }
     }
 
-    return [...workflowNodes, ...systemNodes];
+    return workflowNodes;
 };

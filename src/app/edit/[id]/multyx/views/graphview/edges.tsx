@@ -1,5 +1,5 @@
 import type { WorkspaceCode, WorkspaceNode } from "../../reducer/types";
-import type { Edge, EdgeTypes, EdgeMarkerType } from "@xyflow/react";
+import type { Edge, EdgeTypes } from "@xyflow/react";
 import { MarkerType } from "@xyflow/react";
 import FloatingEdge from "./floatingedge";
 import HoverableEdge from "./hoverableedge";
