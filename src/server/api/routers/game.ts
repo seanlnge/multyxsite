@@ -7,7 +7,7 @@ import {
     publicProcedure
 } from "~/server/api/trpc";
 
-import { deployments, games, notifications, workspaceNodes, workspaces } from "~/server/db/schema";
+import { deployments, games, workspaceNodes, workspaces } from "~/server/db/schema";
 import type { Game } from "~/server/db/schema";
 import { TRPCError } from "@trpc/server";
 import { aws } from "~/server/aws";
@@ -103,7 +103,7 @@ export const gameRouter = createTRPCRouter({
                     await ctx.db.update(games).set({ status: "running" }).where(eq(games.id, input.gameId));
                     return "running";
                 }
-                
+
                 const invalid = response?.status == "FAILED" || response?.status == "ABORTED";
                 if(!invalid) return "building";
 
