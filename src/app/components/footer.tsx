@@ -3,13 +3,14 @@
 import type { Session } from 'next-auth';
 import Link from 'next/link';
 import { Button } from './ui/button';
-import { Book, CircleSlash2, Compass, Gamepad, GitBranch, Key, LogIn, LogOut, Mail, Paperclip, Phone, PlusSquare, UserPen, Wallet } from 'lucide-react';
+import { Book, Compass, Gamepad, GitBranch, Key, LogIn, LogOut, Mail, Paperclip, Phone, PlusSquare, UserPen, Wallet } from 'lucide-react';
+import Image from 'next/image';
 
 export default function Footer(props: { user?: Session['user'] }) {
 
     return <div className="p-16 flex flex-row items-center justify-center h-72 bg-m-black text-m-white gap-6 !z-50">
         <div className='flex flex-col w-[calc(40vw-32px)] h-full'>
-            <div className="flex flex-row gap-2 items-center"><CircleSlash2 className="size-4" /><h1 className="text-xl font-bold"> Multyx<span className="text-m-accent">Create</span></h1></div>
+            <div className="flex flex-row gap-2 items-center"><Image src="/multyx_logo.png" alt="Multyx Logo" width={32} height={32} /><h1 className="text-xl font-bold"> Multyx<span className="text-m-accent">Create</span></h1></div>
             <p className="text-sm font-light pr-16 pt-4">Framework and hosting service designed to simplify the creation of multiplayer browser games, along with handling deployments and configuration with minimal hassle.</p>
             <p className="mt-auto text-sm font-extralight">Copyright 2025 Multyx</p>
         </div>

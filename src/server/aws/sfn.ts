@@ -1,7 +1,7 @@
 import { DescribeExecutionCommand, SFNClient, StartExecutionCommand } from "@aws-sdk/client-sfn";
 import { env } from "~/env";
 import type { DeploymentConfiguration } from ".";
-import { GetRunningGameData } from "./redis";
+import { GetRunningGameData, client, ConnectRedis } from "./redis";
 import type { Workspace } from "../db/schema";
 
 const stepFunctionClient = new SFNClient({
@@ -12,7 +12,20 @@ const stepFunctionClient = new SFNClient({
     }
 });
 
-const ExecutionArnMap = new Map<number, string>();
+async function SetExecutionArn(gameId: number, executionArn: string) {
+    await ConnectRedis();
+    await client.set(`execution:${gameId}`, executionArn);
+}
+
+async function GetExecutionArn(gameId: number): Promise<string | null> {
+    await ConnectRedis();
+    return await client.get(`execution:${gameId}`);
+}
+
+async function DeleteExecutionArn(gameId: number) {
+    await ConnectRedis();
+    await client.del(`execution:${gameId}`);
+}
 
 export async function StartDeployFlow(config: DeploymentConfiguration, workspace: Workspace) {
     const gameData = await GetRunningGameData(config.gameId);
@@ -36,7 +49,7 @@ export async function StartDeployFlow(config: DeploymentConfiguration, workspace
     }));
 
     if(!exec.executionArn) return false;
-    ExecutionArnMap.set(config.gameId, exec.executionArn);
+    await SetExecutionArn(config.gameId, exec.executionArn);
     return true;
 }
 
@@ -57,18 +70,18 @@ export async function StartUndeployFlow(gameId: number, terminate: boolean, reas
     }));
 
     if(!exec.executionArn) return false;
-    ExecutionArnMap.set(gameId, exec.executionArn);
+    await SetExecutionArn(gameId, exec.executionArn);
     return true;
 }
 
 export async function CheckDeployFlowStatus(gameId: number) {
     const gameData = await GetRunningGameData(gameId);
     if(gameData?.status == "running") {
-        ExecutionArnMap.delete(gameId);
+        await DeleteExecutionArn(gameId);
         return { status: "SUCCEEDED", error: null };
     }
     
-    const executionArn = ExecutionArnMap.get(gameId);
+    const executionArn = await GetExecutionArn(gameId);
     if(!executionArn) return { status: "FAILED", error: "Could not find deployment execution" };
 
     const command = new DescribeExecutionCommand({ executionArn });

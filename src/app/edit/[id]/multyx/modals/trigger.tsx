@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { Badge } from "~/app/components/ui/badge";
 import NodeNameEditor from "~/app/components/editor/nodenameeditor";
 import { Popover, PopoverContent, PopoverTrigger } from "~/app/components/ui/popover";
-import { ScrollArea } from "~/app/components/ui/scroll-area";
+import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import { Accordion, AccordionTrigger, AccordionContent, AccordionItem } from "~/app/components/ui/accordion";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "~/app/components/ui/tabs";
 import {
@@ -114,9 +114,9 @@ function ConditionBlock({ condition, nodes, nodeId, conditionPath }: {
                             </Badge>
                         </PopoverTrigger>
                         <PopoverContent className="w-48 p-0" align="start">
-                            <ScrollArea className="max-h-64">
+                            <ScrollArea>
                                 <div className="p-1">
-                                    {allNodeNames.map((node, index) => (node.type === "trigger" ? <></> : 
+                                    {allNodeNames.map((node, index) => (node.type === "trigger" ? <div key={index}></div> : 
                                         <div
                                             key={node.uuid + index}
                                             className={`flex items-center justify-between p-2 rounded-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 ${
@@ -132,6 +132,7 @@ function ConditionBlock({ condition, nodes, nodeId, conditionPath }: {
                                         </div>
                                     ))}
                                 </div>
+                                <ScrollBar orientation="vertical" className="w-1" />
                             </ScrollArea>
                         </PopoverContent>
                     </Popover>

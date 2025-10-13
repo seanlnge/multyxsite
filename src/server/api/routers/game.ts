@@ -96,8 +96,14 @@ export const gameRouter = createTRPCRouter({
                 message: "Game does not exist"
             });
 
+            // Check the two unstable deployment states to see if changes have been made
             if(status[0]?.status == "building") {
                 const response = await CheckDeployFlowStatus(input.gameId);
+                if(response?.status == "SUCCEEDED") {
+                    await ctx.db.update(games).set({ status: "running" }).where(eq(games.id, input.gameId));
+                    return "running";
+                }
+                
                 const invalid = response?.status == "FAILED" || response?.status == "ABORTED";
                 if(!invalid) return "building";
 
@@ -108,16 +114,21 @@ export const gameRouter = createTRPCRouter({
                     code: "BAD_REQUEST",
                     message: "Game does not exist"
                 });
-                await ctx.db.update(games).set({
-                    status: "failed"
-                }).where(eq(games.id, input.gameId));
-                await ctx.db.insert(notifications).values({
-                    userId: game.createdById,
-                    action: `/game/${input.gameId}/settings`,
-                    title: "Deployment Failed",
-                    message: `Your deployment for ${game.name} has failed in build stage`
-                });
+                await ctx.db.update(games).set({ status: "failed" }).where(eq(games.id, input.gameId));
                 return "failed";
+            }
+
+            if(status[0]?.status == "stopping") {
+                const response = await CheckDeployFlowStatus(input.gameId);
+                if(response?.status == "SUCCEEDED") {
+                    await ctx.db.update(games).set({ status: "running" }).where(eq(games.id, input.gameId));
+                    return "running";
+                }
+                if(response?.status == "FAILED") {
+                    await ctx.db.update(games).set({ status: "failed" }).where(eq(games.id, input.gameId));
+                    return "failed";
+                }
+                return "stopping";
             }
 
             return status[0]?.status;

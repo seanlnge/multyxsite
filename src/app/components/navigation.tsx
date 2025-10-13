@@ -22,23 +22,66 @@ import {
 
 import { signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 
 export function SignedInNavigation(props: { user: Session['user'] }) {
     const user = props.user;
     const router = useRouter();
     const [theme, setTheme] = useState<'light' | 'dark'>('dark');
-    const { data: unreadNotifications = [] } = api.profile.unreadNotifications.useQuery(undefined, { refetchInterval: 5000 });
-    const { data: initialNotifications = [] } = api.profile.notifications.useQuery();
+    const [notifications, setNotifications] = useState<Array<{
+        id: string;
+        userId: string;
+        action: string | null;
+        title: string;
+        message: string;
+        read: boolean;
+        received: boolean;
+        createdAt: Date;
+        updatedAt: Date;
+    }>>([]);
+    
+    // Fetch all notifications once on mount
+    const { data: allNotifications } = api.profile.notifications.useQuery(undefined, { 
+        refetchOnMount: true,
+        refetchOnWindowFocus: false
+    });
+    
+    // Poll for unreceived notifications
+    const { data: unreceivedNotifications = [] } = api.profile.unreceivedNotifications.useQuery(undefined, { 
+        refetchInterval: 3000 
+    });
+    
     const { mutate: readMutate } = api.profile.markAsRead.useMutation();
 
-    const notifications = useMemo(() => {
-        const all = unreadNotifications
-            .filter(notif => !initialNotifications.some(initialNotif => initialNotif.id === notif.id))
-            .concat(initialNotifications);
-        return all.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-    }, [initialNotifications, unreadNotifications]);
+    // Update notifications list when new data arrives
+    useEffect(() => {
+        if (allNotifications) {
+            setNotifications(allNotifications);
+        }
+    }, [allNotifications]);
 
-    const unreadCount = notifications.filter(notif => !notif.read).length;
+    // Merge unreceived notifications into the list
+    useEffect(() => {
+        if (unreceivedNotifications.length > 0) {
+            setNotifications(prev => {
+                const existingIds = new Set(prev.map(n => n.id));
+                const newNotifications = unreceivedNotifications.filter(n => !existingIds.has(n.id));
+                
+                // Add new notifications and mark them as received in the local state
+                const updatedNotifications = [
+                    ...newNotifications.map(n => ({ ...n, received: true })),
+                    ...prev
+                ];
+                
+                // Sort by creation date (newest first)
+                return updatedNotifications.sort((a, b) => 
+                    new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+                );
+            });
+        }
+    }, [unreceivedNotifications]);
+
+    const unreadCount = useMemo(() => notifications.filter(notif => !notif.read).length, [notifications]);
 
     useEffect(() => {
         // Check if user has a saved theme preference
@@ -75,19 +118,25 @@ export function SignedInNavigation(props: { user: Session['user'] }) {
 
     function markAsRead(notificationId: string) {
         readMutate({ notificationIds: [notificationId] });
-        const notif = notifications.find(n => n.id === notificationId);
-        if(notif) notif.read = true;
+        setNotifications(prev => 
+            prev.map(n => n.id === notificationId ? { ...n, read: true } : n)
+        );
     }
 
     function markAllAsRead() {
-        const notifs = notifications.filter(n => !n.read);
-        if(notifs.length > 0) readMutate({ notificationIds: notifs.map(n => n.id) });
-        notifs.forEach(n => n.read = true);
+        const unreadNotifs = notifications.filter(n => !n.read);
+        if(unreadNotifs.length > 0) {
+            readMutate({ notificationIds: unreadNotifs.map(n => n.id) });
+            setNotifications(prev => 
+                prev.map(n => ({ ...n, read: true }))
+            );
+        }
     }
 
     return (<><nav className="fixed w-full !z-50 h-12 bg-m-black text-m-white shadow-md p-4 flex justify-between items-center border-b-2 border-m-primary-dark">
         <Button variant="ghost" onClick={() => router.push("/")}>
-            <CircleSlash2 /><span className="text-lg font-bold"> Multyx<span className="text-m-accent">Create</span></span>
+            <Image src="/multyx_logo.png" alt="Multyx Logo" width={32} height={32} />
+            <span className="text-lg font-bold"> Multyx<span className="text-m-accent">Create</span></span>
         </Button>
 
         <div className="gap-6 mr-auto">
@@ -237,7 +286,8 @@ export function SignedOutNavigation() {
 
     return (<><nav className="fixed w-full !z-50 h-12 bg-m-black text-m-white shadow-md p-4 flex justify-between items-center border-b-2 border-m-primary-dark">
         <Button variant="ghost" onClick={() => router.push("/")}>
-            <CircleSlash2 /><span className="text-xl font-bold"> Multyx<span className="text-m-accent">Create</span></span>
+            <Image src="/multyx_logo.png" alt="Multyx Logo" width={32} height={32} />
+            <span className="text-xl font-bold"> Multyx<span className="text-m-accent">Create</span></span>
         </Button>
 
         <div className="gap-6 mr-auto">

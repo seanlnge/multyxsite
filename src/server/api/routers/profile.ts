@@ -113,15 +113,30 @@ export const profileRouter = createTRPCRouter({
             orderBy: (notifications, { desc }) => [desc(notifications.createdAt)],
         });
 
+        // Mark all notifications as received
+        const unreceivedIds = userNotifications.filter(n => !n.received).map(n => n.id);
+        if (unreceivedIds.length > 0) {
+            await ctx.db.update(notifications).set({ received: true }).where(
+                and(
+                    inArray(notifications.id, unreceivedIds),
+                    eq(notifications.userId, ctx.session.user.id)
+                )
+            );
+        }
+
         return userNotifications;
     }),
 
-    unreadNotifications: protectedProcedure.query(async ({ ctx }) => {
-        const userNotifications = await ctx.db.query.notifications.findMany({
-            where: and(eq(notifications.userId, ctx.session.user.id), eq(notifications.read, false)),
+    unreceivedNotifications: protectedProcedure.query(async ({ ctx }) => {
+        const unreceivedNotifications = await ctx.db.query.notifications.findMany({
+            where: and(
+                eq(notifications.userId, ctx.session.user.id),
+                eq(notifications.received, false)
+            ),
+            orderBy: (notifications, { desc }) => [desc(notifications.createdAt)],
         });
 
-        return userNotifications;
+        return unreceivedNotifications;
     }),
 
     markAsRead: protectedProcedure.input(z.object({

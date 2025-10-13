@@ -2,7 +2,7 @@ import { createClient } from "redis";
 import { env } from "~/env";
 import type { DeploymentConfiguration } from ".";
 
-const client = createClient({
+export const client = createClient({
     username: env.REDIS_USERNAME,
     password: env.REDIS_PASSWORD,
     socket: {
@@ -11,7 +11,7 @@ const client = createClient({
     }
 }).on('error', err => console.log('Redis Client Error', err));
 
-async function ConnectRedis() {
+export async function ConnectRedis() {
     if(client.isOpen) return;
     await client.connect();
 }

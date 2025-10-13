@@ -198,6 +198,7 @@ export const notifications = createTable("notifications", {
     title: varchar("title", { length: 256 }).notNull(),
     message: text("message").notNull(),
     read: boolean("read").notNull().default(false),
+    received: boolean("received").notNull().default(false),
     createdAt: timestamp("created_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { mode: "date", withTimezone: true }).notNull().defaultNow(),
 }, (table) => ({

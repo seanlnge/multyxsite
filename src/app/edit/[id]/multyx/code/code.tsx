@@ -146,7 +146,7 @@ export default function CodeEditor() {
         const declarationString = BuildDeclarationString(scopeItems, state.nodes);
         console.log(declarationString);
 
-        const multyxFilePath = `file:///multyx/${Math.random().toString(36).substring(2, 15)}.d.ts`;
+        const multyxFilePath = `file:///multyx${Math.random().toString(36).substring(2, 15)}.d.ts`;
         const filePath = `file:///globals${Math.random().toString(36).substring(2, 15)}.d.ts`;
         
         // Remove previous library
