@@ -41,7 +41,7 @@ export type EditorState = {
     openNodes: Set<string>; // uuids of nodes that are open
     currentNode: WorkspaceNode | undefined; // the active node
 
-    modalClosed: boolean;
+    modalOpen: boolean; // true if the modal overlay is open
 
     saving: boolean; // true if going through saving logic / requests
     opening: boolean; // true if opening a file and sending requests
@@ -72,7 +72,7 @@ export type EditorStateAPI = {
     error: (message?: string) => void;
     success: (message?: string) => void;
     saved: () => void;
-    collapse: (value: boolean) => void;
+    toggleModal: (value?: boolean) => void;
     
     // Node actions
     openNode: (nodeId?: string) => void;
@@ -143,7 +143,7 @@ export type EditorAction =
     | { type: "openNode"; payload?: string }
     | { type: "closeNode"; payload: string }
     | { type: "openCode"; payload: string }
-    | { type: "collapse"; payload: boolean }
+    | { type: "toggleModal"; payload?: boolean }
     | { type: "setCamera"; payload: { x: number; y: number; zoom: number } }
     | { type: "setNodeView"; payload: "list" | "graph" | "table" }
     | { type: "setLayoutMode"; payload: "hierarchical" | "circular" | "grouped" | "random" }

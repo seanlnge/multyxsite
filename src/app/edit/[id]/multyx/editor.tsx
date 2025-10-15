@@ -7,7 +7,6 @@ import GraphView from "./views/graphview/graphview";
 import TableView from "./views/tableview";
 import { ResizablePanel, ResizablePanelGroup, ResizableHandle } from "~/app/components/ui/resizable";
 import CodeEditor from "./code/code";
-import Modal from "./modals/modal";
 import { Tabs, TabsList, TabsTrigger } from "~/app/components/ui/tabs";
 import { Button } from "~/app/components/ui/button";
 import { ChevronDown, ChevronRight, Check, Plus, X, List, Table, Network } from "lucide-react";
@@ -17,9 +16,54 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from "~/app/components/
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "~/app/components/ui/dialog";
 import { Input } from "~/app/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/app/components/ui/select";
-import useWindowDimensions from "~/app/components/hooks/use-window";
 import { getAllCodes, MultyxTypeToColor } from "./utils";
 import { useEditor } from "./reducer/provider";
+import ModalOverlay from "./modals/modaloverlay";
+import useWindowDimensions from "~/app/components/hooks/use-window";
+import type { WorkspaceTriggerCondition, WorkspaceNode } from "./reducer/types";
+
+// Helper function to format trigger condition as a readable string (node names only)
+function formatTriggerCondition(
+    condition: WorkspaceTriggerCondition,
+    nodes: Record<string, WorkspaceNode>
+): string {
+    const getNodeName = (uuid: string) => {
+        if (uuid === "client") return "Client";
+        if (uuid === "multyx") return "Multyx";
+        return nodes[uuid]?.nodeName ?? uuid;
+    };
+
+    const formatConditionRecursive = (cond: WorkspaceTriggerCondition): string => {
+        const nodeName = getNodeName(cond.uuid);
+        let result = nodeName;
+
+        if (cond.and && cond.or) {
+            // Both and & or - need parentheses for the or
+            result = `${result} and ${formatConditionRecursive(cond.and)}`;
+            result = `${result} or (${formatConditionRecursive(cond.or)})`;
+        } else if (cond.and) {
+            const andPart = formatConditionRecursive(cond.and);
+            // Add parentheses if the and part contains "or"
+            if (andPart.includes(" or ")) {
+                result = `${result} and (${andPart})`;
+            } else {
+                result = `${result} and ${andPart}`;
+            }
+        } else if (cond.or) {
+            const orPart = formatConditionRecursive(cond.or);
+            // Add parentheses if needed
+            if (orPart.includes(" and ")) {
+                result = `${result} or (${orPart})`;
+            } else {
+                result = `${result} or ${orPart}`;
+            }
+        }
+
+        return result;
+    };
+
+    return formatConditionRecursive(condition);
+}
 
 export function MainEditor() {
     const { state, editor } = useEditor();
@@ -92,7 +136,11 @@ export function MainEditor() {
         setActiveUnpersistedCode(state.currentCode.uuid);
     }, [state.currentCode]);
     
-    const { width } = useWindowDimensions() ?? { width: 1920 };
+    // Get the node for the current code
+    const currentCodeNode = state.currentCode ? state.nodes[state.currentCode.fromNode] : undefined;
+
+    const dimensions = useWindowDimensions();
+    const width = dimensions?.width ?? 100;
 
     return (
         <main className="flex-1 flex flex-row bg-m-white dark:bg-m-black dark:text-m-white max-h-[calc(100vh-96px)]">
@@ -105,18 +153,10 @@ export function MainEditor() {
 
                 <ResizableHandle className="opacity-0" />
 
-                <ResizablePanel className="h-full flex flex-row" minSize={Math.round((state.modalClosed ? 48 : 432) / width * 100)} defaultSize={Math.round((state.modalClosed ? 48 : 432) / width * 100)}>
+                <ResizablePanel className="h-full flex flex-row" minSize={Math.round(48 / width * 100)} defaultSize={Math.round(48 / width * 100)}>
                     <div className="ml-auto flex flex-row">
                         <div className="flex flex-col items-center gap-2 w-12 p-2 h-full bg-m-primary-ultralight dark:bg-m-primary-ultradark">
-                            <Button
-                                variant="ghost" 
-                                size="icon"
-                                className="text-m-black dark:text-m-white bg-m-grey/20 hover:bg-m-grey/30"
-                                onClick={() => editor.collapse(!state.modalClosed)}
-                            >
-                                <ChevronRight className={`${state.modalClosed ? "rotate-180" : ""} duration-300`} />
-                            </Button>
-
+                            
                             {Array.from(state.openNodes).map((nodeId) => {
                                 const nodeType = state.nodes[nodeId]?.nodeType ?? "function";
                                 const sysType = nodeType.charAt(0).toUpperCase() + nodeType.slice(1);
@@ -165,95 +205,139 @@ export function MainEditor() {
                                 </Button>
                             </div>
                         </div>
-                        { state.currentNode && !state.modalClosed && <Modal node={state.currentNode} /> }
                     </div>
-                    <Tabs 
-                        value={Array.from(state.openCodes).find(uuid => state.codes[uuid] === state.currentCode) ?? ""} 
-                        onValueChange={(value) => editor.openCode(value)}
-                        className={`h-full flex flex-col bg-m-primary/50 ${state.modalClosed || !state.currentNode ? "w-full" : "w-[calc(100%-432px)]"}`}
-                    >
-                        <TabsList className="w-full justify-start rounded-none bg-transparent flex flex-row gap-2 h-auto">
-                            <div className="p-1 flex flex-row gap-2 items-center border-r border-gray-500">
-                                <TabsTrigger value={activeUnpersistedCode ?? ""} className="m-0 flex items-center h-6 w-32 gap-2 px-4 border border-m-primary rounded-sm bg-m-primary/35 data-[state=active]:bg-m-primary">
-                                    <span className="text-white font-medium">{state.codes[activeUnpersistedCode ?? ""]?.codeName}</span>
-                                </TabsTrigger>
-
-                                <Popover open={unpersistedOpen} onOpenChange={setUnpersistedOpen}>
-                                    <PopoverTrigger asChild>
-                                        <span className="flex flex-row items-center justify-between gap-1 rounded-sm hover:bg-m-primary-white/20 p-1">
-                                            <ChevronDown className="w-4 h-4" />
+                    <div className="h-full flex flex-col bg-m-primary/50 w-full overflow-hidden">
+                        {/* Node Info Bar - Above content */}
+                        {currentCodeNode && (
+                            <div className="w-full px-4 py-2 bg-gradient-to-r from-m-primary/40 to-m-primary/60 dark:from-m-primary-black/40 dark:to-m-primary-black/60 border-b border-purple-200/50 dark:border-purple-900/50 flex items-center justify-between">
+                                <div className="flex items-center gap-3">
+                                    <div 
+                                        className="cursor-pointer hover:scale-105 transition-transform"
+                                        onClick={() => editor.toggleModal(true)}
+                                    >
+                                        <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100 hover:text-purple-600 dark:hover:text-purple-400">
+                                            {currentCodeNode.nodeName}
+                                        </h3>
+                                    </div>
+                                    <span className={`text-xs px-2 py-0.5 rounded-full capitalize ${MultyxTypeToColor(currentCodeNode.nodeType.charAt(0).toUpperCase() + currentCodeNode.nodeType.slice(1), ["bg", "text"])}`}>
+                                        {currentCodeNode.nodeType}
+                                    </span>
+                                    {currentCodeNode.nodeType === "function" && (
+                                        <span className="text-xs text-slate-600 dark:text-slate-400">
+                                            {(currentCodeNode as any).node.parameters?.length || 0} params
                                         </span>
-                                    </PopoverTrigger>
-                                    <PopoverContent className="w-48 p-0" align="start">
-                                        <ScrollArea>
-                                            <div className="p-1 max-h-64 h-min">
-                                                {state.currentNode && getAllCodes(state.currentNode).map(({ uuid }) => (
-                                                    <div
-                                                        key={uuid}
-                                                        className={`flex items-center justify-between p-2 rounded-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 ${
-                                                            uuid === activeUnpersistedCode ? "bg-blue-50 dark:bg-blue-900/20" : ""
-                                                        }`}
-                                                        onClick={() => {
-                                                            setActiveUnpersistedCode(uuid);
-                                                            editor.openCode(uuid);
-                                                            setUnpersistedOpen(false);
-                                                        }}
-                                                    >
-                                                        <span className="text-sm">{state.codes[uuid]?.codeName}</span>
-                                                        {uuid === activeUnpersistedCode && <Check className="w-4 h-4 text-blue-600" />}
-                                                    </div>
-                                                ))}
-                                                <ScrollBar orientation="vertical" className="h-1 mt-1" />
-                                            </div>
-                                        </ScrollArea>
-                                    </PopoverContent>
-                                </Popover>
-
-                                { (activeUnpersistedCode == state.currentCode?.uuid && !state.codes[activeUnpersistedCode ?? ""]?.persistent) && (
-                                    <HoverCard>
-                                        <HoverCardTrigger asChild>
-                                            <Button variant="ghost" size="icon" className="h-6 text-m-white" onClick={() => editor.persist(activeUnpersistedCode ?? "")}>
-                                                {state.codes[activeUnpersistedCode ?? ""]?.persistent ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-                                            </Button>
-                                        </HoverCardTrigger>
-                                        <HoverCardContent className="w-min px-1 py-0">
-                                            <p className="text-nowrap text-sm">Keep code open after closing node</p>
-                                        </HoverCardContent>
-                                    </HoverCard>
-                                )}
-                            </div>
-
-                            <ScrollArea className="ml-auto">
-                                <div className="p-1 flex flex-row gap-1">
-                                {Array.from(state.openCodes).filter(uuid => state.codes[uuid]?.persistent ?? false).map((codeUuid) => {
-                                    const node = state.nodes[state.codes[codeUuid]!.fromNode];
-                                    return (
-                                        <TabsTrigger 
-                                            key={codeUuid} 
-                                            value={codeUuid}
-                                            className="m-0 flex items-center justify-center h-6 w-44 px-4 border border-m-primary rounded-sm bg-m-primary/35 text-gray-500 data-[state=active]:text-m-white data-[state=active]:bg-m-primary"
-                                        >
-                                            <span className="text-sm font-header">
-                                                {node?.nodeName ? node.nodeName.length > 10 ? node.nodeName.slice(0, 7) + "..." : node.nodeName : "Untitled"}
-                                            </span>
-                                            <ChevronRight className="size-3" />
-                                            <span className="text-sm font-header text-m-accent">
-                                                {state.codes[codeUuid] ? (state.codes[codeUuid]?.codeName.length > 12 ? state.codes[codeUuid]?.codeName.slice(0, 9) + "..." : state.codes[codeUuid]?.codeName) : "Untitled"}
-                                            </span>
-                                            <div className="w-4 h-4 ml-auto flex items-center justify-center text-m-white hover:text-m-primary hover:bg-m-primary-black/70 rounded-sm" onClick={() => editor.persist(codeUuid)}>
-                                                <X className="w-3 h-3" />
-                                            </div>
-                                        </TabsTrigger>
-                                        );
-                                    })}
+                                    )}
+                                    {currentCodeNode.nodeType === "state" && (
+                                        <span className="text-xs text-slate-600 dark:text-slate-400">
+                                            {(currentCodeNode as any).node.perClient ? "Per Client" : "Global"}
+                                        </span>
+                                    )}
+                                    {currentCodeNode.nodeType === "trigger" && (
+                                        <span className="text-xs text-slate-600 dark:text-slate-400">
+                                            {formatTriggerCondition((currentCodeNode as any).node.condition, state.nodes)}
+                                        </span>
+                                    )}
                                 </div>
-                                <ScrollBar orientation="horizontal" className="h-1 mt-1" />
-                            </ScrollArea>
-                        </TabsList>
-                        <div className="flex-1 mt-0">
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="text-xs text-purple-600 dark:text-purple-400 hover:bg-purple-100 dark:hover:bg-purple-900/50"
+                                    onClick={() => editor.toggleModal(true)}
+                                >
+                                    View Settings
+                                </Button>
+                            </div>
+                        )}
+                        
+                        <div className="flex-1 min-h-0">
                             <CodeEditor />
                         </div>
-                    </Tabs>
+
+                        <Tabs 
+                            value={Array.from(state.openCodes).find(uuid => state.codes[uuid] === state.currentCode) ?? ""} 
+                            onValueChange={(value) => editor.openCode(value)}
+                            className="flex-shrink-0"
+                        >
+                            <TabsList className="w-full justify-start rounded-none bg-transparent flex flex-row gap-2 h-auto border-t border-m-primary-light/50 overflow-hidden">
+                                <div className="p-1 flex flex-row gap-2 items-center border-r border-gray-500">
+                                    <TabsTrigger value={activeUnpersistedCode ?? ""} className="m-0 flex items-center h-6 w-32 gap-2 px-4 border border-m-primary rounded-sm bg-m-primary/35 data-[state=active]:bg-m-primary">
+                                        <span className="text-white font-medium">{state.codes[activeUnpersistedCode ?? ""]?.codeName}</span>
+                                    </TabsTrigger>
+
+                                    <Popover open={unpersistedOpen} onOpenChange={setUnpersistedOpen}>
+                                        <PopoverTrigger asChild>
+                                            <span className="flex flex-row items-center justify-between gap-1 rounded-sm hover:bg-m-primary-white/20 p-1">
+                                                <ChevronDown className="w-4 h-4" />
+                                            </span>
+                                        </PopoverTrigger>
+                                        <PopoverContent className="w-48 p-0" align="start">
+                                            <ScrollArea>
+                                                <div className="p-1 max-h-64 h-min">
+                                                    {state.currentNode && getAllCodes(state.currentNode).map(({ uuid }) => (
+                                                        <div
+                                                            key={uuid}
+                                                            className={`flex items-center justify-between p-2 rounded-sm cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 ${
+                                                                uuid === activeUnpersistedCode ? "bg-blue-50 dark:bg-blue-900/20" : ""
+                                                            }`}
+                                                            onClick={() => {
+                                                                setActiveUnpersistedCode(uuid);
+                                                                editor.openCode(uuid);
+                                                                setUnpersistedOpen(false);
+                                                            }}
+                                                        >
+                                                            <span className="text-sm">{state.codes[uuid]?.codeName}</span>
+                                                            {uuid === activeUnpersistedCode && <Check className="w-4 h-4 text-blue-600" />}
+                                                        </div>
+                                                    ))}
+                                                    <ScrollBar orientation="vertical" className="h-1 mt-1" />
+                                                </div>
+                                            </ScrollArea>
+                                        </PopoverContent>
+                                    </Popover>
+
+                                    { (activeUnpersistedCode == state.currentCode?.uuid && !state.codes[activeUnpersistedCode ?? ""]?.persistent) && (
+                                        <HoverCard>
+                                            <HoverCardTrigger asChild>
+                                                <Button variant="ghost" size="icon" className="h-6 text-m-white" onClick={() => editor.persist(activeUnpersistedCode ?? "")}>
+                                                    {state.codes[activeUnpersistedCode ?? ""]?.persistent ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                                                </Button>
+                                            </HoverCardTrigger>
+                                            <HoverCardContent className="w-min px-1 py-0">
+                                                <p className="text-nowrap text-sm">Keep code open after closing node</p>
+                                            </HoverCardContent>
+                                        </HoverCard>
+                                    )}
+                                </div>
+
+                                <ScrollArea className="ml-auto min-w-0">
+                                    <div className="p-1 flex flex-row gap-1">
+                                    {Array.from(state.openCodes).filter(uuid => state.codes[uuid]?.persistent ?? false).map((codeUuid) => {
+                                        const node = state.nodes[state.codes[codeUuid]!.fromNode];
+                                        return (
+                                            <TabsTrigger 
+                                                key={codeUuid} 
+                                                value={codeUuid}
+                                                className="m-0 flex items-center justify-center h-6 w-44 px-4 border border-m-primary rounded-sm bg-m-primary/35 text-gray-500 data-[state=active]:text-m-white data-[state=active]:bg-m-primary"
+                                            >
+                                                <span className="text-sm font-header">
+                                                    {node?.nodeName ? node.nodeName.length > 10 ? node.nodeName.slice(0, 7) + "..." : node.nodeName : "Untitled"}
+                                                </span>
+                                                <ChevronRight className="size-3" />
+                                                <span className="text-sm font-header text-m-accent">
+                                                    {state.codes[codeUuid] ? (state.codes[codeUuid]?.codeName.length > 12 ? state.codes[codeUuid]?.codeName.slice(0, 9) + "..." : state.codes[codeUuid]?.codeName) : "Untitled"}
+                                                </span>
+                                                <div className="w-4 h-4 ml-auto flex items-center justify-center text-m-white hover:text-m-primary hover:bg-m-primary-black/70 rounded-sm" onClick={() => editor.persist(codeUuid)}>
+                                                    <X className="w-3 h-3" />
+                                                </div>
+                                            </TabsTrigger>
+                                            );
+                                        })}
+                                    </div>
+                                    <ScrollBar orientation="horizontal" className="h-1 mt-1" />
+                                </ScrollArea>
+                            </TabsList>
+                        </Tabs>
+                    </div>
                 </ResizablePanel>
             </ResizablePanelGroup>
             
@@ -301,7 +385,6 @@ export function MainEditor() {
                                     setIsCreateNodeDialogOpen(false);
                                     setNewNodeName("");
                                     setNewNodeType("function");
-                                    editor.collapse(false);
                                 }
                             }}
                             disabled={!newNodeName.trim()}
@@ -311,6 +394,14 @@ export function MainEditor() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
+            
+            {/* Modal Overlay with Documentation */}
+            {state.modalOpen && currentCodeNode && (
+                <ModalOverlay 
+                    node={currentCodeNode}
+                    onClose={() => editor.toggleModal(false)}
+                />
+            )}
         </main>
     );
 }

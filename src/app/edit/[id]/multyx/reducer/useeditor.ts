@@ -172,9 +172,13 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
 
             state.openCodes.add(codeUuid);
 
+            // Set currentNode to the node that owns this code
+            const nodeForCode = state.nodes[codeObject.fromNode];
+
             return { 
                 ...state, 
                 currentCode: codeObject,
+                currentNode: nodeForCode,
             };
         }
         
@@ -219,8 +223,8 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             };
         }
         
-        case "collapse":
-            return { ...state, modalClosed: action.payload };
+        case "toggleModal":
+            return { ...state, modalOpen: action.payload ?? !state.modalOpen };
         
         case "setCamera":
             return { 
@@ -712,7 +716,7 @@ export function useEditorState(
         layoutMode: "hierarchical" as const,
         error: undefined,
         success: undefined,
-        modalClosed: false,
+        modalOpen: false,
         changeTracker: {
             nodeDeletions: new Set(),
             codeDeletions: new Set(),
@@ -756,7 +760,7 @@ export function useEditorState(
         error: (message?: string) => dispatch({ type: "error", payload: message }),
         success: (message?: string) => dispatch({ type: "success", payload: message }),
         saved: () => dispatch({ type: "saved" }),
-        collapse: (value: boolean) => dispatch({ type: "collapse", payload: value }),
+        toggleModal: (value?: boolean) => dispatch({ type: "toggleModal", payload: value }),
         
         // Node actions
         openNode: (nodeId?: string) => dispatch({ type: "openNode", payload: nodeId }),

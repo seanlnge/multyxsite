@@ -201,8 +201,8 @@ export default function CodeEditor() {
     // Render the sidebar
     return (<div className="h-full w-full flex flex-col gap-0">
         {/* Display the variables in scope */}
-        <div className="w-full h-10 bg-m-primary-light/20 border-b border-m-primary-light/50">
-            <div className="flex flex-row items-center w-full h-full">
+        <div className="w-full h-10 bg-m-primary-light/20 border-b border-m-primary-light/50 overflow-hidden">
+            <div className="flex flex-row items-center h-full">
                 {/* Settings Button - Fixed on the left */}
                 <div className="flex-shrink-0 px-2">
                     <DropdownMenu>
@@ -235,7 +235,7 @@ export default function CodeEditor() {
                 </div>
                 
                 {/* Scrollable references area */}
-                <ScrollArea className="flex-1">
+                <ScrollArea className="flex-1 min-w-0">
                     <div className="flex flex-row items-center gap-2 px-2">
                         {
                             scopeItems.map((scopeItem, index) => {
