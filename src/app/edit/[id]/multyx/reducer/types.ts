@@ -1,12 +1,12 @@
 import type { ChangeTracker } from "./changes";
-import type { WorkspaceFunction, WorkspaceTeam, WorkspaceState, WorkspaceDisplay, WorkspaceTrigger, WorkspaceClient, WorkspaceSignal } from "~/lib/types";
+import type { WorkspaceFunction, WorkspaceTeam, WorkspaceState, WorkspaceDisplay, WorkspaceTrigger, WorkspaceClient, WorkspaceSignal, WorkspaceGroup } from "~/lib/types";
 
-export type WorkspaceNode<T extends "trigger" | "team" | "state" | "function" | "display" | "client" | "signal" = "trigger" | "team" | "state" | "function" | "display" | "client" | "signal"> = {
+export type WorkspaceNode<T extends "trigger" | "team" | "state" | "function" | "display" | "client" | "signal" | "group" = "trigger" | "team" | "state" | "function" | "display" | "client" | "signal" | "group"> = {
     nodeId: string;
     nodeType: T;
     nodeName: string;
     workspaceId: number;
-    node: T extends "trigger" ? WorkspaceTrigger : T extends "team" ? WorkspaceTeam : T extends "state" ? WorkspaceState : T extends "function" ? WorkspaceFunction : T extends "display" ? WorkspaceDisplay : T extends "signal" ? WorkspaceSignal : WorkspaceClient;
+    node: T extends "trigger" ? WorkspaceTrigger : T extends "team" ? WorkspaceTeam : T extends "state" ? WorkspaceState : T extends "function" ? WorkspaceFunction : T extends "display" ? WorkspaceDisplay : T extends "signal" ? WorkspaceSignal : T extends "group" ? WorkspaceGroup : WorkspaceClient;
 }
 
 export type WorkspaceTriggerCondition = {
@@ -51,7 +51,9 @@ export type EditorState = {
     cameraZoom: number; // zoom level of camera
 
     nodeView: "list" | "graph" | "table"; // view of nodes
-    layoutMode: "hierarchical" | "circular" | "grouped" | "random"; // layout mode for graph view
+
+    // Tab state
+    activeTab: string; // ID of the currently active tab ("main" or "group-{groupId}")
 
     error?: string;
     success?: string;
@@ -78,7 +80,7 @@ export type EditorStateAPI = {
     openNode: (nodeId?: string) => void;
     delete: (nodeId: string) => void;
     closeNode: (nodeId: string) => void;
-    createNode: (nodeType: "trigger" | "team" | "state" | "function" | "display" | "signal", nodeName: string) => void;
+    createNode: (nodeType: "trigger" | "team" | "state" | "function" | "display" | "signal" | "group", nodeName: string) => void;
     updateNodeName: (nodeId: string, nodeName: string) => void;
     updateNode: (nodeId: string, node: WorkspaceNode) => void;
 
@@ -93,7 +95,9 @@ export type EditorStateAPI = {
     
     // View actions
     setNodeView: (view: "list" | "graph" | "table") => void;
-    setLayoutMode: (mode: "hierarchical" | "circular" | "grouped" | "random") => void;
+    
+    // Tab actions
+    setActiveTab: (tabId: string) => void;
     
     // Trigger actions
     updateTriggerCondition: (nodeId: string, conditionPath: string[], uuid: string, state: string, positive?: boolean) => void;
@@ -114,6 +118,12 @@ export type EditorStateAPI = {
     // Client actions
     updateClientController: (nodeId: string, controller: string[]) => void;
     updateClientSchema: (nodeId: string, schema: string | undefined) => void;
+    
+    // Group actions
+    updateGroupTitle: (nodeId: string, title: string) => void;
+    updateGroupDescription: (nodeId: string, description: string | undefined) => void;
+    addNodeToGroup: (groupId: string, nodeId: string) => void;
+    removeNodeFromGroup: (groupId: string, nodeId: string) => void;
     
     // Reference actions
     addCodeReference: (codeUuid: string, nodeId: string) => void;
@@ -139,14 +149,14 @@ export type EditorAction =
     | { type: "edit"; payload: { codeUuid: string; code: string } }
     | { type: "loaded"; payload: { codeUuid: string; code: string } }
     | { type: "delete"; payload: string }
-    | { type: "createNode"; payload: { nodeType: "trigger" | "team" | "state" | "function" | "display" | "signal"; nodeName: string } }
+    | { type: "createNode"; payload: { nodeType: "trigger" | "team" | "state" | "function" | "display" | "signal" | "group"; nodeName: string } }
     | { type: "openNode"; payload?: string }
     | { type: "closeNode"; payload: string }
     | { type: "openCode"; payload: string }
     | { type: "toggleModal"; payload?: boolean }
     | { type: "setCamera"; payload: { x: number; y: number; zoom: number } }
     | { type: "setNodeView"; payload: "list" | "graph" | "table" }
-    | { type: "setLayoutMode"; payload: "hierarchical" | "circular" | "grouped" | "random" }
+    | { type: "setActiveTab"; payload: string }
     | { type: "updateTriggerCondition"; payload: { nodeId: string; conditionPath: string[]; uuid: string; state: string; positive?: boolean } }
     | { type: "toggleTriggerConditionOperator"; payload: { nodeId: string; conditionPath: string[] } }
     | { type: "removeTriggerCondition"; payload: { nodeId: string; conditionPath: string[] } }
@@ -169,4 +179,8 @@ export type EditorAction =
     | { type: "updateNodeName"; payload: { nodeId: string; nodeName: string } }
     | { type: "updateNode"; payload: { nodeId: string; node: WorkspaceNode } }
     | { type: "updateClientController"; payload: { nodeId: string; controller: string[] } }
-    | { type: "updateClientSchema"; payload: { nodeId: string; schema: string | undefined } };
+    | { type: "updateClientSchema"; payload: { nodeId: string; schema: string | undefined } }
+    | { type: "updateGroupTitle"; payload: { nodeId: string; title: string } }
+    | { type: "updateGroupDescription"; payload: { nodeId: string; description: string | undefined } }
+    | { type: "addNodeToGroup"; payload: { groupId: string; nodeId: string } }
+    | { type: "removeNodeFromGroup"; payload: { groupId: string; nodeId: string } };

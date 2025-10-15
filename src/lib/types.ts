@@ -150,6 +150,12 @@ export const WorkspaceSignalSchema = z.object({
     typeString: z.string(),
 });
 
+export const WorkspaceGroupSchema = z.object({
+    description: z.string().optional(),
+    title: z.string(),
+    references: z.array(z.string()), // Array of node IDs in this group
+});
+
 export type WorkspaceTrigger = z.infer<typeof WorkspaceTriggerSchema>;
 export type WorkspaceTeam = z.infer<typeof WorkspaceTeamSchema>;
 export type WorkspaceState = z.infer<typeof WorkspaceStateSchema>;
@@ -157,6 +163,7 @@ export type WorkspaceFunction = z.infer<typeof WorkspaceFunctionSchema>;
 export type WorkspaceDisplay = z.infer<typeof WorkspaceDisplaySchema>;
 export type WorkspaceClient = z.infer<typeof WorkspaceClientSchema>;
 export type WorkspaceSignal = z.infer<typeof WorkspaceSignalSchema>;
+export type WorkspaceGroup = z.infer<typeof WorkspaceGroupSchema>;
 export type WorkspaceCode = z.infer<typeof WorkspaceCodeSchema>;
 
 // Zod schema for workspace node
@@ -220,6 +227,15 @@ export const zodNodeSchema = z.discriminatedUnion("nodeType", [
         nodeType: z.literal("signal"),
         nodeName: z.string(),
         node: WorkspaceSignalSchema,
+        createdAt: z.any(),
+        updatedAt: z.any(),
+        workspaceId: z.number(),
+    }),
+    z.object({
+        nodeId: z.string(),
+        nodeType: z.literal("group"),
+        nodeName: z.string(),
+        node: WorkspaceGroupSchema,
         createdAt: z.any(),
         updatedAt: z.any(),
         workspaceId: z.number(),

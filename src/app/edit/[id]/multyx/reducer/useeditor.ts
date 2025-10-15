@@ -1,5 +1,5 @@
 import { useReducer, useRef, useMemo, useEffect } from "react";
-import type { WorkspaceTrigger, WorkspaceClient } from "~/lib/types";
+import type { WorkspaceTrigger, WorkspaceClient, WorkspaceGroup } from "~/lib/types";
 import { getAllCodes, getCodeObject } from "../utils";
 import type { EditorAction, EditorState, EditorStateAPI, WorkspaceCode, WorkspaceNode } from "./types";
 import { addDeletion, createNodeHash } from "./changes";
@@ -162,7 +162,16 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             openCodes.forEach(uuid => state.openCodes.add(uuid));
             getAllCodes(node).forEach(({ uuid }) => state.openCodes.add(uuid));
 
-            return { ...state, currentNode: node };
+            // Set the current code to the first code of the opened node
+            const nodeCodes = getAllCodes(node);
+            const firstCodeUuid = nodeCodes[0]?.uuid;
+            const firstCode = firstCodeUuid ? state.codes[firstCodeUuid] : undefined;
+
+            return { 
+                ...state, 
+                currentNode: node,
+                currentCode: firstCode
+            };
         }
         
         case "openCode": {
@@ -172,13 +181,9 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
 
             state.openCodes.add(codeUuid);
 
-            // Set currentNode to the node that owns this code
-            const nodeForCode = state.nodes[codeObject.fromNode];
-
             return { 
                 ...state, 
                 currentCode: codeObject,
-                currentNode: nodeForCode,
             };
         }
         
@@ -237,8 +242,8 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
         case "setNodeView":
             return { ...state, nodeView: action.payload };
         
-        case "setLayoutMode":
-            return { ...state, layoutMode: action.payload };
+        case "setActiveTab":
+            return { ...state, activeTab: action.payload };
         
         case "updateTriggerCondition": {
             const { nodeId, conditionPath, uuid, state: newState, positive } = action.payload;
@@ -688,6 +693,52 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             return { ...state };
         }
         
+        case "updateGroupTitle": {
+            const { nodeId, title } = action.payload;
+            const node = state.nodes[nodeId];
+            if (!node || node.nodeType !== "group") return state;
+                
+            const group = node.node as WorkspaceGroup;
+            group.title = title;
+            
+            return { ...state };
+        }
+        
+        case "updateGroupDescription": {
+            const { nodeId, description } = action.payload;
+            const node = state.nodes[nodeId];
+            if (!node || node.nodeType !== "group") return state;
+                
+            const group = node.node as WorkspaceGroup;
+            group.description = description;
+            
+            return { ...state };
+        }
+        
+        case "addNodeToGroup": {
+            const { groupId, nodeId } = action.payload;
+            const groupNode = state.nodes[groupId];
+            if (!groupNode || groupNode.nodeType !== "group") return state;
+            
+            const group = groupNode.node as WorkspaceGroup;
+            if (!group.references.includes(nodeId)) {
+                group.references = [...group.references, nodeId];
+            }
+            
+            return { ...state };
+        }
+        
+        case "removeNodeFromGroup": {
+            const { groupId, nodeId } = action.payload;
+            const groupNode = state.nodes[groupId];
+            if (!groupNode || groupNode.nodeType !== "group") return state;
+            
+            const group = groupNode.node as WorkspaceGroup;
+            group.references = group.references.filter(ref => ref !== nodeId);
+            
+            return { ...state };
+        }
+        
         default:
             return state;
     }
@@ -713,7 +764,7 @@ export function useEditorState(
         cameraY: 0,
         cameraZoom: 1,
         nodeView: "graph" as const,
-        layoutMode: "hierarchical" as const,
+        activeTab: "main",
         error: undefined,
         success: undefined,
         modalOpen: false,
@@ -770,7 +821,7 @@ export function useEditorState(
             // Note: This will use the current state at the time of execution
             // If you need to access current state, use getState() instead
         },
-        createNode: (nodeType: "trigger" | "team" | "state" | "function" | "display" | "signal", nodeName: string) => 
+        createNode: (nodeType: "trigger" | "team" | "state" | "function" | "display" | "signal" | "group", nodeName: string) => 
             dispatch({ type: "createNode", payload: { nodeType, nodeName } }),
         updateNodeName: (nodeId: string, nodeName: string) => 
             dispatch({ type: "updateNodeName", payload: { nodeId, nodeName } }),
@@ -780,6 +831,16 @@ export function useEditorState(
             dispatch({ type: "updateClientController", payload: { nodeId, controller } }),
         updateClientSchema: (nodeId: string, schema: string | undefined) => 
             dispatch({ type: "updateClientSchema", payload: { nodeId, schema } }),
+        
+        // Group actions
+        updateGroupTitle: (nodeId: string, title: string) => 
+            dispatch({ type: "updateGroupTitle", payload: { nodeId, title } }),
+        updateGroupDescription: (nodeId: string, description: string | undefined) => 
+            dispatch({ type: "updateGroupDescription", payload: { nodeId, description } }),
+        addNodeToGroup: (groupId: string, nodeId: string) => 
+            dispatch({ type: "addNodeToGroup", payload: { groupId, nodeId } }),
+        removeNodeFromGroup: (groupId: string, nodeId: string) => 
+            dispatch({ type: "removeNodeFromGroup", payload: { groupId, nodeId } }),
         
         // Code actions
         edit: (codeUuid: string, code: string) => 
@@ -844,8 +905,10 @@ export function useEditorState(
         // View actions
         setNodeView: (view: "list" | "graph" | "table") => 
             dispatch({ type: "setNodeView", payload: view }),
-        setLayoutMode: (mode: "hierarchical" | "circular" | "grouped" | "random") => 
-            dispatch({ type: "setLayoutMode", payload: mode }),
+        
+        // Tab actions
+        setActiveTab: (tabId: string) => 
+            dispatch({ type: "setActiveTab", payload: tabId }),
         
         // Trigger actions
         updateTriggerCondition: (nodeId: string, conditionPath: string[], uuid: string, state: string, positive?: boolean) => 

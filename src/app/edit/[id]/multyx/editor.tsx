@@ -9,7 +9,7 @@ import { ResizablePanel, ResizablePanelGroup, ResizableHandle } from "~/app/comp
 import CodeEditor from "./code/code";
 import { Tabs, TabsList, TabsTrigger } from "~/app/components/ui/tabs";
 import { Button } from "~/app/components/ui/button";
-import { ChevronDown, ChevronRight, Check, Plus, X, List, Table, Network } from "lucide-react";
+import { ChevronDown, ChevronRight, Check, Plus, X, List, Table, Network, EllipsisVertical } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "~/app/components/ui/popover";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "~/app/components/ui/hover-card";
@@ -117,7 +117,7 @@ export function MainEditor() {
     // Create node dialog state
     const [isCreateNodeDialogOpen, setIsCreateNodeDialogOpen] = useState(false);
     const [newNodeName, setNewNodeName] = useState("");
-    const [newNodeType, setNewNodeType] = useState<"trigger" | "team" | "state" | "function" | "display" | "signal">("function");
+    const [newNodeType, setNewNodeType] = useState<"trigger" | "team" | "state" | "function" | "display" | "signal" | "group">("function");
 
     // Open the first unpersisted code when the current node changes
     useEffect(() => {
@@ -135,9 +135,6 @@ export function MainEditor() {
         if(state.currentCode.persistent) return;
         setActiveUnpersistedCode(state.currentCode.uuid);
     }, [state.currentCode]);
-    
-    // Get the node for the current code
-    const currentCodeNode = state.currentCode ? state.nodes[state.currentCode.fromNode] : undefined;
 
     const dimensions = useWindowDimensions();
     const width = dimensions?.width ?? 100;
@@ -208,7 +205,7 @@ export function MainEditor() {
                     </div>
                     <div className="h-full flex flex-col bg-m-primary/50 w-full overflow-hidden">
                         {/* Node Info Bar - Above content */}
-                        {currentCodeNode && (
+                        {state.currentNode && (
                             <div className="w-full px-4 py-2 bg-gradient-to-r from-m-primary/40 to-m-primary/60 dark:from-m-primary-black/40 dark:to-m-primary-black/60 border-b border-purple-200/50 dark:border-purple-900/50 flex items-center justify-between">
                                 <div className="flex items-center gap-3">
                                     <div 
@@ -216,35 +213,35 @@ export function MainEditor() {
                                         onClick={() => editor.toggleModal(true)}
                                     >
                                         <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100 hover:text-purple-600 dark:hover:text-purple-400">
-                                            {currentCodeNode.nodeName}
+                                            {state.currentNode.nodeName}
                                         </h3>
                                     </div>
-                                    <span className={`text-xs px-2 py-0.5 rounded-full capitalize ${MultyxTypeToColor(currentCodeNode.nodeType.charAt(0).toUpperCase() + currentCodeNode.nodeType.slice(1), ["bg", "text"])}`}>
-                                        {currentCodeNode.nodeType}
+                                    <span className={`text-xs px-2 py-0.5 rounded-full capitalize ${MultyxTypeToColor(state.currentNode.nodeType.charAt(0).toUpperCase() + state.currentNode.nodeType.slice(1), ["bg", "text"])}`}>
+                                        {state.currentNode.nodeType}
                                     </span>
-                                    {currentCodeNode.nodeType === "function" && (
+                                    {state.currentNode.nodeType === "function" && (
                                         <span className="text-xs text-slate-600 dark:text-slate-400">
-                                            {(currentCodeNode as any).node.parameters?.length || 0} params
+                                            {(state.currentNode as any).node.parameters?.length || 0} params
                                         </span>
                                     )}
-                                    {currentCodeNode.nodeType === "state" && (
+                                    {state.currentNode.nodeType === "state" && (
                                         <span className="text-xs text-slate-600 dark:text-slate-400">
-                                            {(currentCodeNode as any).node.perClient ? "Per Client" : "Global"}
+                                            {(state.currentNode as any).node.perClient ? "Per Client" : "Global"}
                                         </span>
                                     )}
-                                    {currentCodeNode.nodeType === "trigger" && (
+                                    {state.currentNode.nodeType === "trigger" && (
                                         <span className="text-xs text-slate-600 dark:text-slate-400">
-                                            {formatTriggerCondition((currentCodeNode as any).node.condition, state.nodes)}
+                                            {formatTriggerCondition((state.currentNode as any).node.condition, state.nodes)}
                                         </span>
                                     )}
                                 </div>
                                 <Button
                                     variant="ghost"
-                                    size="sm"
+                                    size="icon"
                                     className="text-xs text-purple-600 dark:text-purple-400 hover:bg-purple-100 dark:hover:bg-purple-900/50"
                                     onClick={() => editor.toggleModal(true)}
                                 >
-                                    View Settings
+                                    <EllipsisVertical />
                                 </Button>
                             </div>
                         )}
@@ -358,7 +355,7 @@ export function MainEditor() {
                         </div>
                         <div className="grid gap-2">
                             <div className="text-sm font-medium">Node Type</div>
-                            <Select value={newNodeType} onValueChange={(value) => setNewNodeType(value as "trigger" | "team" | "state" | "function" | "display" | "signal")}>
+                            <Select value={newNodeType} onValueChange={(value) => setNewNodeType(value as "trigger" | "team" | "state" | "function" | "display" | "signal" | "group")}>
                                 <SelectTrigger>
                                     <SelectValue />
                                 </SelectTrigger>
@@ -369,6 +366,7 @@ export function MainEditor() {
                                     <SelectItem value="trigger">Trigger</SelectItem>
                                     <SelectItem value="display">Display</SelectItem>
                                     <SelectItem value="signal">Signal</SelectItem>
+                                    <SelectItem value="group">Group</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
@@ -396,9 +394,9 @@ export function MainEditor() {
             </Dialog>
             
             {/* Modal Overlay with Documentation */}
-            {state.modalOpen && currentCodeNode && (
+            {state.modalOpen && state.currentNode && (
                 <ModalOverlay 
-                    node={currentCodeNode}
+                    node={state.currentNode}
                     onClose={() => editor.toggleModal(false)}
                 />
             )}

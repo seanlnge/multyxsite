@@ -14,7 +14,7 @@ const GenerateCode = (code: string, fromNode: string, uuid: string, codeName: st
     async: false
 });
 
-export function createNode(nodeType: "team" | "state" | "function" | "trigger" | "display" | "signal", nodeName: string, workspaceId: number): { node: WorkspaceNode | undefined, codes: WorkspaceCode[] } {
+export function createNode(nodeType: "team" | "state" | "function" | "trigger" | "display" | "signal" | "group", nodeName: string, workspaceId: number): { node: WorkspaceNode | undefined, codes: WorkspaceCode[] } {
     switch(nodeType) {
         case "function": {
             const nodeId = randomUUID();
@@ -160,6 +160,24 @@ export function createNode(nodeType: "team" | "state" | "function" | "trigger" |
                     }
                 },
                 codes: [] // Signal nodes don't have code
+            }
+        }
+        
+        case "group": {
+            const nodeId = randomUUID();
+            return {
+                node: {
+                    nodeId,
+                    nodeType: "group" as const,
+                    nodeName,
+                    workspaceId,
+                    node: {
+                        title: nodeName,
+                        description: undefined,
+                        references: [] // Empty by default
+                    }
+                },
+                codes: [] // Group nodes don't have code
             }
         }
 

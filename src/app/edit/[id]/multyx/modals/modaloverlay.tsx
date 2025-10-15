@@ -13,6 +13,7 @@ import TriggerModal from "./trigger";
 import DisplayModal from "./display";
 import SignalModal from "./signal";
 import ClientModal from "./client";
+import GroupModal from "./group";
 import DocumentationWidget from "../widgets/documentation";
 import { MultyxTypeToColor } from "../utils";
 
@@ -76,6 +77,9 @@ export default function ModalOverlay({ node, onClose }: ModalOverlayProps) {
                 const leaveRefs = clientNode.node.leave.references || [];
                 const updateRefs = clientNode.node.update.references || [];
                 return [...new Set([...joinRefs, ...leaveRefs, ...updateRefs])];
+            } else if (n.nodeType === "group") {
+                const groupNode = n as WorkspaceNode<"group">;
+                return groupNode.node.references || [];
             }
             return [];
         };
@@ -84,14 +88,16 @@ export default function ModalOverlay({ node, onClose }: ModalOverlayProps) {
         const thisNodeRefs = getNodeReferences(node);
         thisNodeRefs.forEach(refId => {
             const refNode = nodes.find(n => n.nodeId === refId);
-            if (refNode) {
-                references.push(refNode);
-                if (node.nodeType === "state") {
-                    edgeTypes.state++;
-                } else {
-                    edgeTypes.references++;
+                if (refNode) {
+                    references.push(refNode);
+                    if (node.nodeType === "state") {
+                        edgeTypes.state++;
+                    } else if (node.nodeType === "group") {
+                        edgeTypes.references++;
+                    } else {
+                        edgeTypes.references++;
+                    }
                 }
-            }
         });
         
         // Find nodes that reference this node
@@ -105,6 +111,8 @@ export default function ModalOverlay({ node, onClose }: ModalOverlayProps) {
                     edgeTypes.state++;
                 } else if (n.nodeType === "trigger") {
                     edgeTypes.trigger++;
+                } else if (n.nodeType === "group") {
+                    edgeTypes.references++;
                 } else {
                     edgeTypes.references++;
                 }
@@ -205,6 +213,7 @@ export default function ModalOverlay({ node, onClose }: ModalOverlayProps) {
                                             {nodeType === "display" && <DisplayModal node={node as WorkspaceNode<"display">} />}
                                             {nodeType === "signal" && <SignalModal node={node as WorkspaceNode<"signal">} />}
                                             {nodeType === "client" && <ClientModal node={node as WorkspaceNode<"client">} />}
+                                            {nodeType === "group" && <GroupModal node={node as WorkspaceNode<"group">} />}
                                         </div>
                                     </ScrollArea>
                                 </div>

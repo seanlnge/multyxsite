@@ -1,4 +1,4 @@
-import type { WorkspaceClient, WorkspaceFunction, WorkspaceTeam, WorkspaceState, WorkspaceDisplay, WorkspaceTrigger } from "~/lib/types";
+import type { WorkspaceClient, WorkspaceFunction, WorkspaceTeam, WorkspaceState, WorkspaceDisplay, WorkspaceTrigger, WorkspaceGroup } from "~/lib/types";
 import type { WorkspaceNode } from "~/server/db/schema";
 
 export function GetAllCodes(node: WorkspaceNode): string[] {
@@ -22,6 +22,9 @@ export function GetAllCodes(node: WorkspaceNode): string[] {
         return [clientNode.join.uuid, clientNode.leave.uuid, clientNode.update.uuid];
     } else if(node.nodeType == "signal") {
         // Signal nodes don't have code, they only have a typeString
+        return [];
+    } else if(node.nodeType == "group") {
+        // Group nodes don't have code, they only organize references
         return [];
     }
 

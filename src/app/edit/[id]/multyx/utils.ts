@@ -71,11 +71,9 @@ export function getAllCodes(node: WorkspaceNode): { uuid: string; codeName: stri
         const leaveCode = { uuid: clientNode.leave.uuid, codeName: "Leave", language: "ts" as const, references: clientNode.leave.references, async: clientNode.leave.async };
         const updateCode = { uuid: clientNode.update.uuid, codeName: "Update", language: "ts" as const, references: clientNode.update.references, async: clientNode.update.async };
         return [joinCode, leaveCode, updateCode];
-    } else if(node.nodeType == "signal") {
-        // Signal nodes don't have code, they only have a typeString
-        return [];
     }
 
+    // Groups and signals
     return [];
 }
 
@@ -110,6 +108,7 @@ function TypeToBorderColor(type: string) {
     if(type === "Trigger") return "border-fuchsia-500";
     if(type === "Display") return "border-amber-500";
     if(type === "Signal") return "border-slate-400";
+    if(type === "Group") return "border-purple-500";
     if(type === "Multyx") return "border-purple-500";
     return "border-m-black dark:border-m-white";
 }
@@ -123,6 +122,7 @@ function TypeToBgColor(type: string) {
     if(type === "Trigger") return "bg-fuchsia-500/50";
     if(type === "Display") return "bg-amber-500/50";
     if(type === "Signal") return "bg-slate-400/50";
+    if(type === "Group") return "bg-purple-500/50";
     if(type === "Multyx") return "bg-purple-500/50";
     return "bg-m-black dark:bg-m-white";
 }
@@ -136,6 +136,7 @@ function TypeToTextColor(type: string) {
     if(type === "Trigger") return "text-fuchsia-500";
     if(type === "Display") return "text-amber-500";
     if(type === "Signal") return "text-slate-400";
+    if(type === "Group") return "text-purple-500";
     if(type === "Multyx") return "text-purple-500";
     return "text-m-black dark:text-m-white";
 }

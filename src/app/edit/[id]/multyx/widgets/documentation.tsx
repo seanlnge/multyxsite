@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Markdown from "~/app/documentation/markdown";
 
-type NodeType = "trigger" | "team" | "state" | "function" | "display" | "client" | "signal";
+type NodeType = "trigger" | "team" | "state" | "function" | "display" | "client" | "signal" | "group";
 
 interface DocumentationWidgetProps {
     nodeType: NodeType | null;
