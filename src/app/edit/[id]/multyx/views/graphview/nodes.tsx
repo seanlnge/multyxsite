@@ -109,7 +109,16 @@ export function extractNodesFromWorkflow(nodes: WorkspaceNode[], onNodeClick?: (
                     data: { 
                         label: node.nodeName, 
                         nodeType: node.nodeType, 
-                        onNodeClick
+                        onNodeClick,
+                        onSwitchToGroup,
+                        ...(node.nodeType === 'group' && {
+                            groupData: {
+                                title: (node.node as any).title || node.nodeName,
+                                description: (node.node as any).description,
+                                references: (node.node as any).references || [],
+                                allNodes: nodes
+                            }
+                        })
                     },
                 });
             });

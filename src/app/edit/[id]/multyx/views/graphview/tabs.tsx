@@ -46,15 +46,15 @@ export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
                     key={tab.id}
                     className={`flex items-center min-w-0 group ${
                         activeTab === tab.id
-                            ? "bg-white dark:bg-gray-900 border-b-2 border-blue-500"
+                            ? "bg-white dark:bg-gray-900 border-b-2 border-m-accent"
                             : "hover:bg-gray-50 dark:hover:bg-gray-700"
                     }`}
                 >
                     <Button
                         variant="ghost"
-                        className={`flex-1 min-w-0 px-4 py-2 h-10 rounded-none border-0 ${
+                        className={`flex-1 min-w-0 px-4 py-2 h-10 group-hover:bg-gray-50 dark:group-hover:bg-gray-700 rounded-none border-0 ${
                             activeTab === tab.id
-                                ? "text-blue-600 dark:text-blue-400 font-medium"
+                                ? "text-m-accent font-medium"
                                 : "text-gray-600 dark:text-gray-300"
                         }`}
                         onClick={() => onTabChange(tab.id)}
