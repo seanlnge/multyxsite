@@ -20,7 +20,7 @@ import { getAllCodes, MultyxTypeToColor } from "./utils";
 import { useEditor } from "./reducer/provider";
 import ModalOverlay from "./modals/modaloverlay";
 import useWindowDimensions from "~/app/components/hooks/use-window";
-import type { WorkspaceTriggerCondition, WorkspaceNode } from "./reducer/types";
+import type { WorkspaceTriggerCondition, WorkspaceNode, NodeType } from "./reducer/types";
 
 // Helper function to format trigger condition as a readable string (node names only)
 function formatTriggerCondition(
@@ -366,7 +366,9 @@ export function MainEditor() {
                                     <SelectItem value="trigger">Trigger</SelectItem>
                                     <SelectItem value="display">Display</SelectItem>
                                     <SelectItem value="signal">Signal</SelectItem>
-                                    <SelectItem value="group">Group</SelectItem>
+                                    <SelectItem value="race">Race</SelectItem>
+                                    <SelectItem value="switch">Switch</SelectItem>
+                                    <SelectItem value="call">Call</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
@@ -379,7 +381,7 @@ export function MainEditor() {
                             className="bg-m-accent hover:dark:bg-m-accent-dark text-m-black"
                             onClick={() => {
                                 if (newNodeName.trim()) {
-                                    editor.createNode(newNodeType, newNodeName.trim());
+                                    editor.createNode(newNodeType as Exclude<NodeType, "client">, newNodeName.trim());
                                     setIsCreateNodeDialogOpen(false);
                                     setNewNodeName("");
                                     setNewNodeType("function");

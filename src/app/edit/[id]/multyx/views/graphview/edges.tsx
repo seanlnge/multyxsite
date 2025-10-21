@@ -3,23 +3,27 @@ import type { Edge, EdgeTypes } from "@xyflow/react";
 import { MarkerType } from "@xyflow/react";
 import FloatingEdge from "./floatingedge";
 import HoverableEdge from "./hoverableedge";
+import WorkflowEdge from "./workflowedge";
 
 export const edgeTypes: EdgeTypes = {
     floating: FloatingEdge as EdgeTypes["floating"],
     hoverable: HoverableEdge as EdgeTypes["hoverable"],
+    workflow: WorkflowEdge,
 };
 
 // Function to extract all edges from trigger conditions and code references
-export const extractEdgesFromWorkflow = (nodes: WorkspaceNode[], codes: Record<string, WorkspaceCode>): Edge[] => {
+export const extractEdgesFromWorkflow = (nodes: WorkspaceNode[], codes: Record<string, WorkspaceCode>, activeTab?: string): Edge[] => {
     const edges: Edge[] = [];
     const edgeIds: Set<string> = new Set<string>();
 
-    const createEdge = (target: string, source: string, type: "trigger" | "reference" | "state") => {
+    const createEdge = (target: string, source: string, type: "trigger" | "reference" | "state" | "then") => {
         const edgeId = `${source}>${type}>${target}`;
         if(edgeIds.has(edgeId)) return;
         edgeIds.add(edgeId);
 
-        const color = type === "trigger" ? "#d946ef" : type === "state" ? "#f43f5e" : undefined;
+        // For workflow tab, use workflow edges for "then" connections
+        const edgeType = (activeTab === 'workflow' && type === 'then') ? 'workflow' : 'hoverable';
+        const color = type === "trigger" ? "#d946ef" : type === "state" ? "#f43f5e" : type === "then" ? "#ffffff" : undefined;
         
         // Find the source and target nodes
         const sourceNode = nodes.find(n => n.nodeId === source);
@@ -33,7 +37,7 @@ export const extractEdgesFromWorkflow = (nodes: WorkspaceNode[], codes: Record<s
             sourceHandle: 'source',
             target,
             targetHandle: 'target',
-            type: 'hoverable',
+            type: edgeType,
             markerEnd: { type: MarkerType.ArrowClosed, color: color },
             style: { stroke: color, strokeDasharray: type === "reference" ? '7,3' : undefined },
             data: {
@@ -78,18 +82,6 @@ export const extractEdgesFromWorkflow = (nodes: WorkspaceNode[], codes: Record<s
             // Create edges from trigger to each referenced node in condition (solid lines)
             const referencedNodeIds = extractReferencedNodes(triggerNode.node.condition);
             referencedNodeIds.forEach((referencedNodeId) => createEdge(nodeId, referencedNodeId, "trigger"));
-            
-            // Create edges from trigger to each referenced node in code.references (dashed lines)
-            // Get references from both the node's code object (existing) and state codes (new)
-            const triggerCodeUuid = triggerNode.node.code.uuid;
-            const triggerCode = codes[triggerCodeUuid];
-            const nodeReferences = triggerNode.node.code.references ?? [];
-            const stateReferences = triggerCode?.references ?? [];
-            
-            // Combine both sources of references, removing duplicates
-            const allReferences = [...new Set([...nodeReferences, ...stateReferences])];
-            
-            allReferences.forEach((referencedNodeId) => createEdge(nodeId, referencedNodeId, "reference"));
         } else if (node.nodeType === "function") {
             const functionNode = node as WorkspaceNode<"function">;
             
@@ -173,6 +165,40 @@ export const extractEdgesFromWorkflow = (nodes: WorkspaceNode[], codes: Record<s
             const allReferences = [...new Set([...joinReferences, ...leaveReferences, ...updateReferences])];
             
             allReferences.forEach((referencedNodeId) => createEdge(nodeId, referencedNodeId, "reference"));
+        }
+    });
+    
+    // Create 'then' edges for workflow nodes
+    nodes.forEach((node) => {
+        const nodeId = node.nodeId;
+        
+        if (node.nodeType === "trigger") {
+            const triggerNode = node as WorkspaceNode<"trigger">;
+            if (triggerNode.node.then) {
+                createEdge(nodeId, triggerNode.node.then, "then");
+            }
+        } else if (node.nodeType === "call") {
+            const callNode = node as WorkspaceNode<"call">;
+            if (callNode.node.then) {
+                createEdge(nodeId, callNode.node.then, "then");
+            }
+        } else if (node.nodeType === "race") {
+            const raceNode = node as WorkspaceNode<"race">;
+            raceNode.node.functions.forEach((func) => {
+                if (func.actionUuid) {
+                    createEdge(nodeId, func.actionUuid, "then");
+                }
+            });
+        } else if (node.nodeType === "switch") {
+            const switchNode = node as WorkspaceNode<"switch">;
+            switchNode.node.cases.forEach((caseItem) => {
+                if (caseItem.actionUuid) {
+                    createEdge(nodeId, caseItem.actionUuid, "then");
+                }
+            });
+            if (switchNode.node.defaultAction) {
+                createEdge(nodeId, switchNode.node.defaultAction, "then");
+            }
         }
     });
     

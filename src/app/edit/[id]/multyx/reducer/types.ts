@@ -1,12 +1,13 @@
 import type { ChangeTracker } from "./changes";
-import type { WorkspaceFunction, WorkspaceTeam, WorkspaceState, WorkspaceDisplay, WorkspaceTrigger, WorkspaceClient, WorkspaceSignal, WorkspaceGroup } from "~/lib/types";
+import type { WorkspaceFunction, WorkspaceTeam, WorkspaceState, WorkspaceDisplay, WorkspaceTrigger, WorkspaceClient, WorkspaceSignal, WorkspaceRace, WorkspaceSwitch, WorkspaceCall } from "~/lib/types";
 
-export type WorkspaceNode<T extends "trigger" | "team" | "state" | "function" | "display" | "client" | "signal" | "group" = "trigger" | "team" | "state" | "function" | "display" | "client" | "signal" | "group"> = {
+export type NodeType = "trigger" | "team" | "state" | "function" | "display" | "client" | "signal" | "race" | "switch" | "call";
+export type WorkspaceNode<T extends NodeType = NodeType> = {
     nodeId: string;
     nodeType: T;
     nodeName: string;
     workspaceId: number;
-    node: T extends "trigger" ? WorkspaceTrigger : T extends "team" ? WorkspaceTeam : T extends "state" ? WorkspaceState : T extends "function" ? WorkspaceFunction : T extends "display" ? WorkspaceDisplay : T extends "signal" ? WorkspaceSignal : T extends "group" ? WorkspaceGroup : WorkspaceClient;
+    node: T extends "trigger" ? WorkspaceTrigger : T extends "team" ? WorkspaceTeam : T extends "state" ? WorkspaceState : T extends "function" ? WorkspaceFunction : T extends "display" ? WorkspaceDisplay : T extends "signal" ? WorkspaceSignal : T extends "race" ? WorkspaceRace : T extends "switch" ? WorkspaceSwitch : T extends "call" ? WorkspaceCall : WorkspaceClient;
 }
 
 export type WorkspaceTriggerCondition = {
@@ -53,7 +54,7 @@ export type EditorState = {
     nodeView: "list" | "graph" | "table"; // view of nodes
 
     // Tab state
-    activeTab: string; // ID of the currently active tab ("main" or "group-{groupId}")
+    activeTab: string; // ID of the currently active tab ("basis", "workflow")
 
     error?: string;
     success?: string;
@@ -80,7 +81,7 @@ export type EditorStateAPI = {
     openNode: (nodeId?: string) => void;
     delete: (nodeId: string) => void;
     closeNode: (nodeId: string) => void;
-    createNode: (nodeType: "trigger" | "team" | "state" | "function" | "display" | "signal" | "group", nodeName: string) => void;
+    createNode: (nodeType: "trigger" | "team" | "state" | "function" | "display" | "signal" | "race" | "switch" | "call", nodeName: string) => void;
     updateNodeName: (nodeId: string, nodeName: string) => void;
     updateNode: (nodeId: string, node: WorkspaceNode) => void;
 
@@ -105,6 +106,7 @@ export type EditorStateAPI = {
     removeTriggerCondition: (nodeId: string, conditionPath: string[]) => void;
     addTriggerCondition: (nodeId: string, conditionPath: string[]) => void;
     updateTriggerTriggerOn: (nodeId: string, triggerOn: "change" | "frame") => void;
+    updateTriggerThen: (nodeId: string, then: string | undefined) => void;
     
     // Function actions
     updateFunctionParameters: (nodeId: string, parameters: { name: string; typeString: string }[]) => void;
@@ -119,11 +121,8 @@ export type EditorStateAPI = {
     updateClientController: (nodeId: string, controller: string[]) => void;
     updateClientSchema: (nodeId: string, schema: string | undefined) => void;
     
-    // Group actions
-    updateGroupTitle: (nodeId: string, title: string) => void;
-    updateGroupDescription: (nodeId: string, description: string | undefined) => void;
-    addNodeToGroup: (groupId: string, nodeId: string) => void;
-    removeNodeFromGroup: (groupId: string, nodeId: string) => void;
+    // Workflow node actions
+    updateNodeThen: (nodeId: string, then: string | undefined) => void;
     
     // Reference actions
     addCodeReference: (codeUuid: string, nodeId: string) => void;
@@ -149,7 +148,7 @@ export type EditorAction =
     | { type: "edit"; payload: { codeUuid: string; code: string } }
     | { type: "loaded"; payload: { codeUuid: string; code: string } }
     | { type: "delete"; payload: string }
-    | { type: "createNode"; payload: { nodeType: "trigger" | "team" | "state" | "function" | "display" | "signal" | "group"; nodeName: string } }
+    | { type: "createNode"; payload: { nodeType: "trigger" | "team" | "state" | "function" | "display" | "signal" | "race" | "switch" | "call"; nodeName: string } }
     | { type: "openNode"; payload?: string }
     | { type: "closeNode"; payload: string }
     | { type: "openCode"; payload: string }
@@ -162,6 +161,7 @@ export type EditorAction =
     | { type: "removeTriggerCondition"; payload: { nodeId: string; conditionPath: string[] } }
     | { type: "addTriggerCondition"; payload: { nodeId: string; conditionPath: string[] } }
     | { type: "updateTriggerTriggerOn"; payload: { nodeId: string; triggerOn: "change" | "frame" } }
+    | { type: "updateTriggerThen"; payload: { nodeId: string; then: string | undefined } }
     | { type: "persist"; payload: string }
     | { type: "updateFunctionParameters"; payload: { nodeId: string; parameters: { name: string; typeString: string }[] } }
     | { type: "updateSignalTypeString"; payload: { nodeId: string; typeString: string } }
@@ -180,7 +180,4 @@ export type EditorAction =
     | { type: "updateNode"; payload: { nodeId: string; node: WorkspaceNode } }
     | { type: "updateClientController"; payload: { nodeId: string; controller: string[] } }
     | { type: "updateClientSchema"; payload: { nodeId: string; schema: string | undefined } }
-    | { type: "updateGroupTitle"; payload: { nodeId: string; title: string } }
-    | { type: "updateGroupDescription"; payload: { nodeId: string; description: string | undefined } }
-    | { type: "addNodeToGroup"; payload: { groupId: string; nodeId: string } }
-    | { type: "removeNodeFromGroup"; payload: { groupId: string; nodeId: string } };
+    | { type: "updateNodeThen"; payload: { nodeId: string; then: string | undefined } };

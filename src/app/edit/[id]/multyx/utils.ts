@@ -1,4 +1,5 @@
-import type { WorkspaceFunction, WorkspaceTeam, WorkspaceState, WorkspaceTrigger, WorkspaceDisplay, WorkspaceClient } from "~/lib/types";
+import type { WorkspaceFunction, WorkspaceTeam, WorkspaceState, WorkspaceDisplay, WorkspaceClient, WorkspaceCode } from "~/lib/types";
+import { isBasisNode, isWorkflowNode } from "~/lib/types";
 import type { WorkspaceNode } from "./reducer/types";
 
 export function getNodeFromCodeUuid(codeUuid: string, nodes: Record<string, WorkspaceNode>) {
@@ -7,14 +8,11 @@ export function getNodeFromCodeUuid(codeUuid: string, nodes: Record<string, Work
     });
 }
 
-export function getCodeObject(codeUuid: string, nodes: WorkspaceNode[]): WorkspaceNode<"trigger">["node"]["code"] | undefined {
-    for(const node of nodes) {
+export function getCodeObject(codeUuid: string, nodes: WorkspaceNode[]): WorkspaceCode | undefined {
+    for(const node of nodes) {  
         if(node.nodeType == "function") {
             const functionNode = node.node as WorkspaceFunction;
             if(functionNode.code.uuid == codeUuid) return functionNode.code;
-        } else if(node.nodeType == "trigger") {
-            const triggerNode = node.node as WorkspaceTrigger;
-            if(triggerNode.code.uuid == codeUuid) return triggerNode.code;
         } else if(node.nodeType == "team") {
             const teamNode = node.node as WorkspaceTeam;
             if(teamNode.events.join.uuid == codeUuid) return teamNode.events.join;
@@ -43,9 +41,6 @@ export function getAllCodes(node: WorkspaceNode): { uuid: string; codeName: stri
     if(node.nodeType == "function") {
         const functionNode = node.node as WorkspaceFunction;
         return [{ uuid: functionNode.code.uuid, codeName: "Function", language: "ts" as const, references: functionNode.code.references, async: functionNode.code.async }];
-    } else if(node.nodeType == "trigger") {
-        const triggerNode = node.node as WorkspaceTrigger;
-        return [{ uuid: triggerNode.code.uuid, codeName: "Trigger", language: "ts" as const, references: triggerNode.code.references, async: triggerNode.code.async }];
     } else if(node.nodeType == "team") {
         const teamNode = node.node as WorkspaceTeam;
         return [
@@ -99,7 +94,7 @@ export function capitalize(str: string) {
     return str.charAt(0).toUpperCase() + str.slice(1);
 }
 
-function TypeToBorderColor(type: string) {
+export function TypeToBorderColor(type: string) {
     if(type === "Client") return "border-cyan-500";
     if(type === "Client[]") return "border-cyan-500";
     if(type === "Team") return "border-emerald-500";
@@ -108,12 +103,14 @@ function TypeToBorderColor(type: string) {
     if(type === "Trigger") return "border-fuchsia-500";
     if(type === "Display") return "border-amber-500";
     if(type === "Signal") return "border-slate-400";
-    if(type === "Group") return "border-purple-500";
+    if(type === "Race") return "border-orange-500";
+    if(type === "Switch") return "border-indigo-500";
+    if(type === "Call") return "border-green-500";
     if(type === "Multyx") return "border-purple-500";
     return "border-m-black dark:border-m-white";
 }
 
-function TypeToBgColor(type: string) {
+export function TypeToBgColor(type: string) {
     if(type === "Client") return "bg-cyan-500/50";
     if(type === "Client[]") return "bg-cyan-500/50";
     if(type === "Team") return "bg-emerald-500/50";
@@ -122,12 +119,14 @@ function TypeToBgColor(type: string) {
     if(type === "Trigger") return "bg-fuchsia-500/50";
     if(type === "Display") return "bg-amber-500/50";
     if(type === "Signal") return "bg-slate-400/50";
-    if(type === "Group") return "bg-purple-500/50";
+    if(type === "Race") return "bg-orange-500/50";
+    if(type === "Switch") return "bg-indigo-500/50";
+    if(type === "Call") return "bg-green-500/50";
     if(type === "Multyx") return "bg-purple-500/50";
     return "bg-m-black dark:bg-m-white";
 }
 
-function TypeToTextColor(type: string) {
+export function TypeToTextColor(type: string) {
     if(type === "Client") return "text-cyan-500";
     if(type === "Client[]") return "text-cyan-500";
     if(type === "Team") return "text-emerald-500";
@@ -136,7 +135,9 @@ function TypeToTextColor(type: string) {
     if(type === "Trigger") return "text-fuchsia-500";
     if(type === "Display") return "text-amber-500";
     if(type === "Signal") return "text-slate-400";
-    if(type === "Group") return "text-purple-500";
+    if(type === "Race") return "text-orange-500";
+    if(type === "Switch") return "text-indigo-500";
+    if(type === "Call") return "text-green-500";
     if(type === "Multyx") return "text-purple-500";
     return "text-m-black dark:text-m-white";
 }
@@ -150,4 +151,7 @@ export function MultyxTypeToColor(type: string, styles: string[]) {
     if(styles.includes("border")) AddColor(TypeToBorderColor(nType));
     return colors.join(" ");
 }
+
+// Re-export the helper functions from types.ts for convenience
+export { isBasisNode, isWorkflowNode };
 

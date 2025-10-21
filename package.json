@@ -60,6 +60,7 @@
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
     "constrained-editor-plugin": "^1.4.0",
+    "dagre": "^0.8.5",
     "date-fns": "^4.1.0",
     "devicons-react": "^1.4.0",
     "drizzle-orm": "^0.33.0",
@@ -89,6 +90,7 @@
     "zod": "^3.23.3"
   },
   "devDependencies": {
+    "@types/dagre": "^0.7.53",
     "@types/eslint": "^8.56.10",
     "@types/lunr": "^2.3.7",
     "@types/memcached": "^2.2.10",

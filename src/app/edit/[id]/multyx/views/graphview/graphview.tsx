@@ -24,7 +24,7 @@ function GraphViewContent() {
     const { state, editor } = useEditor();
     const { setViewport, fitView } = useReactFlow();
     const [contextMenu, setContextMenu] = useState<{ x: number; y: number; nodeId: string } | null>(null);
-+
+
     // Inject custom styles for dark mode controls
     useEffect(() => {
         const style = document.createElement('style');
@@ -40,12 +40,12 @@ function GraphViewContent() {
     const nodes: Node[] = useMemo(() => {
         return extractNodesFromWorkflow(Object.values(state.nodes), editor.openNode, state.activeTab, editor.setActiveTab);
     }, [state.nodes, editor.openNode, state.activeTab, editor.setActiveTab]);
-
+    
     // Extract edges from trigger conditions and code references
     const edges: Edge[] = useMemo(() => {
         const references = state.currentCode?.references ?? {};
-        return extractEdgesFromWorkflow(Object.values(state.nodes), references);
-    }, [state.nodes, state.currentCode?.references]);
+        return extractEdgesFromWorkflow(Object.values(state.nodes), references, state.activeTab);
+    }, [state.nodes, state.currentCode?.references, state.activeTab]);
 
     // Fit view on mount and when nodes change
     useEffect(() => {
@@ -82,6 +82,20 @@ function GraphViewContent() {
         setContextMenu(null);
     };
 
+    // Handle edge click for deletion
+    const handleEdgeClick = (event: React.MouseEvent, edge: Edge) => {
+        event.stopPropagation();
+        // TODO: Show confirmation dialog and delete edge
+        console.log('Edge clicked for deletion:', edge.id);
+    };
+
+    // Handle connection creation
+    const handleConnect = (params: any) => {
+        console.log('Connection created:', params);
+        // TODO: Update source node's "then" field or actionUuid
+        editor.updateNodeThen(params.source, params.target);
+    };
+
     return (
         <div className="w-full h-full flex flex-col">
             {/* Tab Navigation */}
@@ -96,25 +110,16 @@ function GraphViewContent() {
                     nodes={nodes}
                     edges={edges}
                     nodeTypes={nodeTypes}
-                    fitView
                     edgeTypes={edgeTypes}
-                    connectionLineComponent={FloatingConnectionLine}
-                    className="bg-gray-50 dark:bg-gray-900"
-                    proOptions={{ hideAttribution: true }}
-                    nodesDraggable={true}
-                    nodesConnectable={false}
-                    elementsSelectable={true}
-                    selectNodesOnDrag={false}
+                    fitView
                     onNodeContextMenu={handleNodeContextMenu}
                     onPaneClick={handlePaneClick}
+                    onEdgeClick={handleEdgeClick}
+                    onConnect={handleConnect}
+                    connectionLineComponent={FloatingConnectionLine}
+                    defaultViewport={{ x: 0, y: 0, zoom: 1 }}
                 >
-                    <Background 
-                        variant={BackgroundVariant.Dots} 
-                        gap={20} 
-                        size={1}
-                        color="#e5e7eb"
-                        className="dark:opacity-30"
-                    />
+                    <Background variant={BackgroundVariant.Dots} gap={20} size={1} />
                     <CustomControls />
                 </ReactFlow>
                 
@@ -134,10 +139,8 @@ function GraphViewContent() {
 
 export default function GraphView() {
     return (
-        <div className="w-full h-full bg-m-primary-ultrashallow/20">
-            <ReactFlowProvider>
-                <GraphViewContent />
-            </ReactFlowProvider>
-        </div>
+        <ReactFlowProvider>
+            <GraphViewContent />
+        </ReactFlowProvider>
     );
 }

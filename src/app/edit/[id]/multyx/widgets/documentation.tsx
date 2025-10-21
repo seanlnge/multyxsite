@@ -2,11 +2,10 @@
 
 import { useState, useEffect } from "react";
 import Markdown from "~/app/documentation/markdown";
-
-type NodeType = "trigger" | "team" | "state" | "function" | "display" | "client" | "signal" | "group";
+import type { NodeType } from "../reducer/types";
 
 interface DocumentationWidgetProps {
-    nodeType: NodeType | null;
+    nodeType: NodeType;
     onClose?: () => void;
 }
 

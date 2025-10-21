@@ -1,7 +1,7 @@
 import { useReducer, useRef, useMemo, useEffect } from "react";
-import type { WorkspaceTrigger, WorkspaceClient, WorkspaceGroup } from "~/lib/types";
+import type { WorkspaceTrigger, WorkspaceClient } from "~/lib/types";
 import { getAllCodes, getCodeObject } from "../utils";
-import type { EditorAction, EditorState, EditorStateAPI, WorkspaceCode, WorkspaceNode } from "./types";
+import type { EditorAction, EditorState, EditorStateAPI, NodeType, WorkspaceCode, WorkspaceNode } from "./types";
 import { addDeletion, createNodeHash } from "./changes";
 import { api } from "~/trpc/react";
 import { createNode } from "./generate";
@@ -474,6 +474,17 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
 
             return { ...state };
         }
+
+        case "updateTriggerThen": {
+            const { nodeId, then } = action.payload;
+            const node = state.nodes[nodeId];
+            if (!node || node.nodeType !== "trigger") return state;
+            
+            // Update the then field
+            (node.node as WorkspaceTrigger).then = then;
+
+            return { ...state };
+        }
         
         case "persist": {
             const codeUuid = action.payload;
@@ -693,48 +704,17 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             return { ...state };
         }
         
-        case "updateGroupTitle": {
-            const { nodeId, title } = action.payload;
+        case "updateNodeThen": {
+            const { nodeId, then } = action.payload;
             const node = state.nodes[nodeId];
-            if (!node || node.nodeType !== "group") return state;
-                
-            const group = node.node as WorkspaceGroup;
-            group.title = title;
+            if (!node) return state;
             
-            return { ...state };
-        }
-        
-        case "updateGroupDescription": {
-            const { nodeId, description } = action.payload;
-            const node = state.nodes[nodeId];
-            if (!node || node.nodeType !== "group") return state;
-                
-            const group = node.node as WorkspaceGroup;
-            group.description = description;
-            
-            return { ...state };
-        }
-        
-        case "addNodeToGroup": {
-            const { groupId, nodeId } = action.payload;
-            const groupNode = state.nodes[groupId];
-            if (!groupNode || groupNode.nodeType !== "group") return state;
-            
-            const group = groupNode.node as WorkspaceGroup;
-            if (!group.references.includes(nodeId)) {
-                group.references = [...group.references, nodeId];
+            // Update the then field for workflow nodes
+            if (node.nodeType === "trigger") {
+                (node.node as WorkspaceTrigger).then = then;
+            } else if (node.nodeType === "call") {
+                (node.node as any).then = then;
             }
-            
-            return { ...state };
-        }
-        
-        case "removeNodeFromGroup": {
-            const { groupId, nodeId } = action.payload;
-            const groupNode = state.nodes[groupId];
-            if (!groupNode || groupNode.nodeType !== "group") return state;
-            
-            const group = groupNode.node as WorkspaceGroup;
-            group.references = group.references.filter(ref => ref !== nodeId);
             
             return { ...state };
         }
@@ -764,7 +744,7 @@ export function useEditorState(
         cameraY: 0,
         cameraZoom: 1,
         nodeView: "graph" as const,
-        activeTab: "main",
+        activeTab: "basis",
         error: undefined,
         success: undefined,
         modalOpen: false,
@@ -821,7 +801,7 @@ export function useEditorState(
             // Note: This will use the current state at the time of execution
             // If you need to access current state, use getState() instead
         },
-        createNode: (nodeType: "trigger" | "team" | "state" | "function" | "display" | "signal" | "group", nodeName: string) => 
+        createNode: (nodeType: Exclude<NodeType, "client">, nodeName: string) => 
             dispatch({ type: "createNode", payload: { nodeType, nodeName } }),
         updateNodeName: (nodeId: string, nodeName: string) => 
             dispatch({ type: "updateNodeName", payload: { nodeId, nodeName } }),
@@ -832,15 +812,11 @@ export function useEditorState(
         updateClientSchema: (nodeId: string, schema: string | undefined) => 
             dispatch({ type: "updateClientSchema", payload: { nodeId, schema } }),
         
-        // Group actions
-        updateGroupTitle: (nodeId: string, title: string) => 
-            dispatch({ type: "updateGroupTitle", payload: { nodeId, title } }),
-        updateGroupDescription: (nodeId: string, description: string | undefined) => 
-            dispatch({ type: "updateGroupDescription", payload: { nodeId, description } }),
-        addNodeToGroup: (groupId: string, nodeId: string) => 
-            dispatch({ type: "addNodeToGroup", payload: { groupId, nodeId } }),
-        removeNodeFromGroup: (groupId: string, nodeId: string) => 
-            dispatch({ type: "removeNodeFromGroup", payload: { groupId, nodeId } }),
+        // Workflow node actions
+        updateTriggerThen: (nodeId: string, then: string | undefined) => 
+            dispatch({ type: "updateTriggerThen", payload: { nodeId, then } }),
+        updateNodeThen: (nodeId: string, then: string | undefined) => 
+            dispatch({ type: "updateNodeThen", payload: { nodeId, then } }),
         
         // Code actions
         edit: (codeUuid: string, code: string) => 

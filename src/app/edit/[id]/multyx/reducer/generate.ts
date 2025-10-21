@@ -14,7 +14,7 @@ const GenerateCode = (code: string, fromNode: string, uuid: string, codeName: st
     async: false
 });
 
-export function createNode(nodeType: "team" | "state" | "function" | "trigger" | "display" | "signal" | "group", nodeName: string, workspaceId: number): { node: WorkspaceNode | undefined, codes: WorkspaceCode[] } {
+export function createNode(nodeType: "team" | "state" | "function" | "trigger" | "display" | "signal" | "race" | "switch" | "call", nodeName: string, workspaceId: number): { node: WorkspaceNode | undefined, codes: WorkspaceCode[] } {
     switch(nodeType) {
         case "function": {
             const nodeId = randomUUID();
@@ -95,7 +95,6 @@ export function createNode(nodeType: "team" | "state" | "function" | "trigger" |
 
         case "trigger": {
             const nodeId = randomUUID();
-            const triggerCodeUuid = randomUUID();
 
             return {
                 node: {
@@ -104,7 +103,6 @@ export function createNode(nodeType: "team" | "state" | "function" | "trigger" |
                     nodeName,
                     workspaceId,
                     node: {
-                        code: {uuid: triggerCodeUuid, references: [], language: "ts", async: false },
                         condition: {
                             positive: true,
                             and: null,
@@ -112,12 +110,11 @@ export function createNode(nodeType: "team" | "state" | "function" | "trigger" |
                             uuid: "multyx",
                             state: "update"
                         },
-                        triggerOn: "frame"
+                        triggerOn: "frame",
+                        then: undefined
                     }
                 },
-                codes: [
-                    GenerateCode("// Trigger: " + nodeName + "\n// Add your trigger logic here\n\n", nodeId, triggerCodeUuid, "Trigger")
-                ]
+                codes: []
             }
         }
 
@@ -163,21 +160,55 @@ export function createNode(nodeType: "team" | "state" | "function" | "trigger" |
             }
         }
         
-        case "group": {
+        case "race": {
             const nodeId = randomUUID();
             return {
                 node: {
                     nodeId,
-                    nodeType: "group" as const,
-                    nodeName,
+                    nodeType: "race" as const,
+                    nodeName: "", // Workflow nodes don't have names
                     workspaceId,
                     node: {
-                        title: nodeName,
-                        description: undefined,
-                        references: [] // Empty by default
+                        functions: [] // Empty by default
                     }
                 },
-                codes: [] // Group nodes don't have code
+                codes: [] // Race nodes don't have code
+            }
+        }
+
+        case "switch": {
+            const nodeId = randomUUID();
+            return {
+                node: {
+                    nodeId,
+                    nodeType: "switch" as const,
+                    nodeName: "", // Workflow nodes don't have names
+                    workspaceId,
+                    node: {
+                        source: "multyx", // Default to multyx
+                        cases: [], // Empty by default
+                        defaultAction: undefined // No default action
+                    }
+                },
+                codes: [] // Switch nodes don't have code
+            }
+        }
+
+        case "call": {
+            const nodeId = randomUUID();
+            return {
+                node: {
+                    nodeId,
+                    nodeType: "call" as const,
+                    nodeName: "", // Workflow nodes don't have names
+                    workspaceId,
+                    node: {
+                        functionUuid: "", // Will be set by user
+                        arguments: [], // Empty by default
+                        then: undefined
+                    }
+                },
+                codes: [] // Call nodes don't have code
             }
         }
 

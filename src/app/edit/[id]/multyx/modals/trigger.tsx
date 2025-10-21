@@ -11,6 +11,13 @@ import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import { Accordion, AccordionTrigger, AccordionContent, AccordionItem } from "~/app/components/ui/accordion";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "~/app/components/ui/tabs";
 import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "~/app/components/ui/select";
+import {
     AlertDialog,
     AlertDialogAction,
     AlertDialogCancel,
@@ -358,11 +365,7 @@ function TruthTable({ condition, nodes }: { condition: Condition, nodes: Record<
 export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> }) {
     const { state, editor } = useEditor();
     
-    useEffect(() => {
-        if(state.currentNode && state.currentNode.nodeId === node.nodeId && node.nodeType === "trigger") {
-            editor.openCode(node.node.code.uuid);
-        }
-    }, [node.node.code.uuid, state.currentNode, node.nodeId, node.nodeType, editor]);
+    // No code to open for triggers anymore
     
     // If the node is not a trigger or the current node is not the node, return null
     if(!state.currentNode || node.nodeType != "trigger") return null;
@@ -451,6 +454,32 @@ export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> 
                                 </div>
                             </TabsContent>
                         </Tabs>
+                    </AccordionContent>
+                </AccordionItem>
+                <AccordionItem value="then">
+                    <AccordionTrigger className="font-semibold text-lg">Then</AccordionTrigger>
+                    <AccordionContent>
+                        <div className="text-sm text-gray-600 mb-2">
+                            Choose the next workflow step when this trigger's condition is true
+                        </div>
+                        <Select 
+                            value={node.node.then ?? ""}
+                            onValueChange={(value) => editor.updateTriggerThen(node.nodeId, value === "" ? undefined : value)}
+                        >
+                            <SelectTrigger>
+                                <SelectValue placeholder="No next step (finish workflow)" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="">No next step (finish workflow)</SelectItem>
+                                {Object.values(state.nodes)
+                                    .filter(n => ["trigger", "call", "switch", "race"].includes(n.nodeType))
+                                    .map((workflowNode) => (
+                                        <SelectItem key={workflowNode.nodeId} value={workflowNode.nodeId}>
+                                            {workflowNode.nodeType.charAt(0).toUpperCase() + workflowNode.nodeType.slice(1)}
+                                        </SelectItem>
+                                    ))}
+                            </SelectContent>
+                        </Select>
                     </AccordionContent>
                 </AccordionItem>
             </Accordion>

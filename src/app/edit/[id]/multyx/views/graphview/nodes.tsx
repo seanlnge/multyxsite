@@ -1,147 +1,144 @@
+"use client";
+
+import { memo } from "react";
+import { Handle, Position, type NodeProps, type Node as ReactFlowNode } from '@xyflow/react';
 import type { WorkspaceNode } from "../../reducer/types";
-import { Handle, Position } from "@xyflow/react";
-import type { Node, NodeTypes } from "@xyflow/react";
-import { getCircularPosition } from "./positions";
-import { MultyxTypeToColor } from "../../utils";
-import { useReactFlow } from "@xyflow/react";
-import { useMemo } from "react";
+import { TypeToBgColor, TypeToBorderColor, TypeToTextColor } from "../../utils";
+import { getWorkflowLayout } from "./layout";
+import RaceNode from "./racenode";
+import SwitchNode from "./switchnode";
+import TriggerNode from "./triggernode";
+import CallNode from "./callnode";
 
-function CustomNode({ data, id }: { data: { label: string; nodeType: string; onNodeClick?: (nodeId: string) => void; onSwitchToGroup?: (groupId: string) => void; groupData?: { title: string; description?: string; references: string[]; allNodes: WorkspaceNode[] } }, id: string }) {
-    const { setCenter, getInternalNode } = useReactFlow();
-    
-    const handleNodeClick = () => {
-        // If this is a group node, switch to group tab when clicked
-        if (data.nodeType === 'group' && data.onSwitchToGroup) {
-            data.onSwitchToGroup(`group-${id}`);
-        } else {
-            data.onNodeClick?.(id);
-        }
-    };
-    
-    const handleNodeDoubleClick = () => {
-        // Center the node on the screen
-        const internalNode = getInternalNode(id);
-        if(internalNode) {
-            const x = internalNode.position.x + (internalNode.measured?.width ?? 0) / 2;
-            const y = internalNode.position.y + (internalNode.measured?.height ?? 0) / 2;
-            void setCenter(x, y, { duration: 800, zoom: 1.5 });
-        }
-    };
+interface CustomNodeData {
+    label: string;
+    nodeType: string;
+    onNodeClick?: (nodeId: string) => void;
+    onSwitchToGroup?: (groupId: string) => void;
+    node?: WorkspaceNode;
+}
 
-    const sysType = data.nodeType.charAt(0).toUpperCase() + data.nodeType.slice(1);
+interface WorkflowNodeData {
+    node: WorkspaceNode;
+    onNodeClick?: (nodeId: string) => void;
+    onHoverCondition?: (nodeId: string | null) => void;
+    allNodes?: Record<string, WorkspaceNode>;
+}
+
+// Helper function to get circular position
+function getCircularPosition(index: number, total: number, radius: number): { x: number; y: number } {
+    if (total === 0) return { x: 0, y: 0 };
     
-    // Get the actual nodes that are in this group (for group nodes)
-    const groupNodes = useMemo(() => {
-        if (data.nodeType !== 'group' || !data.groupData) return [];
-        return data.groupData.references
-            .map(refId => data.groupData!.allNodes.find(n => n.nodeId === refId))
-            .filter(Boolean) as WorkspaceNode[];
-    }, [data.nodeType, data.groupData]);
+    const angle = (index / total) * 2 * Math.PI - Math.PI / 2; // Start from top
+    return {
+        x: Math.cos(angle) * radius,
+        y: Math.sin(angle) * radius
+    };
+}
+
+function CustomNode({ data }: NodeProps) {
+    const { label, nodeType, onNodeClick } = data as unknown as CustomNodeData;
     
-    // Use slate-500 styling for group nodes, otherwise use the normal color scheme
-    const isGroup = data.nodeType === 'group';
-    const bgColor = isGroup ? 'bg-slate-500/50 border-slate-600' : MultyxTypeToColor(sysType, ["bg", "border"]);
-    const textColor = isGroup ? 'text-slate-200' : MultyxTypeToColor(sysType, ["text"]);
-    const displayLabel = isGroup ? (data.groupData?.title || data.label) : data.label;
-    const displayType = isGroup ? 'Group' : sysType;
+    // Determine if this is a workflow node (should not show label)
+    const isWorkflowNode = ['race', 'switch', 'trigger', 'call'].includes(nodeType);
     
     return (
-        <div 
-            className={`px-4 py-2 font-header shadow-lg rounded-lg w-[120px] relative cursor-pointer hover:shadow-xl transition-shadow ${bgColor}`}
-            onClick={handleNodeClick}
-            onDoubleClick={handleNodeDoubleClick}
+        <div
+            className={`min-w-[120px] p-3 rounded-lg border-2 shadow-lg cursor-pointer transition-all hover:shadow-xl ${TypeToBgColor(nodeType)} ${TypeToBorderColor(nodeType)}`}
+            onClick={() => onNodeClick?.((data as unknown as CustomNodeData).node?.nodeId || '')}
         >
-            <div className={`text-sm font-medium truncate`}>
-                {displayLabel}
-            </div>
-            <Handle
-                type="source"
-                position={Position.Bottom}
-                id="source"
-                style={{ opacity: 0 }}
-            />
-            <Handle
-                type="target"
-                position={Position.Top}
-                id="target"
-                style={{ opacity: 0 }}
-            />
-            <div className={`ml-auto text-xs ${textColor}`}>
-                {displayType}
-            </div>
-            {isGroup && (
-                <div className="text-xs text-slate-300 mt-1">
-                    {groupNodes.length} nodes
+            <Handle type="target" position={Position.Top} className="w-3 h-3 bg-gray-400" />
+            
+            <div className="flex flex-col items-center gap-1">
+                <div className={`text-sm font-semibold ${TypeToTextColor(nodeType)}`}>
+                    {nodeType.charAt(0).toUpperCase() + nodeType.slice(1)}
                 </div>
-            )}
+                
+                {/* Only show label for basis nodes */}
+                {!isWorkflowNode && label && (
+                    <div className="text-xs text-gray-600 dark:text-gray-400 text-center truncate max-w-[100px]">
+                        {label}
+                    </div>
+                )}
+            </div>
+            
+            <Handle type="source" position={Position.Bottom} className="w-3 h-3 bg-gray-400" />
         </div>
     );
-};
-
+}
 
 // Define nodeTypes outside of component to prevent recreation on every render
-export const nodeTypes: NodeTypes = {
+export const nodeTypes = {
     custom: CustomNode,
+    raceNode: RaceNode,
+    switchNode: SwitchNode,
+    triggerNode: TriggerNode,
+    callNode: CallNode,
 };
 
-export function extractNodesFromWorkflow(nodes: WorkspaceNode[], onNodeClick?: (nodeId: string) => void, activeTab?: string, onSwitchToGroup?: (groupId: string) => void): Node[] {
-    // If viewing a specific group tab, show only the nodes in that group
-    if (activeTab && activeTab.startsWith('group-')) {
-        const groupId = activeTab.replace('group-', '');
-        const groupNode = nodes.find(n => n.nodeId === groupId);
-        if (groupNode && groupNode.nodeType === 'group') {
-            const group = groupNode.node as any;
-            const containedNodes = group.references
-                ?.map((refId: string) => nodes.find(n => n.nodeId === refId))
-                .filter(Boolean) as WorkspaceNode[] || [];
+export function extractNodesFromWorkflow(
+    nodes: WorkspaceNode[], 
+    onNodeClick?: (nodeId: string) => void, 
+    activeTab?: string, 
+    onSwitchToGroup?: (groupId: string) => void
+): ReactFlowNode[] {
+    // Filter nodes based on active tab
+    let filteredNodes = nodes;
+    
+    if (activeTab === 'basis') {
+        // Show only basis nodes (client, team, state, signal, display, function)
+        filteredNodes = nodes.filter(node => 
+            ['client', 'team', 'state', 'signal', 'display', 'function'].includes(node.nodeType)
+        );
+        
+        // Use circular layout for basis nodes
+        const sortedNodes = filteredNodes.sort((a, b) => a.nodeId.localeCompare(b.nodeId));
+        const radius = Math.max(200, 150 + sortedNodes.length * 15);
+        
+        return sortedNodes.map((node, index) => {
+            const position = getCircularPosition(index, sortedNodes.length, radius);
             
-            // Layout contained nodes in a circle
-            const radius = Math.max(150, 100 + containedNodes.length * 10);
-            const workflowNodes: Node[] = [];
-            
-            containedNodes.forEach((node, index) => {
-                const position = getCircularPosition(index, containedNodes.length, radius);
-                
-                workflowNodes.push({
-                    id: node.nodeId,
-                    type: 'custom',
-                    position,
-                    data: { 
-                        label: node.nodeName, 
-                        nodeType: node.nodeType, 
-                        onNodeClick,
-                        onSwitchToGroup,
-                        ...(node.nodeType === 'group' && {
-                            groupData: {
-                                title: (node.node as any).title || node.nodeName,
-                                description: (node.node as any).description,
-                                references: (node.node as any).references || [],
-                                allNodes: nodes
-                            }
-                        })
-                    },
-                });
-            });
-            
-            return workflowNodes;
-        }
+            return {
+                id: node.nodeId,
+                type: 'custom',
+                position,
+                data: { 
+                    label: node.nodeName, 
+                    nodeType: node.nodeType, 
+                    onNodeClick,
+                    onSwitchToGroup,
+                    node: node,
+                },
+            };
+        });
+        
+    } else if (activeTab === 'workflow') {
+        // Show only workflow nodes (race, switch, trigger, call)
+        filteredNodes = nodes.filter(node => 
+            ['race', 'switch', 'trigger', 'call'].includes(node.nodeType)
+        );
+        
+        // Use dagre layout for workflow nodes
+        const nodeData: Record<string, WorkflowNodeData> = {};
+        filteredNodes.forEach(node => {
+            nodeData[node.nodeId] = {
+                node,
+                onNodeClick,
+                allNodes: nodes.reduce((acc, n) => ({ ...acc, [n.nodeId]: n }), {}),
+            };
+        });
+        
+        return getWorkflowLayout(filteredNodes, nodeData);
     }
     
-    // Main view: show all nodes
-    const nodesToLayout = nodes;
-    
-    // Sort nodes by nodeId for consistent positioning
-    const sortedNodes = nodesToLayout.sort((a, b) => a.nodeId.localeCompare(b.nodeId));
-    
-    // Calculate radius based on number of nodes
+    // If activeTab is undefined or 'all', show all nodes with circular layout
+    const sortedNodes = filteredNodes.sort((a, b) => a.nodeId.localeCompare(b.nodeId));
     const radius = Math.max(200, 150 + sortedNodes.length * 15);
     
-    const workflowNodes: Node[] = [];
-    
-    sortedNodes.forEach((node, index) => {
+    return sortedNodes.map((node, index) => {
         const position = getCircularPosition(index, sortedNodes.length, radius);
         
-        workflowNodes.push({
+        return {
             id: node.nodeId,
             type: 'custom',
             position,
@@ -150,17 +147,8 @@ export function extractNodesFromWorkflow(nodes: WorkspaceNode[], onNodeClick?: (
                 nodeType: node.nodeType, 
                 onNodeClick,
                 onSwitchToGroup,
-                ...(node.nodeType === 'group' && {
-                    groupData: {
-                        title: (node.node as any).title || node.nodeName,
-                        description: (node.node as any).description,
-                        references: (node.node as any).references || [],
-                        allNodes: nodes
-                    }
-                })
+                node: node,
             },
-        });
+        };
     });
-
-    return workflowNodes;
 };

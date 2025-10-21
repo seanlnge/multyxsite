@@ -1,15 +1,12 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { X } from "lucide-react";
 import { useEditor } from "../../reducer/provider";
-import type { WorkspaceNode } from "../../reducer/types";
 
 interface Tab {
     id: string;
     label: string;
-    type: "main" | "group";
-    groupId?: string;
+    type: "basis" | "workflow";
 }
 
 interface GraphTabsProps {
@@ -20,24 +17,20 @@ interface GraphTabsProps {
 export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
     const { state } = useEditor();
     
-    // Create tabs for all groups
-    const groupTabs: Tab[] = Object.values(state.nodes)
-        .filter(node => node.nodeType === 'group')
-        .map(groupNode => ({
-            id: `group-${groupNode.nodeId}`,
-            label: groupNode.nodeName,
-            type: "group" as const,
-            groupId: groupNode.nodeId
-        }));
-    
-    // Create main tab
-    const mainTab: Tab = {
-        id: "main",
-        label: "All Nodes",
-        type: "main"
+    // Create basis and workflow tabs
+    const basisTab: Tab = {
+        id: "basis",
+        label: "Basis Nodes",
+        type: "basis"
     };
     
-    const allTabs = [mainTab, ...groupTabs];
+    const workflowTab: Tab = {
+        id: "workflow",
+        label: "Workflow Nodes",
+        type: "workflow"
+    };
+    
+    const allTabs = [basisTab, workflowTab];
     
     return (
         <div className="flex items-center bg-gray-100 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 overflow-x-auto">
@@ -61,21 +54,6 @@ export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
                     >
                         <span className="truncate max-w-32">{tab.label}</span>
                     </Button>
-                    
-                    {/* Close button for group tabs */}
-                    {tab.type === "group" && (
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            className="opacity-0 group-hover:opacity-100 hover:bg-red-100 dark:hover:bg-red-900/20 hover:text-red-600 dark:hover:text-red-400 p-1 h-6 w-6 rounded-none"
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                // TODO: Implement close tab functionality
-                            }}
-                        >
-                            <X className="w-3 h-3" />
-                        </Button>
-                    )}
                 </div>
             ))}
         </div>

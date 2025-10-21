@@ -104,8 +104,8 @@ export const WorkspaceCodeSchema = z.object({
 
 export const WorkspaceTriggerSchema = z.object({
     condition: WorkspaceTriggerConditionSchema,
-    code: WorkspaceCodeSchema,
     triggerOn: z.enum(["change", "frame"]).default("frame"),
+    then: z.string().optional(),
 });
 
 export const WorkspaceTeamSchema = z.object({
@@ -150,10 +150,29 @@ export const WorkspaceSignalSchema = z.object({
     typeString: z.string(),
 });
 
-export const WorkspaceGroupSchema = z.object({
-    description: z.string().optional(),
-    title: z.string(),
-    references: z.array(z.string()), // Array of node IDs in this group
+export const WorkspaceRaceSchema = z.object({
+    functions: z.array(z.object({
+        functionUuid: z.string(),
+        actionUuid: z.string(),
+    })),
+});
+
+export const WorkspaceSwitchSchema = z.object({
+    source: z.string(), // UUID of state node or function to switch on
+    cases: z.array(z.object({
+        value: z.string(),
+        actionUuid: z.string(),
+    })),
+    defaultAction: z.string().optional(), // UUID of node for default case
+});
+
+export const WorkspaceCallSchema = z.object({
+    functionUuid: z.string(),
+    arguments: z.array(z.object({
+        name: z.string(),
+        value: z.string(),
+    })),
+    then: z.string().optional(),
 });
 
 export type WorkspaceTrigger = z.infer<typeof WorkspaceTriggerSchema>;
@@ -163,8 +182,19 @@ export type WorkspaceFunction = z.infer<typeof WorkspaceFunctionSchema>;
 export type WorkspaceDisplay = z.infer<typeof WorkspaceDisplaySchema>;
 export type WorkspaceClient = z.infer<typeof WorkspaceClientSchema>;
 export type WorkspaceSignal = z.infer<typeof WorkspaceSignalSchema>;
-export type WorkspaceGroup = z.infer<typeof WorkspaceGroupSchema>;
+export type WorkspaceRace = z.infer<typeof WorkspaceRaceSchema>;
+export type WorkspaceSwitch = z.infer<typeof WorkspaceSwitchSchema>;
+export type WorkspaceCall = z.infer<typeof WorkspaceCallSchema>;
 export type WorkspaceCode = z.infer<typeof WorkspaceCodeSchema>;
+
+// Helper functions for node type classification
+export const isBasisNode = (nodeType: string): boolean => {
+    return ["client", "team", "state", "signal", "display", "function"].includes(nodeType);
+};
+
+export const isWorkflowNode = (nodeType: string): boolean => {
+    return ["race", "switch", "trigger", "call"].includes(nodeType);
+};
 
 // Zod schema for workspace node
 export const zodNodeSchema = z.discriminatedUnion("nodeType", [
@@ -233,13 +263,31 @@ export const zodNodeSchema = z.discriminatedUnion("nodeType", [
     }),
     z.object({
         nodeId: z.string(),
-        nodeType: z.literal("group"),
+        nodeType: z.literal("race"),
         nodeName: z.string(),
-        node: WorkspaceGroupSchema,
+        node: WorkspaceRaceSchema,
+        createdAt: z.any(),
+        updatedAt: z.any(),
+        workspaceId: z.number(),
+    }),
+    z.object({
+        nodeId: z.string(),
+        nodeType: z.literal("switch"),
+        nodeName: z.string(),
+        node: WorkspaceSwitchSchema,
+        createdAt: z.any(),
+        updatedAt: z.any(),
+        workspaceId: z.number(),
+    }),
+    z.object({
+        nodeId: z.string(),
+        nodeType: z.literal("call"),
+        nodeName: z.string(),
+        node: WorkspaceCallSchema,
         createdAt: z.any(),
         updatedAt: z.any(),
         workspaceId: z.number(),
     }),
 ]);
 
-export type zodNode = z.infer<typeof zodNodeSchema>; 
+export type zodNode = z.infer<typeof zodNodeSchema>;

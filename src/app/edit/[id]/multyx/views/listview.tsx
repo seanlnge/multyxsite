@@ -9,34 +9,56 @@ import { useEditor } from "../reducer/provider";
 export default function ListView() {
     const { state, editor } = useEditor();
     
+    // Filter nodes based on active tab
+    const filteredNodes = Object.values(state.nodes).filter(node => {
+        if (state.activeTab === 'basis') {
+            return ['client', 'team', 'state', 'signal', 'display', 'function'].includes(node.nodeType);
+        } else if (state.activeTab === 'workflow') {
+            return ['race', 'switch', 'trigger', 'call'].includes(node.nodeType);
+        }
+        return true; // Show all nodes if no specific tab
+    });
+    
     return (
         <ScrollArea className="h-full">
             <div className="flex flex-col gap-2 p-2">
-                { Object.values(state.nodes).map(node => (
-                    <div key={node.nodeId} className="flex flex-row gap-2 p-2 bg-black/10 dark:bg-white/10 rounded-md">
-                        <div className="flex flex-col gap-0 w-64">
-                            <div onClick={() => editor.openNode(node.nodeId)} className="cursor-pointer">
-                                <NodeNameEditor 
-                                    nodeId={node.nodeId} 
-                                    nodeName={node.nodeName} 
-                                >
-                                    <h1 className="truncate hover:underline">
-                                        {node.nodeName}
-                                    </h1>
-                                </NodeNameEditor>
+                { filteredNodes.map(node => {
+                    const isWorkflowNode = ['race', 'switch', 'trigger', 'call'].includes(node.nodeType);
+                    
+                    return (
+                        <div key={node.nodeId} className="flex flex-row gap-2 p-2 bg-black/10 dark:bg-white/10 rounded-md">
+                            <div className="flex flex-col gap-0 w-64">
+                                <div onClick={() => editor.openNode(node.nodeId)} className="cursor-pointer">
+                                    {isWorkflowNode ? (
+                                        <h1 className="truncate hover:underline">
+                                            {node.nodeType.charAt(0).toUpperCase() + node.nodeType.slice(1)}
+                                        </h1>
+                                    ) : (
+                                        <NodeNameEditor 
+                                            nodeId={node.nodeId} 
+                                            nodeName={node.nodeName} 
+                                        >
+                                            <h1 className="truncate hover:underline">
+                                                {node.nodeName}
+                                            </h1>
+                                        </NodeNameEditor>
+                                    )}
+                                </div>
+                                <p className="text-sm text-gray-500 font-medium truncate mt-auto capitalize">
+                                    {isWorkflowNode ? 'Workflow Node' : node.nodeType}
+                                </p>
                             </div>
-                            <p className="text-sm text-gray-500 font-medium truncate mt-auto capitalize">{node.nodeType}</p>
+                            <div className="grid grid-cols-1 grid-rows-2 gap-2 ml-auto items-center justify-center">
+                                <Button className="bg-red-500/10" size="icon" onClick={() => editor.delete(node.nodeId)}>
+                                    <Trash2 className="w-2 h-2 text-red-500" />
+                                </Button>
+                                <Button className="bg-yellow-500/10" size="icon" onClick={() => editor.openNode(node.nodeId)}>
+                                    <Pencil className="w-2 h-2 text-yellow-500" />
+                                </Button>
+                            </div>
                         </div>
-                        <div className="grid grid-cols-1 grid-rows-2 gap-2 ml-auto items-center justify-center">
-                            <Button className="bg-red-500/10" size="icon" onClick={() => editor.delete(node.nodeId)}>
-                                <Trash2 className="w-2 h-2 text-red-500" />
-                            </Button>
-                            <Button className="bg-yellow-500/10" size="icon" onClick={() => editor.openNode(node.nodeId)}>
-                                <Pencil className="w-2 h-2 text-yellow-500" />
-                            </Button>
-                        </div>
-                    </div>
-                )) }
+                    );
+                }) }
             </div>
         </ScrollArea>
     );
