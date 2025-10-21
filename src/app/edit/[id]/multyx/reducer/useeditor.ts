@@ -719,6 +719,49 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             return { ...state };
         }
         
+        case "updateRaceFunction": {
+            const { raceNodeId, functionIndex, actionUuid } = action.payload;
+            const raceNode = state.nodes[raceNodeId];
+            if (!raceNode || raceNode.nodeType !== "race") return state;
+            
+            const updatedRaceNode = { ...raceNode };
+            const raceNodeData = updatedRaceNode.node as any;
+            if (raceNodeData.functions && raceNodeData.functions[functionIndex]) {
+                raceNodeData.functions[functionIndex].actionUuid = actionUuid;
+            }
+            
+            const updatedRaceNodes = { ...state.nodes, [raceNodeId]: updatedRaceNode };
+            return { ...state, nodes: updatedRaceNodes };
+        }
+        
+        case "updateSwitchCase": {
+            const { switchNodeId, caseIndex, caseActionUuid } = action.payload;
+            const switchNode = state.nodes[switchNodeId];
+            if (!switchNode || switchNode.nodeType !== "switch") return state;
+            
+            const updatedSwitchNode = { ...switchNode };
+            const switchNodeData = updatedSwitchNode.node as any;
+            if (switchNodeData.cases && switchNodeData.cases[caseIndex]) {
+                switchNodeData.cases[caseIndex].actionUuid = caseActionUuid;
+            }
+            
+            const updatedSwitchNodes = { ...state.nodes, [switchNodeId]: updatedSwitchNode };
+            return { ...state, nodes: updatedSwitchNodes };
+        }
+        
+        case "updateSwitchDefault": {
+            const { switchNodeIdDefault, defaultActionUuid } = action.payload;
+            const switchNodeDefault = state.nodes[switchNodeIdDefault];
+            if (!switchNodeDefault || switchNodeDefault.nodeType !== "switch") return state;
+            
+            const updatedSwitchNodeDefault = { ...switchNodeDefault };
+            const switchNodeDataDefault = updatedSwitchNodeDefault.node as any;
+            switchNodeDataDefault.defaultAction = defaultActionUuid;
+            
+            const updatedSwitchNodesDefault = { ...state.nodes, [switchNodeIdDefault]: updatedSwitchNodeDefault };
+            return { ...state, nodes: updatedSwitchNodesDefault };
+        }
+        
         default:
             return state;
     }
@@ -817,6 +860,12 @@ export function useEditorState(
             dispatch({ type: "updateTriggerThen", payload: { nodeId, then } }),
         updateNodeThen: (nodeId: string, then: string | undefined) => 
             dispatch({ type: "updateNodeThen", payload: { nodeId, then } }),
+        updateRaceFunction: (raceNodeId: string, functionIndex: number, actionUuid: string | undefined) => 
+            dispatch({ type: "updateRaceFunction", payload: { raceNodeId, functionIndex, actionUuid } }),
+        updateSwitchCase: (switchNodeId: string, caseIndex: number, caseActionUuid: string | undefined) => 
+            dispatch({ type: "updateSwitchCase", payload: { switchNodeId, caseIndex, caseActionUuid } }),
+        updateSwitchDefault: (switchNodeId: string, defaultActionUuid: string | undefined) => 
+            dispatch({ type: "updateSwitchDefault", payload: { switchNodeIdDefault: switchNodeId, defaultActionUuid } }),
         
         // Code actions
         edit: (codeUuid: string, code: string) => 

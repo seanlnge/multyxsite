@@ -23,6 +23,8 @@ interface WorkflowNodeData {
     onNodeClick?: (nodeId: string) => void;
     onHoverCondition?: (nodeId: string | null) => void;
     allNodes?: Record<string, WorkspaceNode>;
+    edges?: any[];
+    onConnect?: (params: any) => void;
 }
 
 // Helper function to get circular position
@@ -38,31 +40,31 @@ function getCircularPosition(index: number, total: number, radius: number): { x:
 
 function CustomNode({ data }: NodeProps) {
     const { label, nodeType, onNodeClick } = data as unknown as CustomNodeData;
-    
-    // Determine if this is a workflow node (should not show label)
-    const isWorkflowNode = ['race', 'switch', 'trigger', 'call'].includes(nodeType);
+    const nodeTypeCapitalized = nodeType.charAt(0).toUpperCase() + nodeType.slice(1);
     
     return (
-        <div
-            className={`min-w-[120px] p-3 rounded-lg border-2 shadow-lg cursor-pointer transition-all hover:shadow-xl ${TypeToBgColor(nodeType)} ${TypeToBorderColor(nodeType)}`}
+        <div 
+            className={`px-4 py-2 font-header shadow-lg rounded-lg w-[120px] relative cursor-pointer hover:shadow-xl transition-shadow ${TypeToBgColor(nodeTypeCapitalized)} ${TypeToBorderColor(nodeTypeCapitalized)}`}
             onClick={() => onNodeClick?.((data as unknown as CustomNodeData).node?.nodeId || '')}
         >
-            <Handle type="target" position={Position.Top} className="w-3 h-3 bg-gray-400" />
-            
-            <div className="flex flex-col items-center gap-1">
-                <div className={`text-sm font-semibold ${TypeToTextColor(nodeType)}`}>
-                    {nodeType.charAt(0).toUpperCase() + nodeType.slice(1)}
-                </div>
-                
-                {/* Only show label for basis nodes */}
-                {!isWorkflowNode && label && (
-                    <div className="text-xs text-gray-600 dark:text-gray-400 text-center truncate max-w-[100px]">
-                        {label}
-                    </div>
-                )}
+            <div className={`text-sm font-medium truncate`}>
+                {label}
             </div>
-            
-            <Handle type="source" position={Position.Bottom} className="w-3 h-3 bg-gray-400" />
+            <Handle
+                type="source"
+                position={Position.Bottom}
+                id="source"
+                style={{ opacity: 0 }}
+            />
+            <Handle
+                type="target"
+                position={Position.Top}
+                id="target"
+                style={{ opacity: 0 }}
+            />
+            <div className={`ml-auto text-xs ${TypeToTextColor(nodeTypeCapitalized)}`}>
+                {nodeTypeCapitalized}
+            </div>
         </div>
     );
 }
@@ -80,7 +82,9 @@ export function extractNodesFromWorkflow(
     nodes: WorkspaceNode[], 
     onNodeClick?: (nodeId: string) => void, 
     activeTab?: string, 
-    onSwitchToGroup?: (groupId: string) => void
+    onSwitchToGroup?: (groupId: string) => void,
+    edges?: any[],
+    onConnect?: (params: any) => void
 ): ReactFlowNode[] {
     // Filter nodes based on active tab
     let filteredNodes = nodes;
@@ -106,7 +110,6 @@ export function extractNodesFromWorkflow(
                     label: node.nodeName, 
                     nodeType: node.nodeType, 
                     onNodeClick,
-                    onSwitchToGroup,
                     node: node,
                 },
             };
@@ -125,6 +128,8 @@ export function extractNodesFromWorkflow(
                 node,
                 onNodeClick,
                 allNodes: nodes.reduce((acc, n) => ({ ...acc, [n.nodeId]: n }), {}),
+                edges: edges || [],
+                onConnect,
             };
         });
         

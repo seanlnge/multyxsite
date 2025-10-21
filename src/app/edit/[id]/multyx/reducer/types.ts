@@ -123,6 +123,9 @@ export type EditorStateAPI = {
     
     // Workflow node actions
     updateNodeThen: (nodeId: string, then: string | undefined) => void;
+    updateRaceFunction: (raceNodeId: string, functionIndex: number, actionUuid: string | undefined) => void;
+    updateSwitchCase: (switchNodeId: string, caseIndex: number, caseActionUuid: string | undefined) => void;
+    updateSwitchDefault: (switchNodeId: string, defaultActionUuid: string | undefined) => void;
     
     // Reference actions
     addCodeReference: (codeUuid: string, nodeId: string) => void;
@@ -180,4 +183,7 @@ export type EditorAction =
     | { type: "updateNode"; payload: { nodeId: string; node: WorkspaceNode } }
     | { type: "updateClientController"; payload: { nodeId: string; controller: string[] } }
     | { type: "updateClientSchema"; payload: { nodeId: string; schema: string | undefined } }
-    | { type: "updateNodeThen"; payload: { nodeId: string; then: string | undefined } };
+    | { type: "updateNodeThen"; payload: { nodeId: string; then: string | undefined } }
+    | { type: "updateRaceFunction"; payload: { raceNodeId: string; functionIndex: number; actionUuid: string | undefined } }
+    | { type: "updateSwitchCase"; payload: { switchNodeId: string; caseIndex: number; caseActionUuid: string | undefined } }
+    | { type: "updateSwitchDefault"; payload: { switchNodeIdDefault: string; defaultActionUuid: string | undefined } };

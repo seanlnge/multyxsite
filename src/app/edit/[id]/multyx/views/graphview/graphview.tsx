@@ -36,16 +36,51 @@ function GraphViewContent() {
         };
     }, []);
 
-    // Convert editor state nodes to ReactFlow nodes
-    const nodes: Node[] = useMemo(() => {
-        return extractNodesFromWorkflow(Object.values(state.nodes), editor.openNode, state.activeTab, editor.setActiveTab);
-    }, [state.nodes, editor.openNode, state.activeTab, editor.setActiveTab]);
-    
     // Extract edges from trigger conditions and code references
     const edges: Edge[] = useMemo(() => {
         const references = state.currentCode?.references ?? {};
         return extractEdgesFromWorkflow(Object.values(state.nodes), references, state.activeTab);
     }, [state.nodes, state.currentCode?.references, state.activeTab]);
+
+    // Handle connection creation
+    const handleConnect = (params: any) => {
+        console.log('Connection created:', params);
+        const { source, target, sourceHandle, targetHandle } = params;
+        
+        // Get the source node to determine its type
+        const sourceNode = state.nodes[source];
+        if (!sourceNode) return;
+        
+        // Handle different node types and their connection logic
+        if (sourceNode.nodeType === "trigger") {
+            // Trigger nodes connect via 'then' field
+            editor.updateNodeThen(source, target);
+        } else if (sourceNode.nodeType === "call") {
+            // Call nodes connect via 'then' field
+            editor.updateNodeThen(source, target);
+        } else if (sourceNode.nodeType === "race") {
+            // Race nodes connect via function actionUuid
+            if (sourceHandle && sourceHandle.startsWith('race-')) {
+                const functionIndex = parseInt(sourceHandle.replace('race-', ''));
+                editor.updateRaceFunction(source, functionIndex, target);
+            }
+        } else if (sourceNode.nodeType === "switch") {
+            // Switch nodes connect via case actionUuid or defaultAction
+            if (sourceHandle && sourceHandle.startsWith('switch-')) {
+                if (sourceHandle === 'switch-default') {
+                    editor.updateSwitchDefault(source, target);
+                } else {
+                    const caseIndex = parseInt(sourceHandle.replace('switch-', ''));
+                    editor.updateSwitchCase(source, caseIndex, target);
+                }
+            }
+        }
+    };
+
+    // Convert editor state nodes to ReactFlow nodes
+    const nodes: Node[] = useMemo(() => {
+        return extractNodesFromWorkflow(Object.values(state.nodes), editor.openNode, state.activeTab, editor.setActiveTab, edges, handleConnect);
+    }, [state.nodes, editor.openNode, state.activeTab, editor.setActiveTab, edges, handleConnect]);
 
     // Fit view on mount and when nodes change
     useEffect(() => {
@@ -89,13 +124,6 @@ function GraphViewContent() {
         console.log('Edge clicked for deletion:', edge.id);
     };
 
-    // Handle connection creation
-    const handleConnect = (params: any) => {
-        console.log('Connection created:', params);
-        // TODO: Update source node's "then" field or actionUuid
-        editor.updateNodeThen(params.source, params.target);
-    };
-
     return (
         <div className="w-full h-full flex flex-col">
             {/* Tab Navigation */}
@@ -117,9 +145,17 @@ function GraphViewContent() {
                     onEdgeClick={handleEdgeClick}
                     onConnect={handleConnect}
                     connectionLineComponent={FloatingConnectionLine}
+                    className="bg-gray-50 dark:bg-gray-900"
+                    proOptions={{ hideAttribution: true }}
                     defaultViewport={{ x: 0, y: 0, zoom: 1 }}
                 >
-                    <Background variant={BackgroundVariant.Dots} gap={20} size={1} />
+                    <Background 
+                        variant={BackgroundVariant.Dots} 
+                        gap={20} 
+                        size={1}
+                        color="#e5e7eb"
+                        className="dark:opacity-30"
+                    />
                     <CustomControls />
                 </ReactFlow>
                 

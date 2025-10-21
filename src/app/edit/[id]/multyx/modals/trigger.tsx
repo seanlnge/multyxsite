@@ -463,14 +463,14 @@ export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> 
                             Choose the next workflow step when this trigger's condition is true
                         </div>
                         <Select 
-                            value={node.node.then ?? ""}
-                            onValueChange={(value) => editor.updateTriggerThen(node.nodeId, value === "" ? undefined : value)}
+                            value={node.node.then ?? "none"}
+                            onValueChange={(value) => editor.updateTriggerThen(node.nodeId, value === "none" ? undefined : value)}
                         >
                             <SelectTrigger>
                                 <SelectValue placeholder="No next step (finish workflow)" />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="">No next step (finish workflow)</SelectItem>
+                                <SelectItem value="none">No next step (finish workflow)</SelectItem>
                                 {Object.values(state.nodes)
                                     .filter(n => ["trigger", "call", "switch", "race"].includes(n.nodeType))
                                     .map((workflowNode) => (
