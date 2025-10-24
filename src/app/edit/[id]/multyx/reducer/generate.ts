@@ -14,7 +14,7 @@ const GenerateCode = (code: string, fromNode: string, uuid: string, codeName: st
     async: false
 });
 
-export function createNode(nodeType: "team" | "state" | "function" | "trigger" | "display" | "signal" | "race" | "switch" | "call", nodeName: string, workspaceId: number): { node: WorkspaceNode | undefined, codes: WorkspaceCode[] } {
+export function createNode(nodeType: "team" | "state" | "function" | "trigger" | "display" | "signal" | "race" | "switch" | "call" | "receiver", nodeName: string, workspaceId: number): { node: WorkspaceNode | undefined, codes: WorkspaceCode[] } {
     switch(nodeType) {
         case "function": {
             const nodeId = randomUUID();
@@ -39,10 +39,6 @@ export function createNode(nodeType: "team" | "state" | "function" | "trigger" |
 
         case "team": {
             const nodeId = randomUUID();
-            const initializeCodeUuid = randomUUID();
-            const joinCodeUuid = randomUUID();
-            const leaveCodeUuid = randomUUID();
-            const updateCodeUuid = randomUUID();
 
             // Generate interface name from node name
             const interfaceName = variableName(nodeName, true);
@@ -54,21 +50,10 @@ export function createNode(nodeType: "team" | "state" | "function" | "trigger" |
                     nodeName,
                     workspaceId,
                     node: {
-                        events: {
-                            initialize: { uuid: initializeCodeUuid, references: [], language: "ts", async: false },
-                            join: { uuid: joinCodeUuid, references: [], language: "ts", async: false },
-                            leave: { uuid: leaveCodeUuid, references: [], language: "ts", async: false },
-                            update: { uuid: updateCodeUuid, references: [], language: "ts", async: false }
-                        },
                         schema: `interface ${interfaceName}Schema {\n\tself: {\n\t\t// Define the schema for ${nodeName}.self\n\t};\n}`
                     }
                 },
-                codes: [
-                    GenerateCode("// This code runs at the beginning\n// Add your initialization logic here", nodeId, initializeCodeUuid, "Initialize"),
-                    GenerateCode("// This code runs when a client joins the team\n// Add your join logic here", nodeId, joinCodeUuid, "Join"),
-                    GenerateCode("// This code runs when a client leaves the team\n// Add your leave logic here", nodeId, leaveCodeUuid, "Leave"),
-                    GenerateCode("// This code runs every frame\n// Add your update logic here", nodeId, updateCodeUuid, "Update")
-                ]
+                codes: []
             }
         }
 
@@ -111,7 +96,9 @@ export function createNode(nodeType: "team" | "state" | "function" | "trigger" |
                             state: "update"
                         },
                         triggerOn: "frame",
-                        then: undefined
+                        then: undefined,
+                        context: undefined,
+                        workflowNodes: []
                     }
                 },
                 codes: []
@@ -169,7 +156,11 @@ export function createNode(nodeType: "team" | "state" | "function" | "trigger" |
                     nodeName: "", // Workflow nodes don't have names
                     workspaceId,
                     node: {
-                        functions: [] // Empty by default
+                        functions: [], // Empty by default
+                        context: {
+                            name: "Result",
+                            type: "any"
+                        }
                     }
                 },
                 codes: [] // Race nodes don't have code
@@ -205,10 +196,35 @@ export function createNode(nodeType: "team" | "state" | "function" | "trigger" |
                     node: {
                         functionUuid: "", // Will be set by user
                         arguments: [], // Empty by default
-                        then: undefined
+                        then: undefined,
+                        context: {
+                            name: "Result",
+                            type: "any"
+                        }
                     }
                 },
                 codes: [] // Call nodes don't have code
+            }
+        }
+        
+        case "receiver": {
+            const nodeId = randomUUID();
+            return {
+                node: {
+                    nodeId,
+                    nodeType: "receiver" as const,
+                    nodeName,
+                    workspaceId,
+                    node: {
+                        context: {
+                            name: "Message",
+                            type: "any"
+                        },
+                        then: undefined,
+                        workflowNodes: []
+                    }
+                },
+                codes: [] // Receiver nodes don't have code
             }
         }
 

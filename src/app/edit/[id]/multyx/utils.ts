@@ -14,11 +14,8 @@ export function getCodeObject(codeUuid: string, nodes: WorkspaceNode[]): Workspa
             const functionNode = node.node as WorkspaceFunction;
             if(functionNode.code.uuid == codeUuid) return functionNode.code;
         } else if(node.nodeType == "team") {
-            const teamNode = node.node as WorkspaceTeam;
-            if(teamNode.events.join.uuid == codeUuid) return teamNode.events.join;
-            if(teamNode.events.leave.uuid == codeUuid) return teamNode.events.leave;
-            if(teamNode.events.update.uuid == codeUuid) return teamNode.events.update;
-            if(teamNode.events.initialize.uuid == codeUuid) return teamNode.events.initialize;
+            // Team nodes no longer have events - they are separate workflows
+            return undefined;
         } else if(node.nodeType == "state") {
             const stateNode = node.node as WorkspaceState;
             if(stateNode.code.uuid == codeUuid) return stateNode.code;
@@ -28,10 +25,8 @@ export function getCodeObject(codeUuid: string, nodes: WorkspaceNode[]): Workspa
             if(displayNode.html.uuid == codeUuid) return displayNode.html;
             if(displayNode.css.uuid == codeUuid) return displayNode.css;
         } else if(node.nodeType == "client") {
-            const clientNode = node.node as WorkspaceClient;
-            if(clientNode.join.uuid == codeUuid) return clientNode.join;
-            if(clientNode.leave.uuid == codeUuid) return clientNode.leave;
-            if(clientNode.update.uuid == codeUuid) return clientNode.update;
+            // Client nodes no longer have join/leave/update events - they are separate workflows
+            return undefined;
         }
     }
     return undefined;
@@ -42,13 +37,8 @@ export function getAllCodes(node: WorkspaceNode): { uuid: string; codeName: stri
         const functionNode = node.node as WorkspaceFunction;
         return [{ uuid: functionNode.code.uuid, codeName: "Function", language: "ts" as const, references: functionNode.code.references, async: functionNode.code.async }];
     } else if(node.nodeType == "team") {
-        const teamNode = node.node as WorkspaceTeam;
-        return [
-            { uuid: teamNode.events.join.uuid, codeName: "Join", language: "ts" as const, references: teamNode.events.join.references, async: teamNode.events.join.async },
-            { uuid: teamNode.events.leave.uuid, codeName: "Leave", language: "ts" as const, references: teamNode.events.leave.references, async: teamNode.events.leave.async },
-            { uuid: teamNode.events.update.uuid, codeName: "Update", language: "ts" as const, references: teamNode.events.update.references, async: teamNode.events.update.async },
-            { uuid: teamNode.events.initialize.uuid, codeName: "Initialize", language: "ts" as const, references: teamNode.events.initialize.references, async: teamNode.events.initialize.async }
-        ];
+        // Team nodes no longer have events - they are separate workflows
+        return [];
     } else if(node.nodeType == "state") {
         const stateNode = node.node as WorkspaceState;
         return [
@@ -61,11 +51,8 @@ export function getAllCodes(node: WorkspaceNode): { uuid: string; codeName: stri
         const cssCode = { uuid: displayNode.css.uuid, codeName: "CSS", language: "css" as const, references: [], async: displayNode.css.async };
         return [code, htmlCode, cssCode];
     } else if(node.nodeType == "client") {
-        const clientNode = node.node as WorkspaceClient;
-        const joinCode = { uuid: clientNode.join.uuid, codeName: "Join", language: "ts" as const, references: clientNode.join.references, async: clientNode.join.async };
-        const leaveCode = { uuid: clientNode.leave.uuid, codeName: "Leave", language: "ts" as const, references: clientNode.leave.references, async: clientNode.leave.async };
-        const updateCode = { uuid: clientNode.update.uuid, codeName: "Update", language: "ts" as const, references: clientNode.update.references, async: clientNode.update.async };
-        return [joinCode, leaveCode, updateCode];
+        // Client nodes no longer have join/leave/update events - they are separate workflows
+        return [];
     }
 
     // Groups and signals
@@ -106,6 +93,7 @@ export function TypeToBorderColor(type: string) {
     if(type === "Race") return "border-orange-500";
     if(type === "Switch") return "border-indigo-500";
     if(type === "Call") return "border-green-500";
+    if(type === "Receiver") return "border-red-500";
     if(type === "Multyx") return "border-purple-500";
     return "border-m-black dark:border-m-white";
 }
@@ -122,6 +110,7 @@ export function TypeToBgColor(type: string) {
     if(type === "Race") return "bg-orange-500/50";
     if(type === "Switch") return "bg-indigo-500/50";
     if(type === "Call") return "bg-green-500/50";
+    if(type === "Receiver") return "bg-red-500/50";
     if(type === "Multyx") return "bg-purple-500/50";
     return "bg-m-black dark:bg-m-white";
 }
@@ -138,6 +127,7 @@ export function TypeToTextColor(type: string) {
     if(type === "Race") return "text-orange-500";
     if(type === "Switch") return "text-indigo-500";
     if(type === "Call") return "text-green-500";
+    if(type === "Receiver") return "text-red-500";
     if(type === "Multyx") return "text-purple-500";
     return "text-m-black dark:text-m-white";
 }
@@ -151,6 +141,11 @@ export function MultyxTypeToColor(type: string, styles: string[]) {
     if(styles.includes("border")) AddColor(TypeToBorderColor(nType));
     return colors.join(" ");
 }
+
+// Helper function to identify workflow initiators
+export const isWorkflowInitiator = (nodeType: string): boolean => {
+    return ["trigger", "receiver"].includes(nodeType);
+};
 
 // Re-export the helper functions from types.ts for convenience
 export { isBasisNode, isWorkflowNode };

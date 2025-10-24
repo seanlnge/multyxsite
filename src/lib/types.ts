@@ -9,83 +9,6 @@ export type WorkspaceTriggerCondition = {
     or: WorkspaceTriggerCondition | null;
 }
 
-export type PluginSetting = {
-    name: string;
-    type: "number" | "enum";
-    options?: string[];
-}
-
-export const WorkspacePluginList: Array<{
-    name: string;
-    settings: PluginSetting[];
-}> = [
-    {
-        name: "TurnBasedGame",
-        settings: [{
-            name: "minPlayers",
-            type: "number"
-        }, {
-            name: "maxPlayers",
-            type: "number"
-        }, {
-            name: "turnOrder",
-            type: "enum",
-            options: ["sequential", "random"]
-        }, {
-            name: "turnCount",
-            type: "enum",
-            options: ["player-count", "fixed"]
-        }, {
-            name: "secondsTimeout",
-            type: "number"
-        }]
-    },
-    {
-        name: "Lobby",
-        settings: [{
-            name: "minPlayers",
-            type: "number"
-        }, {
-            name: "maxPlayers",
-            type: "number"
-        }]
-    },
-    {
-        name: "Chat",
-        settings: [{
-            name: "cooldownSeconds",
-            type: "number"
-        }, {
-            name: "maxMessages",
-            type: "number"
-        }, {
-            name: "maxMessageLength",
-            type: "number"
-        }]
-    }
-];
-
-export type WorkspacePlugin = {
-    name: "TurnBasedGame";
-    settings: {
-        minPlayers: number;
-        maxPlayers: number;
-        turnOrder: "sequential" | "random";
-        turnCount: "player-count" | "fixed";
-        secondsTimeout: number;
-    };
-} | {
-    name: "Lobby";
-    settings: Record<string, never>;
-} | {
-    name: "Chat";
-    settings: {
-        cooldownSeconds: number;
-        maxMessages: number;
-        maxMessageLength: number;
-    };
-}
-
 // Zod schemas for workspace types
 export const WorkspaceTriggerConditionSchema: ZodType<WorkspaceTriggerCondition> = z.object({
     positive: z.boolean(),
@@ -106,15 +29,14 @@ export const WorkspaceTriggerSchema = z.object({
     condition: WorkspaceTriggerConditionSchema,
     triggerOn: z.enum(["change", "frame"]).default("frame"),
     then: z.string().optional(),
+    context: z.object({
+        name: z.string(),
+        type: z.string(),
+    }).optional(),
+    workflowNodes: z.array(z.string()).default([]),
 });
 
 export const WorkspaceTeamSchema = z.object({
-    events: z.object({
-        initialize: WorkspaceCodeSchema,
-        update: WorkspaceCodeSchema,
-        join: WorkspaceCodeSchema,
-        leave: WorkspaceCodeSchema,
-    }),
     schema: z.string().optional(),
 });
 
@@ -139,9 +61,6 @@ export const WorkspaceDisplaySchema = z.object({
 });
 
 export const WorkspaceClientSchema = z.object({
-    join: WorkspaceCodeSchema,
-    leave: WorkspaceCodeSchema,
-    update: WorkspaceCodeSchema,
     controller: z.array(z.string()),
     schema: z.string().optional(),
 });
@@ -155,6 +74,10 @@ export const WorkspaceRaceSchema = z.object({
         functionUuid: z.string(),
         actionUuid: z.string(),
     })),
+    context: z.object({
+        name: z.string(),
+        type: z.string(),
+    }),
 });
 
 export const WorkspaceSwitchSchema = z.object({
@@ -173,6 +96,19 @@ export const WorkspaceCallSchema = z.object({
         value: z.string(),
     })),
     then: z.string().optional(),
+    context: z.object({
+        name: z.string(),
+        type: z.string(),
+    }),
+});
+
+export const WorkspaceReceiverSchema = z.object({
+    context: z.object({
+        name: z.string(),
+        type: z.string(),
+    }),
+    then: z.string().optional(),
+    workflowNodes: z.array(z.string()).default([]),
 });
 
 export type WorkspaceTrigger = z.infer<typeof WorkspaceTriggerSchema>;
@@ -185,6 +121,7 @@ export type WorkspaceSignal = z.infer<typeof WorkspaceSignalSchema>;
 export type WorkspaceRace = z.infer<typeof WorkspaceRaceSchema>;
 export type WorkspaceSwitch = z.infer<typeof WorkspaceSwitchSchema>;
 export type WorkspaceCall = z.infer<typeof WorkspaceCallSchema>;
+export type WorkspaceReceiver = z.infer<typeof WorkspaceReceiverSchema>;
 export type WorkspaceCode = z.infer<typeof WorkspaceCodeSchema>;
 
 // Helper functions for node type classification
@@ -193,7 +130,7 @@ export const isBasisNode = (nodeType: string): boolean => {
 };
 
 export const isWorkflowNode = (nodeType: string): boolean => {
-    return ["race", "switch", "trigger", "call"].includes(nodeType);
+    return ["race", "switch", "trigger", "call", "receiver"].includes(nodeType);
 };
 
 // Zod schema for workspace node
@@ -284,6 +221,15 @@ export const zodNodeSchema = z.discriminatedUnion("nodeType", [
         nodeType: z.literal("call"),
         nodeName: z.string(),
         node: WorkspaceCallSchema,
+        createdAt: z.any(),
+        updatedAt: z.any(),
+        workspaceId: z.number(),
+    }),
+    z.object({
+        nodeId: z.string(),
+        nodeType: z.literal("receiver"),
+        nodeName: z.string(),
+        node: WorkspaceReceiverSchema,
         createdAt: z.any(),
         updatedAt: z.any(),
         workspaceId: z.number(),

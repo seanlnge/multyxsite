@@ -1,11 +1,12 @@
 import dagre from 'dagre';
 import type { Node } from '@xyflow/react';
-import type { WorkspaceNode } from '../../reducer/types';
+import type { WorkspaceNode } from '../../../reducer/types';
 
 interface WorkflowNodeData {
     node: WorkspaceNode;
     onNodeClick?: (nodeId: string) => void;
     onHoverCondition?: (nodeId: string | null) => void;
+    [key: string]: any; // Allow additional properties for case nodes
 }
 
 // Calculate node dimensions based on type and content
@@ -58,12 +59,12 @@ function calculateNodeDepths(nodes: WorkspaceNode[]): Map<string, number> {
     const depths = new Map<string, number>();
     const visited = new Set<string>();
     
-    // Find all trigger nodes (entry points)
-    const triggerNodes = nodes.filter(n => n.nodeType === 'trigger');
+    // Find all initiator nodes (entry points)
+    const initiatorNodes = nodes.filter(n => n.nodeType === 'trigger' || n.nodeType === 'receiver');
     
-    // BFS from all trigger nodes
+    // BFS from all initiator nodes
     const queue: { nodeId: string; depth: number }[] = [];
-    triggerNodes.forEach(node => {
+    initiatorNodes.forEach(node => {
         queue.push({ nodeId: node.nodeId, depth: 0 });
         depths.set(node.nodeId, 0);
     });
@@ -105,6 +106,13 @@ function getNextNodeIds(node: WorkspaceNode): string[] {
             const triggerNode = node.node as any;
             if (triggerNode.then) {
                 nextIds.push(triggerNode.then);
+            }
+            break;
+            
+        case 'receiver':
+            const receiverNode = node.node as any;
+            if (receiverNode.then) {
+                nextIds.push(receiverNode.then);
             }
             break;
             
@@ -199,6 +207,99 @@ export function getWorkflowLayout(
     return positionedNodes;
 }
 
+export function getVerticalWorkflowLayout(
+    nodes: WorkspaceNode[], 
+    nodeData: Record<string, WorkflowNodeData>
+): Node[] {
+    if (nodes.length === 0) return [];
+    
+    // Calculate node depths using BFS from initiator
+    const depths = calculateNodeDepths(nodes);
+    
+    // Group nodes by depth
+    const nodesByDepth: Record<number, WorkspaceNode[]> = {};
+    nodes.forEach(node => {
+        const depth = depths.get(node.nodeId) ?? 0;
+        if (!nodesByDepth[depth]) {
+            nodesByDepth[depth] = [];
+        }
+        nodesByDepth[depth].push(node);
+    });
+    
+    const positionedNodes: Node[] = [];
+    const layerHeight = 40; // 40px height
+    const layerGap = 40; // 40px gap
+    const totalLayerHeight = layerHeight + layerGap;
+    
+    // Position nodes in layers
+    Object.entries(nodesByDepth).forEach(([depthStr, layerNodes]) => {
+        const depth = parseInt(depthStr);
+        const y = depth * totalLayerHeight;
+        
+        // Center nodes horizontally within their layer
+        const totalWidth = layerNodes.length * 220; // 200px node + 20px gap
+        const startX = -totalWidth / 2;
+        
+        layerNodes.forEach((node, index) => {
+            const x = startX + index * 220;
+            const nodeDataItem = nodeData[node.nodeId];
+            
+            if (nodeDataItem) {
+                positionedNodes.push({
+                    id: node.nodeId,
+                    type: getNodeType(node.nodeType),
+                    position: { x, y },
+                    data: nodeDataItem
+                });
+                
+                // Add virtual case nodes for race/switch
+                if (node.nodeType === 'race') {
+                    const raceNode = node.node as any;
+                    const functions = raceNode.functions || [];
+                    const caseY = y + totalLayerHeight; // One layer below
+                    
+                    functions.forEach((func: any, caseIndex: number) => {
+                        const caseX = x + (caseIndex - functions.length / 2) * 200;
+                        positionedNodes.push({
+                            id: `${node.nodeId}-case-${caseIndex}`,
+                            type: 'raceCase',
+                            position: { x: caseX, y: caseY },
+                            data: { ...nodeDataItem, caseIndex, func }
+                        });
+                    });
+                } else if (node.nodeType === 'switch') {
+                    const switchNode = node.node as any;
+                    const cases = switchNode.cases || [];
+                    const caseY = y + totalLayerHeight;
+                    
+                    cases.forEach((caseItem: any, caseIndex: number) => {
+                        const caseX = x + (caseIndex - cases.length / 2) * 200;
+                        positionedNodes.push({
+                            id: `${node.nodeId}-case-${caseIndex}`,
+                            type: 'switchCase',
+                            position: { x: caseX, y: caseY },
+                            data: { ...nodeDataItem, caseIndex, caseItem }
+                        });
+                    });
+                    
+                    // Add default case if exists
+                    if (switchNode.defaultAction) {
+                        const defaultX = x + (cases.length - cases.length / 2) * 200;
+                        positionedNodes.push({
+                            id: `${node.nodeId}-case-default`,
+                            type: 'switchCase',
+                            position: { x: defaultX, y: caseY },
+                            data: { ...nodeDataItem, isDefault: true }
+                        });
+                    }
+                }
+            }
+        });
+    });
+    
+    return positionedNodes;
+}
+
 // Map node types to ReactFlow node component types
 function getNodeType(nodeType: string): string {
     switch (nodeType) {
@@ -210,6 +311,12 @@ function getNodeType(nodeType: string): string {
             return 'triggerNode';
         case 'call':
             return 'callNode';
+        case 'receiver':
+            return 'receiverNode';
+        case 'raceCase':
+            return 'raceCase';
+        case 'switchCase':
+            return 'switchCase';
         default:
             return 'custom';
     }

@@ -4,6 +4,7 @@ import { Button } from "~/app/components/ui/button";
 import { Trash2, Plus } from "lucide-react";
 import type { WorkspaceNode } from "~/app/edit/[id]/multyx/reducer/types";
 import { useState, useMemo } from "react";
+import { Input } from "~/app/components/ui/input";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -123,6 +124,37 @@ export default function RaceModal({ node }: { node: WorkspaceNode<"race"> }) {
                 </div>
 
                 <div className="flex flex-col gap-4">
+                    <div>
+                        <h3 className="text-lg font-semibold mb-3">Context Block</h3>
+                        <div className="grid grid-cols-2 gap-3">
+                            <div>
+                                <label className="text-xs text-gray-600 mb-1 block">Context Name</label>
+                                <Input
+                                    value={node.node.context.name}
+                                    onChange={(e) => editor.updateRaceContext(node.nodeId, {
+                                        name: e.target.value,
+                                        type: node.node.context.type
+                                    })}
+                                    placeholder="Result"
+                                />
+                            </div>
+                            <div>
+                                <label className="text-xs text-gray-600 mb-1 block">Context Type</label>
+                                <Input
+                                    value={node.node.context.type}
+                                    onChange={(e) => editor.updateRaceContext(node.nodeId, {
+                                        name: node.node.context.name,
+                                        type: e.target.value
+                                    })}
+                                    placeholder="any"
+                                />
+                            </div>
+                        </div>
+                        <p className="text-xs text-gray-500 mt-1">
+                            Data returned by the winning function (time in milliseconds)
+                        </p>
+                    </div>
+
                     <div className="flex items-center justify-between">
                         <h3 className="text-lg font-semibold">Functions & Actions</h3>
                         <Button onClick={addFunction} size="sm">

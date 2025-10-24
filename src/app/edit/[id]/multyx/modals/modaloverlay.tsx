@@ -13,6 +13,7 @@ import TriggerModal from "./trigger";
 import DisplayModal from "./display";
 import SignalModal from "./signal";
 import ClientModal from "./client";
+import ReceiveModal from "./receive";
 import DocumentationWidget from "../widgets/documentation";
 import { MultyxTypeToColor } from "../utils";
 
@@ -58,18 +59,11 @@ export default function ModalOverlay({ node, onClose }: ModalOverlayProps) {
                 const codeRefs = state.codes[displayNode.node.code.uuid]?.references || [];
                 return [...new Set([...refs, ...codeRefs])];
             } else if (n.nodeType === "team") {
-                const teamNode = n as WorkspaceNode<"team">;
-                const allRefs = new Set<string>();
-                [teamNode.node.events.initialize, teamNode.node.events.join, teamNode.node.events.leave, teamNode.node.events.update].forEach(event => {
-                    (event.references || []).forEach(ref => allRefs.add(ref));
-                });
-                return Array.from(allRefs);
+                // Team nodes no longer have events, so no references to collect
+                return [];
             } else if (n.nodeType === "client") {
-                const clientNode = n as WorkspaceNode<"client">;
-                const joinRefs = clientNode.node.join.references || [];
-                const leaveRefs = clientNode.node.leave.references || [];
-                const updateRefs = clientNode.node.update.references || [];
-                return [...new Set([...joinRefs, ...leaveRefs, ...updateRefs])];
+                // Client nodes no longer have events, so no references to collect
+                return [];
             }
             return [];
         };
@@ -197,6 +191,7 @@ export default function ModalOverlay({ node, onClose }: ModalOverlayProps) {
                                             {nodeType === "display" && <DisplayModal node={node as WorkspaceNode<"display">} />}
                                             {nodeType === "signal" && <SignalModal node={node as WorkspaceNode<"signal">} />}
                                             {nodeType === "client" && <ClientModal node={node as WorkspaceNode<"client">} />}
+                                            {nodeType === "receiver" && <ReceiveModal node={node as WorkspaceNode<"receiver">} />}
                                         </div>
                                     </ScrollArea>
                                 </div>

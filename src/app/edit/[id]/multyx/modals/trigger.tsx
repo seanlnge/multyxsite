@@ -6,6 +6,7 @@ import type { WorkspaceNode } from "~/app/edit/[id]/multyx/reducer/types";
 import { useEffect, useState } from "react";
 import { Badge } from "~/app/components/ui/badge";
 import NodeNameEditor from "~/app/components/editor/nodenameeditor";
+import { Input } from "~/app/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "~/app/components/ui/popover";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import { Accordion, AccordionTrigger, AccordionContent, AccordionItem } from "~/app/components/ui/accordion";
@@ -454,6 +455,46 @@ export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> 
                                 </div>
                             </TabsContent>
                         </Tabs>
+                    </AccordionContent>
+                </AccordionItem>
+                <AccordionItem value="context">
+                    <AccordionTrigger className="font-semibold text-lg">Context Block</AccordionTrigger>
+                    <AccordionContent>
+                        <div className="text-sm text-gray-600 mb-2">
+                            Context block contains data from Client node if any condition involves it
+                        </div>
+                        {node.node.context ? (
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="space-y-2">
+                                    <label htmlFor="context-name" className="text-sm font-medium">Context Name</label>
+                                    <Input
+                                        id="context-name"
+                                        value={node.node.context.name}
+                                        onChange={(e) => editor.updateTriggerContext(node.nodeId, {
+                                            name: e.target.value,
+                                            type: node.node.context!.type
+                                        })}
+                                        placeholder="Client"
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <label htmlFor="context-type" className="text-sm font-medium">Context Type</label>
+                                    <Input
+                                        id="context-type"
+                                        value={node.node.context.type}
+                                        onChange={(e) => editor.updateTriggerContext(node.nodeId, {
+                                            name: node.node.context!.name,
+                                            type: e.target.value
+                                        })}
+                                        placeholder="Client"
+                                    />
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="text-sm text-gray-500">
+                                No context block - add a condition involving Client node to enable this
+                            </div>
+                        )}
                     </AccordionContent>
                 </AccordionItem>
                 <AccordionItem value="then">

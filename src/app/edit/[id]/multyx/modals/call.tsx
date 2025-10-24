@@ -227,6 +227,37 @@ export default function CallModal({ node }: { node: WorkspaceNode<"call"> }) {
                     </div>
 
                     <div>
+                        <label className="text-sm font-medium mb-2 block">Context Block</label>
+                        <div className="grid grid-cols-2 gap-3">
+                            <div>
+                                <label className="text-xs text-gray-600 mb-1 block">Context Name</label>
+                                <Input
+                                    value={node.node.context.name}
+                                    onChange={(e) => editor.updateCallContext(node.nodeId, {
+                                        name: e.target.value,
+                                        type: node.node.context.type
+                                    })}
+                                    placeholder="Result"
+                                />
+                            </div>
+                            <div>
+                                <label className="text-xs text-gray-600 mb-1 block">Context Type</label>
+                                <Input
+                                    value={node.node.context.type}
+                                    onChange={(e) => editor.updateCallContext(node.nodeId, {
+                                        name: node.node.context.name,
+                                        type: e.target.value
+                                    })}
+                                    placeholder="any"
+                                />
+                            </div>
+                        </div>
+                        <p className="text-xs text-gray-500 mt-1">
+                            Data returned by the function call
+                        </p>
+                    </div>
+
+                    <div>
                         <label className="text-sm font-medium mb-2 block">Then</label>
                         <Select
                             value={node.node.then ?? ""}

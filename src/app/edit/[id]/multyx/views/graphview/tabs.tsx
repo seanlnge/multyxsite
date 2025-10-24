@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { useEditor } from "../../reducer/provider";
+import { isWorkflowInitiator } from "../../utils";
 
 interface Tab {
     id: string;
@@ -17,20 +18,25 @@ interface GraphTabsProps {
 export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
     const { state } = useEditor();
     
-    // Create basis and workflow tabs
+    // Create basis tab
     const basisTab: Tab = {
         id: "basis",
-        label: "Basis Nodes",
+        label: "Nodes",
         type: "basis"
     };
     
-    const workflowTab: Tab = {
-        id: "workflow",
-        label: "Workflow Nodes",
-        type: "workflow"
-    };
+    // Create workflow initiator tabs
+    const workflowInitiators = Object.values(state.nodes).filter(node => 
+        isWorkflowInitiator(node.nodeType)
+    );
     
-    const allTabs = [basisTab, workflowTab];
+    const workflowTabs: Tab[] = workflowInitiators.map(node => ({
+        id: node.nodeId,
+        label: node.nodeName,
+        type: "workflow" as const
+    }));
+    
+    const allTabs = [basisTab, ...workflowTabs];
     
     return (
         <div className="flex items-center bg-gray-100 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 overflow-x-auto">

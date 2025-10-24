@@ -58,14 +58,7 @@ export function TeamReferences(node: WorkspaceNode<"team">, codeUuid: string, cl
         uuid: clientUuid
     }];
 
-    if(node.node.events.join.uuid === codeUuid || node.node.events.leave.uuid === codeUuid) {
-        scopeItemList.push({
-            name: "Client",
-            typeString: "Client",
-            colorString: MultyxTypeToColor("Client", ["text"]),
-            uuid: clientUuid
-        });
-    }
+    // Team nodes no longer have events, so no additional scope items to add
 
     return scopeItemList;
 }

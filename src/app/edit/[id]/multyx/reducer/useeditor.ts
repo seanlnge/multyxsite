@@ -719,6 +719,23 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             return { ...state };
         }
         
+        case "updateNodeConnection": {
+            const { sourceNodeId, targetNodeId } = action.payload;
+            const sourceNode = state.nodes[sourceNodeId];
+            if (!sourceNode) return state;
+            
+            // Update the then field for workflow nodes
+            if (sourceNode.nodeType === "trigger") {
+                (sourceNode.node as WorkspaceTrigger).then = targetNodeId;
+            } else if (sourceNode.nodeType === "call") {
+                (sourceNode.node as any).then = targetNodeId;
+            } else if (sourceNode.nodeType === "receiver") {
+                (sourceNode.node as any).then = targetNodeId;
+            }
+            
+            return { ...state };
+        }
+        
         case "updateRaceFunction": {
             const { raceNodeId, functionIndex, actionUuid } = action.payload;
             const raceNode = state.nodes[raceNodeId];
@@ -760,6 +777,91 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             
             const updatedSwitchNodesDefault = { ...state.nodes, [switchNodeIdDefault]: updatedSwitchNodeDefault };
             return { ...state, nodes: updatedSwitchNodesDefault };
+        }
+        
+        case "updateTriggerContext": {
+            const { nodeId, context } = action.payload;
+            const node = state.nodes[nodeId];
+            if (!node || node.nodeType !== "trigger") return state;
+            
+            const updatedNode = { ...node };
+            const triggerNode = updatedNode.node as any;
+            triggerNode.context = context;
+            
+            const updatedNodes = { ...state.nodes, [nodeId]: updatedNode };
+            return { ...state, nodes: updatedNodes };
+        }
+        
+        case "updateReceiverContext": {
+            const { nodeId, context } = action.payload;
+            const node = state.nodes[nodeId];
+            if (!node || node.nodeType !== "receiver") return state;
+            
+            const updatedNode = { ...node };
+            const receiverNode = updatedNode.node as any;
+            receiverNode.context = context;
+            
+            const updatedNodes = { ...state.nodes, [nodeId]: updatedNode };
+            return { ...state, nodes: updatedNodes };
+        }
+        
+        case "updateCallContext": {
+            const { nodeId, context } = action.payload;
+            const node = state.nodes[nodeId];
+            if (!node || node.nodeType !== "call") return state;
+            
+            const updatedNode = { ...node };
+            const callNode = updatedNode.node as any;
+            callNode.context = context;
+            
+            const updatedNodes = { ...state.nodes, [nodeId]: updatedNode };
+            return { ...state, nodes: updatedNodes };
+        }
+        
+        case "updateRaceContext": {
+            const { nodeId, context } = action.payload;
+            const node = state.nodes[nodeId];
+            if (!node || node.nodeType !== "race") return state;
+            
+            const updatedNode = { ...node };
+            const raceNode = updatedNode.node as any;
+            raceNode.context = context;
+            
+            const updatedNodes = { ...state.nodes, [nodeId]: updatedNode };
+            return { ...state, nodes: updatedNodes };
+        }
+        
+        case "addNodeToWorkflow": {
+            const { initiatorId, nodeId } = action.payload;
+            const initiatorNode = state.nodes[initiatorId];
+            if (!initiatorNode || !["trigger", "receiver"].includes(initiatorNode.nodeType)) return state;
+            
+            const updatedNode = { ...initiatorNode };
+            const nodeData = updatedNode.node as any;
+            if (!nodeData.workflowNodes) {
+                nodeData.workflowNodes = [];
+            }
+            if (!nodeData.workflowNodes.includes(nodeId)) {
+                nodeData.workflowNodes.push(nodeId);
+            }
+            
+            const updatedNodes = { ...state.nodes, [initiatorId]: updatedNode };
+            return { ...state, nodes: updatedNodes };
+        }
+        
+        case "removeNodeFromWorkflow": {
+            const { initiatorId, nodeId } = action.payload;
+            const initiatorNode = state.nodes[initiatorId];
+            if (!initiatorNode || !["trigger", "receiver"].includes(initiatorNode.nodeType)) return state;
+            
+            const updatedNode = { ...initiatorNode };
+            const nodeData = updatedNode.node as any;
+            if (nodeData.workflowNodes) {
+                nodeData.workflowNodes = nodeData.workflowNodes.filter((id: string) => id !== nodeId);
+            }
+            
+            const updatedNodes = { ...state.nodes, [initiatorId]: updatedNode };
+            return { ...state, nodes: updatedNodes };
         }
         
         default:
@@ -860,12 +962,30 @@ export function useEditorState(
             dispatch({ type: "updateTriggerThen", payload: { nodeId, then } }),
         updateNodeThen: (nodeId: string, then: string | undefined) => 
             dispatch({ type: "updateNodeThen", payload: { nodeId, then } }),
+        updateNodeConnection: (sourceNodeId: string, targetNodeId: string | undefined) => 
+            dispatch({ type: "updateNodeConnection", payload: { sourceNodeId, targetNodeId } }),
         updateRaceFunction: (raceNodeId: string, functionIndex: number, actionUuid: string | undefined) => 
             dispatch({ type: "updateRaceFunction", payload: { raceNodeId, functionIndex, actionUuid } }),
         updateSwitchCase: (switchNodeId: string, caseIndex: number, caseActionUuid: string | undefined) => 
             dispatch({ type: "updateSwitchCase", payload: { switchNodeId, caseIndex, caseActionUuid } }),
         updateSwitchDefault: (switchNodeId: string, defaultActionUuid: string | undefined) => 
             dispatch({ type: "updateSwitchDefault", payload: { switchNodeIdDefault: switchNodeId, defaultActionUuid } }),
+        
+        // Context block actions
+        updateTriggerContext: (nodeId: string, context: { name: string; type: string } | undefined) => 
+            dispatch({ type: "updateTriggerContext", payload: { nodeId, context } }),
+        updateReceiverContext: (nodeId: string, context: { name: string; type: string }) => 
+            dispatch({ type: "updateReceiverContext", payload: { nodeId, context } }),
+        updateCallContext: (nodeId: string, context: { name: string; type: string }) => 
+            dispatch({ type: "updateCallContext", payload: { nodeId, context } }),
+        updateRaceContext: (nodeId: string, context: { name: string; type: string }) => 
+            dispatch({ type: "updateRaceContext", payload: { nodeId, context } }),
+        
+        // Workflow management actions
+        addNodeToWorkflow: (initiatorId: string, nodeId: string) => 
+            dispatch({ type: "addNodeToWorkflow", payload: { initiatorId, nodeId } }),
+        removeNodeFromWorkflow: (initiatorId: string, nodeId: string) => 
+            dispatch({ type: "removeNodeFromWorkflow", payload: { initiatorId, nodeId } }),
         
         // Code actions
         edit: (codeUuid: string, code: string) => 

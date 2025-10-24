@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Button } from "~/app/components/ui/button";
 import { Plus, Braces, Timer, GitBranch } from "lucide-react";
-import { useEditor } from "../../reducer/provider";
+import { useEditor } from "../../../reducer/provider";
 
 interface CreateMenuProps {
     x: number;
@@ -14,7 +14,7 @@ interface CreateMenuProps {
 }
 
 export function CreateMenu({ x, y, sourceNodeId, onClose, onNodeCreated }: CreateMenuProps) {
-    const { editor } = useEditor();
+    const { state, editor } = useEditor();
     const [isOpen, setIsOpen] = useState(false);
     const menuRef = useRef<HTMLDivElement>(null);
 
@@ -32,29 +32,31 @@ export function CreateMenu({ x, y, sourceNodeId, onClose, onNodeCreated }: Creat
 
     const createNode = async (nodeType: "call" | "race" | "switch") => {
         try {
-            // Create the new node
-            editor.createNode(nodeType, "");
+            // Generate default name
+            const defaultName = `New ${nodeType.charAt(0).toUpperCase() + nodeType.slice(1)}`;
             
-            // Get the newly created node (it will be the last one in the nodes)
-            // We need to wait for the state to update, so we'll use a small delay
+            // Create the new node
+            editor.createNode(nodeType, defaultName);
+            
+            // Wait for state update
             setTimeout(() => {
-                const nodes = Object.values(editor.state.nodes);
+                const nodes = Object.values(state.nodes);
                 const newNode = nodes[nodes.length - 1];
+                
                 if (newNode) {
-                    // Automatically connect the new node to the source node
-                    // This simulates a drag connection from source to target
-                    const connectionParams = {
-                        source: sourceNodeId,
-                        target: newNode.nodeId,
-                        sourceHandle: 'source',
-                        targetHandle: 'target'
-                    };
+                    // Connect to source node
+                    editor.updateNodeConnection(sourceNodeId, newNode.nodeId);
                     
-                    // Call the connection handler directly
-                    // We need to access the editor's connection handler
-                    // For now, we'll just call the onNodeCreated callback
-                    onNodeCreated(newNode.nodeId);
+                    // Add to workflow if source is initiator
+                    const sourceNode = state.nodes[sourceNodeId];
+                    if (sourceNode && (sourceNode.nodeType === "trigger" || sourceNode.nodeType === "receiver")) {
+                        editor.addNodeToWorkflow(sourceNodeId, newNode.nodeId);
+                    }
+                    
+                    // Open the node modal
+                    editor.openNode(newNode.nodeId);
                 }
+                
                 onClose();
             }, 100);
         } catch (error) {
