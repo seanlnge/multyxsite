@@ -13,14 +13,16 @@ interface WorkflowNodeData {
 function getNodeDimensions(node: WorkspaceNode): { width: number; height: number } {
     switch (node.nodeType) {
         case 'race':
-            const raceNode = node.node as any;
-            const raceHeight = Math.max(80, (raceNode.functions?.length || 0) * 40 + 40);
-            return { width: 180, height: raceHeight };
+            return { width: 180, height: 80 };
             
         case 'switch':
-            const switchNode = node.node as any;
-            const switchHeight = Math.max(80, (switchNode.cases?.length || 0) * 40 + 40);
-            return { width: 180, height: switchHeight };
+            return { width: 180, height: 80 };
+            
+        case 'raceCase':
+            return { width: 160, height: 40 };
+            
+        case 'switchCase':
+            return { width: 160, height: 40 };
             
         case 'trigger':
             const triggerNode = node.node as any;
@@ -123,24 +125,18 @@ function getNextNodeIds(node: WorkspaceNode): string[] {
             }
             break;
             
-        case 'race':
-            const raceNode = node.node as any;
-            raceNode.functions?.forEach((func: any) => {
-                if (func.actionUuid) {
-                    nextIds.push(func.actionUuid);
-                }
-            });
+            
+        case 'raceCase':
+            const raceCaseNode = node.node as any;
+            if (raceCaseNode.then) {
+                nextIds.push(raceCaseNode.then);
+            }
             break;
             
-        case 'switch':
-            const switchNode = node.node as any;
-            switchNode.cases?.forEach((caseItem: any) => {
-                if (caseItem.actionUuid) {
-                    nextIds.push(caseItem.actionUuid);
-                }
-            });
-            if (switchNode.defaultAction) {
-                nextIds.push(switchNode.defaultAction);
+        case 'switchCase':
+            const switchCaseNode = node.node as any;
+            if (switchCaseNode.then) {
+                nextIds.push(switchCaseNode.then);
             }
             break;
     }
@@ -226,9 +222,23 @@ export function getVerticalWorkflowLayout(
         nodesByDepth[depth].push(node);
     });
     
+    // Add case nodes to appropriate depths
+    nodes.forEach(node => {
+        if (node.nodeType === 'raceCase' || node.nodeType === 'switchCase') {
+            const parentId = (node.node as any).parentRaceId || (node.node as any).parentSwitchId;
+            const parentDepth = depths.get(parentId) ?? 0;
+            const caseDepth = parentDepth + 1;
+            
+            if (!nodesByDepth[caseDepth]) {
+                nodesByDepth[caseDepth] = [];
+            }
+            nodesByDepth[caseDepth].push(node);
+        }
+    });
+    
     const positionedNodes: Node[] = [];
     const layerHeight = 40; // 40px height
-    const layerGap = 40; // 40px gap
+    const layerGap = 80; // 80px gap
     const totalLayerHeight = layerHeight + layerGap;
     
     // Position nodes in layers
@@ -252,47 +262,6 @@ export function getVerticalWorkflowLayout(
                     data: nodeDataItem
                 });
                 
-                // Add virtual case nodes for race/switch
-                if (node.nodeType === 'race') {
-                    const raceNode = node.node as any;
-                    const functions = raceNode.functions || [];
-                    const caseY = y + totalLayerHeight; // One layer below
-                    
-                    functions.forEach((func: any, caseIndex: number) => {
-                        const caseX = x + (caseIndex - functions.length / 2) * 200;
-                        positionedNodes.push({
-                            id: `${node.nodeId}-case-${caseIndex}`,
-                            type: 'raceCase',
-                            position: { x: caseX, y: caseY },
-                            data: { ...nodeDataItem, caseIndex, func }
-                        });
-                    });
-                } else if (node.nodeType === 'switch') {
-                    const switchNode = node.node as any;
-                    const cases = switchNode.cases || [];
-                    const caseY = y + totalLayerHeight;
-                    
-                    cases.forEach((caseItem: any, caseIndex: number) => {
-                        const caseX = x + (caseIndex - cases.length / 2) * 200;
-                        positionedNodes.push({
-                            id: `${node.nodeId}-case-${caseIndex}`,
-                            type: 'switchCase',
-                            position: { x: caseX, y: caseY },
-                            data: { ...nodeDataItem, caseIndex, caseItem }
-                        });
-                    });
-                    
-                    // Add default case if exists
-                    if (switchNode.defaultAction) {
-                        const defaultX = x + (cases.length - cases.length / 2) * 200;
-                        positionedNodes.push({
-                            id: `${node.nodeId}-case-default`,
-                            type: 'switchCase',
-                            position: { x: defaultX, y: caseY },
-                            data: { ...nodeDataItem, isDefault: true }
-                        });
-                    }
-                }
             }
         });
     });

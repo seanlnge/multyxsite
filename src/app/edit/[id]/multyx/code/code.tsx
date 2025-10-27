@@ -21,6 +21,20 @@ import { AddScopeItemsDialog } from "./addscope";
 import { GenerateScopeItems } from "./references";
 import { MultyxTypeDeclaration } from "../../multyx";
 import type { WorkspaceFunction } from "~/lib/types";
+import type { WorkspaceNode } from "../reducer/types";
+
+// Helper function to get all codes from a node
+function getAllCodes(node: WorkspaceNode) {
+    const codes: any[] = [];
+    
+    if (node.nodeType === "function" && "code" in node.node) {
+        codes.push((node.node as any).code);
+    } else if (node.nodeType === "state" && "code" in node.node) {
+        codes.push((node.node as any).code);
+    }
+    
+    return codes;
+}
 
 // MultyX marker filter to suppress specific TypeScript errors
 const MULTYX_PAIR = /(MultyxValue<[^>]+>)|(MultyxObject<[^>]+>)|(MultyxList<[^>]+>)/;
@@ -98,27 +112,41 @@ export default function CodeEditor() {
 
     // When file is changing, update the current code and scope items
     useEffect(() => {
-        if(!state.currentCode) {
+        if(!state.currentNode) {
             setScopeItems([]);
             return;
         }
 
-        // Find the UUID for the current code and load it
-        const codeUuid = state.currentCode?.uuid ?? "";
-        if (codeUuid && state.currentCode.code === null) editor.openCode(codeUuid);
-    }, [state.currentCode, state.currentCode?.uuid, editor]);
+        // Get the first code from the current node
+        const node = state.currentNode;
+        if (node.nodeType === "function" || node.nodeType === "state") {
+            const codes = getAllCodes(node);
+            if (codes.length > 0) {
+                const firstCode = codes[0];
+                if (firstCode && state.codes[firstCode.uuid]?.code === null) {
+                    editor.load(firstCode.uuid);
+                }
+            }
+        }
+    }, [state.currentNode, editor]);
     
     // When the code changes, update the scope items
     const params = (state.currentNode?.node as WorkspaceFunction)?.parameters;
     useEffect(() => {
-        if(!state.currentCode) return;
+        if(!state.currentNode) return;
+
+        const codes = getAllCodes(state.currentNode);
+        if (codes.length === 0) return;
+
+        const firstCode = codes[0];
+        if (!firstCode) return;
 
         setScopeItems(GenerateScopeItems(
-            state.currentCode.uuid,
+            firstCode.uuid,
             state.nodes
         ));
 
-    }, [state.nodes, state.currentCode, state.currentCode?.references, state.currentCode?.uuid, state.currentNode, params]);
+    }, [state.nodes, state.currentNode, params]);
 
     // Create a dependency that captures schema content of all scoped nodes
     const scopedNodeSchemas = useMemo(() => {
@@ -158,21 +186,31 @@ export default function CodeEditor() {
 
     // Update TypeScript diagnostics when async setting changes
     useEffect(() => {
-        if(!monacoRef.current || state.currentCode?.language !== "ts") return;
+        if(!monacoRef.current || !state.currentNode) return;
+
+        const codes = getAllCodes(state.currentNode);
+        if (codes.length === 0) return;
+
+        const firstCode = codes[0];
+        if (!firstCode || state.codes[firstCode.uuid]?.language !== "ts") return;
 
         const ignoreCodes = [1108]; // "return outside function" error
-        if(state.currentCode?.async) {
+        if(state.codes[firstCode.uuid]?.async) {
             ignoreCodes.push(1375, 1378); // "await expressions are only allowed within async functions"
         }
         monacoRef.current.languages.typescript.typescriptDefaults.setDiagnosticsOptions({ diagnosticCodesToIgnore: ignoreCodes });
-    }, [state.currentCode?.async, state.currentCode?.language]);
+    }, [state.currentNode, state.codes]);
 
     // When the editor is mounted, add multyx autofill and type definitions
     const monacoMount = (editor: editor.IStandaloneCodeEditor, monaco: Monaco) => {
+        // Get the current code from the current node
+        const codes = state.currentNode ? getAllCodes(state.currentNode) : [];
+        const currentCode = codes.length > 0 ? state.codes[codes[0].uuid] : null;
+
         // Ignore specific TypeScript errors based on code settings
-        if(state.currentCode?.language == "ts") {
+        if(currentCode?.language == "ts") {
             const ignoreCodes = [1108]; // "return outside function" error
-            if(state.currentCode?.async) {
+            if(currentCode?.async) {
                 ignoreCodes.push(1375); // "await expressions are only allowed within async functions"
             }
             monaco.languages.typescript.typescriptDefaults.setDiagnosticsOptions({ diagnosticCodesToIgnore: ignoreCodes });
@@ -188,12 +226,12 @@ export default function CodeEditor() {
         editorRef.current = editor;
 
         // Setup MultyX marker filter to suppress specific TypeScript errors
-        if(state.currentCode?.language == "ts") {
+        if(currentCode?.language == "ts") {
             setupMultyxMarkerFilter(editor, monaco);
         }
         
-        if(state.currentCode?.uuid) setScopeItems(GenerateScopeItems(
-            state.currentCode.uuid,
+        if(codes.length > 0) setScopeItems(GenerateScopeItems(
+            codes[0].uuid,
             state.nodes
         ));
     }
@@ -220,14 +258,28 @@ export default function CodeEditor() {
                                 className="flex items-center justify-between cursor-pointer"
                                 onClick={(e) => {
                                     e.preventDefault();
-                                    if (state.currentCode) {
-                                        editor.updateCodeAsync(state.currentCode.uuid, !state.currentCode.async);
+                                    const codes = state.currentNode ? getAllCodes(state.currentNode) : [];
+                                    if (codes.length > 0) {
+                                        const firstCode = codes[0];
+                                        const currentCode = state.codes[firstCode.uuid];
+                                        if (currentCode) {
+                                            editor.updateCode(firstCode.uuid, {
+                                                async: !currentCode.async
+                                            });
+                                        }
                                     }
                                 }}
                             >
                                 <span>Async</span>
                                 <Checkbox 
-                                    checked={state.currentCode?.async ?? false}
+                                    checked={(() => {
+                                        const codes = state.currentNode ? getAllCodes(state.currentNode) : [];
+                                        if (codes.length > 0) {
+                                            const currentCode = state.codes[codes[0].uuid];
+                                            return currentCode?.async ?? false;
+                                        }
+                                        return false;
+                                    })()}
                                 />
                             </DropdownMenuItem>
                         </DropdownMenuContent>
@@ -239,8 +291,12 @@ export default function CodeEditor() {
                     <div className="flex flex-row items-center gap-2 px-2">
                         {
                             scopeItems.map((scopeItem, index) => {
+                                // Get current code to check references
+                                const codes = state.currentNode ? getAllCodes(state.currentNode) : [];
+                                const currentCode = codes.length > 0 ? state.codes[codes[0].uuid] : null;
+                                
                                 // Check if this item is removable (has uuid and is in references)
-                                const isRemovable = Boolean(scopeItem.uuid && state.currentCode?.references?.includes(scopeItem.uuid));
+                                const isRemovable = Boolean(scopeItem.uuid && currentCode?.references?.includes(scopeItem.uuid));
                                 
                                 return (
                                     <ScopeItem 
@@ -252,8 +308,11 @@ export default function CodeEditor() {
                                             setScopeItems(prev => prev.filter((_, i) => i !== index));
                                             
                                             // Remove from code references
-                                            if (state.currentCode && scopeItem.uuid) {
-                                                editor.removeCodeReference(state.currentCode.uuid, scopeItem.uuid);
+                                            if (currentCode && scopeItem.uuid) {
+                                                const updatedReferences = currentCode.references.filter(ref => ref !== scopeItem.uuid);
+                                                editor.updateCode(codes[0].uuid, {
+                                                    references: updatedReferences
+                                                });
                                             }
                                         } : undefined}
                                     />
@@ -275,29 +334,35 @@ export default function CodeEditor() {
         </div>
 
         {/* Display the code editor */}
-        {state.currentCode !== undefined ? (<Editor
-            className="shadow-transparent !z-0 flex-1 w-full h-full"
-            theme={darkModeRef.current ? "nightowl" : "vs"}
-            options={{
-                minimap: {
-                    enabled: false
-                }
-            }}
-            language={state.currentCode?.language == "ts" ? "typescript" : state.currentCode?.language == "js" ? "javascript" : state.currentCode?.language == "html" ? "html" : "css"}
-            value={state.currentCode?.code ?? ""}
-            onMount={monacoMount}
-            onChange={code => {
-                if (state.currentCode) {
-                    const codeUuid = Object.keys(state.codes).find(uuid => state.codes[uuid] === state.currentCode);
-                    if (codeUuid && code !== undefined) {
-                        editor.edit(codeUuid, code);
-                    }
-                }
-            }}
-        />) : (<div className="flex flex-col items-center justify-center h-full w-full">
-            <h1 className="text-2xl font-bold">No code selected</h1>
-            <p className="text-sm text-gray-500">Select a code to edit</p>
-        </div>)}
+        {(() => {
+            const codes = state.currentNode ? getAllCodes(state.currentNode) : [];
+            const currentCode = codes.length > 0 ? state.codes[codes[0].uuid] : null;
+            
+            return currentCode ? (
+                <Editor
+                    className="shadow-transparent !z-0 flex-1 w-full h-full"
+                    theme={darkModeRef.current ? "nightowl" : "vs"}
+                    options={{
+                        minimap: {
+                            enabled: false
+                        }
+                    }}
+                    language={currentCode?.language == "ts" ? "typescript" : currentCode?.language == "js" ? "javascript" : currentCode?.language == "html" ? "html" : "css"}
+                    value={currentCode?.code ?? ""}
+                    onMount={monacoMount}
+                    onChange={code => {
+                        if (currentCode && code !== undefined) {
+                            editor.updateCode(codes[0].uuid, { code });
+                        }
+                    }}
+                />
+            ) : (
+                <div className="flex flex-col items-center justify-center h-full w-full">
+                    <h1 className="text-2xl font-bold">No code selected</h1>
+                    <p className="text-sm text-gray-500">Select a code to edit</p>
+                </div>
+            );
+        })()}
 
         {/* Add Nodes to Scope Dialog */}
         <AddScopeItemsDialog

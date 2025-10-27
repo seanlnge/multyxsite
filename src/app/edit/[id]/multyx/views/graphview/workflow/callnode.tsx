@@ -4,7 +4,7 @@ import { memo, useState } from "react";
 import { Handle, Position } from '@xyflow/react';
 import { Braces, Plus } from "lucide-react";
 import type { NodeProps } from '@xyflow/react';
-import type { WorkspaceNode } from "../../../reducer/types";
+import type { BasisNode, WorkspaceNode } from "../../../reducer/types";
 import { TypeToBgColor, TypeToBorderColor, TypeToTextColor } from "../../../utils";
 import { CreateMenu } from "./createmenu";
 
@@ -19,10 +19,8 @@ interface CallNodeData {
 }
 
 function CallNode({ data }: NodeProps) {
-    const { node, onNodeClick, onHoverCondition, allNodes = {}, edges = [], onConnect, openCreateMenu } = data as unknown as CallNodeData;
+    const { node, onNodeClick, allNodes = {}, edges = [], openCreateMenu } = data as unknown as CallNodeData;
     const callNode = node.node as any;
-    const [showCreateMenu, setShowCreateMenu] = useState(false);
-    const [createMenuPosition, setCreateMenuPosition] = useState({ x: 0, y: 0 });
     
     // Check if handle is orphaned (no "then" connection)
     const isOrphaned = !callNode.then;
@@ -31,7 +29,7 @@ function CallNode({ data }: NodeProps) {
     const functionUuid = callNode.functionUuid;
     let functionName = "No function";
     if (functionUuid && allNodes[functionUuid]) {
-        functionName = allNodes[functionUuid].nodeName || functionUuid;
+        functionName = (allNodes[functionUuid] as BasisNode).nodeName || functionUuid;
     }
     
     // Check if this node has incoming connections
@@ -42,14 +40,12 @@ function CallNode({ data }: NodeProps) {
             className={`w-[200px] h-[40px]`}
             onClick={() => onNodeClick?.(node.nodeId)}
         >
-            <Handle type="target" position={Position.Top} className="w-3 h-3 bg-white" />
+            <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white" />
             
             <div className="flex flex-row h-full bg-slate-500/10 rounded-lg">
-                {/* Part 1: Function name (left, colored) */}
+                {/* Part 1: Node name (left, colored) */}
                 <div className={`w-20 min-w-[80px] flex items-center justify-center cursor-pointer rounded-l-lg transition-all hover:shadow-xl ${TypeToBgColor("Call")} ${TypeToBorderColor("Call")}`}>
-                    <div className="text-xs text-green-200 font-medium truncate">
-                        {functionName}
-                    </div>
+                    <Braces className="w-5 h-5 text-green-200" />
                 </div>
                 
                 {/* Part 2: Arguments preview (10% opacity) */}
@@ -67,7 +63,9 @@ function CallNode({ data }: NodeProps) {
                 </div>
             </div>
             
-            {isOrphaned ? (
+            <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white" />
+            
+            {isOrphaned && (
                 <div 
                     className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2"
                     onClick={(e) => {
@@ -82,8 +80,6 @@ function CallNode({ data }: NodeProps) {
                         <Plus className="w-4 h-4 text-m-black" />
                     </div>
                 </div>
-            ) : (
-                <Handle type="source" position={Position.Bottom} className="w-3 h-3 bg-white" />
             )}
         </div>
     );

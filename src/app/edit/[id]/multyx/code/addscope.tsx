@@ -4,9 +4,23 @@ import { Input } from "~/app/components/ui/input";
 import { Badge } from "~/app/components/ui/badge";
 import { PlusIcon, Search } from "lucide-react";
 import type { ScopeItem } from "./scope";
-import { MultyxTypeToColor } from "../utils";
+import { isBasisNode, MultyxTypeToColor } from "../utils";
 import { useEditor } from "../reducer/provider";
 import { useState } from "react";
+import type { BasisNode, WorkspaceNode } from "../reducer/types";
+
+// Helper function to get all codes from a node
+function getAllCodes(node: WorkspaceNode) {
+    const codes: any[] = [];
+    
+    if (node.nodeType === "function" && "code" in node.node) {
+        codes.push((node.node as any).code);
+    } else if (node.nodeType === "state" && "code" in node.node) {
+        codes.push((node.node as any).code);
+    }
+    
+    return codes;
+}
 
 export function AddScopeItemsDialog({
     scopeItems,
@@ -22,7 +36,8 @@ export function AddScopeItemsDialog({
 
     const availableNodes = Object.values(state.nodes)
         .filter(node => node.nodeType != "client")
-        .filter(node => !scopeItems.some(item => item.uuid == node.nodeId));
+        .filter(node => isBasisNode(node.nodeType))
+        .filter(node => !scopeItems.some(item => item.uuid == node.nodeId)) as BasisNode[];
 
     return (<Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogContent className="max-w-md dark:bg-m-black dark:text-white">
@@ -52,7 +67,17 @@ export function AddScopeItemsDialog({
                                     key={node.nodeId}
                                     className="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer"
                                     onClick={() => {
-                                        editor.addCodeReference(state.currentCode?.uuid ?? "", node.nodeId);
+                                        // Get the current code from the current node
+                                        const codes = state.currentNode ? getAllCodes(state.currentNode) : [];
+                                        if (codes.length > 0) {
+                                            const currentCode = state.codes[codes[0].uuid];
+                                            if (currentCode) {
+                                                const updatedReferences = [...currentCode.references, node.nodeId];
+                                                editor.updateCode(codes[0].uuid, {
+                                                    references: updatedReferences
+                                                });
+                                            }
+                                        }
                                         setIsOpen(false);
                                     }}
                                 >

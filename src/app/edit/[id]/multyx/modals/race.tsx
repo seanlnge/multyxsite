@@ -36,53 +36,41 @@ export default function RaceModal({ node }: { node: WorkspaceNode<"race"> }) {
     // Get all workflow nodes for action selection
     const workflowNodes = useMemo(() => {
         return Object.values(state.nodes).filter(n => 
-            ["trigger", "call", "switch", "race"].includes(n.nodeType)
+            ["trigger", "call", "switch", "race", "raceCase", "switchCase"].includes(n.nodeType)
         );
     }, [state.nodes]);
 
+    // Get case nodes for this race
+    const caseNodes = useMemo(() => {
+        return node.node.cases.map(caseId => state.nodes[caseId]).filter(Boolean) as WorkspaceNode<"raceCase">[];
+    }, [node.node.cases, state.nodes]);
+
     const addFunction = () => {
-        const newFunction = {
-            functionUuid: "",
-            actionUuid: ""
-        };
-        
-        editor.updateNode(node.nodeId, {
-            ...node,
-            node: {
-                ...node.node,
-                functions: [...node.node.functions, newFunction]
-            }
-        });
+        editor.createCaseNode(node.nodeId, "raceCase", { functionUuid: "" });
     };
 
-    const removeFunction = (index: number) => {
-        const newFunctions = node.node.functions.filter((_: any, i: number) => i !== index);
-        
-        editor.updateNode(node.nodeId, {
-            ...node,
-            node: {
-                ...node.node,
-                functions: newFunctions
-            }
-        });
+    const removeFunction = (caseNodeId: string) => {
+        editor.removeCaseNode(caseNodeId, node.nodeId);
     };
 
-    const updateFunction = (index: number, field: "functionUuid" | "actionUuid", value: string) => {
-        const newFunctions = [...node.node.functions];
+    const updateFunction = (caseNodeId: string, field: "functionUuid" | "then", value: string) => {
+        const caseNode = state.nodes[caseNodeId];
+        if (!caseNode) return;
+        
         if(field === "functionUuid") {
-            newFunctions[index] = { functionUuid: value, actionUuid: newFunctions[index]?.actionUuid ?? "" };
+            editor.updateNode(caseNodeId, {
+                node: {
+                    ...caseNode.node,
+                    functionUuid: value
+                }
+            } as Partial<WorkspaceNode<"raceCase">>);
         } else {
-            newFunctions[index] = { functionUuid: newFunctions[index]?.functionUuid ?? "", actionUuid: value };
+            editor.updateNode(caseNodeId, {
+                node: {
+                    [field]: value
+                }
+            } as Partial<WorkspaceNode<"raceCase">>);
         }
-        newFunctions[index] = { ...newFunctions[index], [field]: value };
-        
-        editor.updateNode(node.nodeId, {
-            ...node,
-            node: {
-                ...node.node,
-                functions: newFunctions
-            }
-        });
     };
 
     return (
@@ -131,9 +119,14 @@ export default function RaceModal({ node }: { node: WorkspaceNode<"race"> }) {
                                 <label className="text-xs text-gray-600 mb-1 block">Context Name</label>
                                 <Input
                                     value={node.node.context.name}
-                                    onChange={(e) => editor.updateRaceContext(node.nodeId, {
-                                        name: e.target.value,
-                                        type: node.node.context.type
+                                    onChange={(e) => editor.updateNode(node.nodeId, {
+                                        node: {
+                                            ...node.node,
+                                            context: {
+                                                name: e.target.value,
+                                                type: node.node.context.type
+                                            }
+                                        }
                                     })}
                                     placeholder="Result"
                                 />
@@ -142,9 +135,14 @@ export default function RaceModal({ node }: { node: WorkspaceNode<"race"> }) {
                                 <label className="text-xs text-gray-600 mb-1 block">Context Type</label>
                                 <Input
                                     value={node.node.context.type}
-                                    onChange={(e) => editor.updateRaceContext(node.nodeId, {
-                                        name: node.node.context.name,
-                                        type: e.target.value
+                                    onChange={(e) => editor.updateNode(node.nodeId, {
+                                        node: {
+                                            ...node.node,
+                                            context: {
+                                                name: node.node.context.name,
+                                                type: e.target.value
+                                            }
+                                        }
                                     })}
                                     placeholder="any"
                                 />
@@ -163,7 +161,7 @@ export default function RaceModal({ node }: { node: WorkspaceNode<"race"> }) {
                         </Button>
                     </div>
 
-                    {node.node.functions.length === 0 ? (
+                    {caseNodes.length === 0 ? (
                         <div className="p-4 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg text-center">
                             <p className="text-gray-500 text-sm">No functions added yet</p>
                             <p className="text-xs text-gray-400 mt-1">
@@ -172,14 +170,14 @@ export default function RaceModal({ node }: { node: WorkspaceNode<"race"> }) {
                         </div>
                     ) : (
                         <div className="space-y-3">
-                            {node.node.functions.map((func: any, index: number) => (
-                                <div key={index} className="p-3 border rounded-lg bg-gray-50 dark:bg-gray-800">
+                            {caseNodes.map((caseNode, index) => (
+                                <div key={caseNode.nodeId} className="p-3 border rounded-lg bg-gray-50 dark:bg-gray-800">
                                     <div className="flex items-center justify-between mb-3">
                                         <span className="text-sm font-medium">Function {index + 1}</span>
                                         <Button
                                             variant="ghost"
                                             size="sm"
-                                            onClick={() => removeFunction(index)}
+                                            onClick={() => removeFunction(caseNode.nodeId)}
                                             className="hover:bg-red-500/10 text-red-500"
                                         >
                                             <Trash2 className="w-4 h-4" />
@@ -190,8 +188,8 @@ export default function RaceModal({ node }: { node: WorkspaceNode<"race"> }) {
                                         <div>
                                             <label className="text-xs text-gray-600 mb-1 block">Function</label>
                                             <Select
-                                                value={func.functionUuid}
-                                                onValueChange={(value) => updateFunction(index, "functionUuid", value)}
+                                                value={caseNode.node.functionUuid}
+                                                onValueChange={(value) => updateFunction(caseNode.nodeId, "functionUuid", value)}
                                             >
                                                 <SelectTrigger>
                                                     <SelectValue placeholder="Select function" />
@@ -209,8 +207,8 @@ export default function RaceModal({ node }: { node: WorkspaceNode<"race"> }) {
                                         <div>
                                             <label className="text-xs text-gray-600 mb-1 block">Action</label>
                                             <Select
-                                                value={func.actionUuid}
-                                                onValueChange={(value) => updateFunction(index, "actionUuid", value)}
+                                                value={caseNode.node.then || ""}
+                                                onValueChange={(value) => updateFunction(caseNode.nodeId, "then", value)}
                                             >
                                                 <SelectTrigger>
                                                     <SelectValue placeholder="Select action" />

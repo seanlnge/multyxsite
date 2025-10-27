@@ -6,6 +6,11 @@ import { getVerticalWorkflowLayout } from './layout';
 import { nodeTypes } from './nodes';
 import { CreateMenu } from "./createmenu";
 import { extractWorkflowEdges } from './edges';
+import { CustomEdge } from './customedge';
+
+const edgeTypes = {
+    custom: CustomEdge,
+};
 
 interface WorkflowNodeflowProps {
     initiatorId: string;
@@ -48,17 +53,26 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
         workflowNodeIds.includes(x.nodeId)
     );
     
+    // Get all case nodes for race and switch nodes
+    const caseNodes = Object.values(state.nodes).filter(x => 
+        x.nodeType === 'raceCase' || x.nodeType === 'switchCase'
+    );
+    
     // Include the initiator node at the top
-    const allWorkflowNodes = [initiatorNode, ...workflowNodes];
+    const allWorkflowNodes = [initiatorNode, ...workflowNodes, ...caseNodes];
     
     // Create node data for layout algorithm
     const nodeData: Record<string, any> = {};
     allWorkflowNodes.forEach(node => {
         nodeData[node.nodeId] = {
             node,
-            onNodeClick: (nodeId: string) => editor.openNode(nodeId),
+            onNodeClick: (nodeId: string) => {
+                // Open the node modal for all workflow nodes
+                editor.openNode(nodeId);
+            },
             allNodes: state.nodes,
             openCreateMenu,
+            edges: [], // Will be populated by extractWorkflowEdges
         };
     });
     
@@ -66,13 +80,43 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
     const nodes = getVerticalWorkflowLayout(allWorkflowNodes, nodeData);
     
     // Generate edges for workflow
-    const edges = extractWorkflowEdges(allWorkflowNodes);
+    const edges = extractWorkflowEdges(allWorkflowNodes, openCreateMenu);
+    
+    // Update node data with edges for case nodes
+    allWorkflowNodes.forEach(node => {
+        if (node.nodeType === 'raceCase' || node.nodeType === 'switchCase') {
+            nodeData[node.nodeId].edges = edges;
+        }
+    });
 
     // Handle node connections
     const onConnect = (params: any) => {
         const { source, target } = params;
-        if (source && target) {
-            editor.updateNodeConnection(source, target);
+        const sourceNode = state.nodes[source];
+        const targetNode = state.nodes[target];
+        
+        // Prevent race/switch parent nodes from connecting directly
+        if (sourceNode && (sourceNode.nodeType === 'race' || sourceNode.nodeType === 'switch')) {
+            console.error("Cannot connect from parent race/switch node. Connect from case nodes instead.");
+            return;
+        }
+        
+        // Validate case node connections
+        if (targetNode && (targetNode.nodeType === 'raceCase' || targetNode.nodeType === 'switchCase')) {
+            const parentId = (targetNode.node as any).parentRaceId || (targetNode.node as any).parentSwitchId;
+            if (source !== parentId) {
+                console.error("Case nodes can only receive connections from their parent node.");
+                return;
+            }
+        }
+        
+        // Handle regular connections
+        if (sourceNode && "then" in sourceNode.node) {
+            editor.updateNode(source, {
+                node: {
+                    then: target
+                } as any
+            });
         }
     };
 
@@ -100,6 +144,7 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
             nodes={nodes}
             edges={edges}
             nodeTypes={nodeTypes}
+            edgeTypes={edgeTypes}
             onConnect={onConnect}
             className="bg-gray-50 dark:bg-gray-900"
             proOptions={{ hideAttribution: true }}
@@ -118,13 +163,11 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
         {/* Create Menu */}
         {createMenuState.visible && createMenuState.sourceNodeId && (
             <CreateMenu
+                initiatorId={initiatorId}
                 x={createMenuState.x}
                 y={createMenuState.y}
                 sourceNodeId={createMenuState.sourceNodeId}
                 onClose={closeCreateMenu}
-                onNodeCreated={(nodeId: string) => {
-                    // Node creation is handled in the CreateMenu component
-                }}
             />
         )}
     </>

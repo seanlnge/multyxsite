@@ -36,7 +36,9 @@ type Condition = WorkspaceNode<"trigger">["node"]["condition"];
 const NodeName = (nodes: Record<string, WorkspaceNode>, uuid: string) => {
     if(uuid == "client") return "Client";
     if(uuid == "multyx") return "Multyx";
-    return nodes[uuid]?.nodeName ?? uuid;
+    const node = nodes[uuid];
+    if(!node) return uuid;
+    return ("nodeName" in node ? node.nodeName : (node as any).nodeId) ?? uuid;
 }
 
 const getAvailableEvents = (nodes: Record<string, WorkspaceNode>, uuid: string) => {
@@ -80,7 +82,7 @@ function ConditionBlock({ condition, nodes, nodeId, conditionPath }: {
         const allNodeNames = [
             // Team nodes first
             ...Object.entries(nodes)
-                .map(([uuid, node]) => ({ uuid, name: node.nodeName, type: node.nodeType })),
+                .map(([uuid, node]) => ({ uuid, name: ("nodeName" in node ? node.nodeName : (node as any).nodeId) ?? uuid, type: node.nodeType })),
             // Client and Multyx
             { uuid: "multyx", name: "Multyx", type: "multyx" },
         ];
@@ -379,10 +381,10 @@ export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> 
                 <h1 className="flex flex-row gap-2 items-center truncate">
                     <NodeNameEditor 
                         nodeId={state.currentNode.nodeId} 
-                        nodeName={state.currentNode.nodeName} 
+                        nodeName={"Trigger"}
                     >
                         <span className="text-2xl font-semibold">
-                            {state.currentNode.nodeName}
+                            Trigger
                         </span>
                     </NodeNameEditor>
                     <span className="text-gray-500 font-medium">Trigger</span>
@@ -397,7 +399,7 @@ export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> 
                         <AlertDialogHeader>
                             <AlertDialogTitle>Delete Node</AlertDialogTitle>
                             <AlertDialogDescription>
-                                Are you sure you want to delete &quot;{state.currentNode?.nodeName}&quot;? This action cannot be undone.
+                                Are you sure you want to delete &quot;Trigger&quot;? This action cannot be undone.
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
@@ -470,9 +472,14 @@ export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> 
                                     <Input
                                         id="context-name"
                                         value={node.node.context.name}
-                                        onChange={(e) => editor.updateTriggerContext(node.nodeId, {
-                                            name: e.target.value,
-                                            type: node.node.context!.type
+                                        onChange={(e) => editor.updateNode(node.nodeId, {
+                                            node: {
+                                                ...node.node,
+                                                context: {
+                                                    name: e.target.value,
+                                                    type: node.node.context!.type
+                                                }
+                                            }
                                         })}
                                         placeholder="Client"
                                     />
@@ -482,9 +489,14 @@ export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> 
                                     <Input
                                         id="context-type"
                                         value={node.node.context.type}
-                                        onChange={(e) => editor.updateTriggerContext(node.nodeId, {
-                                            name: node.node.context!.name,
-                                            type: e.target.value
+                                        onChange={(e) => editor.updateNode(node.nodeId, {
+                                            node: {
+                                                ...node.node,
+                                                context: {
+                                                    name: node.node.context!.name,
+                                                    type: e.target.value
+                                                }
+                                            }
                                         })}
                                         placeholder="Client"
                                     />
@@ -505,7 +517,12 @@ export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> 
                         </div>
                         <Select 
                             value={node.node.then ?? "none"}
-                            onValueChange={(value) => editor.updateTriggerThen(node.nodeId, value === "none" ? undefined : value)}
+                            onValueChange={(value) => editor.updateNode(node.nodeId, {
+                                node: {
+                                    ...node.node,
+                                    then: value === "none" ? undefined : value
+                                }
+                            })}
                         >
                             <SelectTrigger>
                                 <SelectValue placeholder="No next step (finish workflow)" />

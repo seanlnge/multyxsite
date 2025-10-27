@@ -147,7 +147,12 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
     };
 
     const handleSave = () => {
-        editor.updateClientController(node.nodeId, selectedInputs);
+        editor.updateNode(node.nodeId, {
+            node: {
+                ...currentNode.node,
+                controller: selectedInputs
+            }
+        });
         setIsDialogOpen(false);
     };
 
@@ -167,7 +172,12 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
 
     // Schema modal handlers
     const handleSchemaSave = () => {
-        editor.updateClientSchema(node.nodeId, schemaCode);
+        editor.updateNode(node.nodeId, {
+            node: {
+                ...currentNode.node,
+                schema: schemaCode
+            }
+        });
         setIsSchemaDialogOpen(false);
     };
     
@@ -419,7 +429,12 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
                                                         className="hover:bg-red-500/10"
                                                         onClick={() => {
                                                             const updatedController = currentNode.node.controller.filter(i => i !== input);
-                                                            editor.updateClientController(node.nodeId, updatedController);
+                                                            editor.updateNode(node.nodeId, {
+                                                                node: {
+                                                                    ...currentNode.node,
+                                                                    controller: updatedController
+                                                                }
+                                                            });
                                                         }}
                                                     >
                                                         <Trash2 className="w-4 h-4 text-red-500" />

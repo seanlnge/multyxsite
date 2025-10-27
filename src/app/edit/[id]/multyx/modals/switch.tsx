@@ -23,56 +23,44 @@ export default function SwitchModal({ node }: { node: WorkspaceNode<"switch"> })
     const { editor, state } = useEditor();
     const [newCaseValue, setNewCaseValue] = useState<string>("");
 
+    // Get case nodes for this switch
+    const caseNodes = node.node.cases.map(caseId => state.nodes[caseId]).filter(Boolean) as WorkspaceNode<"switchCase">[];
+    const defaultCaseNode = caseNodes.find(caseNode => caseNode.node.isDefault);
+
     const addCase = () => {
         if (newCaseValue.trim()) {
-            const newCase = {
-                value: newCaseValue.trim(),
-                actionUuid: "",
-            };
-            editor.updateNode(node.nodeId, {
-                ...node,
-                node: {
-                    ...node.node,
-                    cases: [...(node.node.cases || []), newCase]
-                }
+            editor.createCaseNode(node.nodeId, "switchCase", { 
+                caseValue: newCaseValue.trim(),
+                isDefault: false 
             });
             setNewCaseValue("");
         }
     };
 
-    const removeCase = (index: number) => {
-        const newCases = (node.node.cases || []).filter((_, i) => i !== index);
-        editor.updateNode(node.nodeId, {
-            ...node,
-            node: {
-                ...node.node,
-                cases: newCases
-            }
-        });
+    const removeCase = (caseNodeId: string) => {
+        editor.removeCaseNode(caseNodeId, node.nodeId);
     };
 
-    const updateCaseAction = (index: number, actionUuid: string) => {
-        const newCases = [...(node.node.cases || [])];
-        if (newCases[index]) {
-            newCases[index] = { ...newCases[index], actionUuid };
-        }
-        editor.updateNode(node.nodeId, {
-            ...node,
+    const updateCaseAction = (caseNodeId: string, actionUuid: string) => {
+        const caseNode = state.nodes[caseNodeId];
+        if (!caseNode) return;
+        
+        editor.updateNode(caseNodeId, {
             node: {
-                ...node.node,
-                cases: newCases
+                then: actionUuid
             }
-        });
+        } as Partial<WorkspaceNode<"switchCase">>);
     };
 
-    const updateDefaultAction = (actionUuid: string | undefined) => {
-        editor.updateNode(node.nodeId, {
-            ...node,
+    const updateCaseValue = (caseNodeId: string, caseValue: string) => {
+        const caseNode = state.nodes[caseNodeId];
+        if (!caseNode) return;
+        
+        editor.updateNode(caseNodeId, {
             node: {
-                ...node.node,
-                defaultAction: actionUuid
+                caseValue
             }
-        });
+        } as Partial<WorkspaceNode<"switchCase">>);
     };
 
     const updateSource = (source: string) => {
@@ -86,7 +74,7 @@ export default function SwitchModal({ node }: { node: WorkspaceNode<"switch"> })
     };
 
     const availableFunctionsAndStates = Object.values(state.nodes).filter(n => n.nodeType === "function" || n.nodeType === "state");
-    const availableWorkflowNodes = Object.values(state.nodes).filter(n => ["trigger", "call", "switch", "race"].includes(n.nodeType));
+    const availableWorkflowNodes = Object.values(state.nodes).filter(n => ["trigger", "call", "switch", "race", "raceCase", "switchCase"].includes(n.nodeType));
 
     return (
         <div className="flex flex-col h-full w-full gap-4 p-4">
@@ -159,7 +147,7 @@ export default function SwitchModal({ node }: { node: WorkspaceNode<"switch"> })
                     </p>
                 </div>
 
-                {node.node.cases.length === 0 ? (
+                {caseNodes.filter(c => !c.node.isDefault).length === 0 ? (
                     <div className="p-4 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg text-center">
                         <p className="text-gray-500 text-sm">
                             Add cases for this switch node
@@ -167,24 +155,30 @@ export default function SwitchModal({ node }: { node: WorkspaceNode<"switch"> })
                     </div>
                 ) : (
                     <div className="space-y-3">
-                        {node.node.cases.map((caseItem, index) => (
-                            <div key={index} className="p-3 border rounded-lg bg-gray-50 dark:bg-gray-800">
+                        {caseNodes.filter(c => !c.node.isDefault).map((caseNode) => (
+                            <div key={caseNode.nodeId} className="p-3 border rounded-lg bg-gray-50 dark:bg-gray-800">
                                 <div className="flex items-center justify-between mb-3">
-                                    <span className="text-sm font-medium">Case: {caseItem.value}</span>
+                                    <span className="text-sm font-medium">Case: {caseNode.node.caseValue}</span>
                                     <Button
                                         variant="ghost"
                                         size="icon"
                                         className="text-red-500 hover:bg-red-500/10"
-                                        onClick={() => removeCase(index)}
+                                        onClick={() => removeCase(caseNode.nodeId)}
                                     >
                                         <X className="w-4 h-4" />
                                     </Button>
                                 </div>
                                 <div className="flex flex-col gap-2">
+                                    <label className="text-xs font-medium text-gray-600 dark:text-gray-400">Case Value</label>
+                                    <Input
+                                        value={caseNode.node.caseValue || ""}
+                                        onChange={(e) => updateCaseValue(caseNode.nodeId, e.target.value)}
+                                        placeholder="Case value"
+                                    />
                                     <label className="text-xs font-medium text-gray-600 dark:text-gray-400">Action (Next Step)</label>
                                     <Select 
-                                        value={caseItem.actionUuid}
-                                        onValueChange={(value) => updateCaseAction(index, value)}
+                                        value={caseNode.node.then || ""}
+                                        onValueChange={(value) => updateCaseAction(caseNode.nodeId, value)}
                                     >
                                         <SelectTrigger>
                                             <SelectValue placeholder="Select an action" />
@@ -208,22 +202,45 @@ export default function SwitchModal({ node }: { node: WorkspaceNode<"switch"> })
                     <p className="text-xs text-gray-500 mb-2">
                         The workflow will proceed here if no cases match. If undefined, the workflow finishes.
                     </p>
-                    <Select 
-                        value={node.node.defaultAction ?? ""}
-                        onValueChange={(value) => updateDefaultAction(value === "" ? undefined : value)}
-                    >
-                        <SelectTrigger>
-                            <SelectValue placeholder="No default action (finish workflow)" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="">No default action (finish workflow)</SelectItem>
-                            {availableWorkflowNodes.map((workflowNode) => (
-                                <SelectItem key={workflowNode.nodeId} value={workflowNode.nodeId}>
-                                    {workflowNode.nodeType.charAt(0).toUpperCase() + workflowNode.nodeType.slice(1)}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
+                    {defaultCaseNode ? (
+                        <div className="flex flex-col gap-2">
+                            <div className="flex items-center justify-between">
+                                <span className="text-sm font-medium">Default Case</span>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="text-red-500 hover:bg-red-500/10"
+                                    onClick={() => removeCase(defaultCaseNode.nodeId)}
+                                >
+                                    <X className="w-4 h-4" />
+                                </Button>
+                            </div>
+                            <Select 
+                                value={defaultCaseNode.node.then || ""}
+                                onValueChange={(value) => updateCaseAction(defaultCaseNode.nodeId, value)}
+                            >
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select an action" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {availableWorkflowNodes.map((workflowNode) => (
+                                        <SelectItem key={workflowNode.nodeId} value={workflowNode.nodeId}>
+                                            {workflowNode.nodeType.charAt(0).toUpperCase() + workflowNode.nodeType.slice(1)}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    ) : (
+                        <Button 
+                            onClick={() => editor.createCaseNode(node.nodeId, "switchCase", { isDefault: true })}
+                            variant="outline"
+                            size="sm"
+                        >
+                            <Plus className="w-4 h-4 mr-2" />
+                            Add Default Case
+                        </Button>
+                    )}
                 </div>
             </div>
         </div>

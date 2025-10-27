@@ -39,10 +39,10 @@ export default function ReceiveModal({ node }: { node: WorkspaceNode<"receiver">
                 <h1 className="flex flex-row gap-2 items-center truncate">
                     <NodeNameEditor 
                         nodeId={state.currentNode.nodeId} 
-                        nodeName={state.currentNode.nodeName} 
+                        nodeName={("nodeName" in state.currentNode ? state.currentNode.nodeName : (state.currentNode as any).nodeId) ?? ""} 
                     >
                         <span className="text-2xl font-semibold">
-                            {state.currentNode.nodeName}
+                            {"nodeName" in state.currentNode ? state.currentNode.nodeName : (state.currentNode as any).nodeId}
                         </span>
                     </NodeNameEditor>
                     <span className="text-gray-500 font-medium">Receiver</span>
@@ -57,7 +57,7 @@ export default function ReceiveModal({ node }: { node: WorkspaceNode<"receiver">
                         <AlertDialogHeader>
                             <AlertDialogTitle>Delete Node</AlertDialogTitle>
                             <AlertDialogDescription>
-                                Are you sure you want to delete &quot;{state.currentNode?.nodeName}&quot;? This action cannot be undone.
+                                Are you sure you want to delete &quot;{state.currentNode.nodeName}&quot;? This action cannot be undone.
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
@@ -82,9 +82,14 @@ export default function ReceiveModal({ node }: { node: WorkspaceNode<"receiver">
                         <Input
                             id="context-name"
                             value={node.node.context.name}
-                            onChange={(e) => editor.updateReceiverContext(node.nodeId, {
-                                name: e.target.value,
-                                type: node.node.context.type
+                            onChange={(e) => editor.updateNode(node.nodeId, {
+                                node: {
+                                    ...node.node,
+                                    context: {
+                                        name: e.target.value,
+                                        type: node.node.context.type
+                                    }
+                                }
                             })}
                             placeholder="Message"
                         />
@@ -94,9 +99,14 @@ export default function ReceiveModal({ node }: { node: WorkspaceNode<"receiver">
                         <Input
                             id="context-type"
                             value={node.node.context.type}
-                            onChange={(e) => editor.updateReceiverContext(node.nodeId, {
-                                name: node.node.context.name,
-                                type: e.target.value
+                            onChange={(e) => editor.updateNode(node.nodeId, {
+                                node: {
+                                    ...node.node,
+                                    context: {
+                                        name: node.node.context.name,
+                                        type: e.target.value
+                                    }
+                                }
                             })}
                             placeholder="any"
                         />
@@ -112,7 +122,12 @@ export default function ReceiveModal({ node }: { node: WorkspaceNode<"receiver">
                 </div>
                 <Select 
                     value={node.node.then ?? "none"}
-                    onValueChange={(value) => editor.updateNodeThen(node.nodeId, value === "none" ? undefined : value)}
+                    onValueChange={(value) => editor.updateNode(node.nodeId, {
+                        node: {
+                            ...node.node,
+                            then: value === "none" ? undefined : value
+                        }
+                    })}
                 >
                     <SelectTrigger>
                         <SelectValue placeholder="No next step (finish workflow)" />

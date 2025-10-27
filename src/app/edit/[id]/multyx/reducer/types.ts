@@ -1,22 +1,48 @@
 import type { ChangeTracker } from "./changes";
-import type { WorkspaceFunction, WorkspaceTeam, WorkspaceState, WorkspaceDisplay, WorkspaceTrigger, WorkspaceClient, WorkspaceSignal, WorkspaceRace, WorkspaceSwitch, WorkspaceCall, WorkspaceReceiver } from "~/lib/types";
+import type { WorkspaceFunction, WorkspaceTeam, WorkspaceState, WorkspaceDisplay, WorkspaceTrigger, WorkspaceClient, WorkspaceSignal, WorkspaceRace, WorkspaceSwitch, WorkspaceCall, WorkspaceReceiver, WorkspaceRaceCase, WorkspaceSwitchCase } from "~/lib/types";
 
-export type NodeType = "trigger" | "team" | "state" | "function" | "display" | "client" | "signal" | "race" | "switch" | "call" | "receiver";
-export type WorkspaceNode<T extends NodeType = NodeType> = {
+export type BasisNodeType = "team" | "state" | "function" | "display" | "client" | "signal";
+export type WorkflowNodeType = "race" | "switch" | "call" | "receiver" | "trigger" | "raceCase" | "switchCase";
+export type NodeType = BasisNodeType | WorkflowNodeType;
+
+export type WorkspaceTriggerCondition = {
+    uuid: string;
+    state: string;
+    positive: boolean;
+    and: WorkspaceTriggerCondition | null;
+    or: WorkspaceTriggerCondition | null;
+};
+
+export type WorkspaceNode<T extends NodeType = NodeType> = T extends BasisNodeType ? BasisNode<T> : T extends WorkflowNodeType ? WorkflowNode<T> : never;
+
+export type BasisNode<T extends BasisNodeType = BasisNodeType> = {
     nodeId: string;
     nodeType: T;
     nodeName: string;
     workspaceId: number;
-    node: T extends "trigger" ? WorkspaceTrigger : T extends "team" ? WorkspaceTeam : T extends "state" ? WorkspaceState : T extends "function" ? WorkspaceFunction : T extends "display" ? WorkspaceDisplay : T extends "signal" ? WorkspaceSignal : T extends "race" ? WorkspaceRace : T extends "switch" ? WorkspaceSwitch : T extends "call" ? WorkspaceCall : T extends "receiver" ? WorkspaceReceiver : WorkspaceClient;
-}
+    node: T extends "team" ? WorkspaceTeam
+        : T extends "state" ? WorkspaceState
+        : T extends "function" ? WorkspaceFunction
+        : T extends "display" ? WorkspaceDisplay
+        : T extends "client" ? WorkspaceClient
+        : T extends "signal" ? WorkspaceSignal
+        : never;
+};
 
-export type WorkspaceTriggerCondition = {
-    positive: boolean;
-    uuid: string;
-    state: string;
-    and: WorkspaceTriggerCondition | null;
-    or: WorkspaceTriggerCondition | null;
-}
+export type WorkflowNode<T extends WorkflowNodeType = WorkflowNodeType> = {
+    nodeId: string;
+    nodeType: T;
+    nodeName: string;
+    workspaceId: number;
+    node: T extends "race" ? WorkspaceRace
+        : T extends "switch" ? WorkspaceSwitch
+        : T extends "call" ? WorkspaceCall
+        : T extends "receiver" ? WorkspaceReceiver
+        : T extends "trigger" ? WorkspaceTrigger
+        : T extends "raceCase" ? WorkspaceRaceCase
+        : T extends "switchCase" ? WorkspaceSwitchCase
+        : never;
+};
 
 export type WorkspaceCode = {
     code: string | null;
@@ -31,16 +57,23 @@ export type WorkspaceCode = {
     async: boolean;
 }
 
+export type WorkflowTab = {
+    initiatorId: string; // trigger or receiver nodeId
+    initiatorName: string;
+    workflowNodeIds: string[]; // all workflow nodes in this workflow
+    activeWorkflowNodes: Set<string>; // pinned/active workflow nodes
+};
+
 export type EditorState = {
     gameId: number;
 
     nodes: Record<string, WorkspaceNode>;
-    codes: Record<string, WorkspaceCode>; // uuid to code
+    codes: Record<string, WorkspaceCode>; // uuid to code (only for function nodes)
 
-    openCodes: Set<string>; // uuids of codes that are open
-    currentCode: WorkspaceCode | undefined; // the active code
-    openNodes: Set<string>; // uuids of nodes that are open
     currentNode: WorkspaceNode | undefined; // the active node
+
+    workflows: Record<string, WorkflowTab>; // workflowId to WorkflowTab
+    activeWorkflow: string | undefined; // the active workflow ID
 
     modalOpen: boolean; // true if the modal overlay is open
 
@@ -51,7 +84,7 @@ export type EditorState = {
     cameraY: number; // y position of camera
     cameraZoom: number; // zoom level of camera
 
-    nodeView: "list" | "graph" | "table"; // view of nodes
+    nodeView: "list" | "graph"; // view of nodes
 
     // Tab state
     activeTab: string; // ID of the currently active tab ("basis", "workflow")
@@ -81,21 +114,25 @@ export type EditorStateAPI = {
     openNode: (nodeId?: string) => void;
     delete: (nodeId: string) => void;
     closeNode: (nodeId: string) => void;
-    createNode: (nodeType: "trigger" | "team" | "state" | "function" | "display" | "signal" | "race" | "switch" | "call" | "receiver", nodeName: string) => void;
-    updateNodeName: (nodeId: string, nodeName: string) => void;
-    updateNode: (nodeId: string, node: WorkspaceNode) => void;
+    createBasisNode: (nodeType: BasisNodeType, nodeName: string) => void;
+    createWorkflowNode: (nodeType: WorkflowNodeType, then: string | undefined, initiatorId: string, from?: string) => void;
+    createWorkflowInitiator: (nodeType: "trigger" | "receiver", nodeName: string) => void;
+    updateNode: (nodeId: string, node: Partial<WorkspaceNode>) => void;
+    updateCode: (codeUuid: string, code: Partial<WorkspaceCode>) => void;
 
-    // Code actions
-    edit: (codeUuid: string, code: string) => void;
-    openCode: (codeUuid: string) => void;
+    // Code actions (only for function nodes)
     load: (codeUuid: string, callback?: () => void) => Promise<void>;
-    persist: (codeUuid: string) => void;
+    
+    // Workflow actions
+    setActiveWorkflow: (workflowId: string) => void;
+    toggleWorkflowNodeActive: (workflowId: string, nodeId: string) => void;
+    updateNodeName: (nodeId: string, nodeName: string) => void;
     
     // Camera actions
     setCamera: (x: number, y: number, zoom: number) => void;
     
     // View actions
-    setNodeView: (view: "list" | "graph" | "table") => void;
+    setNodeView: (view: "list" | "graph") => void;
     
     // Tab actions
     setActiveTab: (tabId: string) => void;
@@ -106,47 +143,17 @@ export type EditorStateAPI = {
     removeTriggerCondition: (nodeId: string, conditionPath: string[]) => void;
     addTriggerCondition: (nodeId: string, conditionPath: string[]) => void;
     updateTriggerTriggerOn: (nodeId: string, triggerOn: "change" | "frame") => void;
-    updateTriggerThen: (nodeId: string, then: string | undefined) => void;
-    
-    // Function actions
-    updateFunctionParameters: (nodeId: string, parameters: { name: string; typeString: string }[]) => void;
-    
-    // Signal actions
-    updateSignalTypeString: (nodeId: string, typeString: string) => void;
-    
-    // Team actions
-    updateSchema: (nodeId: string, schema: string | undefined) => void;
-
-    // Client actions
-    updateClientController: (nodeId: string, controller: string[]) => void;
-    updateClientSchema: (nodeId: string, schema: string | undefined) => void;
-    
-    // Workflow node actions
-    updateNodeThen: (nodeId: string, then: string | undefined) => void;
-    updateRaceFunction: (raceNodeId: string, functionIndex: number, actionUuid: string | undefined) => void;
-    updateSwitchCase: (switchNodeId: string, caseIndex: number, caseActionUuid: string | undefined) => void;
-    updateSwitchDefault: (switchNodeId: string, defaultActionUuid: string | undefined) => void;
-    
-    // Context block actions
-    updateTriggerContext: (nodeId: string, context: { name: string; type: string } | undefined) => void;
-    updateReceiverContext: (nodeId: string, context: { name: string; type: string }) => void;
-    updateCallContext: (nodeId: string, context: { name: string; type: string }) => void;
-    updateRaceContext: (nodeId: string, context: { name: string; type: string }) => void;
     
     // Workflow management actions
     addNodeToWorkflow: (initiatorId: string, nodeId: string) => void;
     removeNodeFromWorkflow: (initiatorId: string, nodeId: string) => void;
-    updateNodeConnection: (sourceNodeId: string, targetNodeId: string | undefined) => void;
     
-    // Reference actions
-    addCodeReference: (codeUuid: string, nodeId: string) => void;
-    removeCodeReference: (codeUuid: string, nodeId: string) => void;
+    // Case node management actions
+    createCaseNode: (parentNodeId: string, nodeType: "raceCase" | "switchCase", caseData?: any) => void;
+    removeCaseNode: (caseNodeId: string, parentNodeId: string) => void;
     
-    // Code async actions
-    updateCodeAsync: (codeUuid: string, async: boolean) => void;
     
     // Change tracking methods
-    getChanges: () => ChangeTracker[];
     hasUnsavedChanges: () => boolean;
     clearChanges: () => void;
     markSaved: () => void;
@@ -159,49 +166,34 @@ export type EditorAction =
     | { type: "error"; payload?: string }
     | { type: "success"; payload?: string }
     | { type: "saved" }
-    | { type: "edit"; payload: { codeUuid: string; code: string } }
-    | { type: "loaded"; payload: { codeUuid: string; code: string } }
     | { type: "delete"; payload: string }
-    | { type: "createNode"; payload: { nodeType: "trigger" | "team" | "state" | "function" | "display" | "signal" | "race" | "switch" | "call" | "receiver"; nodeName: string } }
+    | { type: "createBasisNode"; payload: { nodeType: BasisNodeType; nodeName: string } }
+    | { type: "createWorkflowNode"; payload: { nodeType: WorkflowNodeType; then: string | undefined; initiatorId: string; from?: string } }
+    | { type: "createWorkflowInitiator"; payload: { nodeType: "trigger" | "receiver"; nodeName: string } }
     | { type: "openNode"; payload?: string }
     | { type: "closeNode"; payload: string }
-    | { type: "openCode"; payload: string }
     | { type: "toggleModal"; payload?: boolean }
     | { type: "setCamera"; payload: { x: number; y: number; zoom: number } }
-    | { type: "setNodeView"; payload: "list" | "graph" | "table" }
+    | { type: "setNodeView"; payload: "list" | "graph" }
     | { type: "setActiveTab"; payload: string }
+    | { type: "clearChanges" }
+    | { type: "markSaved" }
+    | { type: "initializeNodeHashes" }
+    | { type: "addCodeUpdate"; payload: string }
+    | { type: "clearCodeUpdates" }
+    | { type: "updateNode"; payload: { nodeId: string; node: Partial<WorkspaceNode> } }
+    | { type: "updateCode"; payload: { codeUuid: string; code: Partial<WorkspaceCode> } }
+    | { type: "initializeWorkflows" }
+    | { type: "setActiveWorkflow"; payload: string }
+    | { type: "toggleWorkflowNodeActive"; payload: { workflowId: string; nodeId: string } }
+    | { type: "updateNodeName"; payload: { nodeId: string; nodeName: string } }
+
     | { type: "updateTriggerCondition"; payload: { nodeId: string; conditionPath: string[]; uuid: string; state: string; positive?: boolean } }
     | { type: "toggleTriggerConditionOperator"; payload: { nodeId: string; conditionPath: string[] } }
     | { type: "removeTriggerCondition"; payload: { nodeId: string; conditionPath: string[] } }
     | { type: "addTriggerCondition"; payload: { nodeId: string; conditionPath: string[] } }
     | { type: "updateTriggerTriggerOn"; payload: { nodeId: string; triggerOn: "change" | "frame" } }
-    | { type: "updateTriggerThen"; payload: { nodeId: string; then: string | undefined } }
-    | { type: "persist"; payload: string }
-    | { type: "updateFunctionParameters"; payload: { nodeId: string; parameters: { name: string; typeString: string }[] } }
-    | { type: "updateSignalTypeString"; payload: { nodeId: string; typeString: string } }
-    | { type: "updateSchema"; payload: { nodeId: string; schema: string | undefined } }
-    | { type: "addCodeReference"; payload: { codeUuid: string; nodeId: string } }
-    | { type: "removeCodeReference"; payload: { codeUuid: string; nodeId: string } }
-    | { type: "updateCodeAsync"; payload: { codeUuid: string; async: boolean } }
-    | { type: "clearChanges" }
-    | { type: "markSaved" }
-    | { type: "updateNodeId"; payload: { oldId: string; newId: string } }
-    | { type: "updateCodeId"; payload: { oldId: string; newId: string } }
-    | { type: "initializeNodeHashes" }
-    | { type: "addCodeUpdate"; payload: string }
-    | { type: "clearCodeUpdates" }
-    | { type: "updateNodeName"; payload: { nodeId: string; nodeName: string } }
-    | { type: "updateNode"; payload: { nodeId: string; node: WorkspaceNode } }
-    | { type: "updateClientController"; payload: { nodeId: string; controller: string[] } }
-    | { type: "updateClientSchema"; payload: { nodeId: string; schema: string | undefined } }
-    | { type: "updateNodeThen"; payload: { nodeId: string; then: string | undefined } }
-    | { type: "updateRaceFunction"; payload: { raceNodeId: string; functionIndex: number; actionUuid: string | undefined } }
-    | { type: "updateSwitchCase"; payload: { switchNodeId: string; caseIndex: number; caseActionUuid: string | undefined } }
-    | { type: "updateSwitchDefault"; payload: { switchNodeIdDefault: string; defaultActionUuid: string | undefined } }
-    | { type: "updateTriggerContext"; payload: { nodeId: string; context: { name: string; type: string } | undefined } }
-    | { type: "updateReceiverContext"; payload: { nodeId: string; context: { name: string; type: string } } }
-    | { type: "updateCallContext"; payload: { nodeId: string; context: { name: string; type: string } } }
-    | { type: "updateRaceContext"; payload: { nodeId: string; context: { name: string; type: string } } }
     | { type: "addNodeToWorkflow"; payload: { initiatorId: string; nodeId: string } }
     | { type: "removeNodeFromWorkflow"; payload: { initiatorId: string; nodeId: string } }
-    | { type: "updateNodeConnection"; payload: { sourceNodeId: string; targetNodeId: string | undefined } };
+    | { type: "createCaseNode"; payload: { parentNodeId: string; nodeType: "raceCase" | "switchCase"; caseData?: any } }
+    | { type: "removeCaseNode"; payload: { caseNodeId: string; parentNodeId: string } }

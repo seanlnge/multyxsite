@@ -14,6 +14,9 @@ import DisplayModal from "./display";
 import SignalModal from "./signal";
 import ClientModal from "./client";
 import ReceiveModal from "./receive";
+import RaceModal from "./race";
+import SwitchModal from "./switch";
+import CallModal from "./call";
 import DocumentationWidget from "../widgets/documentation";
 import { MultyxTypeToColor } from "../utils";
 
@@ -118,8 +121,8 @@ export default function ModalOverlay({ node, onClose }: ModalOverlayProps) {
                                 {sysType}
                             </div>
                             <div>
-                                <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">{node.nodeName}</h2>
-                                <p className="text-sm text-slate-500 dark:text-slate-400">Node ID: {node.nodeId.slice(0, 8)}...</p>
+                                <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">{"nodeName" in node ? node.nodeName : (node as any).nodeId}</h2>
+                                <p className="text-sm text-slate-500 dark:text-slate-400">Node ID: {(node as any).nodeId.slice(0, 8)}...</p>
                             </div>
                         </div>
                         <Button 
@@ -192,6 +195,9 @@ export default function ModalOverlay({ node, onClose }: ModalOverlayProps) {
                                             {nodeType === "signal" && <SignalModal node={node as WorkspaceNode<"signal">} />}
                                             {nodeType === "client" && <ClientModal node={node as WorkspaceNode<"client">} />}
                                             {nodeType === "receiver" && <ReceiveModal node={node as WorkspaceNode<"receiver">} />}
+                                            {nodeType === "race" && <RaceModal node={node as WorkspaceNode<"race">} />}
+                                            {nodeType === "switch" && <SwitchModal node={node as WorkspaceNode<"switch">} />}
+                                            {nodeType === "call" && <CallModal node={node as WorkspaceNode<"call">} />}
                                         </div>
                                     </ScrollArea>
                                 </div>
@@ -235,9 +241,9 @@ export default function ModalOverlay({ node, onClose }: ModalOverlayProps) {
                                                                 const edgeColor = node.nodeType === "state" ? "border-rose-500" : "border-gray-400";
                                                                 const edgeStyle = node.nodeType === "state" ? "" : "border-dashed";
                                                                 return (
-                                                                    <div key={refNode.nodeId} className="flex items-center w-full justify-center">
+                                                                    <div key={(refNode as any).nodeId} className="flex items-center w-full justify-center">
                                                                         <div className={`px-2 py-1 rounded text-xs font-medium whitespace-nowrap ${MultyxTypeToColor(refType, ["bg", "border", "text"])}`}>
-                                                                            {refNode.nodeName}
+                                                                            {"nodeName" in refNode ? refNode.nodeName : (refNode as any).nodeId}
                                                                         </div>
                                                                         <div className={`w-16 border-t-2 ${edgeColor} ${edgeStyle}`} />
                                                                     </div>
@@ -250,7 +256,7 @@ export default function ModalOverlay({ node, onClose }: ModalOverlayProps) {
                                                 {/* Middle Column - Current Node */}
                                                 <div className="flex flex-col items-center justify-center flex-shrink-0">
                                                     <div className={`px-6 py-4 rounded-lg font-bold shadow-lg whitespace-nowrap ${MultyxTypeToColor(sysType, ["bg", "border", "text"])}`}>
-                                                        {node.nodeName}
+                                                        {"nodeName" in node ? node.nodeName : (node as any).nodeId}
                                                     </div>
                                                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-2">{sysType}</p>
                                                 </div>
@@ -267,10 +273,10 @@ export default function ModalOverlay({ node, onClose }: ModalOverlayProps) {
                                                                 const edgeColor = refNode.nodeType === "trigger" ? "border-fuchsia-500" : refNode.nodeType === "state" ? "border-rose-500" : "border-gray-400";
                                                                 const edgeStyle = refNode.nodeType === "trigger" || refNode.nodeType === "state" ? "" : "border-dashed";
                                                                 return (
-                                                                    <div key={refNode.nodeId} className="flex items-center w-full justify-center">
+                                                                    <div key={(refNode as any).nodeId} className="flex items-center w-full justify-center">
                                                                         <div className={`w-16 border-t-2 ${edgeColor} ${edgeStyle}`} />
                                                                         <div className={`px-2 py-1 rounded text-xs font-medium whitespace-nowrap ${MultyxTypeToColor(refType, ["bg", "border", "text"])}`}>
-                                                                            {refNode.nodeName}
+                                                                            {"nodeName" in refNode ? refNode.nodeName : (refNode as any).nodeId}
                                                                         </div>
                                                                     </div>
                                                                 );

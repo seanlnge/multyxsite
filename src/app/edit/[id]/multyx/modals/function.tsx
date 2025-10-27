@@ -62,8 +62,6 @@ export default function FunctionModal({ node }: { node: WorkspaceNode<"function"
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [tempParameters, setTempParameters] = useState<Parameter[]>([]);
     
-    useEffect(() => void editor.openCode(node.node.code.uuid), [editor, node.node.code.uuid]);
-    
     // Handlers for dialog
     const handleOpenDialog = () => {
         setTempParameters([...node.node.parameters]);
@@ -71,7 +69,12 @@ export default function FunctionModal({ node }: { node: WorkspaceNode<"function"
     };
 
     const handleUpdate = () => {
-        editor.updateFunctionParameters(node.nodeId, tempParameters);
+        editor.updateNode(node.nodeId, {
+            node: {
+                ...node.node,
+                parameters: tempParameters
+            }
+        });
         setIsDialogOpen(false);
     };
 

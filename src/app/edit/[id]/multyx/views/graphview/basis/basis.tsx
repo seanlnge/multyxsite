@@ -1,12 +1,13 @@
 import { useEditor } from "../../../reducer/provider";
-import { ReactFlow, Background, BackgroundVariant, Position, NodeProps, useReactFlow } from '@xyflow/react';
+import { ReactFlow, Background, BackgroundVariant, NodeProps, useReactFlow } from '@xyflow/react';
 import { isBasisNode, isWorkflowInitiator, TypeToBgColor, TypeToBorderColor, TypeToTextColor } from "../../../utils";
-import { WorkspaceNode } from "../../../reducer/types";
+import type { BasisNode, WorkspaceNode } from "../../../reducer/types";
 import { useEffect } from "react";
 import { CustomControls } from "../controls";
+import { getCircularPosition } from "./utils";
 
 function CustomNode({ data }: NodeProps) {
-    const { node, onNodeClick } = data as { node: WorkspaceNode, onNodeClick: (nodeId: string) => void };
+    const { node, onNodeClick } = data as { node: BasisNode, onNodeClick: (nodeId: string) => void };
     const nodeTypeCapitalized = node.nodeType.charAt(0).toUpperCase() + node.nodeType.slice(1);
     
     return (
@@ -27,14 +28,19 @@ function CustomNode({ data }: NodeProps) {
 export default function BasisNodeflow() {
     const { state, editor } = useEditor();
     const { fitView, setViewport } = useReactFlow();
-    const nodes = Object.values(state.nodes).filter(x => 
+    const filteredNodes = Object.values(state.nodes).filter(x => 
         isBasisNode(x.nodeType) || isWorkflowInitiator(x.nodeType)
-    ).map(x => ({
-        id: x.nodeId,
-        type: 'custom',
-        position: { x: 0, y: 0 },
-        data: { node: x, onNodeClick: (nodeId: string) => editor.openNode(nodeId) },
-    }));
+    );
+    
+    const nodes = filteredNodes.map((x, index) => {
+        const position = getCircularPosition(index, filteredNodes.length);
+        return {
+            id: x.nodeId,
+            type: 'custom',
+            position,
+            data: { node: x, onNodeClick: (nodeId: string) => editor.openNode(nodeId) },
+        };
+    });
 
     // Set camera position when component mounts or camera changes 
     useEffect(() => {

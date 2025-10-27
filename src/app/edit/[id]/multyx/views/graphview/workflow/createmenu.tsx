@@ -1,8 +1,7 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
-import { Button } from "~/app/components/ui/button";
-import { Plus, Braces, Timer, GitBranch } from "lucide-react";
+import { useRef, useEffect } from "react";
+import { Braces, Timer, GitBranch } from "lucide-react";
 import { useEditor } from "../../../reducer/provider";
 
 interface CreateMenuProps {
@@ -10,12 +9,11 @@ interface CreateMenuProps {
     y: number;
     sourceNodeId: string;
     onClose: () => void;
-    onNodeCreated: (nodeId: string) => void;
+    initiatorId: string;
 }
 
-export function CreateMenu({ x, y, sourceNodeId, onClose, onNodeCreated }: CreateMenuProps) {
-    const { state, editor } = useEditor();
-    const [isOpen, setIsOpen] = useState(false);
+export function CreateMenu({ x, y, sourceNodeId, onClose, initiatorId }: CreateMenuProps) {
+    const { editor } = useEditor();
     const menuRef = useRef<HTMLDivElement>(null);
 
     // Close menu when clicking outside
@@ -30,39 +28,7 @@ export function CreateMenu({ x, y, sourceNodeId, onClose, onNodeCreated }: Creat
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, [onClose]);
 
-    const createNode = async (nodeType: "call" | "race" | "switch") => {
-        try {
-            // Generate default name
-            const defaultName = `New ${nodeType.charAt(0).toUpperCase() + nodeType.slice(1)}`;
-            
-            // Create the new node
-            editor.createNode(nodeType, defaultName);
-            
-            // Wait for state update
-            setTimeout(() => {
-                const nodes = Object.values(state.nodes);
-                const newNode = nodes[nodes.length - 1];
-                
-                if (newNode) {
-                    // Connect to source node
-                    editor.updateNodeConnection(sourceNodeId, newNode.nodeId);
-                    
-                    // Add to workflow if source is initiator
-                    const sourceNode = state.nodes[sourceNodeId];
-                    if (sourceNode && (sourceNode.nodeType === "trigger" || sourceNode.nodeType === "receiver")) {
-                        editor.addNodeToWorkflow(sourceNodeId, newNode.nodeId);
-                    }
-                    
-                    // Open the node modal
-                    editor.openNode(newNode.nodeId);
-                }
-                
-                onClose();
-            }, 100);
-        } catch (error) {
-            console.error('Failed to create node:', error);
-        }
-    };
+    
 
     const nodeTypes = [
         {
@@ -102,7 +68,10 @@ export function CreateMenu({ x, y, sourceNodeId, onClose, onNodeCreated }: Creat
                     return (
                         <button
                             key={nodeType.type}
-                            onClick={() => createNode(nodeType.type)}
+                            onClick={() => {
+                                editor.createWorkflowNode(nodeType.type, undefined, initiatorId, sourceNodeId);
+                                onClose();
+                            }}
                             className="w-full px-3 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-3 text-sm"
                         >
                             <Icon className="w-4 h-4 text-gray-500" />

@@ -81,7 +81,12 @@ export default function TeamModal({ node }: { node: WorkspaceNode<"team"> }) {
     
     // Schema modal handlers
     const handleSchemaSave = () => {
-        editor.updateSchema(node.nodeId, schemaCode);
+        editor.updateNode(node.nodeId, {
+            node: {
+                ...node.node,
+                schema: schemaCode
+            }
+        });
         setIsSchemaDialogOpen(false);
     };
     

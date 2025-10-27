@@ -233,9 +233,14 @@ export default function CallModal({ node }: { node: WorkspaceNode<"call"> }) {
                                 <label className="text-xs text-gray-600 mb-1 block">Context Name</label>
                                 <Input
                                     value={node.node.context.name}
-                                    onChange={(e) => editor.updateCallContext(node.nodeId, {
-                                        name: e.target.value,
-                                        type: node.node.context.type
+                                    onChange={(e) => editor.updateNode(node.nodeId, {
+                                        node: {
+                                            ...node.node,
+                                            context: {
+                                                name: e.target.value,
+                                                type: node.node.context.type
+                                            }
+                                        }
                                     })}
                                     placeholder="Result"
                                 />
@@ -244,9 +249,14 @@ export default function CallModal({ node }: { node: WorkspaceNode<"call"> }) {
                                 <label className="text-xs text-gray-600 mb-1 block">Context Type</label>
                                 <Input
                                     value={node.node.context.type}
-                                    onChange={(e) => editor.updateCallContext(node.nodeId, {
-                                        name: node.node.context.name,
-                                        type: e.target.value
+                                    onChange={(e) => editor.updateNode(node.nodeId, {
+                                        node: {
+                                            ...node.node,
+                                            context: {
+                                                name: node.node.context.name,
+                                                type: e.target.value
+                                            }
+                                        }
                                     })}
                                     placeholder="any"
                                 />
