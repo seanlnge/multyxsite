@@ -8,11 +8,12 @@ interface CreateMenuProps {
     x: number;
     y: number;
     sourceNodeId: string;
+    targetNodeId: string | null;
     onClose: () => void;
     initiatorId: string;
 }
 
-export function CreateMenu({ x, y, sourceNodeId, onClose, initiatorId }: CreateMenuProps) {
+export function CreateMenu({ x, y, sourceNodeId, targetNodeId, onClose, initiatorId }: CreateMenuProps) {
     const { editor } = useEditor();
     const menuRef = useRef<HTMLDivElement>(null);
 
@@ -69,7 +70,22 @@ export function CreateMenu({ x, y, sourceNodeId, onClose, initiatorId }: CreateM
                         <button
                             key={nodeType.type}
                             onClick={() => {
-                                editor.createWorkflowNode(nodeType.type, undefined, initiatorId, sourceNodeId);
+                                // If targetNodeId is present, insert between source and target
+                                if (targetNodeId) {
+                                    // For switch or race nodes, orphan the target and create from source
+                                    if (nodeType.type === "switch" || nodeType.type === "race") {
+                                        editor.createWorkflowNode(nodeType.type, targetNodeId, initiatorId, sourceNodeId);
+                                    } else {
+                                        // For call nodes, insert between source and target
+                                        editor.createWorkflowNode(nodeType.type, undefined, initiatorId, undefined, { 
+                                            sourceId: sourceNodeId, 
+                                            targetId: targetNodeId 
+                                        });
+                                    }
+                                } else {
+                                    // Regular creation from source node
+                                    editor.createWorkflowNode(nodeType.type, undefined, initiatorId, sourceNodeId);
+                                }
                                 onClose();
                             }}
                             className="w-full px-3 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-3 text-sm"

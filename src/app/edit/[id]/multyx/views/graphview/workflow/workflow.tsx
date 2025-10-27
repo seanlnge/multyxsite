@@ -26,19 +26,27 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
         x: number;
         y: number;
         sourceNodeId: string | null;
+        targetNodeId: string | null;
     }>({
         visible: false,
         x: 0,
         y: 0,
         sourceNodeId: null,
+        targetNodeId: null,
     });
     
-    const openCreateMenu = (x: number, y: number, sourceNodeId: string) => {
-        setCreateMenuState({ visible: true, x, y, sourceNodeId });
+    const openCreateMenu = (x: number, y: number, sourceNodeId: string, targetNodeId?: string) => {
+        setCreateMenuState({ 
+            visible: true, 
+            x, 
+            y, 
+            sourceNodeId: targetNodeId ? null : sourceNodeId,
+            targetNodeId: targetNodeId || null
+        });
     };
     
     const closeCreateMenu = () => {
-        setCreateMenuState({ visible: false, x: 0, y: 0, sourceNodeId: null });
+        setCreateMenuState({ visible: false, x: 0, y: 0, sourceNodeId: null, targetNodeId: null });
     };
     
     // Get the initiator node
@@ -161,12 +169,13 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
         </ReactFlow>
         
         {/* Create Menu */}
-        {createMenuState.visible && createMenuState.sourceNodeId && (
+        {createMenuState.visible && (createMenuState.sourceNodeId || createMenuState.targetNodeId) && (
             <CreateMenu
                 initiatorId={initiatorId}
                 x={createMenuState.x}
                 y={createMenuState.y}
-                sourceNodeId={createMenuState.sourceNodeId}
+                sourceNodeId={createMenuState.sourceNodeId || ""}
+                targetNodeId={createMenuState.targetNodeId}
                 onClose={closeCreateMenu}
             />
         )}

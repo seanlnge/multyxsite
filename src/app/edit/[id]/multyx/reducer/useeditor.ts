@@ -41,6 +41,15 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 });
             }
             
+            // Clear "then" field for all nodes that point to the deleted node
+            Object.values(updatedNodes).forEach(node => {
+                if (node && "then" in node.node && (node.node as any).then === nodeId) {
+                    const updatedNode = { ...node };
+                    (updatedNode.node as any).then = undefined;
+                    updatedNodes[node.nodeId] = updatedNode;
+                }
+            });
+            
             // Get all codes associated with the deleted node
             const codesToDelete = [];
             if("code" in nodeToDelete.node && nodeToDelete.node.code !== null) {
@@ -133,7 +142,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
         }
         
         case "createWorkflowNode": {
-            const { nodeType, then, initiatorId, from } = action.payload;
+            const { nodeType, then, initiatorId, from, insertBetween } = action.payload;
             
             // Get the active workflow to count existing nodes of this type
             const activeWorkflow = state.workflows[state.activeWorkflow ?? ""];
@@ -157,8 +166,55 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             // Start building the updated nodes object
             const updatedNodes = { ...state.nodes, [node.nodeId]: node as WorkspaceNode };
 
+            // If insertBetween is specified, insert the node between source and target
+            if(insertBetween) {
+                const { sourceId, targetId } = insertBetween;
+                const sourceNode = state.nodes[sourceId];
+                if(sourceNode && "then" in sourceNode.node) {
+                    const updatedSourceNode = { ...sourceNode };
+                    (updatedSourceNode.node as any).then = node.nodeId;
+                    updatedNodes[sourceId] = updatedSourceNode;
+                }
+                // The new node points to the target
+                const updatedNewNode = { ...node };
+                (updatedNewNode.node as any).then = targetId;
+                updatedNodes[node.nodeId] = updatedNewNode as WorkspaceNode;
+                
+                // Register the node with the workflow if initiatorId is provided
+                if(initiatorId) {
+                    const initiatorNode = updatedNodes[initiatorId];
+                    if(initiatorNode && ["trigger", "receiver"].includes(initiatorNode.nodeType)) {
+                        const initNode = (initiatorNode.node as WorkspaceTrigger | WorkspaceReceiver);
+                        // Only add to workflowNodes if not already present
+                        if (!initNode.workflowNodes.includes(node.nodeId)) {
+                            initNode.workflowNodes.push(node.nodeId);
+                        }
+                        
+                        // Update workflow tab with the new node
+                        const updatedWorkflow = state.workflows[initiatorId];
+                        if(updatedWorkflow) {
+                            const updatedWorkflowTab = {
+                                ...updatedWorkflow,
+                                workflowNodeIds: updatedWorkflow.workflowNodeIds.includes(node.nodeId) 
+                                    ? updatedWorkflow.workflowNodeIds 
+                                    : [...updatedWorkflow.workflowNodeIds, node.nodeId]
+                            };
+                            return {
+                                ...state,
+                                nodes: updatedNodes,
+                                workflows: { ...state.workflows, [initiatorId]: updatedWorkflowTab }
+                            };
+                        }
+                    }
+                }
+                
+                return {
+                    ...state,
+                    nodes: updatedNodes,
+                };
+            }
             // If "from" is specified, update that node's "then" field to point to the new node
-            if(from) {
+            else if(from) {
                 const fromNode = state.nodes[from];
                 if(fromNode) {
                     const updatedFromNode = { ...fromNode };
@@ -168,17 +224,22 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             }
 
             if(initiatorId) {
-                const initiatorNode = state.nodes[initiatorId];
+                const initiatorNode = updatedNodes[initiatorId];
                 if(initiatorNode && ["trigger", "receiver"].includes(initiatorNode.nodeType)) {
                     const initNode = (initiatorNode.node as WorkspaceTrigger | WorkspaceReceiver);
-                    initNode.workflowNodes.push(node.nodeId);
+                    // Only add to workflowNodes if not already present
+                    if (!initNode.workflowNodes.includes(node.nodeId)) {
+                        initNode.workflowNodes.push(node.nodeId);
+                    }
                     
                     // Update workflow tab with the new node
                     const updatedWorkflow = state.workflows[initiatorId];
                     if(updatedWorkflow) {
                         const updatedWorkflowTab = {
                             ...updatedWorkflow,
-                            workflowNodeIds: [...updatedWorkflow.workflowNodeIds, node.nodeId]
+                            workflowNodeIds: updatedWorkflow.workflowNodeIds.includes(node.nodeId) 
+                                ? updatedWorkflow.workflowNodeIds 
+                                : [...updatedWorkflow.workflowNodeIds, node.nodeId]
                         };
                         return {
                             ...state,
@@ -215,11 +276,10 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 return { ...state, error: "Workflow not found" };
             }
 
-            // Set the current node and open the modal
+            
             return { 
                 ...state, 
                 currentNode: node,
-                modalOpen: true,
             };
         }
         
@@ -806,8 +866,8 @@ export function useEditorState(
         },
         createBasisNode: (nodeType: BasisNodeType, nodeName: string) => 
             dispatch({ type: "createBasisNode", payload: { nodeType, nodeName } }),
-        createWorkflowNode: (nodeType: WorkflowNodeType, then: string | undefined, initiatorId: string, from?: string) => 
-            dispatch({ type: "createWorkflowNode", payload: { nodeType, then, initiatorId, from } }),
+        createWorkflowNode: (nodeType: WorkflowNodeType, then: string | undefined, initiatorId: string, from?: string, insertBetween?: { sourceId: string, targetId: string }) => 
+            dispatch({ type: "createWorkflowNode", payload: { nodeType, then, initiatorId, from, insertBetween } }),
         createWorkflowInitiator: (nodeType: "trigger" | "receiver", nodeName: string) => 
             dispatch({ type: "createWorkflowInitiator", payload: { nodeType, nodeName } }),
         updateNode: (nodeId: string, node: Partial<WorkspaceNode>) => 

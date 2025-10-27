@@ -5,8 +5,9 @@ import { BaseEdge, EdgeProps, getBezierPath, EdgeLabelRenderer } from '@xyflow/r
 import { Plus } from 'lucide-react';
 
 interface CustomEdgeData {
-    openCreateMenu?: (x: number, y: number, sourceNodeId: string) => void;
+    openCreateMenu?: (x: number, y: number, sourceNodeId: string, targetNodeId?: string) => void;
     sourceNodeId?: string;
+    targetNodeId?: string;
 }
 
 export function CustomEdge({
@@ -32,14 +33,14 @@ export function CustomEdge({
     });
     
     const edgeData = data as CustomEdgeData;
-    const { openCreateMenu, sourceNodeId } = edgeData || {};
+    const { openCreateMenu, sourceNodeId, targetNodeId } = edgeData || {};
     
     const handlePlusClick = useCallback((e: React.MouseEvent) => {
         e.stopPropagation();
         if (openCreateMenu && sourceNodeId) {
-            openCreateMenu(labelX, labelY, sourceNodeId);
+            openCreateMenu(labelX, labelY, sourceNodeId, targetNodeId);
         }
-    }, [openCreateMenu, sourceNodeId, labelX, labelY]);
+    }, [openCreateMenu, sourceNodeId, targetNodeId, labelX, labelY]);
     
     return (
         <>

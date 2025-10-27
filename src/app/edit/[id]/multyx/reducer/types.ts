@@ -115,7 +115,7 @@ export type EditorStateAPI = {
     delete: (nodeId: string) => void;
     closeNode: (nodeId: string) => void;
     createBasisNode: (nodeType: BasisNodeType, nodeName: string) => void;
-    createWorkflowNode: (nodeType: WorkflowNodeType, then: string | undefined, initiatorId: string, from?: string) => void;
+    createWorkflowNode: (nodeType: WorkflowNodeType, then: string | undefined, initiatorId: string, from?: string, insertBetween?: { sourceId: string, targetId: string }) => void;
     createWorkflowInitiator: (nodeType: "trigger" | "receiver", nodeName: string) => void;
     updateNode: (nodeId: string, node: Partial<WorkspaceNode>) => void;
     updateCode: (codeUuid: string, code: Partial<WorkspaceCode>) => void;
@@ -168,7 +168,7 @@ export type EditorAction =
     | { type: "saved" }
     | { type: "delete"; payload: string }
     | { type: "createBasisNode"; payload: { nodeType: BasisNodeType; nodeName: string } }
-    | { type: "createWorkflowNode"; payload: { nodeType: WorkflowNodeType; then: string | undefined; initiatorId: string; from?: string } }
+    | { type: "createWorkflowNode"; payload: { nodeType: WorkflowNodeType; then: string | undefined; initiatorId: string; from?: string; insertBetween?: { sourceId: string; targetId: string } } }
     | { type: "createWorkflowInitiator"; payload: { nodeType: "trigger" | "receiver"; nodeName: string } }
     | { type: "openNode"; payload?: string }
     | { type: "closeNode"; payload: string }

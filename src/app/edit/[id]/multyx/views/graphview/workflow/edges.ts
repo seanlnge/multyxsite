@@ -4,7 +4,7 @@ import { MarkerType } from '@xyflow/react';
 
 export function extractWorkflowEdges(
     nodes: WorkspaceNode[],
-    openCreateMenu?: (x: number, y: number, sourceNodeId: string) => void
+    openCreateMenu?: (x: number, y: number, sourceNodeId: string, targetNodeId?: string) => void
 ): Edge[] {
     const edges: Edge[] = [];
     const edgeIds = new Set<string>();
@@ -16,7 +16,7 @@ export function extractWorkflowEdges(
         sourceHandleType: string,
         targetHandleType: string,
         sourceNodeId?: string,
-        openCreateMenu?: (x: number, y: number, sourceNodeId: string) => void
+        openCreateMenu?: (x: number, y: number, sourceNodeId: string, targetNodeId?: string) => void
     ) => {
         const edgeId = `${source}-${target}`;
         if (edgeIds.has(edgeId)) return;
@@ -43,6 +43,7 @@ export function extractWorkflowEdges(
             },
             data: {
                 sourceNodeId,
+                targetNodeId: target,
                 openCreateMenu
             }
         });

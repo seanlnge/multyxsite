@@ -1,4 +1,3 @@
-import dagre from 'dagre';
 import type { Node } from '@xyflow/react';
 import type { WorkspaceNode } from '../../../reducer/types';
 
@@ -13,10 +12,10 @@ interface WorkflowNodeData {
 function getNodeDimensions(node: WorkspaceNode): { width: number; height: number } {
     switch (node.nodeType) {
         case 'race':
-            return { width: 180, height: 80 };
+            return { width: 200, height: 40 };
             
         case 'switch':
-            return { width: 180, height: 80 };
+            return { width: 200, height: 40 };
             
         case 'raceCase':
             return { width: 160, height: 40 };
@@ -25,81 +24,20 @@ function getNodeDimensions(node: WorkspaceNode): { width: number; height: number
             return { width: 160, height: 40 };
             
         case 'trigger':
-            const triggerNode = node.node as any;
-            // Count conditions recursively
-            const conditionCount = countConditions(triggerNode.condition);
-            const triggerHeight = 60 + conditionCount * 30;
-            return { width: 200, height: triggerHeight };
+            return { width: 200, height: 40 };
+            
+        case 'receiver':
+            return { width: 200, height: 40 };
             
         case 'call':
             return { width: 120, height: 60 };
             
         default:
-            return { width: 150, height: 80 };
+            return { width: 150, height: 40 };
     }
 }
 
-// Recursively count conditions in trigger condition tree
-function countConditions(condition: any): number {
-    if (!condition) return 0;
-    
-    let count = 1; // Current condition
-    
-    if (condition.and) {
-        count += countConditions(condition.and);
-    }
-    
-    if (condition.or) {
-        count += countConditions(condition.or);
-    }
-    
-    return count;
-}
-
-// Calculate minimum depth for each node by traversing "then" edges
-function calculateNodeDepths(nodes: WorkspaceNode[]): Map<string, number> {
-    const depths = new Map<string, number>();
-    const visited = new Set<string>();
-    
-    // Find all initiator nodes (entry points)
-    const initiatorNodes = nodes.filter(n => n.nodeType === 'trigger' || n.nodeType === 'receiver');
-    
-    // BFS from all initiator nodes
-    const queue: { nodeId: string; depth: number }[] = [];
-    initiatorNodes.forEach(node => {
-        queue.push({ nodeId: node.nodeId, depth: 0 });
-        depths.set(node.nodeId, 0);
-    });
-    
-    while (queue.length > 0) {
-        const { nodeId, depth } = queue.shift()!;
-        
-        if (visited.has(nodeId)) continue;
-        visited.add(nodeId);
-        
-        const currentNode = nodes.find(n => n.nodeId === nodeId);
-        if (!currentNode) continue;
-        
-        // Update depth if we found a shorter path
-        const currentDepth = depths.get(nodeId) ?? Infinity;
-        if (depth < currentDepth) {
-            depths.set(nodeId, depth);
-        }
-        
-        // Find all nodes this node connects to
-        const nextNodeIds = getNextNodeIds(currentNode);
-        
-        nextNodeIds.forEach(nextNodeId => {
-            if (!visited.has(nextNodeId)) {
-                queue.push({ nodeId: nextNodeId, depth: depth + 1 });
-            }
-        });
-    }
-    
-    return depths;
-}
-
-// Get all node IDs that this node connects to via "then" fields
+// Helper function to get next node IDs for recursive processing
 function getNextNodeIds(node: WorkspaceNode): string[] {
     const nextIds: string[] = [];
     
@@ -125,7 +63,6 @@ function getNextNodeIds(node: WorkspaceNode): string[] {
             }
             break;
             
-            
         case 'raceCase':
             const raceCaseNode = node.node as any;
             if (raceCaseNode.then) {
@@ -144,60 +81,121 @@ function getNextNodeIds(node: WorkspaceNode): string[] {
     return nextIds;
 }
 
+// Get all case IDs for race or switch nodes
+function getCaseIds(node: WorkspaceNode): string[] {
+    const nodeData = node.node as any;
+    return nodeData.cases || [];
+}
+
+// Recursive DFS to build layer structure
+function buildLayerStructure(
+    nodeId: string,
+    nodesMap: Map<string, WorkspaceNode>,
+    nodeLayers: string[][],
+    depth: number = 0
+): void {
+    const node = nodesMap.get(nodeId);
+    if (!node) return;
+    
+    // Ensure layer array is large enough
+    while (nodeLayers.length <= depth) {
+        nodeLayers.push([]);
+    }
+    
+    // Add node to appropriate layer (only if not already added)
+    const layer = nodeLayers[depth]!; // Layer is guaranteed to exist after the while loop
+    if (!layer.includes(nodeId)) {
+        layer.push(nodeId);
+    }
+    
+    // Handle race and switch nodes specially - iterate through their cases
+    if (node.nodeType === 'race' || node.nodeType === 'switch') {
+        const caseIds = getCaseIds(node);
+        caseIds.forEach(caseId => {
+            buildLayerStructure(caseId, nodesMap, nodeLayers, depth + 1);
+        });
+    } else {
+        // For other nodes, follow the "then" field
+        const nextIds = getNextNodeIds(node);
+        nextIds.forEach(nextId => {
+            buildLayerStructure(nextId, nodesMap, nodeLayers, depth + 1);
+        });
+    }
+}
+
 export function getWorkflowLayout(
     nodes: WorkspaceNode[], 
     nodeData: Record<string, WorkflowNodeData>
 ): Node[] {
     if (nodes.length === 0) return [];
     
-    // Create dagre graph
-    const g = new dagre.graphlib.Graph();
-    g.setGraph({ 
-        rankdir: 'LR', 
-        ranksep: 150, 
-        nodesep: 50,
-        edgesep: 20
-    });
-    g.setDefaultEdgeLabel(() => ({}));
+    // Build nodes map for fast lookup
+    const nodesMap = new Map<string, WorkspaceNode>();
+    nodes.forEach(node => nodesMap.set(node.nodeId, node));
     
-    // Add nodes to dagre graph with dimensions
-    nodes.forEach(node => {
-        const { width, height } = getNodeDimensions(node);
-        g.setNode(node.nodeId, { width, height });
-    });
+    // Initialize layer structure (2D array)
+    const nodeLayers: string[][] = [];
     
-    // Add edges to dagre graph
-    const depths = calculateNodeDepths(nodes);
+    // Find all initiator nodes (triggers and receivers)
+    const initiatorNodes = nodes.filter(n => n.nodeType === 'trigger' || n.nodeType === 'receiver');
     
-    nodes.forEach(node => {
-        const nextNodeIds = getNextNodeIds(node);
-        nextNodeIds.forEach(nextNodeId => {
-            // Only add edge if target node exists
-            if (nodes.find(n => n.nodeId === nextNodeId)) {
-                g.setEdge(node.nodeId, nextNodeId);
-            }
-        });
+    // Build layer structure starting from each initiator
+    initiatorNodes.forEach(node => {
+        buildLayerStructure(node.nodeId, nodesMap, nodeLayers, 0);
     });
     
-    // Calculate layout
-    dagre.layout(g);
+    // Find the maximum layer length
+    const maxLayerLength = Math.max(...nodeLayers.map(layer => layer.length), 1);
     
-    // Convert dagre nodes to ReactFlow nodes
+    // Calculate full workflow width: 300px per node in max layer
+    const fullWorkflowWidth = 300 * maxLayerLength;
+    
+    // Constants for positioning
+    const gap = 50; // Gap between nodes
+    
+    // Position nodes in layers
     const positionedNodes: Node[] = [];
     
-    g.nodes().forEach(nodeId => {
-        const dagreNode = g.node(nodeId);
-        if (dagreNode) {
+    nodeLayers.forEach((layer, depth) => {
+        const layerLength = layer.length;
+        const y = depth * 120; // 120px per layer
+        
+        // Calculate total node widths for this layer
+        const totalNodeWidth = layer.reduce((sum, nodeId) => {
             const nodeDataItem = nodeData[nodeId];
             if (nodeDataItem) {
+                const width = getNodeDimensions(nodeDataItem.node).width;
+                return sum + width;
+            }
+            return sum;
+        }, 0);
+        
+        // Calculate total spacing needed
+        const totalGaps = (layerLength - 1) * gap;
+        const totalOccupiedWidth = totalNodeWidth + totalGaps;
+        
+        // Calculate starting x position to center this layer
+        const startX = -fullWorkflowWidth / 2 + (fullWorkflowWidth - totalOccupiedWidth) / 2;
+        
+        // Position each node
+        let currentX = startX;
+        layer.forEach((nodeId, index) => {
+            const nodeDataItem = nodeData[nodeId];
+            
+            if (nodeDataItem) {
+                const { width, height } = getNodeDimensions(nodeDataItem.node);
+                
                 positionedNodes.push({
                     id: nodeId,
                     type: getNodeType(nodeDataItem.node.nodeType),
-                    position: { x: dagreNode.x - dagreNode.width / 2, y: dagreNode.y - dagreNode.height / 2 },
+                    position: { x: currentX, y: y - height / 2 },
                     data: nodeDataItem
                 });
+                
+                // Move to next node position
+                currentX += width + gap;
             }
-        }
+        });
     });
     
     return positionedNodes;
@@ -209,59 +207,71 @@ export function getVerticalWorkflowLayout(
 ): Node[] {
     if (nodes.length === 0) return [];
     
-    // Calculate node depths using BFS from initiator
-    const depths = calculateNodeDepths(nodes);
+    // Build nodes map for fast lookup
+    const nodesMap = new Map<string, WorkspaceNode>();
+    nodes.forEach(node => nodesMap.set(node.nodeId, node));
     
-    // Group nodes by depth
-    const nodesByDepth: Record<number, WorkspaceNode[]> = {};
-    nodes.forEach(node => {
-        const depth = depths.get(node.nodeId) ?? 0;
-        if (!nodesByDepth[depth]) {
-            nodesByDepth[depth] = [];
-        }
-        nodesByDepth[depth].push(node);
+    // Initialize layer structure (2D array)
+    const nodeLayers: string[][] = [];
+    
+    // Find all initiator nodes (triggers and receivers)
+    const initiatorNodes = nodes.filter(n => n.nodeType === 'trigger' || n.nodeType === 'receiver');
+    
+    // Build layer structure starting from each initiator
+    initiatorNodes.forEach(node => {
+        buildLayerStructure(node.nodeId, nodesMap, nodeLayers, 0);
     });
     
-    // Add case nodes to appropriate depths
-    nodes.forEach(node => {
-        if (node.nodeType === 'raceCase' || node.nodeType === 'switchCase') {
-            const parentId = (node.node as any).parentRaceId || (node.node as any).parentSwitchId;
-            const parentDepth = depths.get(parentId) ?? 0;
-            const caseDepth = parentDepth + 1;
-            
-            if (!nodesByDepth[caseDepth]) {
-                nodesByDepth[caseDepth] = [];
-            }
-            nodesByDepth[caseDepth].push(node);
-        }
-    });
+    // Find the maximum layer length
+    const maxLayerLength = Math.max(...nodeLayers.map(layer => layer.length), 1);
+    
+    // Calculate full workflow width: 300px per node in max layer
+    const fullWorkflowWidth = 300 * maxLayerLength;
+    
+    // Constants for positioning
+    const gap = 50; // Gap between nodes
     
     const positionedNodes: Node[] = [];
-    const layerHeight = 40; // 40px height
-    const layerGap = 80; // 80px gap
-    const totalLayerHeight = layerHeight + layerGap;
     
     // Position nodes in layers
-    Object.entries(nodesByDepth).forEach(([depthStr, layerNodes]) => {
-        const depth = parseInt(depthStr);
-        const y = depth * totalLayerHeight;
+    nodeLayers.forEach((layer, depth) => {
+        const layerLength = layer.length;
+        const y = depth * 120; // 120px per layer
         
-        // Center nodes horizontally within their layer
-        const totalWidth = layerNodes.length * 220; // 200px node + 20px gap
-        const startX = -totalWidth / 2;
+        // Calculate total node widths for this layer
+        const totalNodeWidth = layer.reduce((sum, nodeId) => {
+            const nodeDataItem = nodeData[nodeId];
+            if (nodeDataItem) {
+                const width = getNodeDimensions(nodeDataItem.node).width;
+                return sum + width;
+            }
+            return sum;
+        }, 0);
         
-        layerNodes.forEach((node, index) => {
-            const x = startX + index * 220;
-            const nodeDataItem = nodeData[node.nodeId];
+        // Calculate total spacing needed
+        const totalGaps = (layerLength - 1) * gap;
+        const totalOccupiedWidth = totalNodeWidth + totalGaps;
+        
+        // Calculate starting x position to center this layer
+        const startX = -fullWorkflowWidth / 2 + (fullWorkflowWidth - totalOccupiedWidth) / 2;
+        
+        // Position each node
+        let currentX = startX;
+        layer.forEach((nodeId, index) => {
+            const nodeDataItem = nodeData[nodeId];
             
             if (nodeDataItem) {
+                const { width, height } = getNodeDimensions(nodeDataItem.node);
+                
                 positionedNodes.push({
-                    id: node.nodeId,
-                    type: getNodeType(node.nodeType),
-                    position: { x, y },
+                    id: nodeId,
+                    type: getNodeType(nodeDataItem.node.nodeType),
+                    position: { x: currentX, y: y - height / 2 },
                     data: nodeDataItem
                 });
                 
+                // Move to next node position
+                currentX += width + gap;
             }
         });
     });
