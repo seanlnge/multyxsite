@@ -19,8 +19,8 @@ interface CallNodeData {
 }
 
 function CallNode({ data }: NodeProps) {
-    const { node, onNodeClick, allNodes = {}, edges = [], openCreateMenu } = data as unknown as CallNodeData;
-    const callNode = node.node as any;
+    const { node, onNodeClick, allNodes = {}, openCreateMenu } = data as unknown as CallNodeData;
+    const callNode = node.node;
     
     // Check if handle is orphaned (no "then" connection)
     const isOrphaned = !callNode.then;
@@ -32,9 +32,6 @@ function CallNode({ data }: NodeProps) {
         functionName = (allNodes[functionUuid] as BasisNode).nodeName || functionUuid;
     }
     
-    // Check if this node has incoming connections
-    const hasIncomingConnections = edges.some((edge: any) => edge.target === node.nodeId);
-    
     return (
         <div
             className={`w-[200px] h-[40px]`}
@@ -42,16 +39,16 @@ function CallNode({ data }: NodeProps) {
         >
             <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white" />
             
-            <div className="flex flex-row h-full bg-slate-500/10 rounded-lg">
+            <div className={`flex flex-row h-full bg-slate-500/10 rounded-lg border-2 ${TypeToBorderColor("Call")}`}>
                 {/* Part 1: Node name (left, colored) */}
                 <div className={`w-20 min-w-[80px] flex items-center justify-center cursor-pointer rounded-l-lg transition-all hover:shadow-xl ${TypeToBgColor("Call")} ${TypeToBorderColor("Call")}`}>
                     <Braces className="w-5 h-5 text-green-200" />
                 </div>
                 
-                {/* Part 2: Arguments preview (10% opacity) */}
-                <div className="flex items-center px-2 bg-green-500/10 rounded-r-lg flex-1">
+                {/* Part 2: Name and arguments preview (10% opacity) */}
+                <div className="flex items-center px-2 bg-green-500/10 flex-1">
                     <div className="text-xs text-slate-400 font-medium truncate">
-                        {callNode.arguments?.length || 0} args
+                        {functionName} : {callNode.arguments.length} args
                     </div>
                 </div>
                 

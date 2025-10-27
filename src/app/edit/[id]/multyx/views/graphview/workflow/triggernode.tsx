@@ -75,7 +75,7 @@ function TriggerNode({ data }: NodeProps) {
             className={`w-[200px] h-[40px]`}
             onClick={() => onNodeClick?.(node.nodeId)}
         >
-            <div className="flex flex-row h-full bg-slate-500/10 rounded-lg">
+            <div className={`flex flex-row h-full bg-slate-500/10 rounded-lg border-2 ${TypeToBorderColor("Trigger")}`}>
                 {/* Part 1: Node name (left, colored) */}
                 <div className={`w-20 min-w-[80px] flex items-center justify-center cursor-pointer rounded-l-lg transition-all hover:shadow-xl ${TypeToBgColor("Trigger")} ${TypeToBorderColor("Trigger")}`}>
                     <Clapperboard className="w-5 h-5 text-fuchsia-200" />

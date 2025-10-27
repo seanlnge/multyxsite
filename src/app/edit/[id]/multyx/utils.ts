@@ -1,4 +1,12 @@
-import type { BasisNodeType, WorkflowNodeType } from "./reducer/types";
+import type { BasisNodeType, WorkflowNode, WorkflowNodeType, WorkflowTab } from "./reducer/types";
+
+export function findWorkflowFromNode(node: WorkflowNode, workflows: WorkflowTab[]) {
+    for(const workflow of workflows) {
+        if(workflow.workflowNodeIds.find(n => n == node.nodeId)) {
+            return workflow;
+        }
+    }
+}
 
 export function randomUUID(): string {
     return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {

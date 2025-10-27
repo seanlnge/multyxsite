@@ -30,7 +30,7 @@ function getNodeDimensions(node: WorkspaceNode): { width: number; height: number
             return { width: 200, height: 40 };
             
         case 'call':
-            return { width: 120, height: 60 };
+            return { width: 120, height: 40 };
             
         default:
             return { width: 150, height: 40 };

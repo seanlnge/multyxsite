@@ -1,9 +1,10 @@
 import { useReducer, useRef, useMemo, useEffect } from "react";
 import type { WorkspaceTrigger, WorkspaceReceiver } from "~/lib/types";
-import type { EditorAction, EditorState, EditorStateAPI, BasisNodeType, WorkspaceCode, WorkspaceNode, WorkflowNodeType, WorkflowTab } from "./types";
+import type { EditorAction, EditorState, EditorStateAPI, BasisNodeType, WorkspaceCode, WorkspaceNode, WorkflowNodeType, WorkflowTab, WorkflowNode } from "./types";
 import { addDeletion, createNodeHash } from "./changes";
 import { api } from "~/trpc/react";
 import { createBasisNode, createWorkflowNode, createRaceCaseNode, createSwitchCaseNode } from "./generate";
+import { findWorkflowFromNode, isWorkflowNode } from "../utils";
 
 // Internal reducer function
 function editorReducer(state: EditorState, action: EditorAction): EditorState {
@@ -33,22 +34,33 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             const updatedNodes = { ...state.nodes };
             delete updatedNodes[nodeId];
             
-            // If deleting a race or switch node, also delete all case nodes
-            if (nodeToDelete.nodeType === "race" || nodeToDelete.nodeType === "switch") {
-                const cases = (nodeToDelete.node as any).cases || [];
-                cases.forEach((caseId: string) => {
-                    delete updatedNodes[caseId];
-                });
-            }
-            
             // Clear "then" field for all nodes that point to the deleted node
-            Object.values(updatedNodes).forEach(node => {
-                if (node && "then" in node.node && (node.node as any).then === nodeId) {
-                    const updatedNode = { ...node };
-                    (updatedNode.node as any).then = undefined;
-                    updatedNodes[node.nodeId] = updatedNode;
+            if(isWorkflowNode(nodeToDelete.nodeType)) {
+                const workflow = findWorkflowFromNode(
+                    nodeToDelete as WorkflowNode,
+                    Object.values(state.workflows)
+                );
+
+                // If deleting a race or switch node, also delete all case nodes
+                if (nodeToDelete.nodeType === "race" || nodeToDelete.nodeType === "switch") {
+                    const cases = (nodeToDelete.node as any).cases || [];
+                    cases.forEach((caseId: string) => {
+                        delete updatedNodes[caseId];
+                    });
                 }
-            });
+
+                workflow?.workflowNodeIds.forEach(id => {
+                    const node = state.nodes[id];
+                    if(node && "then" in node.node && node.node.then == id) {
+                        node.node.then = undefined;
+                        updatedNodes[node.nodeId] = { ...node };
+                    }
+                });
+
+                if(workflow) {
+                    workflow.workflowNodeIds = workflow.workflowNodeIds.filter(id => id !== nodeToDelete.nodeId);
+                }
+            }
             
             // Get all codes associated with the deleted node
             const codesToDelete = [];
