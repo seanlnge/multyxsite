@@ -275,19 +275,6 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 : state.nodes[Object.keys(state.nodes)[0] ?? ""];
 
             if (!node) return { ...state, error: "No nodes found" };
-
-            // Handle trigger and receiver nodes - activate their workflow
-            if (node.nodeType === "trigger" || node.nodeType === "receiver") {
-                const workflowId = node.nodeId;
-                if(state.workflows[workflowId]) {
-                    return { 
-                        ...state, 
-                        activeWorkflow: workflowId,
-                    };
-                }
-                return { ...state, error: "Workflow not found" };
-            }
-
             
             return { 
                 ...state, 

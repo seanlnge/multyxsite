@@ -21,9 +21,9 @@ interface ParsedCondition {
     connector: 'and' | 'or' | null;
 }
 
-function TriggerNode({ data }: NodeProps) {
-    const { node, onNodeClick, onHoverCondition, allNodes = {}, openCreateMenu } = data as unknown as TriggerNodeData;
-    const triggerNode = node.node as any;
+function TriggerNode({ data }: { data: TriggerNodeData }) {
+    const { node, onNodeClick, allNodes = {}, openCreateMenu } = data;
+    const triggerNode = node.node;
     
     // Check if handle is orphaned (no "then" connection)
     const isOrphaned = !triggerNode.then;
@@ -75,15 +75,15 @@ function TriggerNode({ data }: NodeProps) {
             className={`w-[200px] h-[40px]`}
             onClick={() => onNodeClick?.(node.nodeId)}
         >
-            <div className={`flex flex-row h-full bg-slate-500/10 rounded-lg border-2 ${TypeToBorderColor("Trigger")}`}>
+            <div className={`flex flex-row h-full w-full bg-slate-500/10 rounded-lg border-2 ${TypeToBorderColor("Trigger")}`}>
                 {/* Part 1: Node name (left, colored) */}
-                <div className={`w-20 min-w-[80px] flex items-center justify-center cursor-pointer rounded-l-lg transition-all hover:shadow-xl ${TypeToBgColor("Trigger")} ${TypeToBorderColor("Trigger")}`}>
+                <div className={`min-w-14 flex items-center justify-center cursor-pointer transition-all hover:shadow-xl ${TypeToBgColor("Trigger")} ${TypeToBorderColor("Trigger")}`}>
                     <Clapperboard className="w-5 h-5 text-fuchsia-200" />
                 </div>
                 
                 {/* Part 2: First condition (10% opacity) */}
                 {conditions.length > 0 && (
-                    <div className="flex items-center px-2 bg-fuchsia-500/10 rounded-r-lg flex-1">
+                    <div className="flex items-center px-2 bg-fuchsia-500/10 flex-1">
                         <div className="text-xs text-slate-400 font-medium truncate">
                             {conditions[0]?.nodeName} → {conditions[0]?.event}
                             {conditions.length > 1 && "..."}
@@ -93,7 +93,7 @@ function TriggerNode({ data }: NodeProps) {
                 
                 {/* Part 3: Context block (if any condition involves Client) */}
                 {triggerNode.context && (
-                    <div className="flex items-center px-2 bg-slate-500/10 rounded-r-lg flex-1">
+                    <div className="flex items-center px-2 bg-slate-500/10 flex-1">
                         <div className="text-xs text-slate-400 font-medium truncate">
                             {triggerNode.context.name}
                         </div>

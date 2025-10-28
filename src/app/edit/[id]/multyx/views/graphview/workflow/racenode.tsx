@@ -13,9 +13,9 @@ interface RaceNodeData {
     onNodeClick?: (nodeId: string) => void;
 }
 
-function RaceNode({ data }: NodeProps) {
-    const { node, onNodeClick } = data as unknown as RaceNodeData;
-    const raceNode = node.node as WorkspaceRace;
+function RaceNode({ data }: { data: RaceNodeData }) {
+    const { node, onNodeClick } = data;
+    const raceNode = node.node;
     
     return (
         <div className="relative">
@@ -26,9 +26,9 @@ function RaceNode({ data }: NodeProps) {
             >
                 <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white" />
                 
-                <div className="flex flex-row h-full bg-slate-500/10 rounded-lg">
+                <div className={`flex flex-row h-full bg-slate-500/10 rounded-lg border-2 ${TypeToBorderColor("Race")}`}>
                     {/* Part 1: Node name (left, colored) */}
-                    <div className={`w-20 min-w-[80px] flex items-center justify-center cursor-pointer rounded-l-lg transition-all hover:shadow-xl ${TypeToBgColor("Race")} ${TypeToBorderColor("Race")}`}>
+                    <div className={`w-14 flex items-center justify-center cursor-pointer transition-all hover:shadow-xl ${TypeToBgColor("Race")} ${TypeToBorderColor("Race")}`}>
                         <Timer className="w-5 h-5 text-orange-200" />
                     </div>
                     
