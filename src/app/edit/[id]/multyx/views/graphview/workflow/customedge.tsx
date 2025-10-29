@@ -19,7 +19,8 @@ export function CustomEdge({
     sourcePosition,
     targetPosition,
     style = {},
-    data
+    data,
+    markerEnd
 }: EdgeProps) {
     const [hovered, setHovered] = useState(false);
     
@@ -48,6 +49,7 @@ export function CustomEdge({
                 id={id} 
                 path={edgePath} 
                 style={style}
+                markerEnd={markerEnd as any}
                 onMouseEnter={() => setHovered(true)}
                 onMouseLeave={() => setHovered(false)}
             />

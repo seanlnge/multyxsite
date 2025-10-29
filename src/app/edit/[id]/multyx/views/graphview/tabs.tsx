@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { useEditor } from "../../reducer/provider";
 import { isWorkflowInitiator } from "../../utils";
-import { EllipsisVertical } from "lucide-react";
+import { EllipsisVertical, Pin } from "lucide-react";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "~/app/components/ui/dropdown-menu";
 
 interface Tab {
@@ -18,7 +18,7 @@ interface GraphTabsProps {
 }
 
 export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
-    const { state } = useEditor();
+    const { state, editor } = useEditor();
     
     // Create basis tab
     const basisTab: Tab = {
@@ -60,16 +60,51 @@ export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
                         }`}
                         onClick={() => onTabChange(tab.id)}
                     >
-                        <span className="truncate max-w-28">{tab.label}</span>
+                        <span className="truncate max-w-28 flex items-center gap-1">
+                            {tab.label}
+                            {tab.type === "workflow" && state.pinnedWorkflowIds?.includes(tab.id) && (
+                                <Pin className="w-3 h-3 text-m-accent" />
+                            )}
+                        </span>
                     </Button>
                     <DropdownMenu>
                         <DropdownMenuTrigger>
                             <EllipsisVertical className="w-4 h-4" />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent>
-                            <DropdownMenuItem>
-                                Change Name
-                            </DropdownMenuItem>
+                            {tab.type === "workflow" ? (
+                                <>
+                                    <DropdownMenuItem
+                                        onClick={() => {
+                                            const newName = prompt("Rename workflow initiator", tab.label);
+                                            if (newName && newName.trim()) {
+                                                editor.updateNodeName(tab.id, newName.trim());
+                                            }
+                                        }}
+                                    >
+                                        Change Name
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                        onClick={() => {
+                                            if (confirm("Delete this workflow and all its nodes?")) {
+                                                editor.deleteWorkflow(tab.id);
+                                                onTabChange("basis");
+                                            }
+                                        }}
+                                    >
+                                        Delete Workflow
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                        onClick={() => editor.togglePinWorkflow(tab.id)}
+                                    >
+                                        {state.pinnedWorkflowIds?.includes(tab.id) ? "Unpin" : "Pin"}
+                                    </DropdownMenuItem>
+                                </>
+                            ) : (
+                                <DropdownMenuItem disabled>
+                                    Basis Tab
+                                </DropdownMenuItem>
+                            )}
                         </DropdownMenuContent>
                     </DropdownMenu>
                 </div>

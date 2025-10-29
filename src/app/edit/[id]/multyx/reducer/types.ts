@@ -90,6 +90,9 @@ export type EditorState = {
     // Tab state
     activeTab: string; // ID of the currently active tab ("basis", "workflow")
 
+    // Workflow tab pins
+    pinnedWorkflowIds: string[]; // list of initiatorIds that are pinned
+
     error?: string;
     success?: string;
 
@@ -137,6 +140,10 @@ export type EditorStateAPI = {
     
     // Tab actions
     setActiveTab: (tabId: string) => void;
+    pinWorkflow: (initiatorId: string) => void;
+    unpinWorkflow: (initiatorId: string) => void;
+    togglePinWorkflow: (initiatorId: string) => void;
+    deleteWorkflow: (initiatorId: string) => void;
     
     // Trigger actions
     updateTriggerCondition: (nodeId: string, conditionPath: string[], uuid: string, state: string, positive?: boolean) => void;
@@ -177,6 +184,10 @@ export type EditorAction =
     | { type: "setCamera"; payload: { x: number; y: number; zoom: number } }
     | { type: "setNodeView"; payload: "list" | "graph" }
     | { type: "setActiveTab"; payload: string }
+    | { type: "pinWorkflow"; payload: string }
+    | { type: "unpinWorkflow"; payload: string }
+    | { type: "togglePinWorkflow"; payload: string }
+    | { type: "deleteWorkflow"; payload: string }
     | { type: "clearChanges" }
     | { type: "markSaved" }
     | { type: "initializeNodeHashes" }

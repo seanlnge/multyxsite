@@ -178,8 +178,8 @@ export function createWorkflowNode(nodeType: WorkflowNodeType, workspaceId: numb
             node: {
                 nodeName: nodeName ?? "Trigger",
                 condition: {
-                    uuid: "client",
-                    state: "join",
+                    uuid: "multyx",
+                    state: "update",
                     positive: true,
                     and: null,
                     or: null

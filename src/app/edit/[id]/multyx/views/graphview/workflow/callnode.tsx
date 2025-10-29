@@ -31,25 +31,29 @@ function CallNode({ data }: NodeProps) {
     if (functionUuid && allNodes[functionUuid]) {
         functionName = (allNodes[functionUuid] as BasisNode).nodeName || functionUuid;
     }
+    const incompleteIssues: string[] = [];
+    if (!functionUuid) incompleteIssues.push("Function not set");
     
     return (
-        <div
-            className={`w-[200px] h-[40px]`}
-            onClick={() => onNodeClick?.(node.nodeId)}
-        >
+    	<div
+    		className={`w-[200px] h-[40px] relative`}
+    		onClick={() => onNodeClick?.(node.nodeId)}
+    	>
             <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white" />
             
-            <div className={`flex w-full h-full bg-slate-500/10 rounded-lg border-2 ${TypeToBorderColor("Call")}`}>
+			<div className={`flex w-full h-full bg-slate-500/10 rounded-lg border-2 ${TypeToBorderColor("Call")}`}>
                 {/* Part 1: Node name (left, colored) */}
                 <div className={`min-w-14 flex items-center justify-center cursor-pointer transition-all hover:shadow-xl ${TypeToBgColor("Call")} ${TypeToBorderColor("Call")}`}>
                     <Braces className="w-5 h-5 text-green-200" />
                 </div>
                 
                 {/* Part 2: Name and arguments preview (10% opacity) */}
-                <div className="flex items-center px-2 bg-green-500/10 flex-1">
-                    <div className="text-xs text-slate-400 font-medium truncate">
-                        {functionName}
-                    </div>
+				<div className="flex items-center px-2 bg-green-500/10 flex-1 gap-2">
+					{functionUuid && allNodes[functionUuid] && (
+						<span className={`text-[10px] px-1.5 py-0.5 rounded-sm border ${TypeToBorderColor("Function")} ${TypeToBgColor("Function")} text-black/80 dark:text-white/90 truncate`}>
+							{(allNodes[functionUuid] as BasisNode).nodeName}
+						</span>
+					)}
                 </div>
                 
                 {/* Part 3: Context block */}
@@ -59,6 +63,14 @@ function CallNode({ data }: NodeProps) {
                     </div>
                 </div>
             </div>
+
+            {/* Incomplete warning */}
+            {(!functionUuid || functionUuid === "") && (
+                <div title={incompleteIssues.join(", ")}
+                    className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-yellow-400 text-black flex items-center justify-center text-xs font-bold">
+                    !
+                </div>
+            )}
             
             <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white" />
             

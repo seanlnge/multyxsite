@@ -330,6 +330,66 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
         
         case "setActiveTab":
             return { ...state, activeTab: action.payload };
+        case "pinWorkflow": {
+            const id = action.payload;
+            if (state.pinnedWorkflowIds?.includes(id)) return state;
+            const pinnedWorkflowIds = [...(state.pinnedWorkflowIds ?? []), id];
+            return { ...state, pinnedWorkflowIds };
+        }
+        case "unpinWorkflow": {
+            const id = action.payload;
+            const pinnedWorkflowIds = (state.pinnedWorkflowIds ?? []).filter(x => x !== id);
+            return { ...state, pinnedWorkflowIds };
+        }
+        case "togglePinWorkflow": {
+            const id = action.payload;
+            const current = state.pinnedWorkflowIds ?? [];
+            const isPinned = current.includes(id);
+            const pinnedWorkflowIds = isPinned ? current.filter(x => x !== id) : [...current, id];
+            return { ...state, pinnedWorkflowIds };
+        }
+        case "deleteWorkflow": {
+            const initiatorId = action.payload;
+            const workflow = state.workflows[initiatorId];
+            if (!workflow) return state;
+
+            const nodesToDelete = new Set<string>();
+            nodesToDelete.add(initiatorId);
+            workflow.workflowNodeIds.forEach(id => nodesToDelete.add(id));
+            workflow.workflowNodeIds.forEach(id => {
+                const wfNode = state.nodes[id];
+                if (!wfNode) return;
+                if (wfNode.nodeType === "switch" || wfNode.nodeType === "race") {
+                    const cases = (wfNode.node as any).cases || [];
+                    cases.forEach((caseId: string) => nodesToDelete.add(caseId));
+                }
+            });
+
+            const updatedNodes: Record<string, WorkspaceNode> = {} as any;
+            Object.values(state.nodes).forEach(n => {
+                if (nodesToDelete.has(n.nodeId)) return;
+                const copy = { ...n } as WorkspaceNode;
+                if ("then" in copy.node && (copy.node as any).then && nodesToDelete.has((copy.node as any).then)) {
+                    (copy.node as any).then = undefined;
+                }
+                if ((copy.nodeType === "switch" || copy.nodeType === "race") && Array.isArray((copy.node as any).cases)) {
+                    (copy.node as any).cases = (copy.node as any).cases.filter((id: string) => !nodesToDelete.has(id));
+                }
+                updatedNodes[copy.nodeId] = copy;
+            });
+
+            const { [initiatorId]: _removed, ...remainingWorkflows } = state.workflows;
+            const pinnedWorkflowIds = (state.pinnedWorkflowIds ?? []).filter(x => x !== initiatorId);
+
+            return {
+                ...state,
+                nodes: updatedNodes,
+                workflows: remainingWorkflows,
+                activeWorkflow: state.activeWorkflow === initiatorId ? undefined : state.activeWorkflow,
+                activeTab: state.activeTab === initiatorId ? "basis" : state.activeTab,
+                pinnedWorkflowIds,
+            };
+        }
         
         case "updateTriggerCondition": {
             const { nodeId, conditionPath, uuid, state: newState, positive } = action.payload;
@@ -821,6 +881,7 @@ export function useEditorState(
         cameraZoom: 1,
         nodeView: "graph" as const,
         activeTab: "basis",
+        pinnedWorkflowIds: [],
         error: undefined,
         success: undefined,
         modalOpen: false,
@@ -898,8 +959,6 @@ export function useEditorState(
         removeCaseNode: (caseNodeId: string, parentNodeId: string) =>
             dispatch({ type: "removeCaseNode", payload: { caseNodeId, parentNodeId } }),
         
-        // Code actions (only for function nodes)
-        
         // Load code asynchronously (only for function nodes)
         load: async (codeUuid: string, callback?: () => void): Promise<void> => {
             const currentState = stateRef.current;
@@ -933,6 +992,16 @@ export function useEditorState(
             dispatch({ type: "toggleWorkflowNodeActive", payload: { workflowId, nodeId } }),
         updateNodeName: (nodeId: string, nodeName: string) => 
             dispatch({ type: "updateNodeName", payload: { nodeId, nodeName } }),
+
+        // Workflow tab actions
+        pinWorkflow: (initiatorId: string) => 
+            dispatch({ type: "pinWorkflow", payload: initiatorId }),
+        unpinWorkflow: (initiatorId: string) => 
+            dispatch({ type: "unpinWorkflow", payload: initiatorId }),
+        togglePinWorkflow: (initiatorId: string) => 
+            dispatch({ type: "togglePinWorkflow", payload: initiatorId }),
+        deleteWorkflow: (initiatorId: string) => 
+            dispatch({ type: "deleteWorkflow", payload: initiatorId }),
         
         // Camera actions
         setCamera: (x: number, y: number, zoom: number) => 

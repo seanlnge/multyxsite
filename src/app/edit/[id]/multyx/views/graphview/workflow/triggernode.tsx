@@ -6,6 +6,8 @@ import { Clapperboard, Plus, Minus, Ampersand, Ampersands, Tally2 } from "lucide
 import type { NodeProps } from '@xyflow/react';
 import type { BasisNode, WorkspaceNode } from "../../../reducer/types";
 import { TypeToBgColor, TypeToBorderColor, TypeToTextColor } from "../../../utils";
+import { useEditor } from '../../../reducer/provider';
+import { capitalize } from '../../../utils';
 
 interface TriggerNodeData {
     node: WorkspaceNode<"trigger">;
@@ -16,14 +18,15 @@ interface TriggerNodeData {
 }
 
 interface ParsedCondition {
-    node: BasisNode;
     nodeName: string;
+    nodeType: string;
     event: string;
     connector: 'and' | 'or' | null;
 }
 
 function TriggerNode({ data }: { data: TriggerNodeData }) {
-    const { node, onNodeClick, allNodes = {}, openCreateMenu } = data;
+    const { node, onNodeClick, openCreateMenu } = data;
+    const { state } = useEditor();
     const triggerNode = node.node;
     
     // Check if handle is orphaned (no "then" connection)
@@ -40,13 +43,17 @@ function TriggerNode({ data }: { data: TriggerNodeData }) {
             
             // Get node name
             let nodeName = "Unknown";
-            const node = allNodes[cond.uuid] as BasisNode;
-            nodeName = node.nodeName;
+            let nodeType = "Unknown";
+            const node = state.nodes[cond.uuid];
+            if(node) {
+                nodeName = node.nodeName;
+                nodeType = node.nodeType;
+            }
             
             // Get event name
             const event = cond.state || "Unknown";
             
-            result.push({ node, nodeName, event, connector });
+            result.push({ nodeName, nodeType, event, connector });
             
             // Parse AND conditions
             if (cond.and) {
@@ -64,6 +71,8 @@ function TriggerNode({ data }: { data: TriggerNodeData }) {
     };
     
     const conditions = useMemo(() => parseConditionTree(triggerNode.condition), [triggerNode.condition]);
+
+    const firstCondition = conditions[0] ?? { nodeName: "Unknown", nodeType: "Unknown", event: "Unknown", connector: null };
     
     return (
         <div
@@ -78,16 +87,22 @@ function TriggerNode({ data }: { data: TriggerNodeData }) {
                 
                 {/* Part 2: First condition (10% opacity) */}
                 {conditions.length > 0 && (
-                    <div className="flex items-center px-2 bg-fuchsia-500/10 flex-1">
-                        <div className="text-xs text-slate-400 font-medium truncate">
-                            {conditions[0]?.nodeName} → {conditions[0]?.event}
-                            {conditions.length > 1 && "..."}
+                    <div className="flex items-center px-2 bg-fuchsia-500/10 flex-1 gap-2 overflow-hidden">
+                        <div className="flex items-center gap-1">
+                            <span className={`text-[10px] px-1.5 py-0.5 rounded-sm border ${TypeToBorderColor(capitalize(firstCondition.nodeType))} ${TypeToBgColor(capitalize(firstCondition.nodeType))} text-black/80 dark:text-white/90 truncate`}>
+                                {firstCondition.nodeName} → {firstCondition.event}
+                            </span>
+                            {conditions.length > 1 && (
+                                <span className="text-[10px] px-1.5 py-0.5 rounded-sm border border-slate-300 bg-slate-200/50 dark:bg-slate-700/50 dark:border-slate-600 text-slate-700 dark:text-slate-200">
+                                    +{conditions.length - 1}
+                                </span>
+                            )}
                         </div>
                     </div>
                 )}
                 
                 {/* Part 3: Context block (if any condition involves Client) */}
-                {conditions.find(c => c.node.nodeType == "client") && (
+                {conditions.find(c => c.nodeName.toLowerCase().includes("client")) && (
                     <div className="flex items-center px-2 bg-slate-500/10 flex-1">
                         <div className="text-xs text-slate-400 font-medium truncate">Client</div>
                     </div>
