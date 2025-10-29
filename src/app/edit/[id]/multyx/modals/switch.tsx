@@ -18,6 +18,7 @@ import {
     AlertDialogTrigger,
 } from "~/app/components/ui/alert-dialog";
 import { useState } from "react";
+import { isWorkflowNode } from "../utils";
 
 export default function SwitchModal({ node }: { node: WorkspaceNode<"switch"> }) {
     const { editor, state } = useEditor();
@@ -74,7 +75,7 @@ export default function SwitchModal({ node }: { node: WorkspaceNode<"switch"> })
     };
 
     const availableFunctionsAndStates = Object.values(state.nodes).filter(n => n.nodeType === "function" || n.nodeType === "state");
-    const availableWorkflowNodes = Object.values(state.nodes).filter(n => ["trigger", "call", "switch", "race", "raceCase", "switchCase"].includes(n.nodeType));
+    const availableWorkflowNodes = Object.values(state.nodes).filter(n => isWorkflowNode(n.nodeType));
 
     return (
         <div className="flex flex-col h-full w-full gap-4 p-4">
@@ -202,45 +203,34 @@ export default function SwitchModal({ node }: { node: WorkspaceNode<"switch"> })
                     <p className="text-xs text-gray-500 mb-2">
                         The workflow will proceed here if no cases match. If undefined, the workflow finishes.
                     </p>
-                    {defaultCaseNode ? (
-                        <div className="flex flex-col gap-2">
-                            <div className="flex items-center justify-between">
-                                <span className="text-sm font-medium">Default Case</span>
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="text-red-500 hover:bg-red-500/10"
-                                    onClick={() => removeCase(defaultCaseNode.nodeId)}
-                                >
-                                    <X className="w-4 h-4" />
-                                </Button>
-                            </div>
-                            <Select 
-                                value={defaultCaseNode.node.then || ""}
-                                onValueChange={(value) => updateCaseAction(defaultCaseNode.nodeId, value)}
+                    {defaultCaseNode && <div className="flex flex-col gap-2">
+                        <div className="flex items-center justify-between">
+                            <span className="text-sm font-medium">Default Case</span>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className="text-red-500 hover:bg-red-500/10"
+                                onClick={() => removeCase(defaultCaseNode.nodeId)}
                             >
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Select an action" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {availableWorkflowNodes.map((workflowNode) => (
-                                        <SelectItem key={workflowNode.nodeId} value={workflowNode.nodeId}>
-                                            {workflowNode.nodeType.charAt(0).toUpperCase() + workflowNode.nodeType.slice(1)}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
+                                <X className="w-4 h-4" />
+                            </Button>
                         </div>
-                    ) : (
-                        <Button 
-                            onClick={() => editor.createCaseNode(node.nodeId, "switchCase", { isDefault: true })}
-                            variant="outline"
-                            size="sm"
+                        <Select 
+                            value={defaultCaseNode.node.then || ""}
+                            onValueChange={(value) => updateCaseAction(defaultCaseNode.nodeId, value)}
                         >
-                            <Plus className="w-4 h-4 mr-2" />
-                            Add Default Case
-                        </Button>
-                    )}
+                            <SelectTrigger>
+                                <SelectValue placeholder="Select an action" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {availableWorkflowNodes.map((workflowNode) => (
+                                    <SelectItem key={workflowNode.nodeId} value={workflowNode.nodeId}>
+                                        {workflowNode.nodeType.charAt(0).toUpperCase() + workflowNode.nodeType.slice(1)}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>}
                 </div>
             </div>
         </div>

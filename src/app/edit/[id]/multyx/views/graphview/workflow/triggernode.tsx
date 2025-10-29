@@ -1,6 +1,6 @@
 "use client";
 
-import { memo } from "react";
+import { memo, useMemo } from 'react';
 import { Handle, Position } from '@xyflow/react';
 import { Clapperboard, Plus, Minus, Ampersand, Ampersands, Tally2 } from "lucide-react";
 import type { NodeProps } from '@xyflow/react';
@@ -16,6 +16,7 @@ interface TriggerNodeData {
 }
 
 interface ParsedCondition {
+    node: BasisNode;
     nodeName: string;
     event: string;
     connector: 'and' | 'or' | null;
@@ -39,19 +40,13 @@ function TriggerNode({ data }: { data: TriggerNodeData }) {
             
             // Get node name
             let nodeName = "Unknown";
-            if (cond.uuid === "client") {
-                nodeName = "Client";
-            } else if (cond.uuid === "multyx") {
-                nodeName = "Multyx";
-            } else if (allNodes[cond.uuid]) {
-                const node = allNodes[cond.uuid] as BasisNode;
-                nodeName = node.nodeName;
-            }
+            const node = allNodes[cond.uuid] as BasisNode;
+            nodeName = node.nodeName;
             
             // Get event name
             const event = cond.state || "Unknown";
             
-            result.push({ nodeName, event, connector });
+            result.push({ node, nodeName, event, connector });
             
             // Parse AND conditions
             if (cond.and) {
@@ -68,7 +63,7 @@ function TriggerNode({ data }: { data: TriggerNodeData }) {
         return result;
     };
     
-    const conditions = parseConditionTree(triggerNode.condition);
+    const conditions = useMemo(() => parseConditionTree(triggerNode.condition), [triggerNode.condition]);
     
     return (
         <div
@@ -92,11 +87,9 @@ function TriggerNode({ data }: { data: TriggerNodeData }) {
                 )}
                 
                 {/* Part 3: Context block (if any condition involves Client) */}
-                {triggerNode.context && (
+                {conditions.find(c => c.node.nodeType == "client") && (
                     <div className="flex items-center px-2 bg-slate-500/10 flex-1">
-                        <div className="text-xs text-slate-400 font-medium truncate">
-                            {triggerNode.context.name}
-                        </div>
+                        <div className="text-xs text-slate-400 font-medium truncate">Client</div>
                     </div>
                 )}
             </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "~/app/components/ui/button";
-import { Trash2, Plus } from "lucide-react";
+import { Trash2, Plus, X, Pencil } from "lucide-react";
 import type { WorkspaceNode } from "~/app/edit/[id]/multyx/reducer/types";
 import { useState, useMemo } from "react";
 import { Input } from "~/app/components/ui/input";
@@ -24,6 +24,7 @@ import {
     SelectValue,
 } from "~/app/components/ui/select";
 import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
+import Link from "next/link";
 
 export default function RaceModal({ node }: { node: WorkspaceNode<"race"> }) {
     const { state, editor } = useEditor();
@@ -44,6 +45,7 @@ export default function RaceModal({ node }: { node: WorkspaceNode<"race"> }) {
     const caseNodes = useMemo(() => {
         return node.node.cases.map(caseId => state.nodes[caseId]).filter(Boolean) as WorkspaceNode<"raceCase">[];
     }, [node.node.cases, state.nodes]);
+    const defaultCaseNode = caseNodes.find(caseNode => caseNode.node.isDefault);
 
     const addFunction = () => {
         editor.createCaseNode(node.nodeId, "raceCase", { functionUuid: "" });
@@ -170,7 +172,7 @@ export default function RaceModal({ node }: { node: WorkspaceNode<"race"> }) {
                         </div>
                     ) : (
                         <div className="space-y-3">
-                            {caseNodes.map((caseNode, index) => (
+                            {caseNodes.filter(c => !c.node.isDefault).map((caseNode, index) => (
                                 <div key={caseNode.nodeId} className="p-3 border rounded-lg bg-gray-50 dark:bg-gray-800">
                                     <div className="flex items-center justify-between mb-3">
                                         <span className="text-sm font-medium">Function {index + 1}</span>
@@ -186,7 +188,10 @@ export default function RaceModal({ node }: { node: WorkspaceNode<"race"> }) {
                                     
                                     <div className="grid grid-cols-2 gap-3">
                                         <div>
-                                            <label className="text-xs text-gray-600 mb-1 block">Function</label>
+                                            <div className="flex flex-row items-center justify-center">
+                                                <label className="text-xs text-gray-600 mb-1 block">Function</label>
+                                                <Pencil className="w-4 h-4 cursor-pointer hover:underline" onClick={() => editor.openNode(caseNode.node.functionUuid)} />
+                                            </div>
                                             <Select
                                                 value={caseNode.node.functionUuid}
                                                 onValueChange={(value) => updateFunction(caseNode.nodeId, "functionUuid", value)}

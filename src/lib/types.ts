@@ -83,6 +83,7 @@ export const WorkspaceRaceCaseSchema = z.object({
     nodeName: z.string(),
     parentRaceId: z.string(), // nodeId of parent race node
     functionUuid: z.string(), // UUID of function to call
+    isDefault: z.boolean().default(false), // Whether this is the default timeout case
     then: z.string().optional(), // UUID of next workflow node
 });
 
@@ -98,6 +99,12 @@ export const WorkspaceSwitchSchema = z.object({
     nodeName: z.string(),
     source: z.string(), // UUID of state node or function to switch on
     cases: z.array(z.string()).default([]), // Array of switch case node IDs
+});
+
+export const WorkspaceRandomSchema = z.object({
+    nodeName: z.string(),
+    weight: z.array(z.number()),
+    cases: z.array(z.string()).default([]) // Array of random case node ids,
 });
 
 export const WorkspaceCallSchema = z.object({
@@ -138,6 +145,7 @@ export type WorkspaceReceiver = z.infer<typeof WorkspaceReceiverSchema>;
 export type WorkspaceRaceCase = z.infer<typeof WorkspaceRaceCaseSchema>;
 export type WorkspaceSwitchCase = z.infer<typeof WorkspaceSwitchCaseSchema>;
 export type WorkspaceCode = z.infer<typeof WorkspaceCodeSchema>;
+export type WorkspaceRandom = z.infer<typeof WorkspaceRandomSchema>;
 
 // Helper functions for node type classification
 export const isBasisNode = (nodeType: string): boolean => {
@@ -145,7 +153,7 @@ export const isBasisNode = (nodeType: string): boolean => {
 };
 
 export const isWorkflowNode = (nodeType: string): boolean => {
-    return ["race", "switch", "trigger", "call", "receiver", "raceCase", "switchCase"].includes(nodeType);
+    return ["race", "switch", "trigger", "call", "receiver", "raceCase", "switchCase", "random"].includes(nodeType);
 };
 
 // Zod schema for workspace node
@@ -267,6 +275,15 @@ export const zodNodeSchema = z.discriminatedUnion("nodeType", [
         updatedAt: z.any(),
         workspaceId: z.number(),
     }),
+    z.object({
+        nodeId: z.string(),
+        nodeType: z.literal("random"),
+        nodeName: z.string(),
+        node: WorkspaceRandomSchema,
+        createdAt: z.any(),
+        updatedAt: z.any(),
+        workspaceId: z.number()
+    })
 ]);
 
 export type zodNode = z.infer<typeof zodNodeSchema>;

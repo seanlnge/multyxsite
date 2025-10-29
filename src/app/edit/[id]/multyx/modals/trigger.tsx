@@ -30,6 +30,7 @@ import {
     AlertDialogTrigger,
 } from "~/app/components/ui/alert-dialog";
 import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
+import { isWorkflowNode } from "../utils";
 
 type Condition = WorkspaceNode<"trigger">["node"]["condition"];
 
@@ -530,7 +531,7 @@ export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> 
                             <SelectContent>
                                 <SelectItem value="none">No next step (finish workflow)</SelectItem>
                                 {Object.values(state.nodes)
-                                    .filter(n => ["trigger", "call", "switch", "race"].includes(n.nodeType))
+                                    .filter(n => isWorkflowNode(n.nodeType))
                                     .map((workflowNode) => (
                                         <SelectItem key={workflowNode.nodeId} value={workflowNode.nodeId}>
                                             {workflowNode.nodeType.charAt(0).toUpperCase() + workflowNode.nodeType.slice(1)}

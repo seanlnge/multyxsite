@@ -24,6 +24,7 @@ import {
 } from "~/app/components/ui/select";
 import { Input } from "~/app/components/ui/input";
 import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
+import { string } from "zod";
 
 export default function CallModal({ node }: { node: WorkspaceNode<"call"> }) {
     const { state, editor } = useEditor();
@@ -67,14 +68,9 @@ export default function CallModal({ node }: { node: WorkspaceNode<"call"> }) {
         });
     };
 
-    const updateArgument = (index: number, field: "name" | "value", value: string) => {
+    const updateArgument = (index: number, value: string) => {
         const newArguments = [...node.node.arguments];
-        if(field === "value") {
-            newArguments[index] = { name: newArguments[index]?.name ?? "", value: value };
-        } else {
-            newArguments[index] = { name: value, value: newArguments[index]?.value ?? "" };
-        }
-        
+        newArguments[index] = { name: newArguments[index]?.name ?? "", value: value };
         editor.updateNode(node.nodeId, { ...node, node: { ...node.node, arguments: newArguments } });
     };
 
@@ -105,6 +101,16 @@ export default function CallModal({ node }: { node: WorkspaceNode<"call"> }) {
             n.nodeType === "function" && n.nodeId === node.node.functionUuid
         ) as WorkspaceNode<"function"> | null;
     }, [node.node.functionUuid, state.nodes]);
+
+    const parameterList = useMemo(() => {
+        const fn = state.nodes[node.node.functionUuid] as WorkspaceNode<"function"> | undefined;
+        if(!fn) return [];
+        return fn.node.parameters;
+    }, [node.node.functionUuid, state.nodes]);
+
+    const argumentMap = useMemo(() => {
+        return Object.fromEntries(node.node.arguments.entries());
+    }, [node.node.arguments]);
 
     return (
         <div className="flex flex-col gap-4 p-4 h-full w-full">
@@ -178,44 +184,32 @@ export default function CallModal({ node }: { node: WorkspaceNode<"call"> }) {
                             </Button>
                         </div>
 
-                        {node.node.arguments.length === 0 ? (
+                        {parameterList.length === 0 ? (
                             <div className="p-4 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg text-center">
-                                <p className="text-gray-500 text-sm">No arguments added yet</p>
+                                <p className="text-gray-500 text-sm">No Arguments</p>
                                 <p className="text-xs text-gray-400 mt-1">
-                                    Add arguments to pass to the function
+                                    This function does not have any parameters
                                 </p>
                             </div>
                         ) : (
                             <div className="space-y-3">
-                                {node.node.arguments.map((arg, index) => (
+                                {parameterList.map((param, index) => (
                                     <div key={index} className="p-3 border rounded-lg bg-gray-50 dark:bg-gray-800">
                                         <div className="flex items-center justify-between mb-3">
                                             <span className="text-sm font-medium">Argument {index + 1}</span>
-                                            <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                onClick={() => removeArgument(index)}
-                                                className="hover:bg-red-500/10 text-red-500"
-                                            >
-                                                <Trash2 className="w-4 h-4" />
-                                            </Button>
                                         </div>
                                         
                                         <div className="grid grid-cols-2 gap-3">
                                             <div>
                                                 <label className="text-xs text-gray-600 mb-1 block">Name</label>
-                                                <Input
-                                                    value={arg.name}
-                                                    onChange={(e) => updateArgument(index, "name", e.target.value)}
-                                                    placeholder="Parameter name"
-                                                />
+                                                <p>{param.name} <span className="bg-slate-500/10 font-mono">{param.typeString}</span></p>
                                             </div>
                                             
                                             <div>
                                                 <label className="text-xs text-gray-600 mb-1 block">Value</label>
                                                 <Input
-                                                    value={arg.value}
-                                                    onChange={(e) => updateArgument(index, "value", e.target.value)}
+                                                    value={argumentMap[param.name]?.value ?? "undefined"}
+                                                    onChange={(e) => updateArgument(index, e.target.value)}
                                                     placeholder="Parameter value"
                                                 />
                                             </div>
@@ -277,7 +271,7 @@ export default function CallModal({ node }: { node: WorkspaceNode<"call"> }) {
                                 <SelectValue placeholder="No next step (finish workflow)" />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="">No next step (finish workflow)</SelectItem>
+                                <SelectItem value="none">No next step (finish workflow)</SelectItem>
                                 {workflowNodes.map((workflowNode) => (
                                     <SelectItem key={workflowNode.nodeId} value={workflowNode.nodeId}>
                                         {workflowNode.nodeType.charAt(0).toUpperCase() + workflowNode.nodeType.slice(1)}

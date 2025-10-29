@@ -30,6 +30,9 @@ function getNodeDimensions(node: WorkspaceNode): { width: number; height: number
             return { width: 200, height: 40 };
             
         case 'call':
+            return { width: 200, height: 40 };
+        
+        case 'random':
             return { width: 120, height: 40 };
             
         default:
@@ -76,6 +79,10 @@ function getNextNodeIds(node: WorkspaceNode): string[] {
                 nextIds.push(switchCaseNode.then);
             }
             break;
+        
+        case 'random':
+            const randomNode = (node as WorkspaceNode<"random">).node;
+            nextIds.push(...randomNode.cases);
     }
     
     return nextIds;
@@ -296,6 +303,8 @@ function getNodeType(nodeType: string): string {
             return 'raceCase';
         case 'switchCase':
             return 'switchCase';
+        case 'random':
+            return 'randomNode';
         default:
             return 'custom';
     }

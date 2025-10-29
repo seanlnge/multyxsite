@@ -5,6 +5,7 @@ import CallNode from "./callnode";
 import ReceiverNode from "./receivernode";
 import RaceCaseNode from "./racecasenode";
 import SwitchCaseNode from "./switchcasenode";
+import RandomNode from "./randomnode";
 
 export const nodeTypes = {
     raceNode: RaceNode,
@@ -14,4 +15,5 @@ export const nodeTypes = {
     receiverNode: ReceiverNode,
     raceCase: RaceCaseNode,
     switchCase: SwitchCaseNode,
+    randomNode: RandomNode
 };

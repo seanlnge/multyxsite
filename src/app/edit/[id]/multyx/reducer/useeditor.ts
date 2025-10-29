@@ -3,7 +3,7 @@ import type { WorkspaceTrigger, WorkspaceReceiver } from "~/lib/types";
 import type { EditorAction, EditorState, EditorStateAPI, BasisNodeType, WorkspaceCode, WorkspaceNode, WorkflowNodeType, WorkflowTab, WorkflowNode } from "./types";
 import { addDeletion, createNodeHash } from "./changes";
 import { api } from "~/trpc/react";
-import { createBasisNode, createWorkflowNode, createRaceCaseNode, createSwitchCaseNode } from "./generate";
+import { createBasisNode, createWorkflowNode, createRaceCaseNode, createSwitchCaseNode } from './generate';
 import { findWorkflowFromNode, isWorkflowNode } from "../utils";
 
 // Internal reducer function
@@ -175,6 +175,16 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             const node = createWorkflowNode(nodeType, state.gameId, then, nodeName);
             if(!node) return state;
 
+            if(nodeType == "switch") {
+                const caseNode = createSwitchCaseNode(node.nodeId, undefined, true, state.gameId, "Default");
+                state.nodes[caseNode.nodeId] = caseNode;
+                (node as WorkflowNode<"switch">).node.cases.push(caseNode.nodeId);
+            } else if(nodeType == "race") {
+                const caseNode = createRaceCaseNode(node.nodeId, "", true, state.gameId, "Default");
+                state.nodes[caseNode.nodeId] = caseNode;
+                (node as WorkflowNode<"race">).node.cases.push(caseNode.nodeId);
+            }
+
             // Start building the updated nodes object
             const updatedNodes = { ...state.nodes, [node.nodeId]: node as WorkspaceNode };
 
@@ -214,7 +224,8 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                             return {
                                 ...state,
                                 nodes: updatedNodes,
-                                workflows: { ...state.workflows, [initiatorId]: updatedWorkflowTab }
+                                workflows: { ...state.workflows, [initiatorId]: updatedWorkflowTab },
+                                currentNode: updatedNewNode as WorkspaceNode
                             };
                         }
                     }
@@ -223,6 +234,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 return {
                     ...state,
                     nodes: updatedNodes,
+                    currentNode: updatedNewNode as WorkspaceNode
                 };
             }
             // If "from" is specified, update that node's "then" field to point to the new node
@@ -676,8 +688,8 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             
             // Create the case node
             const caseNode = nodeType === "raceCase" 
-                ? createRaceCaseNode(parentNodeId, caseData?.functionUuid || "", state.gameId, nodeName)
-                : createSwitchCaseNode(parentNodeId, caseData?.caseValue, caseData?.isDefault || false, state.gameId, nodeName);
+                ? createRaceCaseNode(parentNodeId, caseData?.functionUuid || "", caseData?.isDefault ?? false, state.gameId, nodeName)
+                : createSwitchCaseNode(parentNodeId, caseData?.caseValue, caseData?.isDefault ?? false, state.gameId, nodeName);
             
             // Update parent's cases array
             const updatedParentNode = {

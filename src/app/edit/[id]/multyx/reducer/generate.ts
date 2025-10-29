@@ -87,6 +87,7 @@ export function createBasisNode(nodeType: BasisNodeType, nodeName: string, works
 export function createRaceCaseNode(
     parentRaceId: string,
     functionUuid: string,
+    isDefault: boolean,
     workspaceId: number,
     nodeName?: string
 ): WorkspaceNode<"raceCase"> {
@@ -98,6 +99,7 @@ export function createRaceCaseNode(
         node: {
             nodeName: nodeName || "RaceCase",
             parentRaceId,
+            isDefault,
             functionUuid,
             then: undefined,
         }
@@ -133,10 +135,10 @@ export function createWorkflowNode(nodeType: WorkflowNodeType, workspaceId: numb
         case "call": return {
             nodeId,
             nodeType: "call" as const,
-            nodeName: nodeName || "Call",
+            nodeName: nodeName ?? "Call",
             workspaceId,
             node: {
-                nodeName: nodeName || "Call",
+                nodeName: nodeName ?? "Call",
                 functionUuid: "",
                 arguments: [],
                 context: { type: "any", name: "Return" },
@@ -147,10 +149,10 @@ export function createWorkflowNode(nodeType: WorkflowNodeType, workspaceId: numb
         case "switch": return {
             nodeId,
             nodeType: "switch" as const,
-            nodeName: nodeName || "Switch",
+            nodeName: nodeName ?? "Switch",
             workspaceId,
             node: {
-                nodeName: nodeName || "Switch",
+                nodeName: nodeName ?? "Switch",
                 source: "",
                 cases: []
             }
@@ -159,10 +161,10 @@ export function createWorkflowNode(nodeType: WorkflowNodeType, workspaceId: numb
         case "race": return {
             nodeId,
             nodeType: "race" as const,
-            nodeName: nodeName || "Race",
+            nodeName: nodeName ?? "Race",
             workspaceId,
             node: {
-                nodeName: nodeName || "Race",
+                nodeName: nodeName ?? "Race",
                 context: { type: "number", name: "Time" },
                 cases: []
             }
@@ -171,10 +173,10 @@ export function createWorkflowNode(nodeType: WorkflowNodeType, workspaceId: numb
         case "trigger": return {
             nodeId,
             nodeType: "trigger" as const,
-            nodeName: nodeName || "Trigger",
+            nodeName: nodeName ?? "Trigger",
             workspaceId,
             node: {
-                nodeName: nodeName || "Trigger",
+                nodeName: nodeName ?? "Trigger",
                 condition: {
                     uuid: "client",
                     state: "join",
@@ -191,15 +193,27 @@ export function createWorkflowNode(nodeType: WorkflowNodeType, workspaceId: numb
         case "receiver": return {
             nodeId,
             nodeType: "receiver" as const,
-            nodeName: nodeName || "Receiver",
+            nodeName: nodeName ?? "Receiver",
             workspaceId,
             node: {
-                nodeName: nodeName || "Receiver",
+                nodeName: nodeName ?? "Receiver",
                 context: { type: "any", name: "Signal" },
                 then: then,
                 workflowNodes: []
             }
         } as WorkflowNode<"receiver">;
+
+        case "random": return {
+            nodeId,
+            nodeType: "random" as const,
+            nodeName: nodeName ?? "Random",
+            workspaceId,
+            node: {
+                nodeName: nodeName ?? "Random",
+                weight: [],
+                cases: []
+            }
+        } as WorkflowNode<"random">
 
         default: return undefined;
     }

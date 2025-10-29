@@ -1,8 +1,8 @@
 import type { ChangeTracker } from "./changes";
-import type { WorkspaceFunction, WorkspaceTeam, WorkspaceState, WorkspaceDisplay, WorkspaceTrigger, WorkspaceClient, WorkspaceSignal, WorkspaceRace, WorkspaceSwitch, WorkspaceCall, WorkspaceReceiver, WorkspaceRaceCase, WorkspaceSwitchCase } from "~/lib/types";
+import type { WorkspaceFunction, WorkspaceTeam, WorkspaceState, WorkspaceDisplay, WorkspaceTrigger, WorkspaceClient, WorkspaceSignal, WorkspaceRace, WorkspaceSwitch, WorkspaceCall, WorkspaceReceiver, WorkspaceRaceCase, WorkspaceSwitchCase, WorkspaceRandom } from "~/lib/types";
 
 export type BasisNodeType = "team" | "state" | "function" | "display" | "client" | "signal";
-export type WorkflowNodeType = "race" | "switch" | "call" | "receiver" | "trigger" | "raceCase" | "switchCase";
+export type WorkflowNodeType = "race" | "switch" | "call" | "receiver" | "trigger" | "raceCase" | "switchCase" | "random";
 export type NodeType = BasisNodeType | WorkflowNodeType;
 
 export type WorkspaceTriggerCondition = {
@@ -41,6 +41,7 @@ export type WorkflowNode<T extends WorkflowNodeType = WorkflowNodeType> = {
         : T extends "trigger" ? WorkspaceTrigger
         : T extends "raceCase" ? WorkspaceRaceCase
         : T extends "switchCase" ? WorkspaceSwitchCase
+        : T extends "random" ? WorkspaceRandom
         : never;
 };
 
