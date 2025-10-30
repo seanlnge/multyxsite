@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useEffect } from "react";
-import { Braces, Timer, GitBranch } from "lucide-react";
+import { Braces, Timer, GitBranch, SquareFunction } from "lucide-react";
 import { useEditor } from "../../../reducer/provider";
 
 interface CreateMenuProps {
@@ -35,7 +35,7 @@ export function CreateMenu({ x, y, sourceNodeId, targetNodeId, onClose, initiato
         {
             type: "call" as const,
             label: "Call",
-            icon: Braces,
+            icon: SquareFunction,
             description: "Call a function"
         },
         {
@@ -73,6 +73,12 @@ export function CreateMenu({ x, y, sourceNodeId, targetNodeId, onClose, initiato
             label: "Random",
             icon: Timer,
             description: "Randomly choose a branch"
+        },
+        {
+            type: "script" as const,
+            label: "Script",
+            icon: Braces,
+            description: "Inline script code"
         }
     ];
 

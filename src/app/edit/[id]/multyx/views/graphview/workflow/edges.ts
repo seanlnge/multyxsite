@@ -30,6 +30,7 @@ export function extractWorkflowEdges(
             case 'Loop': return '#f97316'; // orange-500
             case 'If': return '#6366f1'; // indigo-500
             case 'Director': return '#f59e0b'; // amber-500
+            case 'Script': return '#fb7185'; // rose-400
             default: return '#6366f1'; // fallback indigo-500
         }
     };
@@ -179,6 +180,12 @@ export function extractWorkflowEdges(
                 const directorNode = node.node;
                 if (directorNode.then) {
                     createEdge(node.nodeId, directorNode.then, '#ffffff', 'then', 'then', node.nodeId, openCreateMenu);
+                }
+                break;
+            case 'script':
+                const scriptNode = node.node;
+                if (scriptNode.then) {
+                    createEdge(node.nodeId, scriptNode.then, '#ffffff', 'then', 'then', node.nodeId, openCreateMenu);
                 }
                 break;
         }

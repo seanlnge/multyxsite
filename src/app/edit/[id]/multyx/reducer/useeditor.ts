@@ -187,6 +187,26 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
 
             // Start building the updated nodes object
             const updatedNodes = { ...state.nodes, [node.nodeId]: node as WorkspaceNode };
+            // If the new node contains an inline code object (e.g., script), create a WorkspaceCode entry
+            let updatedCodes = { ...state.codes } as Record<string, WorkspaceCode>;
+            const anyNode: any = node.node as any;
+            if (anyNode && typeof anyNode === 'object' && 'code' in anyNode && anyNode.code?.uuid) {
+                const codeUuid: string = anyNode.code.uuid;
+                if (!updatedCodes[codeUuid]) {
+                    updatedCodes[codeUuid] = {
+                        code: "// Script: " + node.nodeName + "\n\n",
+                        initialCode: "// Script: " + node.nodeName + "\n\n",
+                        url: "",
+                        uuid: codeUuid,
+                        fromNode: node.nodeId,
+                        persistent: false,
+                        codeName: "Script",
+                        references: [],
+                        language: "ts",
+                        async: false,
+                    };
+                }
+            }
 
             // If insertBetween is specified, insert the node between source and target
             if(insertBetween) {
@@ -224,6 +244,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                             return {
                                 ...state,
                                 nodes: updatedNodes,
+                                codes: updatedCodes,
                                 workflows: { ...state.workflows, [initiatorId]: updatedWorkflowTab },
                                 currentNode: updatedNewNode as WorkspaceNode
                             };
@@ -234,6 +255,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 return {
                     ...state,
                     nodes: updatedNodes,
+                    codes: updatedCodes,
                     currentNode: updatedNewNode as WorkspaceNode
                 };
             }
@@ -268,6 +290,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                         return {
                             ...state,
                             nodes: updatedNodes,
+                            codes: updatedCodes,
                             workflows: { ...state.workflows, [initiatorId]: updatedWorkflowTab }
                         };
                     }
@@ -277,6 +300,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             return {
                 ...state,
                 nodes: updatedNodes,
+                codes: updatedCodes,
             };
         }
         

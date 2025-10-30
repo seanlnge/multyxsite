@@ -225,7 +225,7 @@ export function MainEditor() {
                         
                         <div className="flex-1 min-h-0 bg-m-white dark:bg-slate-900 overflow-hidden">
                             {state.currentNode ? (
-                                (state.currentNode.nodeType === "function" || state.currentNode.nodeType === "state") ? (
+                                (state.currentNode.nodeType === "function" || state.currentNode.nodeType === "state" || state.currentNode.nodeType === "script") ? (
                                     <CodeEditor />
                                 ) : (
                                     <ScrollArea className="h-full w-full">

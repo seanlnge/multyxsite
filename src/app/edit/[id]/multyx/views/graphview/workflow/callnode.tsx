@@ -2,7 +2,7 @@
 
 import { memo, useState } from "react";
 import { Handle, Position } from '@xyflow/react';
-import { Braces, Plus } from "lucide-react";
+import { SquareFunction, Plus } from "lucide-react";
 import type { NodeProps } from '@xyflow/react';
 import type { BasisNode, WorkspaceNode } from "../../../reducer/types";
 import { TypeToBgColor, TypeToBorderColor, TypeToTextColor } from "../../../utils";
@@ -44,7 +44,7 @@ function CallNode({ data }: NodeProps) {
 			<div className={`flex w-full h-full bg-slate-500/10 rounded-lg border-2 ${TypeToBorderColor("Call")}`}>
                 {/* Part 1: Node name (left, colored) */}
                 <div className={`min-w-14 flex items-center justify-center cursor-pointer transition-all hover:shadow-xl ${TypeToBgColor("Call")} ${TypeToBorderColor("Call")}`}>
-                    <Braces className="w-5 h-5 text-green-200" />
+                    <SquareFunction className="w-5 h-5 text-green-200" />
                 </div>
                 
                 {/* Part 2: Name and arguments preview (10% opacity) */}

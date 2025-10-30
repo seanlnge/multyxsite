@@ -15,6 +15,7 @@ import SwitchModal from "./switch";
 import LoopModal from "./loop";
 import IfModal from "./if";
 import DirectorModal from "./director";
+import ScriptModal from "./script";
 
 interface ModalContentProps {
     node: WorkspaceNode;
@@ -40,6 +41,7 @@ export default function ModalContent({ node }: ModalContentProps) {
                 {nodeType === "loop" && <LoopModal node={node as WorkspaceNode<"loop">} />}
                 {nodeType === "if" && <IfModal node={node as WorkspaceNode<"if">} />}
                 {nodeType === "director" && <DirectorModal node={node as WorkspaceNode<"director">} />}
+                {nodeType === "script" && <ScriptModal node={node as WorkspaceNode<"script">} />}
             </div>
         </div>
     );

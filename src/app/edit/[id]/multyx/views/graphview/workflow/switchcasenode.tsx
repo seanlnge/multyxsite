@@ -8,20 +8,15 @@ import type { WorkspaceNode } from "../../../reducer/types";
 
 interface SwitchCaseNodeData {
     node: WorkspaceNode<"switchCase">;
-    allNodes: Record<string, WorkspaceNode>;
-    onNodeClick?: (nodeId: string) => void;
     openCreateMenu?: (x: number, y: number, sourceNodeId: string) => void;
     edges?: any[];
 }
 
 function SwitchCaseNode({ data }: { data: SwitchCaseNodeData } & NodeProps) {
-    const { node, allNodes, onNodeClick, openCreateMenu, edges = [] } = data;
+    const { node, openCreateMenu, edges = [] } = data;
     
     const caseValue = node.node.isDefault ? "Default" : node.node.caseValue || "Case";
     const isCaseOrphaned = !node.node.then;
-    
-    // Check if this node has incoming connections
-    const hasIncomingConnections = edges.some((edge: any) => edge.target === node.nodeId);
     
     return (
         <div className="w-[160px] h-[40px]">

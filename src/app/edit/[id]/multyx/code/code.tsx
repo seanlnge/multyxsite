@@ -28,9 +28,11 @@ function getAllCodes(node: WorkspaceNode) {
     const codes: any[] = [];
     
     if (node.nodeType === "function" && "code" in node.node) {
-        codes.push((node.node as any).code);
+        codes.push(node.node.code);
     } else if (node.nodeType === "state" && "code" in node.node) {
-        codes.push((node.node as any).code);
+        codes.push(node.node.code);
+    } else if (node.nodeType === "script" && "code" in node.node) {
+        codes.push(node.node.code);
     }
     
     return codes;

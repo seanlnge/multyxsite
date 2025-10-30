@@ -40,6 +40,8 @@ function getNodeDimensions(node: WorkspaceNode): { width: number; height: number
             return { width: 200, height: 40 };
         case 'director':
             return { width: 200, height: 40 };
+        case 'script':
+            return { width: 200, height: 40 };
             
         default:
             return { width: 150, height: 40 };
@@ -102,6 +104,10 @@ function getNextNodeIds(node: WorkspaceNode): string[] {
         case 'director':
             const directorNode = (node as WorkspaceNode<"director">).node;
             if (directorNode.then) nextIds.push(directorNode.then);
+            break;
+        case 'script':
+            const scriptNode = (node as WorkspaceNode<"script">).node;
+            if (scriptNode.then) nextIds.push(scriptNode.then);
             break;
     }
     
@@ -331,6 +337,8 @@ function getNodeType(nodeType: string): string {
             return 'ifNode';
         case 'director':
             return 'directorNode';
+        case 'script':
+            return 'scriptNode';
         default:
             return 'custom';
     }

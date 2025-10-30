@@ -253,6 +253,22 @@ export function createWorkflowNode(nodeType: WorkflowNodeType, workspaceId: numb
             }
         } as WorkflowNode<"director">;
 
+        case "script": {
+            const codeUuid = randomUUID();
+            return {
+                nodeId,
+                nodeType: "script" as const,
+                nodeName: nodeName ?? "Script",
+                workspaceId,
+                node: {
+                    nodeName: nodeName ?? "Script",
+                    code: { uuid: codeUuid, references: [], language: "ts", async: false },
+                    context: { name: "Result", type: "any" },
+                    then: then,
+                }
+            } as WorkflowNode<"script">;
+        }
+
         default: return undefined;
     }
 }

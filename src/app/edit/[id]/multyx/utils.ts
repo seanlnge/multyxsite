@@ -50,6 +50,7 @@ export function TypeToBorderColor(type: string) {
     if(type === "Loop") return "border-orange-500";
     if(type === "If") return "border-indigo-500";
     if(type === "Director") return "border-amber-500";
+    if(type === "Script") return "border-rose-400";
     return "border-m-black dark:border-m-white";
 }
 
@@ -73,6 +74,7 @@ export function TypeToBgColor(type: string) {
     if(type === "Loop") return "bg-orange-500/50";
     if(type === "If") return "bg-indigo-500/50";
     if(type === "Director") return "bg-amber-500/50";
+    if(type === "Script") return "bg-rose-400/50";
     return "bg-m-black dark:bg-m-white";
 }
 
@@ -96,6 +98,7 @@ export function TypeToTextColor(type: string) {
     if(type === "Loop") return "text-orange-500";
     if(type === "If") return "text-indigo-500";
     if(type === "Director") return "text-amber-500";
+    if(type === "Script") return "text-rose-400";
     return "text-m-black dark:text-m-white";
 }
 
@@ -114,7 +117,7 @@ export const isBasisNode = (nodeType: string): nodeType is BasisNodeType => {
     return ["team", "state", "function", "display", "client", "signal"].includes(nodeType);
 };
 export const isWorkflowNode = (nodeType: string): nodeType is WorkflowNodeType => {
-    return ["trigger", "receiver", "race", "switch", "call", "raceCase", "switchCase", "random", "loop", "if", "director"].includes(nodeType);
+    return ["trigger", "receiver", "race", "switch", "call", "raceCase", "switchCase", "random", "loop", "if", "director", "script"].includes(nodeType);
 };
 export const isWorkflowInitiator = (nodeType: string): boolean => {
     return ["trigger", "receiver"].includes(nodeType);
