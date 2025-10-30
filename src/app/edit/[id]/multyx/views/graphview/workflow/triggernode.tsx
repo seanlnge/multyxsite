@@ -2,10 +2,9 @@
 
 import { memo, useMemo } from 'react';
 import { Handle, Position } from '@xyflow/react';
-import { Clapperboard, Plus, Minus, Ampersand, Ampersands, Tally2 } from "lucide-react";
-import type { NodeProps } from '@xyflow/react';
-import type { BasisNode, WorkspaceNode } from "../../../reducer/types";
-import { TypeToBgColor, TypeToBorderColor, TypeToTextColor } from "../../../utils";
+import { ListStart, Plus } from "lucide-react";
+import type { WorkspaceNode } from "../../../reducer/types";
+import { TypeToBgColor, TypeToBorderColor } from "../../../utils";
 import { useEditor } from '../../../reducer/provider';
 import { capitalize } from '../../../utils';
 
@@ -82,7 +81,7 @@ function TriggerNode({ data }: { data: TriggerNodeData }) {
             <div className={`flex flex-row h-full w-full bg-slate-500/10 rounded-lg border-2 ${TypeToBorderColor("Trigger")}`}>
                 {/* Part 1: Node name (left, colored) */}
                 <div className={`min-w-14 flex items-center justify-center cursor-pointer transition-all hover:shadow-xl ${TypeToBgColor("Trigger")} ${TypeToBorderColor("Trigger")}`}>
-                    <Clapperboard className="w-5 h-5 text-fuchsia-200" />
+                    <ListStart className="w-5 h-5 text-fuchsia-200" />
                 </div>
                 
                 {/* Part 2: First condition (10% opacity) */}
@@ -100,14 +99,10 @@ function TriggerNode({ data }: { data: TriggerNodeData }) {
                         </div>
                     </div>
                 )}
-                
-                {/* Part 3: Context block (if any condition involves Client) */}
-                {conditions.find(c => c.nodeName.toLowerCase().includes("client")) && (
-                    <div className="flex items-center px-2 bg-slate-500/10 flex-1">
-                        <div className="text-xs text-slate-400 font-medium truncate">Client</div>
-                    </div>
-                )}
             </div>
+            
+            {/* Context handle (hidden, non-interactive) */}
+            <Handle type="source" position={Position.Right} id="context" className="invisible pointer-events-none" />
             
             <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white" />
             

@@ -12,6 +12,9 @@ import ReceiveModal from "./receive";
 import CallModal from "./call";
 import RaceModal from "./race";
 import SwitchModal from "./switch";
+import LoopModal from "./loop";
+import IfModal from "./if";
+import DirectorModal from "./director";
 
 interface ModalContentProps {
     node: WorkspaceNode;
@@ -34,6 +37,9 @@ export default function ModalContent({ node }: ModalContentProps) {
                 {nodeType === "call" && <CallModal node={node as WorkspaceNode<"call">} />}
                 {nodeType === "race" && <RaceModal node={node as WorkspaceNode<"race">} />}
                 {nodeType === "switch" && <SwitchModal node={node as WorkspaceNode<"switch">} />}
+                {nodeType === "loop" && <LoopModal node={node as WorkspaceNode<"loop">} />}
+                {nodeType === "if" && <IfModal node={node as WorkspaceNode<"if">} />}
+                {nodeType === "director" && <DirectorModal node={node as WorkspaceNode<"director">} />}
             </div>
         </div>
     );

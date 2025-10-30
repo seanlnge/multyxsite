@@ -17,6 +17,9 @@ import ReceiveModal from "./receive";
 import RaceModal from "./race";
 import SwitchModal from "./switch";
 import CallModal from "./call";
+import LoopModal from "./loop";
+import IfModal from "./if";
+import DirectorModal from "./director";
 import DocumentationWidget from "../widgets/documentation";
 import { MultyxTypeToColor } from "../utils";
 
@@ -198,6 +201,9 @@ export default function ModalOverlay({ node, onClose }: ModalOverlayProps) {
                                             {nodeType === "race" && <RaceModal node={node as WorkspaceNode<"race">} />}
                                             {nodeType === "switch" && <SwitchModal node={node as WorkspaceNode<"switch">} />}
                                             {nodeType === "call" && <CallModal node={node as WorkspaceNode<"call">} />}
+                                            {nodeType === "loop" && <LoopModal node={node as WorkspaceNode<"loop">} />}
+                                            {nodeType === "if" && <IfModal node={node as WorkspaceNode<"if">} />}
+                                            {nodeType === "director" && <DirectorModal node={node as WorkspaceNode<"director">} />}
                                         </div>
                                     </ScrollArea>
                                 </div>

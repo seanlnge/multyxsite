@@ -18,6 +18,7 @@ import {
     AlertDialogTrigger,
 } from "~/app/components/ui/alert-dialog";
 import { useState } from "react";
+import SingleLineCodeEditor from "~/app/components/editor/SingleLineCodeEditor";
 import { isWorkflowNode } from "../utils";
 
 export default function SwitchModal({ node }: { node: WorkspaceNode<"switch"> }) {
@@ -64,17 +65,14 @@ export default function SwitchModal({ node }: { node: WorkspaceNode<"switch"> })
         } as Partial<WorkspaceNode<"switchCase">>);
     };
 
-    const updateSource = (source: string) => {
+    const updateExpression = (expression: string) => {
         editor.updateNode(node.nodeId, {
-            ...node,
             node: {
-                ...node.node,
-                source
+                expression
             }
-        });
+        } as Partial<WorkspaceNode<"switch">>);
     };
 
-    const availableFunctionsAndStates = Object.values(state.nodes).filter(n => n.nodeType === "function" || n.nodeType === "state");
     const availableWorkflowNodes = Object.values(state.nodes).filter(n => isWorkflowNode(n.nodeType));
 
     return (
@@ -112,22 +110,16 @@ export default function SwitchModal({ node }: { node: WorkspaceNode<"switch"> })
 
             <div className="flex flex-col gap-4">
                 <div className="flex flex-col gap-2">
-                    <label className="text-sm font-medium">Switch Source</label>
-                    <Select value={node.node.source} onValueChange={updateSource}>
-                        <SelectTrigger>
-                            <SelectValue placeholder="Select a state or function" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="multyx">Multyx (Global)</SelectItem>
-                            {availableFunctionsAndStates.map(sourceNode => (
-                                <SelectItem key={sourceNode.nodeId} value={sourceNode.nodeId}>
-                                    {sourceNode.nodeName} ({sourceNode.nodeType})
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
+                    <label className="text-sm font-medium">Switch Expression</label>
+                    <SingleLineCodeEditor
+                        value={node.node.expression || ""}
+                        language="ts"
+                        onChange={updateExpression}
+                        allowedNodeIds={Object.keys(state.nodes)}
+                        nodesMap={state.nodes}
+                    />
                     <p className="text-xs text-gray-500">
-                        Select a state node or function whose return value will be used for the switch cases.
+                        Enter a TypeScript expression evaluated for matching cases (e.g., Client.self.role, Team.self.id).
                     </p>
                 </div>
 

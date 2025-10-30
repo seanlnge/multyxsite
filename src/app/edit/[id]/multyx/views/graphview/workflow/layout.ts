@@ -34,6 +34,12 @@ function getNodeDimensions(node: WorkspaceNode): { width: number; height: number
         
         case 'random':
             return { width: 120, height: 40 };
+        case 'loop':
+            return { width: 200, height: 40 };
+        case 'if':
+            return { width: 200, height: 40 };
+        case 'director':
+            return { width: 200, height: 40 };
             
         default:
             return { width: 150, height: 40 };
@@ -83,6 +89,20 @@ function getNextNodeIds(node: WorkspaceNode): string[] {
         case 'random':
             const randomNode = (node as WorkspaceNode<"random">).node;
             nextIds.push(...randomNode.cases);
+            break;
+        case 'loop':
+            const loopNode = (node as WorkspaceNode<"loop">).node;
+            if (loopNode.body) nextIds.push(loopNode.body);
+            if (loopNode.then) nextIds.push(loopNode.then);
+            break;
+        case 'if':
+            const ifNode = (node as WorkspaceNode<"if">).node;
+            if (ifNode.then) nextIds.push(ifNode.then);
+            break;
+        case 'director':
+            const directorNode = (node as WorkspaceNode<"director">).node;
+            if (directorNode.then) nextIds.push(directorNode.then);
+            break;
     }
     
     return nextIds;
@@ -305,6 +325,12 @@ function getNodeType(nodeType: string): string {
             return 'switchCase';
         case 'random':
             return 'randomNode';
+        case 'loop':
+            return 'loopNode';
+        case 'if':
+            return 'ifNode';
+        case 'director':
+            return 'directorNode';
         default:
             return 'custom';
     }

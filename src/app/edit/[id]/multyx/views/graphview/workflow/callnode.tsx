@@ -55,15 +55,11 @@ function CallNode({ data }: NodeProps) {
 						</span>
 					)}
                 </div>
-                
-                {/* Part 3: Context block */}
-                <div className="flex items-center px-2 bg-slate-500/10">
-                    <div className="text-xs text-slate-400 font-medium truncate">
-                        {callNode.context?.name || "Result"}
-                    </div>
-                </div>
             </div>
-
+            
+            {/* Context handle (hidden, non-interactive) */}
+            <Handle type="source" position={Position.Right} id="context" className="invisible pointer-events-none" />
+            
             {/* Incomplete warning */}
             {(!functionUuid || functionUuid === "") && (
                 <div title={incompleteIssues.join(", ")}

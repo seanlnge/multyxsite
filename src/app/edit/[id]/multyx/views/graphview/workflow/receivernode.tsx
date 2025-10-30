@@ -35,14 +35,10 @@ function ReceiverNode({ data }: NodeProps) {
                 <div className={`min-w-14 flex items-center justify-center cursor-pointer transition-all hover:shadow-xl ${TypeToBgColor("Receiver")} ${TypeToBorderColor("Receiver")}`}>
                     <Radio className="w-5 h-5 text-red-200" />
                 </div>
-                
-                {/* Part 3: Context block (right, slate-500/10) */}
-                <div className="flex items-center px-2 bg-slate-500/10 flex-1">
-                    <div className="text-xs text-slate-400 font-medium truncate">
-                        {receiverNode.context?.name || "Message"}
-                    </div>
-                </div>
             </div>
+            
+            {/* Context handle (hidden, non-interactive) */}
+            <Handle type="source" position={Position.Right} id="context" className="invisible pointer-events-none" />
             
             <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white" />
             

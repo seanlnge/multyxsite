@@ -27,21 +27,47 @@ import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
 import Link from "next/link";
 import { isWorkflowNode } from "../utils";
 
-export default function RaceModal({ node }: { node: WorkspaceNode<"random"> }) {
+export default function RandomModal({ node }: { node: WorkspaceNode<"random"> }) {
     const { state, editor } = useEditor();
     
     // Get all workflow nodes for action selection
     const workflowNodes = useMemo(() => {
-        return Object.values(state.nodes).filter(n => isWorkflowNode);
+        return Object.values(state.nodes).filter(n => isWorkflowNode(n.nodeType));
     }, [state.nodes]);
 
-    // Get case nodes for this race
-    const caseNodes = useMemo(() => {
-        return node.node.cases.map(caseId => state.nodes[caseId]).filter(Boolean) as WorkspaceNode[];
-    }, [node.node.cases, state.nodes]);
+    // Cases are direct workflow node IDs; weights align by index
+    const caseEntries = useMemo(() => {
+        const weights = node.node.weight || [];
+        const cases = node.node.cases || [];
+        const max = Math.max(weights.length, cases.length);
+        return Array.from({ length: max }, (_, i) => ({
+            weight: weights[i] ?? 1,
+            targetId: cases[i] ?? "",
+        }));
+    }, [node.node.weight, node.node.cases]);
 
-    function addCase() {}
-    function removeCase(index: number) {}
+    function addCase() {
+        const newWeights = [...(node.node.weight || []), 1];
+        const newCases = [...(node.node.cases || []), ""];
+        editor.updateNode(node.nodeId, { node: { weight: newWeights, cases: newCases } } as Partial<WorkspaceNode<"random">>);
+    }
+    function removeCase(index: number) {
+        const newWeights = [...(node.node.weight || [])];
+        const newCases = [...(node.node.cases || [])];
+        newWeights.splice(index, 1);
+        newCases.splice(index, 1);
+        editor.updateNode(node.nodeId, { node: { weight: newWeights, cases: newCases } } as Partial<WorkspaceNode<"random">>);
+    }
+    function updateWeight(index: number, weight: number) {
+        const newWeights = [...(node.node.weight || [])];
+        newWeights[index] = isFinite(weight) ? weight : 1;
+        editor.updateNode(node.nodeId, { node: { weight: newWeights } } as Partial<WorkspaceNode<"random">>);
+    }
+    function updateTarget(index: number, targetId: string) {
+        const newCases = [...(node.node.cases || [])];
+        newCases[index] = targetId;
+        editor.updateNode(node.nodeId, { node: { cases: newCases } } as Partial<WorkspaceNode<"random">>);
+    }
 
     return (
         <div className="flex flex-col gap-4 p-4 h-full w-full">
@@ -77,9 +103,7 @@ export default function RaceModal({ node }: { node: WorkspaceNode<"random"> }) {
             </div>
 
             <div className="flex flex-col gap-4">
-                <div className="text-sm text-gray-600">
-                    A random node calls a rnadomly chosen action path to take, and does not run the other paths.
-                </div>
+                <div className="text-sm text-gray-600">Randomly chooses exactly one target path according to weights.</div>
 
                 <div className="flex flex-col gap-4">
                     <div className="flex items-center justify-between">
@@ -90,7 +114,7 @@ export default function RaceModal({ node }: { node: WorkspaceNode<"random"> }) {
                         </Button>
                     </div>
 
-                    {caseNodes.length === 0 ? (
+                    {caseEntries.length === 0 ? (
                         <div className="p-4 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg text-center">
                             <p className="text-gray-500 text-sm">No actions added yet</p>
                             <p className="text-xs text-gray-400 mt-1">
@@ -99,10 +123,10 @@ export default function RaceModal({ node }: { node: WorkspaceNode<"random"> }) {
                         </div>
                     ) : (
                         <div className="space-y-3">
-                            {caseNodes.map((caseNode, index) => (
-                                <div key={caseNode.nodeId} className="p-3 border rounded-lg bg-gray-50 dark:bg-gray-800">
+                            {caseEntries.map((entry, index) => (
+                                <div key={index} className="p-3 border rounded-lg bg-gray-50 dark:bg-gray-800">
                                     <div className="flex items-center justify-between mb-3">
-                                        <span className="text-sm font-medium">Action {index + 1}</span>
+                                        <span className="text-sm font-medium">Case {index + 1}</span>
                                         <Button
                                             variant="ghost"
                                             size="sm"
@@ -111,6 +135,27 @@ export default function RaceModal({ node }: { node: WorkspaceNode<"random"> }) {
                                         >
                                             <Trash2 className="w-4 h-4" />
                                         </Button>
+                                    </div>
+                                    <div className="grid grid-cols-3 gap-2 items-center">
+                                        <div className="text-xs text-gray-500">Weight</div>
+                                        <Input
+                                            type="number"
+                                            value={entry.weight}
+                                            onChange={(e) => updateWeight(index, parseFloat(e.target.value))}
+                                        />
+                                        <div />
+                                        <div className="text-xs text-gray-500 col-span-1">Target</div>
+                                        <Select value={entry.targetId} onValueChange={(v) => updateTarget(index, v)}>
+                                            <SelectTrigger>
+                                                <SelectValue placeholder="Select a node" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {workflowNodes.map((n) => (
+                                                    <SelectItem key={n.nodeId} value={n.nodeId}>{n.nodeName} ({n.nodeType})</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                        <div />
                                     </div>
                                 </div>
                             ))}

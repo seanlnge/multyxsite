@@ -85,7 +85,41 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
     });
     
     // Use vertical layout algorithm
-    const nodes = getVerticalWorkflowLayout(allWorkflowNodes, nodeData);
+    let nodes = getVerticalWorkflowLayout(allWorkflowNodes, nodeData);
+    
+    // Add context block nodes for nodes that have context
+    const contextBlockNodes = allWorkflowNodes.filter(node => {
+        const nodeData = node.node as any;
+        return nodeData.context && nodeData.context.name;
+    });
+    
+    // Create context block nodes and position them to the right of their owner nodes
+    const contextBlocks: any[] = contextBlockNodes.map(ownerNode => {
+        const ownerPosition = nodes.find(n => n.id === ownerNode.nodeId)?.position;
+        if (!ownerPosition) return null;
+        
+        const contextId = `${ownerNode.nodeId}-context`;
+        const ownerWidth = 200; // Standard workflow node width
+        
+        return {
+            id: contextId,
+            type: 'contextBlock',
+            position: { 
+                x: ownerPosition.x + ownerWidth + 10, // 10px gap to the right
+                y: ownerPosition.y 
+            },
+            draggable: false,
+            selectable: false,
+            data: {
+                name: (ownerNode.node as any).context.name,
+                type: (ownerNode.node as any).context.type,
+                ownerNodeId: ownerNode.nodeId
+            }
+        };
+    }).filter(Boolean);
+    
+    // Add context block nodes to the nodes array
+    nodes = [...nodes, ...contextBlocks];
     
     // Generate edges for workflow
     const edges = extractWorkflowEdges(allWorkflowNodes, openCreateMenu);

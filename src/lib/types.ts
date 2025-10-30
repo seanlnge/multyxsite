@@ -97,7 +97,7 @@ export const WorkspaceSwitchCaseSchema = z.object({
 
 export const WorkspaceSwitchSchema = z.object({
     nodeName: z.string(),
-    source: z.string(), // UUID of state node or function to switch on
+    expression: z.string(), // TS expression to switch on
     cases: z.array(z.string()).default([]), // Array of switch case node IDs
 });
 
@@ -105,6 +105,30 @@ export const WorkspaceRandomSchema = z.object({
     nodeName: z.string(),
     weight: z.array(z.number()),
     cases: z.array(z.string()).default([]) // Array of random case node ids,
+});
+
+// New workflow node schemas
+export const WorkspaceLoopSchema = z.object({
+    nodeName: z.string(),
+    iterableExpression: z.string(), // TS expression that yields an iterable
+    context: z.object({
+        name: z.string().default("element"),
+        type: z.string().default("any"),
+    }),
+    body: z.string().optional(), // first node inside loop body
+    then: z.string().optional(), // optional node after loop completes
+});
+
+export const WorkspaceIfSchema = z.object({
+    nodeName: z.string(),
+    expression: z.string(), // TS expression that evaluates to truthy/falsey
+    then: z.string().optional(), // then path only
+});
+
+export const WorkspaceDirectorSchema = z.object({
+    nodeName: z.string(),
+    displayId: z.string(), // nodeId of display node to set
+    then: z.string().optional(),
 });
 
 export const WorkspaceCallSchema = z.object({
@@ -146,6 +170,9 @@ export type WorkspaceRaceCase = z.infer<typeof WorkspaceRaceCaseSchema>;
 export type WorkspaceSwitchCase = z.infer<typeof WorkspaceSwitchCaseSchema>;
 export type WorkspaceCode = z.infer<typeof WorkspaceCodeSchema>;
 export type WorkspaceRandom = z.infer<typeof WorkspaceRandomSchema>;
+export type WorkspaceLoop = z.infer<typeof WorkspaceLoopSchema>;
+export type WorkspaceIf = z.infer<typeof WorkspaceIfSchema>;
+export type WorkspaceDirector = z.infer<typeof WorkspaceDirectorSchema>;
 
 // Helper functions for node type classification
 export const isBasisNode = (nodeType: string): boolean => {
@@ -153,7 +180,7 @@ export const isBasisNode = (nodeType: string): boolean => {
 };
 
 export const isWorkflowNode = (nodeType: string): boolean => {
-    return ["race", "switch", "trigger", "call", "receiver", "raceCase", "switchCase", "random"].includes(nodeType);
+    return ["race", "switch", "trigger", "call", "receiver", "raceCase", "switchCase", "random", "loop", "if", "director"].includes(nodeType);
 };
 
 // Zod schema for workspace node
@@ -283,6 +310,33 @@ export const zodNodeSchema = z.discriminatedUnion("nodeType", [
         createdAt: z.any(),
         updatedAt: z.any(),
         workspaceId: z.number()
+    }),
+    z.object({
+        nodeId: z.string(),
+        nodeType: z.literal("loop"),
+        nodeName: z.string(),
+        node: WorkspaceLoopSchema,
+        createdAt: z.any(),
+        updatedAt: z.any(),
+        workspaceId: z.number(),
+    }),
+    z.object({
+        nodeId: z.string(),
+        nodeType: z.literal("if"),
+        nodeName: z.string(),
+        node: WorkspaceIfSchema,
+        createdAt: z.any(),
+        updatedAt: z.any(),
+        workspaceId: z.number(),
+    }),
+    z.object({
+        nodeId: z.string(),
+        nodeType: z.literal("director"),
+        nodeName: z.string(),
+        node: WorkspaceDirectorSchema,
+        createdAt: z.any(),
+        updatedAt: z.any(),
+        workspaceId: z.number(),
     })
 ]);
 

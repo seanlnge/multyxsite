@@ -31,14 +31,10 @@ function RaceNode({ data }: { data: RaceNodeData }) {
                     <div className={`w-14 flex items-center justify-center cursor-pointer transition-all hover:shadow-xl ${TypeToBgColor("Race")} ${TypeToBorderColor("Race")}`}>
                         <Timer className="w-5 h-5 text-orange-200" />
                     </div>
-                    
-                    {/* Part 3: Context block (milliseconds) */}
-                    <div className="flex items-center px-2 bg-slate-500/10 rounded-r-lg flex-1">
-                        <div className="text-xs text-slate-400 font-medium truncate">
-                            {raceNode.context?.name || "Result"}
-                        </div>
-                    </div>
                 </div>
+                
+                {/* Context handle (hidden, non-interactive) */}
+                <Handle type="source" position={Position.Right} id="context" className="invisible pointer-events-none" />
                 
                 {/* Single source handle for case connections */}
                 <Handle

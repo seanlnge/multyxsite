@@ -91,6 +91,91 @@ function setupMultyxMarkerFilter(editor: editor.IStandaloneCodeEditor, monaco: M
     (editor as { _multyxFilterCleanup?: () => void })._multyxFilterCleanup = () => { sub1.dispose(); sub2.dispose(); };
 }
 
+// Shared Monaco setup for Multyx editors (theme, diagnostics, declarations)
+export function setupMultyxMonaco(
+    instance: editor.IStandaloneCodeEditor,
+    monaco: Monaco,
+    options: {
+        language: 'ts' | 'js' | 'html' | 'css';
+        isAsync?: boolean;
+        allowedNodeIds?: string[];
+        nodesMap?: Record<string, WorkspaceNode>;
+    }
+) {
+    // Theme setup
+    monaco.editor.defineTheme('nightowl', nightOwl as editor.IStandaloneThemeData);
+    const isDark = document.documentElement.classList.contains("dark");
+    monaco.editor.setTheme(isDark ? "nightowl" : "vs");
+
+    // Diagnostics configuration
+    if (options.language === 'ts') {
+        const ignoreCodes = [1108];
+        if (options.isAsync) ignoreCodes.push(1375, 1378);
+        monaco.languages.typescript.typescriptDefaults.setDiagnosticsOptions({ diagnosticCodesToIgnore: ignoreCodes });
+        setupMultyxMarkerFilter(instance, monaco);
+    }
+
+    // Declarations: compute and inject extra libs
+    function computeScopeItems(): ScopeItem[] {
+        const items: ScopeItem[] = [
+            { name: 'multyx', typeString: 'Multyx' }
+        ];
+        const nodes = options.nodesMap ?? {};
+        const clientUuid = Object.values(nodes).find(n => n?.nodeType === 'client')?.nodeId ?? '';
+        for (const id of options.allowedNodeIds ?? []) {
+            const node = nodes[id];
+            if (!node) continue;
+            if (node.nodeType === 'team') {
+                items.push({ name: (node as any).nodeName ? (node as any).nodeName : 'Team', typeString: 'Team', uuid: node.nodeId });
+                items.push({ name: ((node as any).nodeName ? (node as any).nodeName : 'Team') + 'Clients', typeString: 'Client[]', uuid: clientUuid });
+            } else if (node.nodeType === 'client') {
+                items.push({ name: (node as any).nodeName ? (node as any).nodeName : 'Client', typeString: 'Client', uuid: node.nodeId });
+            } else if (node.nodeType === 'state') {
+                items.push({ name: (node as any).nodeName ? (node as any).nodeName : 'State', typeString: 'State', uuid: node.nodeId });
+                if ((node as any).node?.perClient) {
+                    items.push({ name: 'Client', typeString: 'Client', uuid: clientUuid });
+                }
+            } else if (node.nodeType === 'function') {
+                items.push({ name: (node as any).nodeName ? (node as any).nodeName : 'Function', typeString: 'Function', uuid: node.nodeId });
+                // Parameters of function are resolved by BuildDeclarationString using nodes map
+            } else if (node.nodeType === 'signal') {
+                items.push({ name: (node as any).nodeName ? (node as any).nodeName : 'Signal', typeString: 'Signal', uuid: node.nodeId });
+            } else if (node.nodeType === 'display') {
+                items.push({ name: (node as any).nodeName ? (node as any).nodeName : 'Display', typeString: 'Display', uuid: node.nodeId });
+            }
+        }
+        return items;
+    }
+
+    function setExtraLibs() {
+        const scopeItems = computeScopeItems();
+        const declarationString = BuildDeclarationString(scopeItems, options.nodesMap ?? {} as any);
+        const multyxFilePath = `file:///multyx${Math.random().toString(36).substring(2, 15)}.d.ts`;
+        const filePath = `file:///globals${Math.random().toString(36).substring(2, 15)}.d.ts`;
+        monaco.languages.typescript.typescriptDefaults.setExtraLibs([
+            { content: MultyxTypeDeclaration, filePath: multyxFilePath },
+            { content: declarationString, filePath: filePath }
+        ]);
+    }
+
+    setExtraLibs();
+
+    return {
+        update: (opts?: { allowedNodeIds?: string[]; nodesMap?: Record<string, WorkspaceNode>; isAsync?: boolean }) => {
+            if (opts) {
+                if (typeof opts.isAsync === 'boolean' && options.language === 'ts') {
+                    const ignoreCodes = [1108];
+                    if (opts.isAsync) ignoreCodes.push(1375, 1378);
+                    monaco.languages.typescript.typescriptDefaults.setDiagnosticsOptions({ diagnosticCodesToIgnore: ignoreCodes });
+                }
+                if (opts.allowedNodeIds) options.allowedNodeIds = opts.allowedNodeIds;
+                if (opts.nodesMap) options.nodesMap = opts.nodesMap;
+            }
+            setExtraLibs();
+        }
+    };
+}
+
 export default function CodeEditor() {
     const { state, editor } = useEditor();
     const darkModeRef = useRef(false); // Theme of the editor

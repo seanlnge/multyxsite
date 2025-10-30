@@ -49,6 +49,30 @@ export function CreateMenu({ x, y, sourceNodeId, targetNodeId, onClose, initiato
             label: "Switch",
             icon: GitBranch,
             description: "Switch based on condition"
+        },
+        {
+            type: "loop" as const,
+            label: "Loop",
+            icon: Timer,
+            description: "Iterate over an expression"
+        },
+        {
+            type: "if" as const,
+            label: "If",
+            icon: GitBranch,
+            description: "Branch on a truthy expression"
+        },
+        {
+            type: "director" as const,
+            label: "Director",
+            icon: GitBranch,
+            description: "Set the display"
+        },
+        {
+            type: "random" as const,
+            label: "Random",
+            icon: Timer,
+            description: "Randomly choose a branch"
         }
     ];
 

@@ -153,7 +153,7 @@ export function createWorkflowNode(nodeType: WorkflowNodeType, workspaceId: numb
             workspaceId,
             node: {
                 nodeName: nodeName ?? "Switch",
-                source: "",
+                expression: "",
                 cases: []
             }
         } as WorkflowNode<"switch">;
@@ -214,6 +214,44 @@ export function createWorkflowNode(nodeType: WorkflowNodeType, workspaceId: numb
                 cases: []
             }
         } as WorkflowNode<"random">
+
+        case "loop": return {
+            nodeId,
+            nodeType: "loop" as const,
+            nodeName: nodeName ?? "Loop",
+            workspaceId,
+            node: {
+                nodeName: nodeName ?? "Loop",
+                iterableExpression: "",
+                context: { name: "element", type: "any" },
+                body: undefined,
+                then: undefined,
+            }
+        } as WorkflowNode<"loop">;
+
+        case "if": return {
+            nodeId,
+            nodeType: "if" as const,
+            nodeName: nodeName ?? "If",
+            workspaceId,
+            node: {
+                nodeName: nodeName ?? "If",
+                expression: "",
+                then: undefined,
+            }
+        } as WorkflowNode<"if">;
+
+        case "director": return {
+            nodeId,
+            nodeType: "director" as const,
+            nodeName: nodeName ?? "Director",
+            workspaceId,
+            node: {
+                nodeName: nodeName ?? "Director",
+                displayId: "",
+                then: undefined,
+            }
+        } as WorkflowNode<"director">;
 
         default: return undefined;
     }

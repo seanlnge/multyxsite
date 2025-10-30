@@ -35,7 +35,6 @@ import { isWorkflowNode } from "../utils";
 type Condition = WorkspaceNode<"trigger">["node"]["condition"];
 
 const NodeName = (nodes: Record<string, WorkspaceNode>, uuid: string) => {
-    if(uuid == "client") return "Client";
     if(uuid == "multyx") return "Multyx";
     const node = nodes[uuid];
     if(!node) return uuid;
@@ -43,6 +42,9 @@ const NodeName = (nodes: Record<string, WorkspaceNode>, uuid: string) => {
 }
 
 const getAvailableEvents = (nodes: Record<string, WorkspaceNode>, uuid: string) => {
+    // Support special globals
+    if (uuid === "multyx") return ["join", "leave", "update"];
+
     const node = nodes[uuid];
     if(!node) return [];
 
@@ -369,7 +371,30 @@ function TruthTable({ condition, nodes }: { condition: Condition, nodes: Record<
 export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> }) {
     const { state, editor } = useEditor();
     
-    // No code to open for triggers anymore
+    // Auto-add/remove Client context based on condition tree on mount/update
+    useEffect(() => {
+        const hasClientReference = (cond: any): boolean => {
+            if (!cond) return false;
+            if (cond.uuid === "client") return true;
+            return hasClientReference(cond.and) || hasClientReference(cond.or);
+        };
+        const referencesClient = hasClientReference(node.node.condition);
+        if (referencesClient && !node.node.context) {
+            editor.updateNode(node.nodeId, {
+                node: {
+                    context: { name: "Client", type: "Client" }
+                } as any
+            });
+        }
+        if (!referencesClient && node.node.context) {
+            editor.updateNode(node.nodeId, {
+                node: {
+                    context: undefined
+                } as any
+            });
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [node.node.condition, node.node.context]);
     
     // If the node is not a trigger or the current node is not the node, return null
     if(!state.currentNode || node.nodeType != "trigger") return null;

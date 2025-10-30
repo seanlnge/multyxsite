@@ -5,7 +5,7 @@ import { Handle, Position } from '@xyflow/react';
 import { GitBranch } from "lucide-react";
 import type { NodeProps } from '@xyflow/react';
 import type { WorkspaceNode } from "../../../reducer/types";
-import { TypeToBgColor, TypeToBorderColor } from "../../../utils";
+import { TypeToBgColor, TypeToBorderColor, capitalize } from "../../../utils";
 import { useEditor } from "../../../reducer/provider";
 
 interface SwitchNodeData {
@@ -18,15 +18,11 @@ function SwitchNode({ data }: { data: SwitchNodeData }) {
     const { state } = useEditor();
     const switchNode = node.node;
 
-    const source = useMemo(() => {
-        const sourceNode = state.nodes[switchNode.source];
-        if(!sourceNode) return "Unknown";
-        return sourceNode.nodeName;
-    }, [switchNode.source, state.nodes]);
+    const expressionPreview = useMemo(() => switchNode.expression, [switchNode.expression]);
 
-    const isIncomplete = !switchNode.source || (Array.isArray(switchNode.cases) ? switchNode.cases.length === 0 : true);
+    const isIncomplete = !switchNode.expression || (Array.isArray(switchNode.cases) ? switchNode.cases.length === 0 : true);
     const incompleteIssues: string[] = [];
-    if (!switchNode.source) incompleteIssues.push("Source not set");
+    if (!switchNode.expression) incompleteIssues.push("Expression not set");
     if (!switchNode.cases || switchNode.cases.length === 0) incompleteIssues.push("Add at least one case");
     
     return (
@@ -44,17 +40,18 @@ function SwitchNode({ data }: { data: SwitchNodeData }) {
                         <GitBranch className="w-5 h-5 text-indigo-200" />
                     </div>
                     
-                    {/* Part 2: Source data name (10% opacity) */}
+                    {/* Part 2: Expression preview (10% opacity) */}
                     <div className="flex items-center px-2 bg-indigo-500/10 flex-1 gap-2">
-                        {!!switchNode.source && state.nodes[switchNode.source] && (
-                            <span className={`text-[10px] px-1.5 py-0.5 rounded-sm border ${TypeToBorderColor("State")} ${TypeToBgColor("State")} text-black/80 dark:text-white/90 truncate`}>
-                                {state.nodes[switchNode.source]?.nodeName ?? "Unknown"}
+                        {!!expressionPreview && (
+                            <span className={`text-[10px] px-1.5 py-0.5 rounded-sm border ${TypeToBorderColor("Switch")} ${TypeToBgColor("Switch")} text-black/80 dark:text-white/90 truncate`}>
+                                {expressionPreview}
                             </span>
                         )}
                     </div>
                 </div>
+                {/* Context handle (hidden, non-interactive) */}
+                <Handle type="source" position={Position.Right} id="context" className="invisible pointer-events-none" />
                 
-                {/* Single source handle for case connections */}
                 <Handle
                     type="source"
                     position={Position.Bottom}

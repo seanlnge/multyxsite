@@ -436,6 +436,23 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 }
             }
             
+            // Check if the condition tree now references a client node
+            const hasClientReference = (cond: any): boolean => {
+                if (!cond) return false;
+                if (cond.uuid === "client") return true;
+                return hasClientReference(cond.and) || hasClientReference(cond.or);
+            };
+            
+            const referencesClient = hasClientReference(updatedTrigger.condition);
+            
+            // Add or remove context block based on client reference
+            if (referencesClient && !updatedTrigger.context) {
+                updatedTrigger.context = { name: "Client", type: "Client" };
+            } else if (!referencesClient && updatedTrigger.context) {
+                // Remove context if no longer referencing client
+                updatedTrigger.context = undefined;
+            }
+            
             const updatedNodes = { ...state.nodes };
             updatedNodes[nodeId] = updatedNode;
             
