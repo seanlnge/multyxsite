@@ -11,6 +11,7 @@ import LoopNode from "./loopnode";
 import IfNode from "./ifnode";
 import DirectorNode from "./directornode";
 import ScriptNode from "./scriptnode";
+import ActionNode from "./actionnode";
 
 export const nodeTypes = {
     raceNode: RaceNode,
@@ -25,5 +26,6 @@ export const nodeTypes = {
     ifNode: IfNode,
     directorNode: DirectorNode,
     scriptNode: ScriptNode,
+    actionNode: ActionNode,
     contextBlock: ContextBlockNode
 };

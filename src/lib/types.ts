@@ -165,6 +165,24 @@ export const WorkspaceReceiverSchema = z.object({
     workflowNodes: z.array(z.string()).default([]),
 });
 
+export const WorkspaceActionSchema = z.object({
+    nodeName: z.string(),
+    action: z.object({
+        basisType: z.enum(["team", "display", "function", "signal"]),
+        basisNode: z.string(),
+        actionType: z.string(),
+        arguments: z.array(z.object({
+            name: z.string(),
+            value: z.string(),
+        })),
+    }),
+    then: z.string().optional(),
+    context: z.object({
+        name: z.string(),
+        type: z.string(),
+    }).optional(),
+});
+
 export type WorkspaceTrigger = z.infer<typeof WorkspaceTriggerSchema>;
 export type WorkspaceTeam = z.infer<typeof WorkspaceTeamSchema>;
 export type WorkspaceState = z.infer<typeof WorkspaceStateSchema>;
@@ -184,6 +202,7 @@ export type WorkspaceLoop = z.infer<typeof WorkspaceLoopSchema>;
 export type WorkspaceIf = z.infer<typeof WorkspaceIfSchema>;
 export type WorkspaceDirector = z.infer<typeof WorkspaceDirectorSchema>;
 export type WorkspaceScript = z.infer<typeof WorkspaceScriptSchema>;
+export type WorkspaceAction = z.infer<typeof WorkspaceActionSchema>;
 
 // Helper functions for node type classification
 export const isBasisNode = (nodeType: string): boolean => {
@@ -191,7 +210,7 @@ export const isBasisNode = (nodeType: string): boolean => {
 };
 
 export const isWorkflowNode = (nodeType: string): boolean => {
-    return ["race", "switch", "trigger", "call", "receiver", "raceCase", "switchCase", "random", "loop", "if", "director", "script"].includes(nodeType);
+    return ["race", "switch", "trigger", "call", "receiver", "raceCase", "switchCase", "random", "loop", "if", "director", "script", "action"].includes(nodeType);
 };
 
 // Zod schema for workspace node
@@ -354,6 +373,15 @@ export const zodNodeSchema = z.discriminatedUnion("nodeType", [
         nodeType: z.literal("director"),
         nodeName: z.string(),
         node: WorkspaceDirectorSchema,
+        createdAt: z.any(),
+        updatedAt: z.any(),
+        workspaceId: z.number(),
+    }),
+    z.object({
+        nodeId: z.string(),
+        nodeType: z.literal("action"),
+        nodeName: z.string(),
+        node: WorkspaceActionSchema,
         createdAt: z.any(),
         updatedAt: z.any(),
         workspaceId: z.number(),

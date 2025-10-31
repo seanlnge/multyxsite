@@ -21,6 +21,7 @@ import LoopModal from "./loop";
 import IfModal from "./if";
 import DirectorModal from "./director";
 import ScriptModal from "./script";
+import ActionModal from "./action";
 import DocumentationWidget from "../widgets/documentation";
 import { MultyxTypeToColor } from "../utils";
 
@@ -206,6 +207,7 @@ export default function ModalOverlay({ node, onClose }: ModalOverlayProps) {
                                             {nodeType === "if" && <IfModal node={node as WorkspaceNode<"if">} />}
                                             {nodeType === "director" && <DirectorModal node={node as WorkspaceNode<"director">} />}
                                             {nodeType === "script" && <ScriptModal node={node as WorkspaceNode<"script">} />}
+                                            {nodeType === "action" && <ActionModal node={node as WorkspaceNode<"action">} />}
                                         </div>
                                     </ScrollArea>
                                 </div>

@@ -1,8 +1,8 @@
 import type { ChangeTracker } from "./changes";
-import type { WorkspaceFunction, WorkspaceTeam, WorkspaceState, WorkspaceDisplay, WorkspaceTrigger, WorkspaceClient, WorkspaceSignal, WorkspaceRace, WorkspaceSwitch, WorkspaceCall, WorkspaceReceiver, WorkspaceRaceCase, WorkspaceSwitchCase, WorkspaceRandom, WorkspaceLoop, WorkspaceIf, WorkspaceDirector, WorkspaceScript } from "~/lib/types";
+import type { WorkspaceFunction, WorkspaceTeam, WorkspaceState, WorkspaceDisplay, WorkspaceTrigger, WorkspaceClient, WorkspaceSignal, WorkspaceRace, WorkspaceSwitch, WorkspaceCall, WorkspaceReceiver, WorkspaceRaceCase, WorkspaceSwitchCase, WorkspaceRandom, WorkspaceLoop, WorkspaceIf, WorkspaceDirector, WorkspaceScript, WorkspaceAction } from "~/lib/types";
 
 export type BasisNodeType = "team" | "state" | "function" | "display" | "client" | "signal";
-export type WorkflowNodeType = "race" | "switch" | "call" | "receiver" | "trigger" | "raceCase" | "switchCase" | "random" | "loop" | "if" | "director" | "script";
+export type WorkflowNodeType = "race" | "switch" | "call" | "receiver" | "trigger" | "raceCase" | "switchCase" | "random" | "loop" | "if" | "director" | "script" | "action";
 export type NodeType = BasisNodeType | WorkflowNodeType;
 
 export type WorkspaceTriggerCondition = {
@@ -46,6 +46,7 @@ export type WorkflowNode<T extends WorkflowNodeType = WorkflowNodeType> = {
         : T extends "if" ? WorkspaceIf
         : T extends "director" ? WorkspaceDirector
         : T extends "script" ? WorkspaceScript
+        : T extends "action" ? WorkspaceAction
         : never;
 };
 
@@ -125,6 +126,7 @@ export type EditorStateAPI = {
     createBasisNode: (nodeType: BasisNodeType, nodeName: string) => void;
     createWorkflowNode: (nodeType: WorkflowNodeType, then: string | undefined, initiatorId: string, from?: string, insertBetween?: { sourceId: string, targetId: string }) => void;
     createWorkflowInitiator: (nodeType: "trigger" | "receiver", nodeName: string) => void;
+    createActionNode: (basisType: "team" | "display" | "function" | "signal", basisNode: string, actionType: string, initiatorId: string) => void;
     updateNode: (nodeId: string, node: Partial<WorkspaceNode>) => void;
     updateCode: (codeUuid: string, code: Partial<WorkspaceCode>) => void;
 
@@ -182,6 +184,7 @@ export type EditorAction =
     | { type: "createBasisNode"; payload: { nodeType: BasisNodeType; nodeName: string } }
     | { type: "createWorkflowNode"; payload: { nodeType: WorkflowNodeType; then: string | undefined; initiatorId: string; from?: string; insertBetween?: { sourceId: string; targetId: string } } }
     | { type: "createWorkflowInitiator"; payload: { nodeType: "trigger" | "receiver"; nodeName: string } }
+    | { type: "createActionNode"; payload: { basisType: "team" | "display" | "function" | "signal"; basisNode: string; actionType: string; initiatorId: string } }
     | { type: "openNode"; payload?: string }
     | { type: "closeNode"; payload: string }
     | { type: "toggleModal"; payload?: boolean }

@@ -8,6 +8,7 @@ import SignalModal from "./signal";
 import RaceModal from "./race";
 import SwitchModal from "./switch";
 import CallModal from "./call";
+import ActionModal from "./action";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import ClientModal from "./client";
 import MultyxModal from "./multyx";
@@ -27,6 +28,7 @@ export default function Modal({ node, multyx }: { node?: WorkspaceNode, multyx?:
                 { node?.nodeType == "race" && <RaceModal node={node as WorkspaceNode<"race">} /> }
                 { node?.nodeType == "switch" && <SwitchModal node={node as WorkspaceNode<"switch">} /> }
                 { node?.nodeType == "call" && <CallModal node={node as WorkspaceNode<"call">} /> }
+                { node?.nodeType == "action" && <ActionModal node={node as WorkspaceNode<"action">} /> }
             </div>
             <ScrollBar orientation="vertical" className="w-1" />
         </ScrollArea>

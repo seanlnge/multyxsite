@@ -272,3 +272,44 @@ export function createWorkflowNode(nodeType: WorkflowNodeType, workspaceId: numb
         default: return undefined;
     }
 }
+
+export function createActionNode(
+    basisType: "team" | "display" | "function" | "signal",
+    basisNodeId: string,
+    basisNodeName: string,
+    actionType: string,
+    workspaceId: number,
+    nodeName?: string
+): { node: WorkspaceNode<"action"> | undefined, codes: WorkspaceCode[] } {
+    const nodeId = randomUUID();
+    
+    // Determine context type based on action type
+    let contextType = "void";
+    if (actionType === "getClient") {
+        contextType = "Client";
+    }
+    
+    // Create default context if needed
+    const context = contextType !== "void" ? { name: "result", type: contextType } : undefined;
+    
+    return {
+        node: {
+            nodeId,
+            nodeType: "action" as const,
+            nodeName: nodeName ?? `${basisNodeName}.${actionType}`,
+            workspaceId,
+            node: {
+                nodeName: nodeName ?? `${basisNodeName}.${actionType}`,
+                action: {
+                    basisType,
+                    basisNode: basisNodeId,
+                    actionType,
+                    arguments: [],
+                },
+                then: undefined,
+                context,
+            }
+        },
+        codes: []
+    };
+}

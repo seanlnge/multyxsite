@@ -13,7 +13,7 @@ import {
     varchar,
 } from "drizzle-orm/pg-core";
 import { type AdapterAccount } from "next-auth/adapters";
-import type { WorkspaceFunction, WorkspaceTeam, WorkspaceState, WorkspaceDisplay, WorkspaceTrigger, WorkspaceClient, WorkspaceSignal, WorkspaceRace, WorkspaceSwitch, WorkspaceCall, WorkspaceReceiver, WorkspaceRaceCase, WorkspaceSwitchCase } from "~/lib/types";
+import type { WorkspaceFunction, WorkspaceTeam, WorkspaceState, WorkspaceDisplay, WorkspaceTrigger, WorkspaceClient, WorkspaceSignal, WorkspaceRace, WorkspaceSwitch, WorkspaceCall, WorkspaceReceiver, WorkspaceRaceCase, WorkspaceSwitchCase, WorkspaceAction } from "~/lib/types";
 
 export const createTable = pgTableCreator((name) => `multyxsite_${name}`);
 
@@ -163,7 +163,7 @@ export const workspaces = createTable("workspace", {
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull()
 });
 
-export const workspaceNodeTypes = pgEnum("node_type", ["team", "state", "trigger", "function", "display", "client", "signal", "race", "switch", "call", "receiver", "raceCase", "switchCase"]);
+export const workspaceNodeTypes = pgEnum("node_type", ["team", "state", "trigger", "function", "display", "client", "signal", "race", "switch", "call", "receiver", "raceCase", "switchCase", "action"]);
 export type WorkspaceNodeTypes = (typeof workspaceNodeTypes.enumValues)[number];
 
 export const workspaceNodes = createTable("workspace_node", {
@@ -171,7 +171,7 @@ export const workspaceNodes = createTable("workspace_node", {
     nodeId: varchar("node_id", { length: 256 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
     nodeType: workspaceNodeTypes("node_type").notNull(),
     nodeName: varchar("node_name", { length: 256 }).notNull(),
-    node: jsonb("node").notNull().$type<WorkspaceTrigger | WorkspaceTeam | WorkspaceState | WorkspaceFunction | WorkspaceDisplay | WorkspaceClient | WorkspaceSignal | WorkspaceRace | WorkspaceSwitch | WorkspaceCall | WorkspaceReceiver | WorkspaceRaceCase | WorkspaceSwitchCase>(),
+    node: jsonb("node").notNull().$type<WorkspaceTrigger | WorkspaceTeam | WorkspaceState | WorkspaceFunction | WorkspaceDisplay | WorkspaceClient | WorkspaceSignal | WorkspaceRace | WorkspaceSwitch | WorkspaceCall | WorkspaceReceiver | WorkspaceRaceCase | WorkspaceSwitchCase | WorkspaceAction>(),
     createdAt: timestamp("created_at", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull(),
 });

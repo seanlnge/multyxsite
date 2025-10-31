@@ -3,7 +3,7 @@ import type { WorkspaceTrigger, WorkspaceReceiver } from "~/lib/types";
 import type { EditorAction, EditorState, EditorStateAPI, BasisNodeType, WorkspaceCode, WorkspaceNode, WorkflowNodeType, WorkflowTab, WorkflowNode } from "./types";
 import { addDeletion, createNodeHash } from "./changes";
 import { api } from "~/trpc/react";
-import { createBasisNode, createWorkflowNode, createRaceCaseNode, createSwitchCaseNode } from './generate';
+import { createBasisNode, createWorkflowNode, createRaceCaseNode, createSwitchCaseNode, createActionNode } from './generate';
 import { findWorkflowFromNode, isWorkflowNode } from "../utils";
 
 // Internal reducer function
@@ -301,6 +301,62 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 ...state,
                 nodes: updatedNodes,
                 codes: updatedCodes,
+            };
+        }
+
+        case "createActionNode": {
+            const { basisType, basisNode, actionType, initiatorId } = action.payload;
+            
+            // Get the basis node to determine its name
+            const basisNodeObj = state.nodes[basisNode];
+            if (!basisNodeObj) return state;
+            
+            // Create the action node
+            const { node, codes: newCodes } = createActionNode(basisType, basisNode, basisNodeObj.nodeName, actionType, state.gameId);
+            if (!node) return state;
+            
+            // Start building the updated nodes object
+            const updatedNodes = { ...state.nodes, [node.nodeId]: node as WorkspaceNode };
+            const updatedCodes = { ...state.codes };
+            newCodes.forEach(code => {
+                updatedCodes[code.uuid] = code;
+            });
+            
+            // Register the node with the workflow if initiatorId is provided
+            if (initiatorId) {
+                const initiatorNode = updatedNodes[initiatorId];
+                if (initiatorNode && ["trigger", "receiver"].includes(initiatorNode.nodeType)) {
+                    const initNode = (initiatorNode.node as WorkspaceTrigger | WorkspaceReceiver);
+                    // Only add to workflowNodes if not already present
+                    if (!initNode.workflowNodes.includes(node.nodeId)) {
+                        initNode.workflowNodes.push(node.nodeId);
+                    }
+                    
+                    // Update workflow tab with the new node
+                    const updatedWorkflow = state.workflows[initiatorId];
+                    if (updatedWorkflow) {
+                        const updatedWorkflowTab = {
+                            ...updatedWorkflow,
+                            workflowNodeIds: updatedWorkflow.workflowNodeIds.includes(node.nodeId) 
+                                ? updatedWorkflow.workflowNodeIds 
+                                : [...updatedWorkflow.workflowNodeIds, node.nodeId]
+                        };
+                        return {
+                            ...state,
+                            nodes: updatedNodes,
+                            codes: updatedCodes,
+                            workflows: { ...state.workflows, [initiatorId]: updatedWorkflowTab },
+                            currentNode: node
+                        };
+                    }
+                }
+            }
+            
+            return {
+                ...state,
+                nodes: updatedNodes,
+                codes: updatedCodes,
+                currentNode: node
             };
         }
         
@@ -983,6 +1039,8 @@ export function useEditorState(
             dispatch({ type: "createWorkflowNode", payload: { nodeType, then, initiatorId, from, insertBetween } }),
         createWorkflowInitiator: (nodeType: "trigger" | "receiver", nodeName: string) => 
             dispatch({ type: "createWorkflowInitiator", payload: { nodeType, nodeName } }),
+        createActionNode: (basisType: "team" | "display" | "function" | "signal", basisNode: string, actionType: string, initiatorId: string) => 
+            dispatch({ type: "createActionNode", payload: { basisType, basisNode, actionType, initiatorId } }),
         updateNode: (nodeId: string, node: Partial<WorkspaceNode>) => 
             dispatch({ type: "updateNode", payload: { nodeId, node } }),
         updateCode: (codeUuid: string, code: Partial<WorkspaceCode>) => 

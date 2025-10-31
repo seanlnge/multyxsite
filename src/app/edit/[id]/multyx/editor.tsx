@@ -19,6 +19,7 @@ import ModalContent from "./modals/modalcontent";
 import useWindowDimensions from "~/app/components/hooks/use-window";
 import type { WorkspaceTriggerCondition, WorkspaceNode, BasisNodeType, BasisNode } from "./reducer/types";
 import { isBasisNode } from "./utils";
+import OrphanedNodeCreator from "./components/orphanednodecreator";
 
 // Helper function to format trigger condition as a readable string (node names only)
 function formatTriggerCondition(
@@ -131,43 +132,9 @@ export function MainEditor() {
 
                 <ResizablePanel className="h-full flex flex-row" minSize={Math.round(48 / width * 100)} defaultSize={Math.round(48 / width * 100)}>
                     <div className="ml-auto flex flex-row">
-                        <div className="flex flex-col items-center gap-2 w-12 p-2 h-full bg-m-primary-ultralight dark:bg-m-primary-ultradark">
-                            {Object.entries(state.nodes).map(([nodeId, node]) => {
-                                if(!node || !isBasisNode(node.nodeType)) return null;
-                                
-                                const sysType = node.nodeType.charAt(0).toUpperCase() + node.nodeType.slice(1);
-                                const nodeName = node.nodeName;
-
-                                return (<div key={nodeId} className="group relative">
-                                    <Button
-                                        size="icon"
-                                        className={`text-m-black dark:text-m-white flex flex-col justify-center items-center gap-0 rounded-sm relative border ${MultyxTypeToColor(sysType, ["bg", "border"])} ${state.currentNode?.nodeId === nodeId ? "scale-110" : ""}`}
-                                        onClick={() => {
-                                            editor.openNode(nodeId);
-                                        }}
-                                    >
-                                        {nodeName.split(" ").slice(0, 2).map((word: string, i: number) =>
-                                            <span key={i} className="text-xs">{word.length > 6 ? word.slice(0, 5) + "-" : word}</span>
-                                        )}
-                                    </Button>
-                                    <div className="absolute top-0 right-0">
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        className="hidden group-hover:flex absolute -top-2 -right-2 p-1 w-4 h-4 rounded-full bg-red-500/80 hover:bg-red-600/90 text-white z-10"
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            editor.closeNode(nodeId);
-                                        }}
-                                        tabIndex={-1}
-                                    >
-                                        <X />
-                                    </Button>
-                                    </div>
-                                </div>);
-                            })}
-
-                            <div className="mt-auto flex flex-col items-center gap-2 w-12 p-2 border-l border-m-primary/50">
+                        <div className="flex flex-col w-12 h-full bg-m-primary-ultralight dark:bg-m-primary-ultradark">
+                            <OrphanedNodeCreator />
+                            <div className="mt-auto flex flex-col items-center gap-2 w-12 p-2 border-t border-m-primary/50">
                                 <Button variant="ghost" size="icon" className="text-m-black dark:text-m-white bg-m-grey/20 hover:bg-m-grey/30" onClick={() => setIsCreateNodeDialogOpen(true)}>
                                     <Plus className="w-4 h-4" />
                                 </Button>
@@ -246,52 +213,33 @@ export function MainEditor() {
                             )}
                         </div>
 
-                        {/* Workflow Tabs */}
+                        {/* Active Basis Nodes */}
                         <div className="flex-shrink-0 border-t border-m-primary-light/50 bg-m-primary/50">
                             <div className="flex items-center gap-2 p-2">
-                                {/* Workflow Selector */}
-                                <Select 
-                                    value={state.activeWorkflow ?? ""} 
-                                    onValueChange={(value: string) => editor.setActiveWorkflow(value)}
-                                >
-                                    <SelectTrigger className="w-48">
-                                        <SelectValue placeholder="Select workflow" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {Object.values(state.workflows).map((workflow) => (
-                                            <SelectItem key={workflow.initiatorId} value={workflow.initiatorId}>
-                                                {workflow.initiatorName}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-
-                                {/* Active Workflow Nodes */}
                                 <ScrollArea className="flex-1">
                                     <div className="flex gap-1">
-                                        {state.activeWorkflow && state.workflows[state.activeWorkflow] && 
-                                            Array.from(state.workflows[state.activeWorkflow]!.activeWorkflowNodes).map((nodeId: string) => {
-                                                const node = state.nodes[nodeId];
-                                                if (!node) return null;
-                                                
-                                                return (
-                                                    <div
-                                                        key={nodeId}
-                                                        className="flex items-center gap-1 px-3 py-1 bg-m-primary rounded-sm text-white text-sm"
+                                        {Object.entries(state.nodes).map(([nodeId, node]) => {
+                                            if (!node || !isBasisNode(node.nodeType)) return null;
+                                            
+                                            const sysType = node.nodeType.charAt(0).toUpperCase() + node.nodeType.slice(1);
+                                            
+                                            return (
+                                                <div
+                                                    key={nodeId}
+                                                    className={`flex items-center gap-1 px-3 py-1 rounded-sm text-sm border ${MultyxTypeToColor(sysType, ["bg", "border", "text"])}`}
+                                                >
+                                                    <span>{node.nodeName}</span>
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        className="h-4 w-4 hover:bg-m-primary-black/70"
+                                                        onClick={() => editor.closeNode(nodeId)}
                                                     >
-                                                        <span>{node.nodeName}</span>
-                                                        <Button
-                                                            variant="ghost"
-                                                            size="icon"
-                                                            className="h-4 w-4 text-white hover:bg-m-primary-black/70"
-                                                            onClick={() => editor.toggleWorkflowNodeActive(state.activeWorkflow!, nodeId)}
-                                                        >
-                                                            <X className="w-3 h-3" />
-                                                        </Button>
-                                                    </div>
-                                                );
-                                            })
-                                        }
+                                                        <X className="w-3 h-3" />
+                                                    </Button>
+                                                </div>
+                                            );
+                                        })}
                                     </div>
                                     <ScrollBar orientation="horizontal" className="h-1 mt-1" />
                                 </ScrollArea>

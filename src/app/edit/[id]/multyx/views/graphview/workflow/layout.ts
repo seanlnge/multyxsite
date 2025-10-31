@@ -42,6 +42,8 @@ function getNodeDimensions(node: WorkspaceNode): { width: number; height: number
             return { width: 200, height: 40 };
         case 'script':
             return { width: 200, height: 40 };
+        case 'action':
+            return { width: 200, height: 40 };
             
         default:
             return { width: 150, height: 40 };
@@ -108,6 +110,10 @@ function getNextNodeIds(node: WorkspaceNode): string[] {
         case 'script':
             const scriptNode = (node as WorkspaceNode<"script">).node;
             if (scriptNode.then) nextIds.push(scriptNode.then);
+            break;
+        case 'action':
+            const actionNode = (node as WorkspaceNode<"action">).node;
+            if (actionNode.then) nextIds.push(actionNode.then);
             break;
     }
     
@@ -231,6 +237,29 @@ export function getWorkflowLayout(
         });
     });
     
+    // Handle orphaned nodes (nodes not in the layer structure)
+    const placedNodeIds = new Set(positionedNodes.map(n => n.id));
+    const orphanedNodes = nodes.filter(n => !placedNodeIds.has(n.nodeId));
+    
+    if (orphanedNodes.length > 0) {
+        // Position orphaned nodes to the right of the workflow
+        const xOffset = fullWorkflowWidth / 2 + 200;
+        orphanedNodes.forEach((node, index) => {
+            const nodeDataItem = nodeData[node.nodeId];
+            if (nodeDataItem) {
+                const { width, height } = getNodeDimensions(nodeDataItem.node);
+                const y = index * 100; // Stack vertically
+                
+                positionedNodes.push({
+                    id: node.nodeId,
+                    type: getNodeType(node.nodeType),
+                    position: { x: xOffset, y: y - height / 2 },
+                    data: nodeDataItem
+                });
+            }
+        });
+    }
+    
     return positionedNodes;
 }
 
@@ -309,6 +338,29 @@ export function getVerticalWorkflowLayout(
         });
     });
     
+    // Handle orphaned nodes (nodes not in the layer structure)
+    const placedNodeIds = new Set(positionedNodes.map(n => n.id));
+    const orphanedNodes = nodes.filter(n => !placedNodeIds.has(n.nodeId));
+    
+    if (orphanedNodes.length > 0) {
+        // Position orphaned nodes to the right of the workflow
+        const xOffset = fullWorkflowWidth / 2 + 200;
+        orphanedNodes.forEach((node, index) => {
+            const nodeDataItem = nodeData[node.nodeId];
+            if (nodeDataItem) {
+                const { width, height } = getNodeDimensions(nodeDataItem.node);
+                const y = index * 100; // Stack vertically
+                
+                positionedNodes.push({
+                    id: node.nodeId,
+                    type: getNodeType(node.nodeType),
+                    position: { x: xOffset, y: y - height / 2 },
+                    data: nodeDataItem
+                });
+            }
+        });
+    }
+    
     return positionedNodes;
 }
 
@@ -339,6 +391,8 @@ function getNodeType(nodeType: string): string {
             return 'directorNode';
         case 'script':
             return 'scriptNode';
+        case 'action':
+            return 'actionNode';
         default:
             return 'custom';
     }
