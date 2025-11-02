@@ -1,29 +1,17 @@
 "use client";
 
 import { Button } from "~/app/components/ui/button";
-import { Braces, Timer, GitBranch, SquareFunction, Monitor, Radio, Users } from "lucide-react";
-import { MultyxTypeToColor } from "../utils";
 import { useEditor } from "../reducer/provider";
 import BasisActionMenu from "./basisactionmenu";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
-
-const BASIS_NODE_TYPES = [
-    { type: "team", label: "Team", icon: Users },
-    { type: "display", label: "Display", icon: Monitor },
-    { type: "function", label: "Function", icon: SquareFunction },
-    { type: "signal", label: "Signal", icon: Radio },
-] as const;
-
-const WORKFLOW_NODE_TYPES = [
-    { type: "call", label: "Call", icon: SquareFunction },
-    { type: "race", label: "Race", icon: Timer },
-    { type: "switch", label: "Switch", icon: GitBranch },
-    { type: "loop", label: "Loop", icon: Timer },
-    { type: "if", label: "If", icon: GitBranch },
-    { type: "director", label: "Director", icon: Monitor },
-    { type: "random", label: "Random", icon: Timer },
-    { type: "script", label: "Script", icon: Braces },
-] as const;
+import { 
+    NODE_INFO, 
+    BASIS_NODE_TYPES_FOR_CREATE,
+    WORKFLOW_NODE_TYPES_FOR_CREATE,
+    getBasisNodeInfo,
+    getNodeBgColor,
+    getNodeBorderColor
+} from "../nodes/nodeInfo";
 
 export default function OrphanedNodeCreator() {
     const { state, editor } = useEditor();
@@ -38,15 +26,15 @@ export default function OrphanedNodeCreator() {
             <div className="flex flex-col items-center gap-2 p-1">
                 {/* Basis Node Templates */}
                 <div className="space-y-2">
-                    {BASIS_NODE_TYPES.map((basisNode) => {
-                        const Icon = basisNode.icon;
-                        const sysType = basisNode.type.charAt(0).toUpperCase() + basisNode.type.slice(1);
+                    {BASIS_NODE_TYPES_FOR_CREATE.map((basisType) => {
+                        const nodeInfo = getBasisNodeInfo(basisType);
+                        const Icon = nodeInfo.icon;
                         
                         return (
-                            <BasisActionMenu key={basisNode.type} basisType={basisNode.type}>
+                            <BasisActionMenu key={basisType} basisType={basisType as "team" | "display" | "function" | "signal"}>
                                 <Button
                                     size="icon"
-                                    className={`w-10 h-10 text-m-black dark:text-m-white flex flex-col justify-center items-center gap-0 rounded-sm relative border ${MultyxTypeToColor(sysType, ["bg", "border"])} hover:scale-105 transition-transform`}
+                                    className={`w-10 h-10 text-m-black dark:text-m-white flex flex-col justify-center items-center gap-0 rounded-sm relative border ${getNodeBgColor(basisType)} ${getNodeBorderColor(basisType)} hover:scale-105 transition-transform`}
                                 >
                                     <Icon className="w-5 h-5" />
                                 </Button>
@@ -60,15 +48,16 @@ export default function OrphanedNodeCreator() {
                 
                 {/* Workflow Node Templates */}
                 <div className="space-y-2">
-                    {WORKFLOW_NODE_TYPES.map((workflowNode) => {
-                        const Icon = workflowNode.icon;
+                    {WORKFLOW_NODE_TYPES_FOR_CREATE.map((workflowType) => {
+                        const nodeInfo = NODE_INFO[workflowType];
+                        const Icon = nodeInfo.icon;
                         
                         return (
                             <Button
-                                key={workflowNode.type}
+                                key={workflowType}
                                 size="icon"
-                                className="w-10 h-10 bg-slate-500/10 border-slate-500 text-slate-700 dark:text-slate-300 flex flex-col justify-center items-center gap-0 rounded-sm hover:bg-slate-500/20 transition-colors"
-                                onClick={() => handleWorkflowNodeClick(workflowNode.type)}
+                                className={`w-10 h-10 ${getNodeBgColor(workflowType)} ${getNodeBorderColor(workflowType)} text-slate-700 dark:text-slate-300 flex flex-col justify-center items-center gap-0 rounded-sm hover:opacity-80 transition-opacity`}
+                                onClick={() => handleWorkflowNodeClick(workflowType)}
                             >
                                 <Icon className="w-5 h-5" />
                             </Button>

@@ -2,11 +2,12 @@
 
 import { memo, useMemo } from "react";
 import { Handle, Position } from '@xyflow/react';
-import { GitBranch } from "lucide-react";
 import type { NodeProps } from '@xyflow/react';
 import type { WorkspaceNode } from "../../../reducer/types";
 import { TypeToBgColor, TypeToBorderColor, capitalize } from "../../../utils";
 import { useEditor } from "../../../reducer/provider";
+import { NODE_INFO } from "../../../nodes/nodeInfo";
+import { Tooltip, TooltipContent, TooltipTrigger } from "~/app/components/ui/tooltip";
 
 interface SwitchNodeData {
     node: WorkspaceNode<"switch">;
@@ -26,6 +27,8 @@ function SwitchNode({ data }: { data: SwitchNodeData }) {
     if (!switchNode.cases || switchNode.cases.length === 0) incompleteIssues.push("Add at least one case");
     
     return (
+        <Tooltip>
+            <TooltipTrigger asChild>
         <div className="relative">
             {/* Main Switch Node */}
             <div
@@ -37,7 +40,10 @@ function SwitchNode({ data }: { data: SwitchNodeData }) {
                 <div className={`flex flex-row h-full w-full bg-slate-500/10 rounded-lg border-2 ${TypeToBorderColor("Switch")}`}>
                     {/* Part 1: Node name (left, colored) */}
                     <div className={`min-w-14 flex items-center justify-center cursor-pointer transition-all hover:shadow-xl ${TypeToBgColor("Switch")} ${TypeToBorderColor("Switch")}`}>
-                        <GitBranch className="w-5 h-5 text-indigo-200" />
+                        {(() => {
+                            const Icon = NODE_INFO.switch.icon;
+                            return <Icon className={`w-5 h-5 ${NODE_INFO.switch.iconColor || ""}`} />;
+                        })()}
                     </div>
                     
                     {/* Part 2: Expression preview (10% opacity) */}
@@ -67,6 +73,11 @@ function SwitchNode({ data }: { data: SwitchNodeData }) {
                 </div>
             )}
         </div>
+            </TooltipTrigger>
+            <TooltipContent>
+                <p>{NODE_INFO.switch.shortDescription}</p>
+            </TooltipContent>
+        </Tooltip>
     );
 }
 

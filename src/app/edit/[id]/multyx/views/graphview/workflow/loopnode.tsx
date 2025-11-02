@@ -2,9 +2,10 @@
 
 import { memo, useMemo } from "react";
 import { Handle, Position } from '@xyflow/react';
-import { Repeat } from "lucide-react";
 import type { WorkspaceNode } from "../../../reducer/types";
 import { TypeToBgColor, TypeToBorderColor } from "../../../utils";
+import { NODE_INFO } from "../../../nodes/nodeInfo";
+import { Tooltip, TooltipContent, TooltipTrigger } from "~/app/components/ui/tooltip";
 
 interface LoopNodeData {
     node: WorkspaceNode<"loop">;
@@ -19,13 +20,18 @@ function LoopNode({ data }: { data: LoopNodeData }) {
     const ctx = useMemo(() => loop.context, [loop.context]);
 
     return (
+        <Tooltip>
+            <TooltipTrigger asChild>
         <div className="relative">
             <div className={`w-[200px] h-[40px]`} onClick={() => onNodeClick?.(node.nodeId)}>
                 <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white" />
 
                 <div className={`flex flex-row h-full w-full bg-slate-500/10 rounded-lg border-2 ${TypeToBorderColor("Loop")}`}>
                     <div className={`min-w-14 flex items-center justify-center ${TypeToBgColor("Loop")} ${TypeToBorderColor("Loop")}`}>
-                        <Repeat className="w-5 h-5 text-orange-100" />
+                        {(() => {
+                            const Icon = NODE_INFO.loop.icon;
+                            return <Icon className={`w-5 h-5 ${NODE_INFO.loop.iconColor || ""}`} />;
+                        })()}
                     </div>
                     <div className="flex items-center px-2 bg-orange-500/10 flex-1 gap-2 overflow-hidden">
                         {!!expr && (
@@ -41,8 +47,8 @@ function LoopNode({ data }: { data: LoopNodeData }) {
                 {/* After output (white, right bottom) */}
                 <Handle type="source" position={Position.Bottom} id="after" className="w-3 h-3 bg-white absolute right-1/4 translate-x-1/2" />
 
-                {/* Plus buttons on orphaned handles */}
-                {!loop.body && (
+                {/* Plus button logic: if no body, show on left; if no then, show on right; if both exist, no plus button */}
+                {!loop.body && !loop.then && (
                     <div 
                         className="absolute bottom-0 left-1/4 translate-x-1/2 translate-y-1/2"
                         onClick={(e) => {
@@ -51,12 +57,12 @@ function LoopNode({ data }: { data: LoopNodeData }) {
                             openCreateMenu?.(rect.left + rect.width / 2, rect.bottom, node.nodeId);
                         }}
                     >
-                        <div className="w-6 h-6 rounded-full bg-m-white/50 flex items-center justify-center cursor-pointer opacity-0 hover:opacity-100 transition-opacity">
+                        <div className="w-6 h-6 rounded-full bg-slate-300 border border-slate-200 flex items-center justify-center cursor-pointer hover:scale-110 transition-transform">
                             +
                         </div>
                     </div>
                 )}
-                {!loop.then && (
+                {loop.body && !loop.then && (
                     <div 
                         className="absolute bottom-0 right-1/4 -translate-x-1/2 translate-y-1/2"
                         onClick={(e) => {
@@ -65,13 +71,18 @@ function LoopNode({ data }: { data: LoopNodeData }) {
                             openCreateMenu?.(rect.left + rect.width / 2, rect.bottom, node.nodeId);
                         }}
                     >
-                        <div className="w-6 h-6 rounded-full bg-m-white/50 flex items-center justify-center cursor-pointer opacity-0 hover:opacity-100 transition-opacity">
+                        <div className="w-6 h-6 rounded-full bg-slate-300 border border-slate-200 flex items-center justify-center cursor-pointer hover:scale-110 transition-transform">
                             +
                         </div>
                     </div>
                 )}
             </div>
         </div>
+            </TooltipTrigger>
+            <TooltipContent>
+                <p>{NODE_INFO.loop.shortDescription}</p>
+            </TooltipContent>
+        </Tooltip>
     );
 }
 

@@ -45,13 +45,22 @@ export function CustomEdge({
     
     return (
         <>
+            {/* Visible edge */}
             <BaseEdge 
                 id={id} 
                 path={edgePath} 
                 style={style}
                 markerEnd={markerEnd as any}
+            />
+            {/* Invisible wider path for better hover detection */}
+            <path
+                d={edgePath}
+                fill="none"
+                stroke="transparent"
+                strokeWidth={20}
                 onMouseEnter={() => setHovered(true)}
                 onMouseLeave={() => setHovered(false)}
+                style={{ cursor: 'pointer' }}
             />
             <EdgeLabelRenderer>
                 <div
@@ -62,14 +71,16 @@ export function CustomEdge({
                         pointerEvents: 'all',
                     }}
                     className="nodrag nopan"
+                    onMouseEnter={() => setHovered(true)}
+                    onMouseLeave={() => setHovered(false)}
                 >
                     {hovered && (
                         <button
                             onClick={handlePlusClick}
-                            className="w-6 h-6 rounded-full bg-white dark:bg-gray-800 shadow-lg flex items-center justify-center cursor-pointer hover:scale-110 transition-transform border border-gray-200 dark:border-gray-600"
+                            className="w-6 h-6 rounded-full bg-slate-300 border border-slate-200 shadow-lg flex items-center justify-center cursor-pointer hover:scale-110 transition-transform"
                             type="button"
                         >
-                            <Plus className="w-4 h-4 text-gray-700 dark:text-gray-300" />
+                            <Plus className="w-4 h-4 text-gray-700" />
                         </button>
                     )}
                 </div>

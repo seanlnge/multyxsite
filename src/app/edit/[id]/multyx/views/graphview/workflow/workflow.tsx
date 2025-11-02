@@ -7,6 +7,7 @@ import { nodeTypes } from './nodes';
 import { CreateMenu } from "./createmenu";
 import { extractWorkflowEdges } from './edges';
 import { CustomEdge } from './customedge';
+import { TooltipProvider } from "~/app/components/ui/tooltip";
 
 const edgeTypes = {
     custom: CustomEdge,
@@ -180,8 +181,18 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
         
         return () => clearTimeout(timer);
     }, [fitView]);
+    
+    // Reload viewport when nodes/edges are added or removed
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            void fitView({ padding: 0.2, duration: 400 });
+        }, 100);
+        
+        return () => clearTimeout(timer);
+    }, [nodes.length, edges.length, fitView]);
 
     return (<>
+        <TooltipProvider>
         <ReactFlow
             nodes={nodes}
             edges={edges}
@@ -201,6 +212,7 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
             />
             <CustomControls />
         </ReactFlow>
+        </TooltipProvider>
         
         {/* Create Menu */}
         <CreateMenu

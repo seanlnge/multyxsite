@@ -180,7 +180,9 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 state.nodes[caseNode.nodeId] = caseNode;
                 (node as WorkflowNode<"switch">).node.cases.push(caseNode.nodeId);
             } else if(nodeType == "race") {
-                const caseNode = createRaceCaseNode(node.nodeId, "", true, state.gameId, "Default");
+                // Create race case with the initial function if provided
+                const initialFunction = config?.initialRaceFunction || "";
+                const caseNode = createRaceCaseNode(node.nodeId, initialFunction, false, state.gameId, "Race Case");
                 state.nodes[caseNode.nodeId] = caseNode;
                 (node as WorkflowNode<"race">).node.cases.push(caseNode.nodeId);
             }

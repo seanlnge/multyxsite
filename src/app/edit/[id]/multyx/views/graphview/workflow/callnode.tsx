@@ -2,11 +2,13 @@
 
 import { memo, useState } from "react";
 import { Handle, Position } from '@xyflow/react';
-import { SquareFunction, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import type { NodeProps } from '@xyflow/react';
 import type { BasisNode, WorkspaceNode } from "../../../reducer/types";
 import { TypeToBgColor, TypeToBorderColor, TypeToTextColor } from "../../../utils";
 import { CreateMenu } from "./createmenu";
+import { NODE_INFO } from "../../../nodes/nodeInfo";
+import { Tooltip, TooltipContent, TooltipTrigger } from "~/app/components/ui/tooltip";
 
 interface CallNodeData {
     node: WorkspaceNode<"call">;
@@ -35,6 +37,8 @@ function CallNode({ data }: NodeProps) {
     if (!functionUuid) incompleteIssues.push("Function not set");
     
     return (
+        <Tooltip>
+            <TooltipTrigger asChild>
     	<div
     		className={`w-[200px] h-[40px] relative`}
     		onClick={() => onNodeClick?.(node.nodeId)}
@@ -44,7 +48,10 @@ function CallNode({ data }: NodeProps) {
 			<div className={`flex w-full h-full bg-slate-500/10 rounded-lg border-2 ${TypeToBorderColor("Call")}`}>
                 {/* Part 1: Node name (left, colored) */}
                 <div className={`min-w-14 flex items-center justify-center cursor-pointer transition-all hover:shadow-xl ${TypeToBgColor("Call")} ${TypeToBorderColor("Call")}`}>
-                    <SquareFunction className="w-5 h-5 text-green-200" />
+                    {(() => {
+                        const Icon = NODE_INFO.call.icon;
+                        return <Icon className={`w-5 h-5 ${NODE_INFO.call.iconColor || ""}`} />;
+                    })()}
                 </div>
                 
                 {/* Part 2: Name and arguments preview (10% opacity) */}
@@ -81,12 +88,17 @@ function CallNode({ data }: NodeProps) {
                         }
                     }}
                 >
-                    <div className="w-6 h-6 rounded-full bg-m-white/50 flex items-center justify-center cursor-pointer opacity-0 hover:opacity-100 transition-opacity">
-                        <Plus className="w-4 h-4 text-m-black" />
+                    <div className="w-6 h-6 rounded-full bg-slate-300 border border-slate-200 flex items-center justify-center cursor-pointer hover:scale-110 transition-transform">
+                        <Plus className="w-4 h-4 text-gray-700" />
                     </div>
                 </div>
             )}
         </div>
+            </TooltipTrigger>
+            <TooltipContent>
+                <p>{NODE_INFO.call.shortDescription}</p>
+            </TooltipContent>
+        </Tooltip>
     );
 }
 

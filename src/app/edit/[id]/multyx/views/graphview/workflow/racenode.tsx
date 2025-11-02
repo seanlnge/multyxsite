@@ -2,11 +2,12 @@
 
 import { memo } from "react";
 import { Handle, Position } from '@xyflow/react';
-import { Timer } from "lucide-react";
 import type { NodeProps } from '@xyflow/react';
 import type { WorkspaceNode } from "../../../reducer/types";
 import { TypeToBgColor, TypeToBorderColor } from "../../../utils";
 import { WorkspaceRace } from "~/lib/types";
+import { NODE_INFO } from "../../../nodes/nodeInfo";
+import { Tooltip, TooltipContent, TooltipTrigger } from "~/app/components/ui/tooltip";
 
 interface RaceNodeData {
     node: WorkspaceNode<"race">;
@@ -18,6 +19,8 @@ function RaceNode({ data }: { data: RaceNodeData }) {
     const raceNode = node.node;
     
     return (
+        <Tooltip>
+            <TooltipTrigger asChild>
         <div className="relative">
             {/* Main Race Node */}
             <div
@@ -29,7 +32,10 @@ function RaceNode({ data }: { data: RaceNodeData }) {
                 <div className={`flex flex-row h-full bg-slate-500/10 rounded-lg border-2 ${TypeToBorderColor("Race")}`}>
                     {/* Part 1: Node name (left, colored) */}
                     <div className={`w-14 flex items-center justify-center cursor-pointer transition-all hover:shadow-xl ${TypeToBgColor("Race")} ${TypeToBorderColor("Race")}`}>
-                        <Timer className="w-5 h-5 text-orange-200" />
+                        {(() => {
+                            const Icon = NODE_INFO.race.icon;
+                            return <Icon className={`w-5 h-5 ${NODE_INFO.race.iconColor || ""}`} />;
+                        })()}
                     </div>
                 </div>
                 
@@ -45,6 +51,11 @@ function RaceNode({ data }: { data: RaceNodeData }) {
                 />
             </div>
         </div>
+            </TooltipTrigger>
+            <TooltipContent>
+                <p>{NODE_INFO.race.shortDescription}</p>
+            </TooltipContent>
+        </Tooltip>
     );
 }
 

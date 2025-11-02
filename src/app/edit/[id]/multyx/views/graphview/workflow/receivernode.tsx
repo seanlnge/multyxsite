@@ -2,11 +2,13 @@
 
 import { memo } from "react";
 import { Handle, Position } from '@xyflow/react';
-import { Radio, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import type { NodeProps } from '@xyflow/react';
 import type { WorkspaceNode } from "../../../reducer/types";
 import { TypeToBgColor, TypeToBorderColor } from "../../../utils";
 import { WorkspaceReceiver } from "~/lib/types";
+import { NODE_INFO } from "../../../nodes/nodeInfo";
+import { Tooltip, TooltipContent, TooltipTrigger } from "~/app/components/ui/tooltip";
 
 interface ReceiverNodeData {
     node: WorkspaceNode<"receiver">;
@@ -24,6 +26,8 @@ function ReceiverNode({ data }: NodeProps) {
     const isOrphaned = !receiverNode.then;
     
     return (
+        <Tooltip>
+            <TooltipTrigger asChild>
         <div
             className={`w-[200px] h-[40px]`}
             onClick={() => onNodeClick?.(node.nodeId)}
@@ -33,7 +37,10 @@ function ReceiverNode({ data }: NodeProps) {
             <div className={`flex flex-row h-full w-full bg-slate-500/10 rounded-lg border-2 ${TypeToBorderColor("Receiver")}`}>
                 {/* Part 1: Node name (left, colored) */}
                 <div className={`min-w-14 flex items-center justify-center cursor-pointer transition-all hover:shadow-xl ${TypeToBgColor("Receiver")} ${TypeToBorderColor("Receiver")}`}>
-                    <Radio className="w-5 h-5 text-red-200" />
+                    {(() => {
+                        const Icon = NODE_INFO.receiver.icon;
+                        return <Icon className={`w-5 h-5 ${NODE_INFO.receiver.iconColor || ""}`} />;
+                    })()}
                 </div>
             </div>
             
@@ -53,12 +60,17 @@ function ReceiverNode({ data }: NodeProps) {
                         }
                     }}
                 >
-                    <div className="w-6 h-6 rounded-full bg-m-white/50 flex items-center justify-center cursor-pointer opacity-0 hover:opacity-100 transition-opacity">
-                        <Plus className="w-4 h-4 text-m-black" />
+                    <div className="w-6 h-6 rounded-full bg-slate-300 border border-slate-200 flex items-center justify-center cursor-pointer hover:scale-110 transition-transform">
+                        <Plus className="w-4 h-4 text-gray-700" />
                     </div>
                 </div>
             )}
         </div>
+            </TooltipTrigger>
+            <TooltipContent>
+                <p>{NODE_INFO.receiver.shortDescription}</p>
+            </TooltipContent>
+        </Tooltip>
     );
 }
 

@@ -70,6 +70,7 @@ export type WorkflowNodeConfig = {
     displayId?: string;
     iterableExpression?: string;
     context?: { name: string; type: string } | null;
+    initialRaceFunction?: string;
 };
 
 export type ActionNodeConfig = {

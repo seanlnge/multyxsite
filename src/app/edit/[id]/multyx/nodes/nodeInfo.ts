@@ -1,0 +1,333 @@
+import { 
+    Braces, 
+    Timer,
+    SquareFunction, 
+    Monitor, 
+    Users, 
+    Database, 
+    Zap, 
+    Radio, 
+    Repeat, 
+    Box,
+    Dice5,
+    DiamondMinus,
+    ArrowDown01,
+    ListEnd
+} from "lucide-react";
+import type { BasisNodeType, WorkflowNodeType, NodeType } from "../reducer/types";
+
+export interface NodeInfo {
+    label: string;
+    shortDescription: string;
+    longDescription: string;
+    icon: typeof SquareFunction;
+    borderColor: string; // Tailwind class
+    bgColor: string; // Tailwind class
+    textColor: string; // Tailwind class
+    hexColor: string; // Hex color for edges
+    iconColor?: string; // Tailwind class for icon color (used in nodes)
+}
+
+export interface BasisNodeInfo extends NodeInfo {
+    actions?: string[];
+}
+
+export interface ActionInfo {
+    label: string;
+    description?: string;
+}
+
+export const NODE_INFO: Record<NodeType, NodeInfo | BasisNodeInfo> = {
+    // Basis Nodes
+    team: {
+        label: "Team",
+        shortDescription: "Group of clients",
+        longDescription: "A team node represents a group of clients that can be managed together",
+        icon: Users,
+        borderColor: "border-emerald-500",
+        bgColor: "bg-emerald-500/50",
+        textColor: "text-emerald-500",
+        hexColor: "#10b981",
+        iconColor: "text-emerald-200",
+        actions: ["addClient", "removeClient", "addPublic", "removePublic", "getClient"]
+    },
+    state: {
+        label: "State",
+        shortDescription: "Information to access later",
+        longDescription: "A state node stores persistent data that can be accessed by functions",
+        icon: Database,
+        borderColor: "border-rose-500",
+        bgColor: "bg-rose-500/50",
+        textColor: "text-rose-500",
+        hexColor: "#f43f5e",
+        iconColor: "text-rose-200",
+        actions: []
+    },
+    function: {
+        label: "Function",
+        shortDescription: "Reusable code block",
+        longDescription: "A function node defines executable code that can be called in workflows",
+        icon: SquareFunction,
+        borderColor: "border-stone-500",
+        bgColor: "bg-stone-500/50",
+        textColor: "text-stone-500",
+        hexColor: "#78716c",
+        iconColor: "text-stone-200",
+        actions: []
+    },
+    display: {
+        label: "Display",
+        shortDescription: "Display interface",
+        longDescription: "A display node represents a UI interface that can be shown to users",
+        icon: Monitor,
+        borderColor: "border-amber-500",
+        bgColor: "bg-amber-500/50",
+        textColor: "text-amber-500",
+        hexColor: "#f59e0b",
+        iconColor: "text-amber-200",
+        actions: []
+    },
+    client: {
+        label: "Client",
+        shortDescription: "Client representation",
+        longDescription: "A client node represents an individual user or client in the system",
+        icon: Users,
+        borderColor: "border-cyan-500",
+        bgColor: "bg-cyan-500/50",
+        textColor: "text-cyan-500",
+        hexColor: "#06b6d4",
+        iconColor: "text-cyan-200",
+        actions: []
+    },
+    signal: {
+        label: "Signal",
+        shortDescription: "Custom communication to clients",
+        longDescription: "A signal node enables communication between different parts of the system",
+        icon: Zap,
+        borderColor: "border-slate-400",
+        bgColor: "bg-slate-400/50",
+        textColor: "text-slate-400",
+        hexColor: "#94a3b8",
+        iconColor: "text-slate-200",
+        actions: ["sendTo"]
+    },
+    
+    // Workflow Nodes
+    trigger: {
+        label: "Trigger",
+        shortDescription: "Start workflow when conditions met",
+        longDescription: "A trigger node starts a workflow when certain conditions are met",
+        icon: ListEnd,
+        borderColor: "border-fuchsia-500",
+        bgColor: "bg-fuchsia-500/50",
+        textColor: "text-fuchsia-500",
+        hexColor: "#d946ef",
+        iconColor: "text-fuchsia-200"
+    },
+    receiver: {
+        label: "Receiver",
+        shortDescription: "Custom communication from clients",
+        longDescription: "A receiver node starts a workflow when a signal is received",
+        icon: Radio,
+        borderColor: "border-red-500",
+        bgColor: "bg-red-500/50",
+        textColor: "text-red-500",
+        hexColor: "#ef4444",
+        iconColor: "text-red-200"
+    },
+    call: {
+        label: "Call",
+        shortDescription: "Execute a function",
+        longDescription: "A call node executes a function and optionally stores its return value in context",
+        icon: SquareFunction,
+        borderColor: "border-green-500",
+        bgColor: "bg-green-500/50",
+        textColor: "text-green-500",
+        hexColor: "#22c55e",
+        iconColor: "text-green-200"
+    },
+    race: {
+        label: "Race",
+        shortDescription: "Continue workflow based on fastest function",
+        longDescription: "A race node executes multiple branches concurrently and proceeds with the first one to complete",
+        icon: Timer,
+        borderColor: "border-orange-500",
+        bgColor: "bg-orange-500/50",
+        textColor: "text-orange-500",
+        hexColor: "#f97316",
+        iconColor: "text-orange-200"
+    },
+    switch: {
+        label: "Switch",
+        shortDescription: "Branch workflow based on condition",
+        longDescription: "A switch node branches execution based on the value of an expression",
+        icon: ArrowDown01,
+        borderColor: "border-indigo-500",
+        bgColor: "bg-indigo-500/50",
+        textColor: "text-indigo-500",
+        hexColor: "#6366f1",
+        iconColor: "text-indigo-200"
+    },
+    loop: {
+        label: "Loop",
+        shortDescription: "Repeat workflow for items in alist",
+        longDescription: "A loop node iterates over an iterable expression and executes a body for each element",
+        icon: Repeat,
+        borderColor: "border-red-500",
+        bgColor: "bg-red-500/50",
+        textColor: "text-red-500",
+        hexColor: "#ef4444",
+        iconColor: "text-red-200"
+    },
+    if: {
+        label: "If",
+        shortDescription: "Branch on a truthy expression",
+        longDescription: "An if node conditionally executes a branch based on whether an expression is truthy",
+        icon: DiamondMinus,
+        borderColor: "border-purple-500",
+        bgColor: "bg-purple-500/50",
+        textColor: "text-purple-500",
+        hexColor: "#a855f7",
+        iconColor: "text-purple-200"
+    },
+    director: {
+        label: "Director",
+        shortDescription: "Set the display",
+        longDescription: "A director node sets which display should be shown to the user",
+        icon: Monitor,
+        borderColor: "border-amber-500",
+        bgColor: "bg-amber-500/50",
+        textColor: "text-amber-500",
+        hexColor: "#f59e0b",
+        iconColor: "text-amber-100"
+    },
+    random: {
+        label: "Random",
+        shortDescription: "Randomly select a branch",
+        longDescription: "A random node randomly selects one of multiple branches to execute",
+        icon: Dice5,
+        borderColor: "border-teal-500",
+        bgColor: "bg-teal-500/50",
+        textColor: "text-teal-500",
+        hexColor: "#14b8a6",
+        iconColor: "text-teal-200"
+    },
+    script: {
+        label: "Script",
+        shortDescription: "Inline script code",
+        longDescription: "A script node executes inline JavaScript/TypeScript code",
+        icon: Braces,
+        borderColor: "border-rose-400",
+        bgColor: "bg-rose-400/50",
+        textColor: "text-rose-400",
+        hexColor: "#fb7185",
+        iconColor: "text-rose-200"
+    },
+    action: {
+        label: "Action",
+        shortDescription: "Perform an action",
+        longDescription: "An action node performs an action on a basis node (e.g., add client to team)",
+        icon: Box,
+        borderColor: "border-emerald-500",
+        bgColor: "bg-emerald-500/50",
+        textColor: "text-emerald-500",
+        hexColor: "#10b981",
+        iconColor: "text-emerald-200"
+    },
+    raceCase: {
+        label: "Race Case",
+        shortDescription: "Race case branch",
+        longDescription: "A race case represents one branch in a race node",
+        icon: Timer,
+        borderColor: "border-orange-500",
+        bgColor: "bg-orange-500/50",
+        textColor: "text-orange-500",
+        hexColor: "#f97316",
+        iconColor: "text-orange-200"
+    },
+    switchCase: {
+        label: "Switch Case",
+        shortDescription: "Switch case branch",
+        longDescription: "A switch case represents one branch in a switch node",
+        icon: ArrowDown01,
+        borderColor: "border-indigo-500",
+        bgColor: "bg-indigo-500/50",
+        textColor: "text-indigo-500",
+        hexColor: "#6366f1",
+        iconColor: "text-indigo-200"
+    }
+};
+
+export const ACTION_LABELS: Record<string, string> = {
+    addClient: "Add Client",
+    removeClient: "Remove Client",
+    addPublic: "Add Public",
+    removePublic: "Remove Public",
+    getClient: "Get Client",
+    sendTo: "Send To",
+};
+
+export const ACTIONS_BY_TYPE: Record<BasisNodeType, string[]> = {
+    team: ["addClient", "removeClient", "addPublic", "removePublic", "getClient"],
+    display: [],
+    function: [],
+    signal: ["sendTo"],
+    state: [],
+    client: [],
+};
+
+// Helper functions to get node info
+export function getNodeInfo(nodeType: NodeType): NodeInfo {
+    return NODE_INFO[nodeType] as NodeInfo;
+}
+
+export function getBasisNodeInfo(nodeType: BasisNodeType): BasisNodeInfo {
+    return NODE_INFO[nodeType] as BasisNodeInfo;
+}
+
+export function getWorkflowNodeInfo(nodeType: WorkflowNodeType): NodeInfo {
+    return NODE_INFO[nodeType] as NodeInfo;
+}
+
+// Get icon component
+export function getNodeIcon(nodeType: NodeType) {
+    return NODE_INFO[nodeType]?.icon;
+}
+
+// Get colors
+export function getNodeBorderColor(nodeType: NodeType): string {
+    return NODE_INFO[nodeType]?.borderColor || "border-gray-500";
+}
+
+export function getNodeBgColor(nodeType: NodeType): string {
+    return NODE_INFO[nodeType]?.bgColor || "bg-gray-500/50";
+}
+
+export function getNodeTextColor(nodeType: NodeType): string {
+    return NODE_INFO[nodeType]?.textColor || "text-gray-500";
+}
+
+export function getNodeHexColor(nodeType: NodeType): string {
+    return NODE_INFO[nodeType]?.hexColor || "#6366f1";
+}
+
+// Get all workflow node types for create menu
+export const WORKFLOW_NODE_TYPES_FOR_CREATE: WorkflowNodeType[] = [
+    "call",
+    "race",
+    "switch",
+    "loop",
+    "if",
+    "director",
+    "random",
+    "script"
+];
+
+// Get all basis node types for create menu (only ones that have actions or special handling)
+export const BASIS_NODE_TYPES_FOR_CREATE: ("team" | "display" | "function" | "signal")[] = [
+    "team",
+    "display",
+    "function",
+    "signal"
+];
+

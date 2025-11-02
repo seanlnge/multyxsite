@@ -2,11 +2,13 @@
 
 import { memo, useMemo } from 'react';
 import { Handle, Position } from '@xyflow/react';
-import { ListStart, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import type { WorkspaceNode } from "../../../reducer/types";
 import { TypeToBgColor, TypeToBorderColor } from "../../../utils";
 import { useEditor } from '../../../reducer/provider';
 import { capitalize } from '../../../utils';
+import { NODE_INFO } from "../../../nodes/nodeInfo";
+import { Tooltip, TooltipContent, TooltipTrigger } from "~/app/components/ui/tooltip";
 
 interface TriggerNodeData {
     node: WorkspaceNode<"trigger">;
@@ -74,6 +76,8 @@ function TriggerNode({ data }: { data: TriggerNodeData }) {
     const firstCondition = conditions[0] ?? { nodeName: "Unknown", nodeType: "Unknown", event: "Unknown", connector: null };
     
     return (
+        <Tooltip>
+            <TooltipTrigger asChild>
         <div
             className={`w-[200px] h-[40px]`}
             onClick={() => onNodeClick?.(node.nodeId)}
@@ -81,7 +85,10 @@ function TriggerNode({ data }: { data: TriggerNodeData }) {
             <div className={`flex flex-row h-full w-full bg-slate-500/10 rounded-lg border-2 ${TypeToBorderColor("Trigger")}`}>
                 {/* Part 1: Node name (left, colored) */}
                 <div className={`min-w-14 flex items-center justify-center cursor-pointer transition-all hover:shadow-xl ${TypeToBgColor("Trigger")} ${TypeToBorderColor("Trigger")}`}>
-                    <ListStart className="w-5 h-5 text-fuchsia-200" />
+                    {(() => {
+                        const Icon = NODE_INFO.trigger.icon;
+                        return <Icon className={`w-5 h-5 ${NODE_INFO.trigger.iconColor || ""}`} />;
+                    })()}
                 </div>
                 
                 {/* Part 2: First condition (10% opacity) */}
@@ -117,12 +124,17 @@ function TriggerNode({ data }: { data: TriggerNodeData }) {
                         }
                     }}
                 >
-                    <div className="w-6 h-6 rounded-full bg-m-white/50 flex items-center justify-center cursor-pointer opacity-0 hover:opacity-100 transition-opacity">
-                        <Plus className="w-4 h-4 text-m-black" />
+                    <div className="w-6 h-6 rounded-full bg-slate-300 border border-slate-200 flex items-center justify-center cursor-pointer hover:scale-110 transition-transform">
+                        <Plus className="w-4 h-4 text-gray-700" />
                     </div>
                 </div>
             )}
         </div>
+            </TooltipTrigger>
+            <TooltipContent>
+                <p>{NODE_INFO.trigger.shortDescription}</p>
+            </TooltipContent>
+        </Tooltip>
     );
 }
 

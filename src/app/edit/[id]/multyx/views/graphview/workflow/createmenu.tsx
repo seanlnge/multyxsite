@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Braces, Timer, GitBranch, SquareFunction, ArrowLeft, Users, Monitor, Zap, Box, Repeat, Shuffle, Database } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useEditor } from "../../../reducer/provider";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "~/app/components/ui/dialog";
 import { Button } from "~/app/components/ui/button";
@@ -13,6 +13,13 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { TypeToBorderColor, TypeToBgColor, TypeToTextColor, isBasisNode } from "../../../utils";
 import type { WorkflowNodeType, BasisNodeType, WorkflowNodeConfig, ActionNodeConfig } from "../../../reducer/types";
 import SingleLineCodeEditor from "~/app/components/editor/SingleLineCodeEditor";
+import { 
+    NODE_INFO, 
+    ACTION_LABELS, 
+    ACTIONS_BY_TYPE, 
+    WORKFLOW_NODE_TYPES_FOR_CREATE,
+    getBasisNodeInfo
+} from "../../../nodes/nodeInfo";
 
 interface CreateMenuProps {
     x: number;
@@ -28,85 +35,7 @@ type NodeSelection =
     | { type: "workflow"; nodeType: WorkflowNodeType }
     | { type: "basis"; basisType: BasisNodeType; basisNodeId: string };
 
-const WORKFLOW_NODE_TYPES = [
-    {
-        type: "call" as const,
-        label: "Call",
-        icon: SquareFunction,
-        description: "Call a function"
-    },
-    {
-        type: "race" as const,
-        label: "Race",
-        icon: Timer,
-        description: "Race multiple functions"
-    },
-    {
-        type: "switch" as const,
-        label: "Switch",
-        icon: GitBranch,
-        description: "Switch based on condition"
-    },
-    {
-        type: "loop" as const,
-        label: "Loop",
-        icon: Repeat,
-        description: "Iterate over an expression"
-    },
-    {
-        type: "if" as const,
-        label: "If",
-        icon: GitBranch,
-        description: "Branch on a truthy expression"
-    },
-    {
-        type: "director" as const,
-        label: "Director",
-        icon: Monitor,
-        description: "Set the display"
-    },
-    {
-        type: "random" as const,
-        label: "Random",
-        icon: Shuffle,
-        description: "Randomly choose a branch"
-    },
-    {
-        type: "script" as const,
-        label: "Script",
-        icon: Braces,
-        description: "Inline script code"
-    }
-];
-
-const BASIS_NODE_ICONS: Record<BasisNodeType, any> = {
-    team: Users,
-    state: Database,
-    function: SquareFunction,
-    display: Monitor,
-    client: Users,
-    signal: Zap,
-};
-
-const ACTIONS_BY_TYPE: Record<string, string[]> = {
-    team: ["addClient", "removeClient", "addPublic", "removePublic", "getClient"],
-    display: [],
-    function: [],
-    signal: ["sendTo"],
-    state: [],
-    client: [],
-};
-
-const ACTION_LABELS: Record<string, string> = {
-    addClient: "Add Client",
-    removeClient: "Remove Client",
-    addPublic: "Add Public",
-    removePublic: "Remove Public",
-    getClient: "Get Client",
-    sendTo: "Send To",
-};
-
-export function CreateMenu({ x, y, sourceNodeId, targetNodeId, onClose, initiatorId, open }: CreateMenuProps) {
+export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, open }: CreateMenuProps) {
     const { state, editor } = useEditor();
     const [step, setStep] = useState(1);
     const [selection, setSelection] = useState<NodeSelection | null>(null);
@@ -120,6 +49,7 @@ export function CreateMenu({ x, y, sourceNodeId, targetNodeId, onClose, initiato
     const [iterableExpression, setIterableExpression] = useState("");
     const [selectedActionType, setSelectedActionType] = useState("");
     const [selectedBasisNode, setSelectedBasisNode] = useState("");
+    const [selectedRaceFunction, setSelectedRaceFunction] = useState("");
     
     // Step 3 config
     const [contextEnabled, setContextEnabled] = useState(true);
@@ -130,10 +60,12 @@ export function CreateMenu({ x, y, sourceNodeId, targetNodeId, onClose, initiato
     const functionNodes = basisNodes.filter(n => n.nodeType === "function");
     const displayNodes = basisNodes.filter(n => n.nodeType === "display");
 
-    const filteredWorkflowNodes = WORKFLOW_NODE_TYPES.filter(node =>
-        node.label.toLowerCase().includes(workflowSearch.toLowerCase()) ||
-        node.description.toLowerCase().includes(workflowSearch.toLowerCase())
-    );
+    const filteredWorkflowNodes = WORKFLOW_NODE_TYPES_FOR_CREATE.filter(nodeType => {
+        const nodeInfo = NODE_INFO[nodeType];
+        return nodeInfo.label.toLowerCase().includes(workflowSearch.toLowerCase()) ||
+            nodeInfo.shortDescription.toLowerCase().includes(workflowSearch.toLowerCase()) ||
+            nodeInfo.longDescription.toLowerCase().includes(workflowSearch.toLowerCase());
+    });
 
     const filteredBasisNodes = basisNodes.filter(node =>
         node.nodeName.toLowerCase().includes(basisSearch.toLowerCase()) ||
@@ -151,6 +83,7 @@ export function CreateMenu({ x, y, sourceNodeId, targetNodeId, onClose, initiato
         setIterableExpression("");
         setSelectedActionType("");
         setSelectedBasisNode("");
+        setSelectedRaceFunction("");
         setContextEnabled(true);
         setContextName("");
         setContextType("");
@@ -227,6 +160,7 @@ export function CreateMenu({ x, y, sourceNodeId, targetNodeId, onClose, initiato
             if (nodeType === "director") return selectedDisplay !== "";
             if (nodeType === "loop") return iterableExpression !== "";
             if (nodeType === "if") return expression !== "";
+            if (nodeType === "race") return selectedRaceFunction !== ""; // Race needs at least one function
             if (nodeType === "switch") return true; // Switch can have empty expression
             return true;
         } else {
@@ -278,13 +212,20 @@ export function CreateMenu({ x, y, sourceNodeId, targetNodeId, onClose, initiato
                 if (contextName && contextType) {
                     config.context = { name: contextName, type: contextType };
                 }
+                // Store the initial function for race case creation
+                config.initialRaceFunction = selectedRaceFunction;
             }
 
             // Handle insertion logic
             if (targetNodeId) {
                 if (nodeType === "switch" || nodeType === "race") {
+                    // For switch/race nodes, orphan the target node (don't connect it)
+                    editor.createWorkflowNode(nodeType, undefined, initiatorId, sourceNodeId, undefined, config);
+                } else if (nodeType === "random") {
+                    // For random nodes, create with one action connected to target
                     editor.createWorkflowNode(nodeType, targetNodeId, initiatorId, sourceNodeId, undefined, config);
                 } else {
+                    // For other nodes, insert between source and target
                     editor.createWorkflowNode(nodeType, undefined, initiatorId, undefined, { 
                         sourceId: sourceNodeId, 
                         targetId: targetNodeId 
@@ -328,23 +269,21 @@ export function CreateMenu({ x, y, sourceNodeId, targetNodeId, onClose, initiato
     const getNodeDescription = () => {
         if (!selection) return "";
         if (selection.type === "workflow") {
-            const node = WORKFLOW_NODE_TYPES.find(n => n.type === selection.nodeType);
-            return node?.description || "";
+            return NODE_INFO[selection.nodeType]?.shortDescription || "";
         } else {
-            const actions = ACTIONS_BY_TYPE[selection.basisType] || [];
+            const nodeInfo = getBasisNodeInfo(selection.basisType);
             if (selection.basisType === "function") return "Call a function";
             if (selection.basisType === "display") return "Set the display";
-            return `${selection.basisType.charAt(0).toUpperCase() + selection.basisType.slice(1)} actions`;
+            return nodeInfo.shortDescription;
         }
     };
 
     const getNodeLabel = () => {
         if (!selection) return "";
         if (selection.type === "workflow") {
-            const node = WORKFLOW_NODE_TYPES.find(n => n.type === selection.nodeType);
-            return node?.label || "";
+            return NODE_INFO[selection.nodeType]?.label || "";
         } else {
-            return selection.basisType.charAt(0).toUpperCase() + selection.basisType.slice(1);
+            return getBasisNodeInfo(selection.basisType).label;
         }
     };
 
@@ -355,7 +294,7 @@ export function CreateMenu({ x, y, sourceNodeId, targetNodeId, onClose, initiato
 
     return (
         <Dialog open={open} onOpenChange={(isOpen) => !isOpen && handleClose()}>
-            <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-800">
+            <DialogContent className="max-w-2xl bg-white dark:bg-m-primary-blueshift border-gray-200 dark:border-gray-800">
                 <DialogHeader>
                     <div className="flex items-center gap-2">
                         {step > 1 && (
@@ -394,18 +333,19 @@ export function CreateMenu({ x, y, sourceNodeId, targetNodeId, onClose, initiato
                                 <CommandList>
                                     <CommandEmpty className="text-gray-500 dark:text-gray-400">No workflow nodes found.</CommandEmpty>
                                     <CommandGroup>
-                                        {filteredWorkflowNodes.map((node) => {
-                                            const Icon = node.icon;
+                                        {filteredWorkflowNodes.map((nodeType) => {
+                                            const nodeInfo = NODE_INFO[nodeType];
+                                            const Icon = nodeInfo.icon;
                                             return (
                                                 <CommandItem
-                                                    key={node.type}
-                                                    onSelect={() => handleWorkflowNodeSelect(node.type)}
+                                                    key={nodeType}
+                                                    onSelect={() => handleWorkflowNodeSelect(nodeType)}
                                                     className="cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700"
                                                 >
                                                     <Icon className="h-4 w-4 text-gray-700 dark:text-gray-300" />
                                                     <div className="flex-1">
-                                                        <div className="font-medium text-gray-900 dark:text-gray-100">{node.label}</div>
-                                                        <div className="text-xs text-gray-600 dark:text-gray-400">{node.description}</div>
+                                                        <div className="font-medium text-gray-900 dark:text-gray-100">{nodeInfo.label}</div>
+                                                        <div className="text-xs text-gray-600 dark:text-gray-400">{nodeInfo.shortDescription}</div>
                                                     </div>
                                                 </CommandItem>
                                             );
@@ -429,18 +369,19 @@ export function CreateMenu({ x, y, sourceNodeId, targetNodeId, onClose, initiato
                             <ScrollArea className="w-full">
                                 <div className="flex gap-3 pb-4">
                                     {filteredBasisNodes.map((node) => {
-                                        const Icon = BASIS_NODE_ICONS[node.nodeType as BasisNodeType];
-                                        const typeCapitalized = node.nodeType.charAt(0).toUpperCase() + node.nodeType.slice(1);
+                                        const basisType = node.nodeType as BasisNodeType;
+                                        const nodeInfo = getBasisNodeInfo(basisType);
+                                        const Icon = nodeInfo.icon;
                                         return (
                                             <button
                                                 key={node.nodeId}
-                                                onClick={() => handleBasisNodeSelect(node.nodeType as BasisNodeType, node.nodeId)}
-                                                className={`flex-shrink-0 w-48 p-4 rounded-lg border-2 hover:shadow-md transition-shadow bg-white dark:bg-gray-800 ${TypeToBorderColor(typeCapitalized)} ${TypeToBgColor(typeCapitalized)}`}
+                                                onClick={() => handleBasisNodeSelect(basisType, node.nodeId)}
+                                                className={`flex-shrink-0 w-48 p-4 rounded-lg border-2 hover:shadow-md transition-shadow bg-white dark:bg-gray-800 ${nodeInfo.borderColor} ${nodeInfo.bgColor}`}
                                             >
                                                 <div className="flex items-center gap-2 mb-2">
                                                     {Icon && <Icon className="h-4 w-4 text-gray-700 dark:text-gray-300" />}
-                                                    <div className={`text-xs font-medium ${TypeToTextColor(typeCapitalized)}`}>
-                                                        {typeCapitalized}
+                                                    <div className={`text-xs font-medium ${nodeInfo.textColor}`}>
+                                                        {nodeInfo.label}
                                                     </div>
                                                 </div>
                                                 <div className="text-sm font-medium truncate text-gray-900 dark:text-gray-100">{node.nodeName}</div>
@@ -545,7 +486,28 @@ export function CreateMenu({ x, y, sourceNodeId, targetNodeId, onClose, initiato
                                     </div>
                                 )}
 
-                                {["race", "random", "script"].includes(selection.nodeType) && (
+                                {selection.nodeType === "race" && (
+                                    <div className="space-y-2">
+                                        <Label className="text-gray-900 dark:text-gray-100">Initial Function</Label>
+                                        <select
+                                            value={selectedRaceFunction}
+                                            onChange={(e) => setSelectedRaceFunction(e.target.value)}
+                                            className="flex h-9 w-full rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-m-primary dark:focus-visible:ring-m-primary"
+                                        >
+                                            <option value="" className="bg-white dark:bg-gray-800">Select a function...</option>
+                                            {functionNodes.map(node => (
+                                                <option key={node.nodeId} value={node.nodeId} className="bg-white dark:bg-gray-800">
+                                                    {node.nodeName}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        <div className="text-xs text-gray-500 dark:text-gray-400">
+                                            Race nodes require at least one function to race
+                                        </div>
+                                    </div>
+                                )}
+                                
+                                {["random", "script"].includes(selection.nodeType) && (
                                     <div className="text-sm text-gray-600 dark:text-gray-400">
                                         No additional configuration needed. Click Next to continue.
                                     </div>

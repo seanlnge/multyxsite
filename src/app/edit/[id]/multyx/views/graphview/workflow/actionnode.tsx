@@ -2,11 +2,13 @@
 
 import { memo } from "react";
 import { Handle, Position } from '@xyflow/react';
-import { Users, Monitor, SquareFunction, Radio, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import type { NodeProps } from '@xyflow/react';
 import type { BasisNode, WorkspaceNode } from "../../../reducer/types";
 import { TypeToBgColor, TypeToBorderColor } from "../../../utils";
 import { useEditor } from "../../../reducer/provider";
+import { NODE_INFO, getBasisNodeInfo } from "../../../nodes/nodeInfo";
+import { Tooltip, TooltipContent, TooltipTrigger } from "~/app/components/ui/tooltip";
 
 interface ActionNodeData {
     node: WorkspaceNode<"action">;
@@ -37,54 +39,25 @@ function ActionNode({ data }: { data: ActionNodeData }) {
     
     // Get icon and color based on basis type
     const getIcon = () => {
-        switch (basisType) {
-            case "team":
-                return <Users className="w-5 h-5 text-emerald-200" />;
-            case "display":
-                return <Monitor className="w-5 h-5 text-amber-200" />;
-            case "function":
-                return <SquareFunction className="w-5 h-5 text-stone-200" />;
-            case "signal":
-                return <Radio className="w-5 h-5 text-slate-200" />;
-            default:
-                return <SquareFunction className="w-5 h-5 text-gray-200" />;
-        }
+        const nodeInfo = getBasisNodeInfo(basisType);
+        const Icon = nodeInfo.icon;
+        return <Icon className={`w-5 h-5 ${nodeInfo.iconColor || ""}`} />;
     };
     
     const getBorderColor = () => {
-        switch (basisType) {
-            case "team":
-                return "border-emerald-500";
-            case "display":
-                return "border-amber-500";
-            case "function":
-                return "border-stone-500";
-            case "signal":
-                return "border-slate-400";
-            default:
-                return "border-gray-500";
-        }
+        return getBasisNodeInfo(basisType).borderColor;
     };
     
     const getBgColor = () => {
-        switch (basisType) {
-            case "team":
-                return "bg-emerald-500/50";
-            case "display":
-                return "bg-amber-500/50";
-            case "function":
-                return "bg-stone-500/50";
-            case "signal":
-                return "bg-slate-400/50";
-            default:
-                return "bg-gray-500/50";
-        }
+        return getBasisNodeInfo(basisType).bgColor;
     };
     
     const incompleteIssues: string[] = [];
     if (!basisNodeId || basisNodeId === "") incompleteIssues.push("Basis node not set");
     
     return (
+        <Tooltip>
+            <TooltipTrigger asChild>
     	<div
     		className={`w-[200px] h-[40px] relative`}
     		onClick={() => onNodeClick?.(node.nodeId)}
@@ -131,12 +104,17 @@ function ActionNode({ data }: { data: ActionNodeData }) {
                         }
                     }}
                 >
-                    <div className="w-6 h-6 rounded-full bg-m-white/50 flex items-center justify-center cursor-pointer opacity-0 hover:opacity-100 transition-opacity">
-                        <Plus className="w-4 h-4 text-m-black" />
+                    <div className="w-6 h-6 rounded-full bg-slate-300 border border-slate-200 flex items-center justify-center cursor-pointer hover:scale-110 transition-transform">
+                        <Plus className="w-4 h-4 text-gray-700" />
                     </div>
                 </div>
             )}
         </div>
+            </TooltipTrigger>
+            <TooltipContent>
+                <p>{NODE_INFO.action.shortDescription}</p>
+            </TooltipContent>
+        </Tooltip>
     );
 }
 

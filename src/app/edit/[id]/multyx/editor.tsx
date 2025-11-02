@@ -12,14 +12,16 @@ import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "~/app/components/ui/dialog";
 import { Input } from "~/app/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/app/components/ui/select";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "~/app/components/ui/tooltip";
 import { MultyxTypeToColor } from "./utils";
 import { useEditor } from "./reducer/provider";
 import ModalOverlay from "./modals/modaloverlay";
 import ModalContent from "./modals/modalcontent";
 import useWindowDimensions from "~/app/components/hooks/use-window";
 import type { WorkspaceTriggerCondition, WorkspaceNode, BasisNodeType, BasisNode } from "./reducer/types";
-import { isBasisNode } from "./utils";
+import { isBasisNode, isWorkflowNode } from "./utils";
 import OrphanedNodeCreator from "./components/orphanednodecreator";
+import { NODE_INFO } from "./nodes/nodeInfo";
 
 // Helper function to format trigger condition as a readable string (node names only)
 function formatTriggerCondition(
@@ -216,33 +218,42 @@ export function MainEditor() {
                         {/* Active Basis Nodes */}
                         <div className="flex-shrink-0 border-t border-m-primary-light/50 bg-m-primary/50">
                             <div className="flex items-center gap-2 p-2">
-                                <ScrollArea className="flex-1">
-                                    <div className="flex gap-1">
-                                        {Object.entries(state.nodes).map(([nodeId, node]) => {
-                                            if (!node || !isBasisNode(node.nodeType)) return null;
-                                            
-                                            const sysType = node.nodeType.charAt(0).toUpperCase() + node.nodeType.slice(1);
-                                            
-                                            return (
-                                                <div
-                                                    key={nodeId}
-                                                    className={`flex items-center gap-1 px-3 py-1 rounded-sm text-sm border ${MultyxTypeToColor(sysType, ["bg", "border", "text"])}`}
-                                                >
-                                                    <span>{node.nodeName}</span>
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        className="h-4 w-4 hover:bg-m-primary-black/70"
-                                                        onClick={() => editor.closeNode(nodeId)}
-                                                    >
-                                                        <X className="w-3 h-3" />
-                                                    </Button>
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                    <ScrollBar orientation="horizontal" className="h-1 mt-1" />
-                                </ScrollArea>
+                                <TooltipProvider>
+                                    <ScrollArea className="flex-1">
+                                        <div className="flex gap-1">
+                                            {Object.entries(state.nodes).map(([nodeId, node]) => {
+                                                if (!node || !isBasisNode(node.nodeType)) return null;
+                                                
+                                                const sysType = node.nodeType.charAt(0).toUpperCase() + node.nodeType.slice(1);
+                                                const nodeInfo = NODE_INFO[node.nodeType];
+                                                
+                                                return (
+                                                    <Tooltip key={nodeId}>
+                                                        <TooltipTrigger asChild>
+                                                            <div
+                                                                className={`flex items-center gap-1 px-3 py-1 rounded-sm text-sm border ${MultyxTypeToColor(sysType, ["bg", "border", "text"])}`}
+                                                            >
+                                                                <span>{node.nodeName}</span>
+                                                                <Button
+                                                                    variant="ghost"
+                                                                    size="icon"
+                                                                    className="h-4 w-4 hover:bg-m-primary-black/70"
+                                                                    onClick={() => editor.closeNode(nodeId)}
+                                                                >
+                                                                    <X className="w-3 h-3" />
+                                                                </Button>
+                                                            </div>
+                                                        </TooltipTrigger>
+                                                        <TooltipContent>
+                                                            <p>{nodeInfo?.shortDescription || node.nodeType}</p>
+                                                        </TooltipContent>
+                                                    </Tooltip>
+                                                );
+                                            })}
+                                        </div>
+                                        <ScrollBar orientation="horizontal" className="h-1 mt-1" />
+                                    </ScrollArea>
+                                </TooltipProvider>
                             </div>
                         </div>
                     </div>

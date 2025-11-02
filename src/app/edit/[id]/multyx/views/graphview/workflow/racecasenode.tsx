@@ -2,9 +2,12 @@
 
 import { memo } from "react";
 import { Handle, Position } from '@xyflow/react';
-import { Timer, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import type { NodeProps } from '@xyflow/react';
 import type { WorkspaceNode } from "../../../reducer/types";
+import { TypeToBgColor, TypeToBorderColor } from "../../../utils";
+import { NODE_INFO } from "../../../nodes/nodeInfo";
+import { Tooltip, TooltipContent, TooltipTrigger } from "~/app/components/ui/tooltip";
 
 interface RaceCaseNodeData {
     node: WorkspaceNode<"raceCase">;
@@ -25,12 +28,17 @@ function RaceCaseNode({ data }: { data: RaceCaseNodeData } & NodeProps) {
     const hasIncomingConnections = edges.some((edge: any) => edge.target === node.nodeId);
     
     return (
+        <Tooltip>
+            <TooltipTrigger asChild>
         <div className="w-[160px] h-[40px]">
             <Handle type="target" position={Position.Top} id="case" className="w-3 h-3 bg-white" />
             
-            <div className="flex flex-row h-full w-full bg-slate-500/10 rounded-lg border-2 border-orange-500/50">
-                <div className="w-14 flex items-center justify-center bg-orange-500/20">
-                    <Timer className="w-5 h-5 text-orange-200" />
+            <div className={`flex flex-row h-full w-full bg-slate-500/10 rounded-lg border-2 ${TypeToBorderColor("RaceCase")}`}>
+                <div className={`w-14 flex items-center justify-center ${TypeToBgColor("RaceCase")}`}>
+                    {(() => {
+                        const Icon = NODE_INFO.raceCase.icon;
+                        return <Icon className={`w-5 h-5 ${NODE_INFO.raceCase.iconColor || ""}`} />;
+                    })()}
                 </div>
                 <div className="flex items-center px-2 bg-slate-700/50 flex-1">
                     <div className="text-xs text-slate-400 font-medium truncate">
@@ -52,12 +60,17 @@ function RaceCaseNode({ data }: { data: RaceCaseNodeData } & NodeProps) {
                         }
                     }}
                 >
-                    <div className="w-6 h-6 rounded-full bg-m-white/50 flex items-center justify-center cursor-pointer opacity-0 hover:opacity-100 transition-opacity">
-                        <Plus className="w-4 h-4 text-m-black" />
+                    <div className="w-6 h-6 rounded-full bg-slate-300 border border-slate-200 flex items-center justify-center cursor-pointer hover:scale-110 transition-transform">
+                        <Plus className="w-4 h-4 text-gray-700" />
                     </div>
                 </div>
             )}
         </div>
+            </TooltipTrigger>
+            <TooltipContent>
+                <p>{NODE_INFO.raceCase.shortDescription}</p>
+            </TooltipContent>
+        </Tooltip>
     );
 }
 

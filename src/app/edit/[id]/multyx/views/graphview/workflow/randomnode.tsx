@@ -1,7 +1,8 @@
 import { Handle, Position } from "@xyflow/react";
 import { WorkspaceNode } from "../../../reducer/types";
-import { Dice5 } from "lucide-react";
 import { TypeToBgColor, TypeToBorderColor } from "../../../utils";
+import { NODE_INFO } from "../../../nodes/nodeInfo";
+import { Tooltip, TooltipContent, TooltipTrigger } from "~/app/components/ui/tooltip";
 
 interface RandomNodeData {
     node: WorkspaceNode<"random">;
@@ -14,6 +15,8 @@ export default function RandomNode({ data }: { data: RandomNodeData }) {
     const randomNode = node.node;
 
     return (
+        <Tooltip>
+            <TooltipTrigger asChild>
         <div className="relative">
             {/* Main Race Node */}
             <div
@@ -25,7 +28,10 @@ export default function RandomNode({ data }: { data: RandomNodeData }) {
                 <div className={`flex flex-row h-full bg-slate-500/10 rounded-lg border-2 ${TypeToBorderColor("Random")}`}>
                     {/* Part 1: Node name (left, colored) */}
                     <div className={`w-14 flex items-center justify-center cursor-pointer transition-all hover:shadow-xl ${TypeToBgColor("Random")} ${TypeToBorderColor("Random")}`}>
-                        <Dice5 className="w-5 h-5 text-teal-200" />
+                        {(() => {
+                            const Icon = NODE_INFO.random.icon;
+                            return <Icon className={`w-5 h-5 ${NODE_INFO.random.iconColor || ""}`} />;
+                        })()}
                     </div>
                     
                     {/* Part 3: Context block (milliseconds) */}
@@ -52,12 +58,17 @@ export default function RandomNode({ data }: { data: RandomNodeData }) {
                             openCreateMenu?.(rect.left + rect.width / 2, rect.bottom, node.nodeId);
                         }}
                     >
-                        <div className="w-6 h-6 rounded-full bg-m-white/50 flex items-center justify-center cursor-pointer opacity-0 hover:opacity-100 transition-opacity">
+                        <div className="w-6 h-6 rounded-full bg-slate-300 border border-slate-200 flex items-center justify-center cursor-pointer hover:scale-110 transition-transform">
                             +
                         </div>
                     </div>
                 )}
             </div>
         </div>
+            </TooltipTrigger>
+            <TooltipContent>
+                <p>{NODE_INFO.random.shortDescription}</p>
+            </TooltipContent>
+        </Tooltip>
     );
 }
