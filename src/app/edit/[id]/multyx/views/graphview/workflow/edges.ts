@@ -188,6 +188,12 @@ export function extractWorkflowEdges(
                     createEdge(node.nodeId, scriptNode.then, '#ffffff', 'then', 'then', node.nodeId, openCreateMenu);
                 }
                 break;
+            case 'action':
+                const actionNode = node.node;
+                if (actionNode.then) {
+                    createEdge(node.nodeId, actionNode.then, '#ffffff', 'then', 'then', node.nodeId, openCreateMenu);
+                }
+                break;
         }
     });
     

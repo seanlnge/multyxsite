@@ -40,7 +40,7 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
             visible: true, 
             x, 
             y, 
-            sourceNodeId: targetNodeId ? null : sourceNodeId,
+            sourceNodeId: sourceNodeId,
             targetNodeId: targetNodeId || null
         });
     };
@@ -203,16 +203,15 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
         </ReactFlow>
         
         {/* Create Menu */}
-        {createMenuState.visible && (createMenuState.sourceNodeId || createMenuState.targetNodeId) && (
-            <CreateMenu
-                initiatorId={initiatorId}
-                x={createMenuState.x}
-                y={createMenuState.y}
-                sourceNodeId={createMenuState.sourceNodeId || ""}
-                targetNodeId={createMenuState.targetNodeId}
-                onClose={closeCreateMenu}
-            />
-        )}
+        <CreateMenu
+            initiatorId={initiatorId}
+            x={createMenuState.x}
+            y={createMenuState.y}
+            sourceNodeId={createMenuState.sourceNodeId || ""}
+            targetNodeId={createMenuState.targetNodeId}
+            onClose={closeCreateMenu}
+            open={createMenuState.visible && !!createMenuState.sourceNodeId}
+        />
     </>
     );
 }

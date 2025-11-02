@@ -128,7 +128,7 @@ export function createSwitchCaseNode(
     };
 }
 
-export function createWorkflowNode(nodeType: WorkflowNodeType, workspaceId: number, then?: string, nodeName?: string): WorkflowNode | undefined {
+export function createWorkflowNode(nodeType: WorkflowNodeType, workspaceId: number, then?: string, nodeName?: string, config?: any): WorkflowNode | undefined {
     const nodeId = randomUUID();
     
     switch(nodeType) {
@@ -139,9 +139,9 @@ export function createWorkflowNode(nodeType: WorkflowNodeType, workspaceId: numb
             workspaceId,
             node: {
                 nodeName: nodeName ?? "Call",
-                functionUuid: "",
+                functionUuid: config?.functionUuid ?? "",
                 arguments: [],
-                context: { type: "any", name: "Return" },
+                context: config?.context !== undefined ? config.context : { type: "any", name: "Return" },
                 then: then
             }
         } as WorkflowNode<"call">;
@@ -153,7 +153,7 @@ export function createWorkflowNode(nodeType: WorkflowNodeType, workspaceId: numb
             workspaceId,
             node: {
                 nodeName: nodeName ?? "Switch",
-                expression: "",
+                expression: config?.expression ?? "",
                 cases: []
             }
         } as WorkflowNode<"switch">;
@@ -165,7 +165,7 @@ export function createWorkflowNode(nodeType: WorkflowNodeType, workspaceId: numb
             workspaceId,
             node: {
                 nodeName: nodeName ?? "Race",
-                context: { type: "number", name: "Time" },
+                context: config?.context ?? { type: "number", name: "Time" },
                 cases: []
             }
         } as WorkflowNode<"race">;
@@ -222,8 +222,8 @@ export function createWorkflowNode(nodeType: WorkflowNodeType, workspaceId: numb
             workspaceId,
             node: {
                 nodeName: nodeName ?? "Loop",
-                iterableExpression: "",
-                context: { name: "element", type: "any" },
+                iterableExpression: config?.iterableExpression ?? "",
+                context: config?.context ?? { name: "element", type: "any" },
                 body: undefined,
                 then: undefined,
             }
@@ -236,7 +236,7 @@ export function createWorkflowNode(nodeType: WorkflowNodeType, workspaceId: numb
             workspaceId,
             node: {
                 nodeName: nodeName ?? "If",
-                expression: "",
+                expression: config?.expression ?? "",
                 then: undefined,
             }
         } as WorkflowNode<"if">;
@@ -248,7 +248,7 @@ export function createWorkflowNode(nodeType: WorkflowNodeType, workspaceId: numb
             workspaceId,
             node: {
                 nodeName: nodeName ?? "Director",
-                displayId: "",
+                displayId: config?.displayId ?? "",
                 then: undefined,
             }
         } as WorkflowNode<"director">;
@@ -263,7 +263,7 @@ export function createWorkflowNode(nodeType: WorkflowNodeType, workspaceId: numb
                 node: {
                     nodeName: nodeName ?? "Script",
                     code: { uuid: codeUuid, references: [], language: "ts", async: false },
-                    context: { name: "Result", type: "any" },
+                    context: config?.context !== undefined ? config.context : { name: "Result", type: "any" },
                     then: then,
                 }
             } as WorkflowNode<"script">;
@@ -279,7 +279,8 @@ export function createActionNode(
     basisNodeName: string,
     actionType: string,
     workspaceId: number,
-    nodeName?: string
+    nodeName?: string,
+    config?: any
 ): { node: WorkspaceNode<"action"> | undefined, codes: WorkspaceCode[] } {
     const nodeId = randomUUID();
     
@@ -289,8 +290,13 @@ export function createActionNode(
         contextType = "Client";
     }
     
-    // Create default context if needed
-    const context = contextType !== "void" ? { name: "result", type: contextType } : undefined;
+    // Create default context if needed, or use config if provided
+    let context: { name: string; type: string } | undefined;
+    if (config?.context !== undefined) {
+        context = config.context;
+    } else if (contextType !== "void") {
+        context = { name: "result", type: contextType };
+    }
     
     return {
         node: {

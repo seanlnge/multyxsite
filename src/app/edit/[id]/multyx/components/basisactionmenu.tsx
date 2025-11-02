@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useEffect } from "react";
+import React from "react";
+import { HoverCard, HoverCardTrigger, HoverCardContent } from "~/app/components/ui/hover-card";
 import { useEditor } from "../reducer/provider";
 
 const ACTIONS_BY_TYPE: Record<string, string[]> = {
@@ -21,32 +22,19 @@ const ACTION_LABELS: Record<string, string> = {
 
 interface BasisActionMenuProps {
     basisType: "team" | "display" | "function" | "signal";
-    onClose: () => void;
+    children: React.ReactNode;
 }
 
-export default function BasisActionMenu({ basisType, onClose }: BasisActionMenuProps) {
+export default function BasisActionMenu({ basisType, children }: BasisActionMenuProps) {
     const { state, editor } = useEditor();
-    const menuRef = useRef<HTMLDivElement>(null);
-    
-    // Close menu when clicking outside
-    useEffect(() => {
-        const handleClickOutside = (event: MouseEvent) => {
-            if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-                onClose();
-            }
-        };
-        
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, [onClose]);
     
     const handleActionClick = (actionType: string) => {
         if (!state.activeWorkflow) return;
-        
+
         // Get all basis nodes of this type
         const basisNodes = Object.values(state.nodes).filter(n => n.nodeType === basisType);
         if (basisNodes.length === 0) return;
-        
+
         // Use the first available basis node (or we could let user select)
         const firstBasisNode = basisNodes[0];
         if (!firstBasisNode) return;
@@ -60,79 +48,67 @@ export default function BasisActionMenu({ basisType, onClose }: BasisActionMenuP
             // Create an action node for other actions
             editor.createActionNode(basisType, firstBasisNode.nodeId, actionType, state.activeWorkflow);
         }
-        
-        onClose();
     };
     
     // Get actions for this basis type
     const actions = ACTIONS_BY_TYPE[basisType] || [];
     
-    // Special handling for function and display
-    if (basisType === "function") {
-        return (
-            <div
-                ref={menuRef}
-                onMouseLeave={onClose}
-                className="absolute left-full ml-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg py-2 min-w-48 z-50"
-            >
-                <div className="px-3 py-2 border-b border-gray-200 dark:border-gray-700">
-                    <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100">Function Actions</h3>
-                </div>
-                <button
-                    onClick={() => handleActionClick("Call")}
-                    className="w-full px-3 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-3 text-sm"
-                >
-                    Call
-                </button>
-            </div>
-        );
-    }
-    
-    if (basisType === "display") {
-        return (
-            <div
-                ref={menuRef}
-                onMouseLeave={onClose}
-                className="absolute left-full ml-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg py-2 min-w-48 z-50"
-            >
-                <div className="px-3 py-2 border-b border-gray-200 dark:border-gray-700">
-                    <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100">Display Actions</h3>
-                </div>
-                <button
-                    onClick={() => handleActionClick("Director")}
-                    className="w-full px-3 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-3 text-sm"
-                >
-                    Director
-                </button>
-            </div>
-        );
-    }
-    
-    if (actions.length === 0) {
-        return null;
+    // Don't render menu if no actions
+    if (!(basisType === "function" || basisType === "display") && actions.length === 0) {
+        return <>{children}</>;
     }
     
     return (
-        <div
-            ref={menuRef}
-            onMouseLeave={onClose}
-            className="absolute left-full ml-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg py-2 min-w-48 z-50"
-        >
-            <div className="px-3 py-2 border-b border-gray-200 dark:border-gray-700">
-                <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                    {basisType.charAt(0).toUpperCase() + basisType.slice(1)} Actions
-                </h3>
-            </div>
-            {actions.map((action) => (
-                <button
-                    key={action}
-                    onClick={() => handleActionClick(action)}
-                    className="w-full px-3 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-3 text-sm"
-                >
-                    {ACTION_LABELS[action] || action}
-                </button>
-            ))}
-        </div>
+        <HoverCard openDelay={0} closeDelay={100}>
+            <HoverCardTrigger asChild>
+                {children}
+            </HoverCardTrigger>
+            <HoverCardContent 
+                side="left"
+                align="start"
+                sideOffset={8}
+                className="min-w-48 p-0"
+            >
+                {/* Header */}
+                <div className="px-3 py-2 border-b border-border">
+                    <h3 className="text-sm font-medium">
+                        {basisType === "function" 
+                            ? "Function Actions"
+                            : basisType === "display"
+                            ? "Display Actions"
+                            : `${basisType.charAt(0).toUpperCase() + basisType.slice(1)} Actions`}
+                    </h3>
+                </div>
+                
+                {/* Actions */}
+                {basisType === "function" && (
+                    <button
+                        onClick={() => handleActionClick("Call")}
+                        className="w-full px-3 py-2 text-left hover:bg-accent flex items-center gap-3 text-sm"
+                    >
+                        Call
+                    </button>
+                )}
+                
+                {basisType === "display" && (
+                    <button
+                        onClick={() => handleActionClick("Director")}
+                        className="w-full px-3 py-2 text-left hover:bg-accent flex items-center gap-3 text-sm"
+                    >
+                        Director
+                    </button>
+                )}
+                
+                {actions.map((action) => (
+                    <button
+                        key={action}
+                        onClick={() => handleActionClick(action)}
+                        className="w-full px-3 py-2 text-left hover:bg-accent flex items-center gap-3 text-sm"
+                    >
+                        {ACTION_LABELS[action] || action}
+                    </button>
+                ))}
+            </HoverCardContent>
+        </HoverCard>
     );
 }
-

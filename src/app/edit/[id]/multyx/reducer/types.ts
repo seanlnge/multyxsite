@@ -63,6 +63,19 @@ export type WorkspaceCode = {
     async: boolean;
 }
 
+// Configuration types for node creation
+export type WorkflowNodeConfig = {
+    functionUuid?: string;
+    expression?: string;
+    displayId?: string;
+    iterableExpression?: string;
+    context?: { name: string; type: string } | null;
+};
+
+export type ActionNodeConfig = {
+    context?: { name: string; type: string } | null;
+};
+
 export type WorkflowTab = {
     initiatorId: string; // trigger or receiver nodeId
     initiatorName: string;
@@ -124,9 +137,9 @@ export type EditorStateAPI = {
     delete: (nodeId: string) => void;
     closeNode: (nodeId: string) => void;
     createBasisNode: (nodeType: BasisNodeType, nodeName: string) => void;
-    createWorkflowNode: (nodeType: WorkflowNodeType, then: string | undefined, initiatorId: string, from?: string, insertBetween?: { sourceId: string, targetId: string }) => void;
+    createWorkflowNode: (nodeType: WorkflowNodeType, then: string | undefined, initiatorId: string, from?: string, insertBetween?: { sourceId: string, targetId: string }, config?: WorkflowNodeConfig) => void;
     createWorkflowInitiator: (nodeType: "trigger" | "receiver", nodeName: string) => void;
-    createActionNode: (basisType: "team" | "display" | "function" | "signal", basisNode: string, actionType: string, initiatorId: string) => void;
+    createActionNode: (basisType: "team" | "display" | "function" | "signal", basisNode: string, actionType: string, initiatorId: string, config?: ActionNodeConfig) => void;
     updateNode: (nodeId: string, node: Partial<WorkspaceNode>) => void;
     updateCode: (codeUuid: string, code: Partial<WorkspaceCode>) => void;
 
@@ -182,9 +195,9 @@ export type EditorAction =
     | { type: "saved" }
     | { type: "delete"; payload: string }
     | { type: "createBasisNode"; payload: { nodeType: BasisNodeType; nodeName: string } }
-    | { type: "createWorkflowNode"; payload: { nodeType: WorkflowNodeType; then: string | undefined; initiatorId: string; from?: string; insertBetween?: { sourceId: string; targetId: string } } }
+    | { type: "createWorkflowNode"; payload: { nodeType: WorkflowNodeType; then: string | undefined; initiatorId: string; from?: string; insertBetween?: { sourceId: string; targetId: string }; config?: WorkflowNodeConfig } }
     | { type: "createWorkflowInitiator"; payload: { nodeType: "trigger" | "receiver"; nodeName: string } }
-    | { type: "createActionNode"; payload: { basisType: "team" | "display" | "function" | "signal"; basisNode: string; actionType: string; initiatorId: string } }
+    | { type: "createActionNode"; payload: { basisType: "team" | "display" | "function" | "signal"; basisNode: string; actionType: string; initiatorId: string; config?: ActionNodeConfig } }
     | { type: "openNode"; payload?: string }
     | { type: "closeNode"; payload: string }
     | { type: "toggleModal"; payload?: boolean }

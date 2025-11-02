@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Button } from "~/app/components/ui/button";
 import { Braces, Timer, GitBranch, SquareFunction, Monitor, Radio, Users } from "lucide-react";
 import { MultyxTypeToColor } from "../utils";
@@ -28,7 +27,6 @@ const WORKFLOW_NODE_TYPES = [
 
 export default function OrphanedNodeCreator() {
     const { state, editor } = useEditor();
-    const [hoveredBasisType, setHoveredBasisType] = useState<string | null>(null);
     
     const handleWorkflowNodeClick = (nodeType: string) => {
         if (!state.activeWorkflow) return;
@@ -45,23 +43,14 @@ export default function OrphanedNodeCreator() {
                         const sysType = basisNode.type.charAt(0).toUpperCase() + basisNode.type.slice(1);
                         
                         return (
-                            <div key={basisNode.type} className="relative">
+                            <BasisActionMenu key={basisNode.type} basisType={basisNode.type}>
                                 <Button
                                     size="icon"
                                     className={`w-10 h-10 text-m-black dark:text-m-white flex flex-col justify-center items-center gap-0 rounded-sm relative border ${MultyxTypeToColor(sysType, ["bg", "border"])} hover:scale-105 transition-transform`}
-                                    onMouseEnter={() => setHoveredBasisType(basisNode.type)}
-                                    onMouseLeave={() => setHoveredBasisType(null)}
                                 >
                                     <Icon className="w-5 h-5" />
                                 </Button>
-                                
-                                {hoveredBasisType === basisNode.type && (
-                                    <BasisActionMenu
-                                        basisType={basisNode.type}
-                                        onClose={() => setHoveredBasisType(null)}
-                                    />
-                                )}
-                            </div>
+                            </BasisActionMenu>
                         );
                     })}
                 </div>
