@@ -29,7 +29,7 @@ export function EditFooter(props: { game: Game }) {
 
     return <>
         <div className="h-12" />
-        <footer className="transition-all duration-200 fixed border-t-2 bottom-0 w-full bg-m-accent-ultrashallow dark:bg-m-black dark:text-m-white flex flex-col text-sm">
+        <footer className="transition-all duration-200 fixed bottom-0 w-full bg-m-accent-ultrashallow dark:bg-m-black dark:text-m-white flex flex-col text-sm">
             <div className="cursor-pointer flex flex-row justify-between items-center h-12" onClick={() => setOpen(!open)}>
                 <div className="gap-6 ml-4 mr-auto flex flex-row">
                     <Button variant="ghost" onClick={e => {

@@ -1,0 +1,108 @@
+"use client";
+
+import { Editor } from "@monaco-editor/react";
+import type { Monaco } from "@monaco-editor/react";
+import type { editor } from "monaco-editor";
+import { useEffect, useMemo, useRef } from "react";
+import { setupMultyxMonaco } from "~/app/edit/[id]/multyx/code/code";
+import type { WorkspaceNode } from "~/app/edit/[id]/multyx/reducer/types";
+
+type Language = 'ts' | 'js' | 'html' | 'css';
+
+export interface SingleLineCodeEditorProps {
+    value: string;
+    language: Language;
+    isAsync?: boolean;
+    onChange: (value: string) => void;
+    allowedNodeIds: string[];
+    nodesMap: Record<string, WorkspaceNode>;
+    className?: string;
+}
+
+export default function SingleLineCodeEditor(props: SingleLineCodeEditorProps) {
+    const { value, language, isAsync, onChange, allowedNodeIds, nodesMap, className } = props;
+    const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
+    const monacoRef = useRef<Monaco | null>(null);
+    const setupRef = useRef<{ update: (opts?: { allowedNodeIds?: string[]; nodesMap?: Record<string, WorkspaceNode>; isAsync?: boolean }) => void } | null>(null);
+
+    const monacoLanguage = useMemo(() => {
+        return language === 'ts' ? 'typescript' : language === 'js' ? 'javascript' : language;
+    }, [language]);
+
+    const sanitize = (text: string) => text.replace(/\r?\n/g, " ");
+
+    const onMount = (instance: editor.IStandaloneCodeEditor, monaco: Monaco) => {
+        editorRef.current = instance;
+        monacoRef.current = monaco;
+
+        // Enforce single-line behavior
+        instance.onKeyDown((e) => {
+            const Enter = monaco.KeyCode.Enter;
+            if (e.keyCode === Enter) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+        });
+
+        instance.onDidPaste(() => {
+            const model = instance.getModel();
+            if (!model) return;
+            const text = model.getValue();
+            const cleaned = sanitize(text);
+            if (cleaned !== text) model.setValue(cleaned);
+        });
+
+        // Shared setup
+        setupRef.current = setupMultyxMonaco(instance, monaco, {
+            language,
+            isAsync,
+            allowedNodeIds,
+            nodesMap
+        });
+    };
+
+    // Update declarations and diagnostics when inputs change
+    useEffect(() => {
+        if (!setupRef.current) return;
+        setupRef.current.update({ allowedNodeIds, nodesMap, isAsync });
+    }, [allowedNodeIds, nodesMap, isAsync]);
+
+    return (
+        <Editor
+            className={"!z-0 w-full " + (className ?? "")}
+            theme={document.documentElement.classList.contains("dark") ? "nightowl" : "vs"}
+            options={{
+                lineNumbers: "off",
+                glyphMargin: false,
+                folding: false,
+                minimap: { enabled: false },
+                scrollbar: { vertical: "hidden", horizontal: "hidden" },
+                wordWrap: "off",
+                lineDecorationsWidth: 0,
+                lineNumbersMinChars: 0,
+                overviewRulerLanes: 0,
+                overviewRulerBorder: false,
+                renderLineHighlight: "none",
+                automaticLayout: true,
+                cursorStyle: "line",
+                fontSize: 12,
+                padding: { top: 4, bottom: 2 },
+                tabSize: 2,
+            }}
+            height={28}
+            language={monacoLanguage}
+            value={value}
+            onMount={onMount}
+            onChange={(code) => {
+                const v = sanitize(code ?? "");
+                if (v !== (code ?? "")) {
+                    const model = editorRef.current?.getModel();
+                    model?.setValue(v);
+                }
+                onChange(v);
+            }}
+        />
+    );
+}
+
+

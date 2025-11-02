@@ -147,7 +147,12 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
     };
 
     const handleSave = () => {
-        editor.updateClientController(node.nodeId, selectedInputs);
+        editor.updateNode(node.nodeId, {
+            node: {
+                ...currentNode.node,
+                controller: selectedInputs
+            }
+        });
         setIsDialogOpen(false);
     };
 
@@ -167,7 +172,12 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
 
     // Schema modal handlers
     const handleSchemaSave = () => {
-        editor.updateClientSchema(node.nodeId, schemaCode);
+        editor.updateNode(node.nodeId, {
+            node: {
+                ...currentNode.node,
+                schema: schemaCode
+            }
+        });
         setIsSchemaDialogOpen(false);
     };
     
@@ -212,7 +222,7 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
             </div>
             
             <div className="flex flex-col h-full w-full gap-2">
-                <Accordion type="multiple" className="w-full mt-auto" defaultValue={["schema", "events", "controller"]}>
+                <Accordion type="multiple" className="w-full mt-auto" defaultValue={["schema", "controller"]}>
                     <AccordionItem value="schema">
                         <AccordionTrigger className="font-semibold text-lg">Schema</AccordionTrigger>
                         <AccordionContent>
@@ -289,33 +299,6 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
                                     )}
                                 </div>
                             </div>
-                        </AccordionContent>
-                    </AccordionItem>
-                    <AccordionItem value="events">
-                        <AccordionTrigger className="font-semibold text-lg">Events</AccordionTrigger>
-                        <AccordionContent>
-                            <ScrollArea>
-                                <div className="flex flex-col gap-2 p-2 rounded-sm bg-m-primary-shallow/20">
-                                    <div className="flex flex-row gap-2 items-center justify-between p-1 pl-2 rounded-sm border bg-m-primary-shallow/20 border-m-primary-light/50">
-                                        <span className="text-sm font-medium">Join</span>
-                                        <Button variant="ghost" size="icon" className="hover:bg-blue-500/10 ml-auto" onClick={() => editor.openCode(currentNode.node.join.uuid)}>
-                                            <Pencil className="w-4 h-4 text-blue-500" />
-                                        </Button>
-                                    </div>
-                                    <div className="flex flex-row gap-2 items-center justify-between p-1 pl-2 rounded-sm border bg-m-primary-shallow/20 border-m-primary-light/50">
-                                        <span className="text-sm font-medium">Leave</span>
-                                        <Button variant="ghost" size="icon" className="hover:bg-blue-500/10 ml-auto" onClick={() => editor.openCode(currentNode.node.leave.uuid)}>
-                                            <Pencil className="w-4 h-4 text-blue-500" />
-                                        </Button>
-                                    </div>
-                                    <div className="flex flex-row gap-2 items-center justify-between p-1 pl-2 rounded-sm border bg-m-primary-shallow/20 border-m-primary-light/50">
-                                        <span className="text-sm font-medium">Update</span>
-                                        <Button variant="ghost" size="icon" className="hover:bg-blue-500/10 ml-auto" onClick={() => editor.openCode(currentNode.node.update.uuid)}>
-                                            <Pencil className="w-4 h-4 text-blue-500" />
-                                        </Button>
-                                    </div>
-                                </div>    
-                            </ScrollArea>
                         </AccordionContent>
                     </AccordionItem>
                     
@@ -446,7 +429,12 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
                                                         className="hover:bg-red-500/10"
                                                         onClick={() => {
                                                             const updatedController = currentNode.node.controller.filter(i => i !== input);
-                                                            editor.updateClientController(node.nodeId, updatedController);
+                                                            editor.updateNode(node.nodeId, {
+                                                                node: {
+                                                                    ...currentNode.node,
+                                                                    controller: updatedController
+                                                                }
+                                                            });
                                                         }}
                                                     >
                                                         <Trash2 className="w-4 h-4 text-red-500" />

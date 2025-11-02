@@ -1,10 +1,10 @@
 import type { Merge, WorkspaceNode } from "~/server/db/schema";
 import crypto from "crypto";
-import type { WorkspaceTriggerCondition, WorkspaceTrigger, WorkspaceTeam, WorkspaceState, WorkspaceFunction, WorkspaceDisplay, WorkspaceClient, WorkspaceSignal } from "./types";
+import type { WorkspaceTriggerCondition, WorkspaceTrigger, WorkspaceTeam, WorkspaceState, WorkspaceFunction, WorkspaceDisplay, WorkspaceClient, WorkspaceSignal, WorkspaceGroup } from "./types";
 
-type TemplateNode = Merge<(WorkspaceTrigger | WorkspaceTeam | WorkspaceState | WorkspaceFunction | WorkspaceDisplay | WorkspaceClient | WorkspaceSignal) & {
+type TemplateNode = Merge<(WorkspaceTrigger | WorkspaceTeam | WorkspaceState | WorkspaceFunction | WorkspaceDisplay | WorkspaceClient | WorkspaceSignal | WorkspaceGroup) & {
     localId: string,
-    nodeType: "trigger" | "team" | "state" | "function" | "display" | "client" | "signal",
+    nodeType: "trigger" | "team" | "state" | "function" | "display" | "client" | "signal" | "group",
     nodeName: string,
     settings?: Record<string, unknown>;
 }>[];
@@ -596,6 +596,13 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
             node.node = {
                 typeString: templateSignal.typeString
             };
+        } else if(templateNode.nodeType == "group") {
+            const templateGroup = templateNode as WorkspaceGroup;
+            node.node = {
+                description: templateGroup.description,
+                title: templateGroup.title,
+                references: templateGroup.references
+            };
         }
 
         // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-assignment
@@ -633,6 +640,9 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
         } else if(node.nodeType == "display") {
             const displayNode = node.node as WorkspaceDisplay;
             displayNode.code.references = displayNode.code.references.map(reference => localIdToNode[reference]?.nodeId ?? reference);
+        } else if(node.nodeType == "group") {
+            const groupNode = node.node as WorkspaceGroup;
+            groupNode.references = groupNode.references.map(reference => localIdToNode[reference]?.nodeId ?? reference);
         }
     }
 

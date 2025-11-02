@@ -32,7 +32,12 @@ export default function SignalModal({ node }: { node: WorkspaceNode<"signal"> })
     // Update typeString in editor and local state
     const updateTypeString = (newTypeString: string) => {
         setTypeString(newTypeString);
-        editor.updateSignalTypeString(node.nodeId, newTypeString);
+        editor.updateNode(node.nodeId, {
+            node: {
+                ...node.node,
+                typeString: newTypeString
+            }
+        });
     };
 
     return (

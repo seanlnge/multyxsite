@@ -6,10 +6,18 @@ import type { WorkspaceNode } from "~/app/edit/[id]/multyx/reducer/types";
 import { useEffect, useState } from "react";
 import { Badge } from "~/app/components/ui/badge";
 import NodeNameEditor from "~/app/components/editor/nodenameeditor";
+import { Input } from "~/app/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "~/app/components/ui/popover";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import { Accordion, AccordionTrigger, AccordionContent, AccordionItem } from "~/app/components/ui/accordion";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "~/app/components/ui/tabs";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "~/app/components/ui/select";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -22,16 +30,21 @@ import {
     AlertDialogTrigger,
 } from "~/app/components/ui/alert-dialog";
 import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
+import { isWorkflowNode } from "../utils";
 
 type Condition = WorkspaceNode<"trigger">["node"]["condition"];
 
 const NodeName = (nodes: Record<string, WorkspaceNode>, uuid: string) => {
-    if(uuid == "client") return "Client";
     if(uuid == "multyx") return "Multyx";
-    return nodes[uuid]?.nodeName ?? uuid;
+    const node = nodes[uuid];
+    if(!node) return uuid;
+    return ("nodeName" in node ? node.nodeName : (node as any).nodeId) ?? uuid;
 }
 
 const getAvailableEvents = (nodes: Record<string, WorkspaceNode>, uuid: string) => {
+    // Support special globals
+    if (uuid === "multyx") return ["join", "leave", "update"];
+
     const node = nodes[uuid];
     if(!node) return [];
 
@@ -72,7 +85,7 @@ function ConditionBlock({ condition, nodes, nodeId, conditionPath }: {
         const allNodeNames = [
             // Team nodes first
             ...Object.entries(nodes)
-                .map(([uuid, node]) => ({ uuid, name: node.nodeName, type: node.nodeType })),
+                .map(([uuid, node]) => ({ uuid, name: ("nodeName" in node ? node.nodeName : (node as any).nodeId) ?? uuid, type: node.nodeType })),
             // Client and Multyx
             { uuid: "multyx", name: "Multyx", type: "multyx" },
         ];
@@ -358,11 +371,30 @@ function TruthTable({ condition, nodes }: { condition: Condition, nodes: Record<
 export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> }) {
     const { state, editor } = useEditor();
     
+    // Auto-add/remove Client context based on condition tree on mount/update
     useEffect(() => {
-        if(state.currentNode && state.currentNode.nodeId === node.nodeId && node.nodeType === "trigger") {
-            editor.openCode(node.node.code.uuid);
+        const hasClientReference = (cond: any): boolean => {
+            if (!cond) return false;
+            if (cond.uuid === "client") return true;
+            return hasClientReference(cond.and) || hasClientReference(cond.or);
+        };
+        const referencesClient = hasClientReference(node.node.condition);
+        if (referencesClient && !node.node.context) {
+            editor.updateNode(node.nodeId, {
+                node: {
+                    context: { name: "Client", type: "Client" }
+                } as any
+            });
         }
-    }, [node.node.code.uuid, state.currentNode, node.nodeId, node.nodeType, editor]);
+        if (!referencesClient && node.node.context) {
+            editor.updateNode(node.nodeId, {
+                node: {
+                    context: undefined
+                } as any
+            });
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [node.node.condition, node.node.context]);
     
     // If the node is not a trigger or the current node is not the node, return null
     if(!state.currentNode || node.nodeType != "trigger") return null;
@@ -375,10 +407,10 @@ export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> 
                 <h1 className="flex flex-row gap-2 items-center truncate">
                     <NodeNameEditor 
                         nodeId={state.currentNode.nodeId} 
-                        nodeName={state.currentNode.nodeName} 
+                        nodeName={"Trigger"}
                     >
                         <span className="text-2xl font-semibold">
-                            {state.currentNode.nodeName}
+                            Trigger
                         </span>
                     </NodeNameEditor>
                     <span className="text-gray-500 font-medium">Trigger</span>
@@ -393,7 +425,7 @@ export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> 
                         <AlertDialogHeader>
                             <AlertDialogTitle>Delete Node</AlertDialogTitle>
                             <AlertDialogDescription>
-                                Are you sure you want to delete &quot;{state.currentNode?.nodeName}&quot;? This action cannot be undone.
+                                Are you sure you want to delete &quot;Trigger&quot;? This action cannot be undone.
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
@@ -451,6 +483,87 @@ export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> 
                                 </div>
                             </TabsContent>
                         </Tabs>
+                    </AccordionContent>
+                </AccordionItem>
+                <AccordionItem value="context">
+                    <AccordionTrigger className="font-semibold text-lg">Context Block</AccordionTrigger>
+                    <AccordionContent>
+                        <div className="text-sm text-gray-600 mb-2">
+                            Context block contains data from Client node if any condition involves it
+                        </div>
+                        {node.node.context ? (
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="space-y-2">
+                                    <label htmlFor="context-name" className="text-sm font-medium">Context Name</label>
+                                    <Input
+                                        id="context-name"
+                                        value={node.node.context.name}
+                                        onChange={(e) => editor.updateNode(node.nodeId, {
+                                            node: {
+                                                ...node.node,
+                                                context: {
+                                                    name: e.target.value,
+                                                    type: node.node.context!.type
+                                                }
+                                            }
+                                        })}
+                                        placeholder="Client"
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <label htmlFor="context-type" className="text-sm font-medium">Context Type</label>
+                                    <Input
+                                        id="context-type"
+                                        value={node.node.context.type}
+                                        onChange={(e) => editor.updateNode(node.nodeId, {
+                                            node: {
+                                                ...node.node,
+                                                context: {
+                                                    name: node.node.context!.name,
+                                                    type: e.target.value
+                                                }
+                                            }
+                                        })}
+                                        placeholder="Client"
+                                    />
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="text-sm text-gray-500">
+                                No context block - add a condition involving Client node to enable this
+                            </div>
+                        )}
+                    </AccordionContent>
+                </AccordionItem>
+                <AccordionItem value="then">
+                    <AccordionTrigger className="font-semibold text-lg">Then</AccordionTrigger>
+                    <AccordionContent>
+                        <div className="text-sm text-gray-600 mb-2">
+                            Choose the next workflow step when this trigger's condition is true
+                        </div>
+                        <Select 
+                            value={node.node.then ?? "none"}
+                            onValueChange={(value) => editor.updateNode(node.nodeId, {
+                                node: {
+                                    ...node.node,
+                                    then: value === "none" ? undefined : value
+                                }
+                            })}
+                        >
+                            <SelectTrigger>
+                                <SelectValue placeholder="No next step (finish workflow)" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="none">No next step (finish workflow)</SelectItem>
+                                {Object.values(state.nodes)
+                                    .filter(n => isWorkflowNode(n.nodeType))
+                                    .map((workflowNode) => (
+                                        <SelectItem key={workflowNode.nodeId} value={workflowNode.nodeId}>
+                                            {workflowNode.nodeType.charAt(0).toUpperCase() + workflowNode.nodeType.slice(1)}
+                                        </SelectItem>
+                                    ))}
+                            </SelectContent>
+                        </Select>
                     </AccordionContent>
                 </AccordionItem>
             </Accordion>

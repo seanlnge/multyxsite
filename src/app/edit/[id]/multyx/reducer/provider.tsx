@@ -2,9 +2,9 @@
 
 import { createContext, useContext } from "react";
 import type { ReactNode } from "react";
-import { getAllCodes } from "~/app/edit/[id]/multyx/utils";
-import type { EditorState, EditorStateAPI, WorkspaceCode, WorkspaceNode } from "./types";
+import type { EditorState, EditorStateAPI, WorkspaceCode, WorkspaceNode, WorkflowTab } from "./types";
 import { useEditorState } from "./useeditor";
+import { WorkspaceFunction, WorkspaceState } from "~/lib/types";
 
 // Context for the editor state
 type EditorContextType = {
@@ -24,16 +24,24 @@ export function ClientEditorProvider({
     workspace: { nodes: WorkspaceNode[]; gameId: number };
     codes: Record<string, string>;
 }) {
+    // Turn list of nodes into { [nodeId]: WorkspaceNode }
     const parsedNodes = workspace.nodes?.reduce((acc: Record<string, WorkspaceNode>, node: WorkspaceNode) => {
         acc[node.nodeId] = node;
         return acc;
     }, {} as Record<string, WorkspaceNode>) ?? {};
 
+    // Parse codes for function and state nodes
     const parsedCodes = Object.entries(codes).reduce((acc: Record<string, WorkspaceCode>, [uuid, url]) => {
-        const fromNode = Object.keys(parsedNodes).find(nodeId => getAllCodes(parsedNodes[nodeId]!).some(x => x.uuid == uuid)) ?? "";
+        const fromNode = Object.keys(parsedNodes).find(nodeId => {
+            const node = parsedNodes[nodeId];
+            if (!node || (node.nodeType !== "function" && node.nodeType !== "state")) return false;
+            return node.node.code.uuid === uuid;
+        });
+
         if(!fromNode) return acc;
-        const codeObject = getAllCodes(parsedNodes[fromNode]!).find(x => x.uuid == uuid);
-        if (!codeObject) return acc;
+
+        const node = parsedNodes[fromNode]!;
+        const codeObject = (node.node as WorkspaceFunction | WorkspaceState).code;
         
         acc[uuid] = {
             code: null,
@@ -43,14 +51,28 @@ export function ClientEditorProvider({
             fromNode: fromNode,
             language: codeObject?.language ?? "ts",
             persistent: false,
-            codeName: codeObject?.codeName ?? "Untitled",
+            codeName: node.nodeName,
             references: codeObject?.references ?? [],
             async: codeObject?.async ?? false
         };
         return acc;
     }, {} as Record<string, WorkspaceCode>);
 
-    const { state, editor } = useEditorState(parsedNodes, parsedCodes, workspace.gameId);
+    // Compute workflows from triggers and receivers
+    const workflows: Record<string, WorkflowTab> = {};
+    Object.values(parsedNodes).forEach(node => {
+        if (node.nodeType === "trigger" || node.nodeType === "receiver") {
+            const workflowNodes = (node.node as any).workflowNodes || [];
+            workflows[node.nodeId] = {
+                initiatorId: node.nodeId,
+                initiatorName: node.nodeName,
+                workflowNodeIds: workflowNodes,
+                activeWorkflowNodes: new Set<string>()
+            };
+        }
+    });
+
+    const { state, editor } = useEditorState(parsedNodes, parsedCodes, workspace.gameId, workflows);
 
     if (!workspace.nodes) return <>{children}</>;
 

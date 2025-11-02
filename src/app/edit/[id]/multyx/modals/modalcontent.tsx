@@ -1,0 +1,48 @@
+"use client";
+
+import type { WorkspaceNode } from "../reducer/types";
+import FunctionModal from "./function";
+import TeamModal from "./team";
+import StateModal from "./state";
+import TriggerModal from "./trigger";
+import DisplayModal from "./display";
+import SignalModal from "./signal";
+import ClientModal from "./client";
+import ReceiveModal from "./receive";
+import CallModal from "./call";
+import RaceModal from "./race";
+import SwitchModal from "./switch";
+import LoopModal from "./loop";
+import IfModal from "./if";
+import DirectorModal from "./director";
+import ScriptModal from "./script";
+
+interface ModalContentProps {
+    node: WorkspaceNode;
+}
+
+export default function ModalContent({ node }: ModalContentProps) {
+    const nodeType = node.nodeType;
+    
+    return (
+        <div className="flex-1 flex flex-col bg-m-white dark:bg-slate-900 overflow-hidden h-full">
+            <div className="p-4 h-full">
+                {nodeType === "function" && <FunctionModal node={node as WorkspaceNode<"function">} />}
+                {nodeType === "team" && <TeamModal node={node as WorkspaceNode<"team">} />}
+                {nodeType === "state" && <StateModal node={node as WorkspaceNode<"state">} />}
+                {nodeType === "trigger" && <TriggerModal node={node as WorkspaceNode<"trigger">} />}
+                {nodeType === "display" && <DisplayModal node={node as WorkspaceNode<"display">} />}
+                {nodeType === "signal" && <SignalModal node={node as WorkspaceNode<"signal">} />}
+                {nodeType === "client" && <ClientModal node={node as WorkspaceNode<"client">} />}
+                {nodeType === "receiver" && <ReceiveModal node={node as WorkspaceNode<"receiver">} />}
+                {nodeType === "call" && <CallModal node={node as WorkspaceNode<"call">} />}
+                {nodeType === "race" && <RaceModal node={node as WorkspaceNode<"race">} />}
+                {nodeType === "switch" && <SwitchModal node={node as WorkspaceNode<"switch">} />}
+                {nodeType === "loop" && <LoopModal node={node as WorkspaceNode<"loop">} />}
+                {nodeType === "if" && <IfModal node={node as WorkspaceNode<"if">} />}
+                {nodeType === "director" && <DirectorModal node={node as WorkspaceNode<"director">} />}
+                {nodeType === "script" && <ScriptModal node={node as WorkspaceNode<"script">} />}
+            </div>
+        </div>
+    );
+}

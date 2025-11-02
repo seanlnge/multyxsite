@@ -1,10 +1,10 @@
 import { useReducer, useRef, useMemo, useEffect } from "react";
-import type { WorkspaceTrigger, WorkspaceClient } from "~/lib/types";
-import { getAllCodes, getCodeObject } from "../utils";
-import type { EditorAction, EditorState, EditorStateAPI, WorkspaceCode, WorkspaceNode } from "./types";
+import type { WorkspaceTrigger, WorkspaceReceiver } from "~/lib/types";
+import type { EditorAction, EditorState, EditorStateAPI, BasisNodeType, WorkspaceCode, WorkspaceNode, WorkflowNodeType, WorkflowTab, WorkflowNode, WorkflowNodeConfig, ActionNodeConfig } from "./types";
 import { addDeletion, createNodeHash } from "./changes";
 import { api } from "~/trpc/react";
-import { createNode } from "./generate";
+import { createBasisNode, createWorkflowNode, createRaceCaseNode, createSwitchCaseNode, createActionNode } from './generate';
+import { findWorkflowFromNode, isWorkflowNode } from "../utils";
 
 // Internal reducer function
 function editorReducer(state: EditorState, action: EditorAction): EditorState {
@@ -23,32 +23,6 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
         case "saved":
             return { ...state, saving: false, success: "Your code was saved successfully" };
         
-        case "edit": {
-            const { codeUuid, code } = action.payload;
-            if (!state.codes[codeUuid]) return state;
-
-            state.codes[codeUuid].code = code;
-            
-            // Add to code updates for save system
-            const updatedCodeUpdates = new Set(state.codeUpdates);
-            updatedCodeUpdates.add(codeUuid);
-            
-            return { 
-                ...state,
-                codeUpdates: updatedCodeUpdates,
-            };
-        }
-        
-        case "loaded": {
-            const { codeUuid, code } = action.payload;
-            const codeObject = state.codes[codeUuid];
-            if (!codeObject) return { ...state, error: "File was not found" };
-            
-            codeObject.code = code;
-            codeObject.initialCode = code;
-            
-            return { ...state };
-        }
         
         case "delete": {
             const nodeId = action.payload;
@@ -60,8 +34,39 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             const updatedNodes = { ...state.nodes };
             delete updatedNodes[nodeId];
             
+            // Clear "then" field for all nodes that point to the deleted node
+            if(isWorkflowNode(nodeToDelete.nodeType)) {
+                const workflow = findWorkflowFromNode(
+                    nodeToDelete as WorkflowNode,
+                    Object.values(state.workflows)
+                );
+
+                // If deleting a race or switch node, also delete all case nodes
+                if (nodeToDelete.nodeType === "race" || nodeToDelete.nodeType === "switch") {
+                    const cases = (nodeToDelete.node as any).cases || [];
+                    cases.forEach((caseId: string) => {
+                        delete updatedNodes[caseId];
+                    });
+                }
+
+                workflow?.workflowNodeIds.forEach(id => {
+                    const node = state.nodes[id];
+                    if(node && "then" in node.node && node.node.then == id) {
+                        node.node.then = undefined;
+                        updatedNodes[node.nodeId] = { ...node };
+                    }
+                });
+
+                if(workflow) {
+                    workflow.workflowNodeIds = workflow.workflowNodeIds.filter(id => id !== nodeToDelete.nodeId);
+                }
+            }
+            
             // Get all codes associated with the deleted node
-            const codesToDelete = getAllCodes(nodeToDelete).map(code => code.uuid);
+            const codesToDelete = [];
+            if("code" in nodeToDelete.node && nodeToDelete.node.code !== null) {
+                codesToDelete.push(nodeToDelete.node.code.uuid);
+            }
             
             // Remove the codes from the codes record
             const updatedCodes = { ...state.codes };
@@ -69,26 +74,10 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 delete updatedCodes[codeUuid];
             });
             
-            // Remove the node from openNodes
-            const updatedOpenNodes = new Set(state.openNodes);
-            updatedOpenNodes.delete(nodeId);
-            
-            // Remove associated codes from openCodes
-            const updatedOpenCodes = new Set(state.openCodes);
-            codesToDelete.forEach(codeUuid => {
-                updatedOpenCodes.delete(codeUuid);
-            });
-            
             // Clear currentNode if it was the deleted node
             let updatedCurrentNode = state.currentNode;
             if (state.currentNode?.nodeId === nodeId) {
                 updatedCurrentNode = undefined;
-            }
-            
-            // Clear currentCode if it was one of the deleted codes
-            let updatedCurrentCode = state.currentCode;
-            if (state.currentCode && codesToDelete.includes(state.currentCode.uuid)) {
-                updatedCurrentCode = undefined;
             }
             
             // Track the deletion using the new system
@@ -115,35 +104,261 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 ...state, 
                 nodes: updatedNodes, 
                 codes: updatedCodes,
-                openNodes: updatedOpenNodes,
-                openCodes: updatedOpenCodes,
                 currentNode: updatedCurrentNode,
-                currentCode: updatedCurrentCode,
                 changeTracker: updatedChangeTracker,
                 nodeDeletions: updatedNodeDeletions,
             };
         }
         
-        case "createNode": {
+        case "createBasisNode": {
             const { nodeType, nodeName } = action.payload;
             
             // Create the new node based on type
-            const { node, codes } = createNode(nodeType, nodeName, state.gameId);
+            const { node, codes } = createBasisNode(nodeType, nodeName, state.gameId);
             if(!node) return state;
-            
-            const openNodes = new Set(state.openNodes);
-            openNodes.add(node.nodeId);
-            const openCodes = new Set(state.openCodes);
-            codes.forEach(code => openCodes.add(code.uuid));
             
             return { 
                 ...state, 
-                nodes: { ...state.nodes, [node.nodeId]: node }, 
+                nodes: { ...state.nodes, [node.nodeId]: node as WorkspaceNode }, 
                 codes: { ...state.codes, ...Object.fromEntries(codes.map(code => [code.uuid, code])) },
-                openNodes,
-                openCodes,
-                currentNode: node,
-                currentCode: codes[0],
+                currentNode: node as WorkspaceNode,
+            };
+        }
+        
+        case "createWorkflowInitiator": {
+            const { nodeType, nodeName } = action.payload;
+            
+            // Create the workflow initiator node (trigger or receiver)
+            const node = createWorkflowNode(nodeType, state.gameId, undefined, nodeName);
+            if(!node) return state;
+            
+            // Create a workflow tab for this initiator
+            const newWorkflowTab: WorkflowTab = {
+                initiatorId: node.nodeId,
+                initiatorName: node.nodeName,
+                workflowNodeIds: [],
+                activeWorkflowNodes: new Set<string>()
+            };
+            
+            // Add to nodes and workflows
+            const updatedNodes = { ...state.nodes, [node.nodeId]: node as WorkspaceNode };
+            const updatedWorkflows = { ...state.workflows, [node.nodeId]: newWorkflowTab };
+            
+            // Set as active workflow
+            return {
+                ...state,
+                nodes: updatedNodes,
+                workflows: updatedWorkflows,
+                activeWorkflow: node.nodeId
+            };
+        }
+        
+        case "createWorkflowNode": {
+            const { nodeType, then, initiatorId, from, insertBetween, config } = action.payload;
+            
+            // Get the active workflow to count existing nodes of this type
+            const activeWorkflow = state.workflows[state.activeWorkflow ?? ""];
+            let nodeName = nodeType.charAt(0).toUpperCase() + nodeType.slice(1);
+            
+            if (activeWorkflow) {
+                // Count existing nodes of this type in the workflow
+                const existingNodes = activeWorkflow.workflowNodeIds
+                    .map(id => state.nodes[id])
+                    .filter(node => node?.nodeType === nodeType);
+                
+                if (existingNodes.length > 0) {
+                    nodeName = `${nodeName}${existingNodes.length + 1}`;
+                }
+            }
+            
+            // Create the new node based on type
+            const node = createWorkflowNode(nodeType, state.gameId, then, nodeName, config);
+            if(!node) return state;
+
+            if(nodeType == "switch") {
+                const caseNode = createSwitchCaseNode(node.nodeId, undefined, true, state.gameId, "Default");
+                state.nodes[caseNode.nodeId] = caseNode;
+                (node as WorkflowNode<"switch">).node.cases.push(caseNode.nodeId);
+            } else if(nodeType == "race") {
+                // Create race case with the initial function if provided
+                const initialFunction = config?.initialRaceFunction || "";
+                const caseNode = createRaceCaseNode(node.nodeId, initialFunction, false, state.gameId, "Race Case");
+                state.nodes[caseNode.nodeId] = caseNode;
+                (node as WorkflowNode<"race">).node.cases.push(caseNode.nodeId);
+            }
+
+            // Start building the updated nodes object
+            const updatedNodes = { ...state.nodes, [node.nodeId]: node as WorkspaceNode };
+            // If the new node contains an inline code object (e.g., script), create a WorkspaceCode entry
+            let updatedCodes = { ...state.codes } as Record<string, WorkspaceCode>;
+            const anyNode: any = node.node as any;
+            if (anyNode && typeof anyNode === 'object' && 'code' in anyNode && anyNode.code?.uuid) {
+                const codeUuid: string = anyNode.code.uuid;
+                if (!updatedCodes[codeUuid]) {
+                    updatedCodes[codeUuid] = {
+                        code: "// Script: " + node.nodeName + "\n\n",
+                        initialCode: "// Script: " + node.nodeName + "\n\n",
+                        url: "",
+                        uuid: codeUuid,
+                        fromNode: node.nodeId,
+                        persistent: false,
+                        codeName: "Script",
+                        references: [],
+                        language: "ts",
+                        async: false,
+                    };
+                }
+            }
+
+            // If insertBetween is specified, insert the node between source and target
+            if(insertBetween) {
+                const { sourceId, targetId } = insertBetween;
+                const sourceNode = state.nodes[sourceId];
+                if(sourceNode && "then" in sourceNode.node) {
+                    const updatedSourceNode = { ...sourceNode };
+                    (updatedSourceNode.node as any).then = node.nodeId;
+                    updatedNodes[sourceId] = updatedSourceNode;
+                }
+                // The new node points to the target
+                const updatedNewNode = { ...node };
+                (updatedNewNode.node as any).then = targetId;
+                updatedNodes[node.nodeId] = updatedNewNode as WorkspaceNode;
+                
+                // Register the node with the workflow if initiatorId is provided
+                if(initiatorId) {
+                    const initiatorNode = updatedNodes[initiatorId];
+                    if(initiatorNode && ["trigger", "receiver"].includes(initiatorNode.nodeType)) {
+                        const initNode = (initiatorNode.node as WorkspaceTrigger | WorkspaceReceiver);
+                        // Only add to workflowNodes if not already present
+                        if (!initNode.workflowNodes.includes(node.nodeId)) {
+                            initNode.workflowNodes.push(node.nodeId);
+                        }
+                        
+                        // Update workflow tab with the new node
+                        const updatedWorkflow = state.workflows[initiatorId];
+                        if(updatedWorkflow) {
+                            const updatedWorkflowTab = {
+                                ...updatedWorkflow,
+                                workflowNodeIds: updatedWorkflow.workflowNodeIds.includes(node.nodeId) 
+                                    ? updatedWorkflow.workflowNodeIds 
+                                    : [...updatedWorkflow.workflowNodeIds, node.nodeId]
+                            };
+                            return {
+                                ...state,
+                                nodes: updatedNodes,
+                                codes: updatedCodes,
+                                workflows: { ...state.workflows, [initiatorId]: updatedWorkflowTab },
+                                currentNode: updatedNewNode as WorkspaceNode
+                            };
+                        }
+                    }
+                }
+                
+                return {
+                    ...state,
+                    nodes: updatedNodes,
+                    codes: updatedCodes,
+                    currentNode: updatedNewNode as WorkspaceNode
+                };
+            }
+            // If "from" is specified, update that node's "then" field to point to the new node
+            else if(from) {
+                const fromNode = state.nodes[from];
+                if(fromNode) {
+                    const updatedFromNode = { ...fromNode };
+                    (updatedFromNode.node as any).then = node.nodeId;
+                    updatedNodes[from] = updatedFromNode;
+                }
+            }
+
+            if(initiatorId) {
+                const initiatorNode = updatedNodes[initiatorId];
+                if(initiatorNode && ["trigger", "receiver"].includes(initiatorNode.nodeType)) {
+                    const initNode = (initiatorNode.node as WorkspaceTrigger | WorkspaceReceiver);
+                    // Only add to workflowNodes if not already present
+                    if (!initNode.workflowNodes.includes(node.nodeId)) {
+                        initNode.workflowNodes.push(node.nodeId);
+                    }
+                    
+                    // Update workflow tab with the new node
+                    const updatedWorkflow = state.workflows[initiatorId];
+                    if(updatedWorkflow) {
+                        const updatedWorkflowTab = {
+                            ...updatedWorkflow,
+                            workflowNodeIds: updatedWorkflow.workflowNodeIds.includes(node.nodeId) 
+                                ? updatedWorkflow.workflowNodeIds 
+                                : [...updatedWorkflow.workflowNodeIds, node.nodeId]
+                        };
+                        return {
+                            ...state,
+                            nodes: updatedNodes,
+                            codes: updatedCodes,
+                            workflows: { ...state.workflows, [initiatorId]: updatedWorkflowTab }
+                        };
+                    }
+                }
+            }
+            
+            return {
+                ...state,
+                nodes: updatedNodes,
+                codes: updatedCodes,
+            };
+        }
+
+        case "createActionNode": {
+            const { basisType, basisNode, actionType, initiatorId, config } = action.payload;
+            
+            // Get the basis node to determine its name
+            const basisNodeObj = state.nodes[basisNode];
+            if (!basisNodeObj) return state;
+            
+            // Create the action node
+            const { node, codes: newCodes } = createActionNode(basisType, basisNode, basisNodeObj.nodeName, actionType, state.gameId, undefined, config);
+            if (!node) return state;
+            
+            // Start building the updated nodes object
+            const updatedNodes = { ...state.nodes, [node.nodeId]: node as WorkspaceNode };
+            const updatedCodes = { ...state.codes };
+            newCodes.forEach(code => {
+                updatedCodes[code.uuid] = code;
+            });
+            
+            // Register the node with the workflow if initiatorId is provided
+            if (initiatorId) {
+                const initiatorNode = updatedNodes[initiatorId];
+                if (initiatorNode && ["trigger", "receiver"].includes(initiatorNode.nodeType)) {
+                    const initNode = (initiatorNode.node as WorkspaceTrigger | WorkspaceReceiver);
+                    // Only add to workflowNodes if not already present
+                    if (!initNode.workflowNodes.includes(node.nodeId)) {
+                        initNode.workflowNodes.push(node.nodeId);
+                    }
+                    
+                    // Update workflow tab with the new node
+                    const updatedWorkflow = state.workflows[initiatorId];
+                    if (updatedWorkflow) {
+                        const updatedWorkflowTab = {
+                            ...updatedWorkflow,
+                            workflowNodeIds: updatedWorkflow.workflowNodeIds.includes(node.nodeId) 
+                                ? updatedWorkflow.workflowNodeIds 
+                                : [...updatedWorkflow.workflowNodeIds, node.nodeId]
+                        };
+                        return {
+                            ...state,
+                            nodes: updatedNodes,
+                            codes: updatedCodes,
+                            workflows: { ...state.workflows, [initiatorId]: updatedWorkflowTab },
+                            currentNode: node
+                        };
+                    }
+                }
+            }
+            
+            return {
+                ...state,
+                nodes: updatedNodes,
+                codes: updatedCodes,
+                currentNode: node
             };
         }
         
@@ -154,29 +369,13 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 : state.nodes[Object.keys(state.nodes)[0] ?? ""];
 
             if (!node) return { ...state, error: "No nodes found" };
-
-            state.openNodes.add(node.nodeId);
-
-            const openCodes = Array.from(state.openCodes).filter(uuid => state.codes[uuid]?.persistent);
-            state.openCodes.clear();
-            openCodes.forEach(uuid => state.openCodes.add(uuid));
-            getAllCodes(node).forEach(({ uuid }) => state.openCodes.add(uuid));
-
-            return { ...state, currentNode: node };
-        }
-        
-        case "openCode": {
-            const codeUuid = action.payload;
-            const codeObject = state.codes[codeUuid];
-            if (!codeObject) return state;
-
-            state.openCodes.add(codeUuid);
-
+            
             return { 
                 ...state, 
-                currentCode: codeObject,
+                currentNode: node,
             };
         }
+        
         
         case "closeNode": {
             const nodeId = action.payload;
@@ -185,42 +384,20 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             const nodeToClose = state.nodes[nodeId];
             if (!nodeToClose) return state;
             
-            // Remove the node from openNodes
-            const updatedOpenNodes = new Set(state.openNodes);
-            updatedOpenNodes.delete(nodeId);
-            
-            // Get all codes associated with the closed node
-            const codesToClose = getAllCodes(nodeToClose).map(code => code.uuid);
-            
-            // Remove associated codes from openCodes
-            const updatedOpenCodes = new Set(state.openCodes);
-            codesToClose.forEach(codeUuid => {
-                updatedOpenCodes.delete(codeUuid);
-            });
-            
             // Clear currentNode if it was the closed node
             let updatedCurrentNode = state.currentNode;
             if (state.currentNode?.nodeId === nodeId) {
                 updatedCurrentNode = undefined;
             }
             
-            // Clear currentCode if it was one of the closed codes
-            let updatedCurrentCode = state.currentCode;
-            if (state.currentCode && codesToClose.includes(state.currentCode.uuid)) {
-                updatedCurrentCode = undefined;
-            }
-            
             return { 
                 ...state, 
-                openNodes: updatedOpenNodes,
-                openCodes: updatedOpenCodes,
                 currentNode: updatedCurrentNode,
-                currentCode: updatedCurrentCode,
             };
         }
         
-        case "collapse":
-            return { ...state, modalClosed: action.payload };
+        case "toggleModal":
+            return { ...state, modalOpen: action.payload ?? !state.modalOpen };
         
         case "setCamera":
             return { 
@@ -233,8 +410,72 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
         case "setNodeView":
             return { ...state, nodeView: action.payload };
         
-        case "setLayoutMode":
-            return { ...state, layoutMode: action.payload };
+        case "setActiveTab": {
+            const tabId = action.payload;
+            // If switching to a workflow tab (not "basis"), also update activeWorkflow
+            const newActiveWorkflow = tabId === "basis" ? undefined : tabId;
+            return { ...state, activeTab: tabId, activeWorkflow: newActiveWorkflow };
+        }
+        case "pinWorkflow": {
+            const id = action.payload;
+            if (state.pinnedWorkflowIds?.includes(id)) return state;
+            const pinnedWorkflowIds = [...(state.pinnedWorkflowIds ?? []), id];
+            return { ...state, pinnedWorkflowIds };
+        }
+        case "unpinWorkflow": {
+            const id = action.payload;
+            const pinnedWorkflowIds = (state.pinnedWorkflowIds ?? []).filter(x => x !== id);
+            return { ...state, pinnedWorkflowIds };
+        }
+        case "togglePinWorkflow": {
+            const id = action.payload;
+            const current = state.pinnedWorkflowIds ?? [];
+            const isPinned = current.includes(id);
+            const pinnedWorkflowIds = isPinned ? current.filter(x => x !== id) : [...current, id];
+            return { ...state, pinnedWorkflowIds };
+        }
+        case "deleteWorkflow": {
+            const initiatorId = action.payload;
+            const workflow = state.workflows[initiatorId];
+            if (!workflow) return state;
+
+            const nodesToDelete = new Set<string>();
+            nodesToDelete.add(initiatorId);
+            workflow.workflowNodeIds.forEach(id => nodesToDelete.add(id));
+            workflow.workflowNodeIds.forEach(id => {
+                const wfNode = state.nodes[id];
+                if (!wfNode) return;
+                if (wfNode.nodeType === "switch" || wfNode.nodeType === "race") {
+                    const cases = (wfNode.node as any).cases || [];
+                    cases.forEach((caseId: string) => nodesToDelete.add(caseId));
+                }
+            });
+
+            const updatedNodes: Record<string, WorkspaceNode> = {} as any;
+            Object.values(state.nodes).forEach(n => {
+                if (nodesToDelete.has(n.nodeId)) return;
+                const copy = { ...n } as WorkspaceNode;
+                if ("then" in copy.node && (copy.node as any).then && nodesToDelete.has((copy.node as any).then)) {
+                    (copy.node as any).then = undefined;
+                }
+                if ((copy.nodeType === "switch" || copy.nodeType === "race") && Array.isArray((copy.node as any).cases)) {
+                    (copy.node as any).cases = (copy.node as any).cases.filter((id: string) => !nodesToDelete.has(id));
+                }
+                updatedNodes[copy.nodeId] = copy;
+            });
+
+            const { [initiatorId]: _removed, ...remainingWorkflows } = state.workflows;
+            const pinnedWorkflowIds = (state.pinnedWorkflowIds ?? []).filter(x => x !== initiatorId);
+
+            return {
+                ...state,
+                nodes: updatedNodes,
+                workflows: remainingWorkflows,
+                activeWorkflow: state.activeWorkflow === initiatorId ? undefined : state.activeWorkflow,
+                activeTab: state.activeTab === initiatorId ? "basis" : state.activeTab,
+                pinnedWorkflowIds,
+            };
+        }
         
         case "updateTriggerCondition": {
             const { nodeId, conditionPath, uuid, state: newState, positive } = action.payload;
@@ -279,6 +520,23 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 if (positive !== undefined) {
                     currentCondition.positive = positive;
                 }
+            }
+            
+            // Check if the condition tree now references a client node
+            const hasClientReference = (cond: any): boolean => {
+                if (!cond) return false;
+                if (cond.uuid === "client") return true;
+                return hasClientReference(cond.and) || hasClientReference(cond.or);
+            };
+            
+            const referencesClient = hasClientReference(updatedTrigger.condition);
+            
+            // Add or remove context block based on client reference
+            if (referencesClient && !updatedTrigger.context) {
+                updatedTrigger.context = { name: "Client", type: "Client" };
+            } else if (!referencesClient && updatedTrigger.context) {
+                // Remove context if no longer referencing client
+                updatedTrigger.context = undefined;
             }
             
             const updatedNodes = { ...state.nodes };
@@ -466,109 +724,6 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             return { ...state };
         }
         
-        case "persist": {
-            const codeUuid = action.payload;
-            if (!state.codes[codeUuid]) return state;
-
-            state.codes[codeUuid].persistent = !state.codes[codeUuid].persistent;
-            return { ...state };
-        }
-        
-        case "updateFunctionParameters": {
-            const { nodeId, parameters } = action.payload;
-            const node = state.nodes[nodeId];
-            if (!node || node.nodeType !== "function") return state;
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access
-            (node.node as any).parameters = parameters;
-
-            return { ...state };
-        }
-        
-        case "updateSignalTypeString": {
-            const { nodeId, typeString } = action.payload;
-            const node = state.nodes[nodeId];
-            if (!node || node.nodeType !== "signal") return state;
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access
-            (node.node as any).typeString = typeString;
-
-            return { ...state };
-        }
-        
-        case "updateSchema": {
-            const { nodeId, schema } = action.payload;
-            const node = state.nodes[nodeId];
-            if (!node || node.nodeType !== "team") return state;
-
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access
-            (node.node as any).schema = schema;
-
-            return { ...state };
-        }
-        
-        
-        case "addCodeReference": {
-            const { codeUuid, nodeId } = action.payload;
-
-            // Verify that the code and node exist
-            const codeObject = state.codes[codeUuid];
-            if(!codeObject) return state;
-            const nodeObject = state.nodes[codeObject.fromNode];
-            if(!nodeObject) return state;
-
-            // Add the reference to the WorkspaceCode and WorkspaceNode objects
-            codeObject.references = [...codeObject.references, nodeId];
-            const codeInNode = getCodeObject(codeUuid, [nodeObject]);
-            if(!codeInNode) return { ...state };
-            codeInNode.references = [...codeInNode.references, nodeId]; 
-
-            return { ...state };
-        }
-        
-        case "removeCodeReference": {
-            const { codeUuid, nodeId } = action.payload;
-
-            // Verify that the code and node exist
-            const codeObject = state.codes[codeUuid];
-            if(!codeObject) return state;
-            const nodeObject = state.nodes[codeObject.fromNode];
-            if(!nodeObject) return state;
-
-            // Remove the reference from the WorkspaceCode and WorkspaceNode objects
-            codeObject.references = codeObject.references.filter(ref => ref !== nodeId);
-
-            const codeInNode = getCodeObject(codeUuid, [nodeObject]);
-            if(!codeInNode) return { ...state };
-            codeInNode.references = codeInNode.references.filter(ref => ref !== nodeId);
-
-            return { ...state };
-        }
-        
-        case "updateCodeAsync": {
-            const { codeUuid, async } = action.payload;
-
-            // Verify that the code exists
-            const codeObject = state.codes[codeUuid];
-            if(!codeObject) return state;
-            const nodeObject = state.nodes[codeObject.fromNode];
-            if(!nodeObject) return state;
-
-            // Update the async property in the WorkspaceCode and WorkspaceNode objects
-            codeObject.async = async;
-
-            const codeInNode = getCodeObject(codeUuid, [nodeObject]);
-            if(!codeInNode) return { ...state };
-            codeInNode.async = async;
-
-            // Add to code updates for save system
-            const updatedCodeUpdates = new Set(state.codeUpdates);
-            updatedCodeUpdates.add(codeUuid);
-
-            return { 
-                ...state,
-                codeUpdates: updatedCodeUpdates,
-            };
-        }
-        
         case "clearChanges": {
             return {
                 ...state,
@@ -621,67 +776,186 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             };
         }
         
+        case "updateNode": {
+            const { nodeId, node } = action.payload;
+            const toUpdate = state.nodes[nodeId];
+            if (!toUpdate) return state;
+
+            // Copy all leaf properties from node to toUpdate
+            function recurseUpdate(into: Record<string, any>, from: Record<string, any>) {
+                for(const key in from) {
+                    if(typeof from[key] === "object" && from[key] !== null) {
+                        if(!into[key]) into[key] = {};
+                        recurseUpdate(into[key], from[key]);
+                    } else if(from[key] !== undefined) {
+                        into[key] = from[key];
+                    }
+                }
+            }
+            recurseUpdate(toUpdate, node);
+            
+            return { ...state };
+        }
+
+        case "updateCode": {
+            const { codeUuid, code } = action.payload;
+            if (!state.codes[codeUuid]) return state;
+            state.codes[codeUuid] = { ...state.codes[codeUuid], ...code };
+            return { ...state };
+        }
+        
+        case "addNodeToWorkflow": {
+            const { initiatorId, nodeId } = action.payload;
+            const initiatorNode = state.nodes[initiatorId];
+            if (!initiatorNode || !["trigger", "receiver"].includes(initiatorNode.nodeType)) return state;
+            
+            const updatedNode = { ...initiatorNode };
+            const nodeData = updatedNode.node as WorkspaceTrigger | WorkspaceReceiver;
+            if (!nodeData.workflowNodes) {
+                nodeData.workflowNodes = [];
+            }
+            if (!nodeData.workflowNodes.includes(nodeId)) {
+                nodeData.workflowNodes.push(nodeId);
+            }
+            
+            const updatedNodes = { ...state.nodes, [initiatorId]: updatedNode };
+            return { ...state, nodes: updatedNodes };
+        }
+        
+        case "removeNodeFromWorkflow": {
+            const { initiatorId, nodeId } = action.payload;
+            const initiatorNode = state.nodes[initiatorId];
+            if (!initiatorNode || !["trigger", "receiver"].includes(initiatorNode.nodeType)) return state;
+            
+            const updatedNode = { ...initiatorNode };
+            const nodeData = updatedNode.node as WorkspaceTrigger | WorkspaceReceiver;
+            if (nodeData.workflowNodes) {
+                nodeData.workflowNodes = nodeData.workflowNodes.filter((id: string) => id !== nodeId);
+            }
+            
+            const updatedNodes = { ...state.nodes, [initiatorId]: updatedNode };
+            return { ...state, nodes: updatedNodes };
+        }
+        
+        case "createCaseNode": {
+            const { parentNodeId, nodeType, caseData } = action.payload;
+            const parentNode = state.nodes[parentNodeId];
+            if (!parentNode) return state;
+            
+            // Auto-generate node name based on type and existing count
+            const existingCases = (parentNode.node as any).cases || [];
+            const existingCount = existingCases.length;
+            const nodeName = nodeType === "raceCase" 
+                ? `RaceCase${existingCount + 1}`
+                : `SwitchCase${existingCount + 1}`;
+            
+            // Create the case node
+            const caseNode = nodeType === "raceCase" 
+                ? createRaceCaseNode(parentNodeId, caseData?.functionUuid || "", caseData?.isDefault ?? false, state.gameId, nodeName)
+                : createSwitchCaseNode(parentNodeId, caseData?.caseValue, caseData?.isDefault ?? false, state.gameId, nodeName);
+            
+            // Update parent's cases array
+            const updatedParentNode = {
+                ...parentNode,
+                node: {
+                    ...parentNode.node,
+                    cases: [...(parentNode.node as any).cases, caseNode.nodeId]
+                }
+            };
+            
+            return {
+                ...state,
+                nodes: {
+                    ...state.nodes,
+                    [parentNodeId]: updatedParentNode as WorkspaceNode,
+                    [caseNode.nodeId]: caseNode as WorkspaceNode
+                }
+            };
+        }
+        
+        case "removeCaseNode": {
+            const { caseNodeId, parentNodeId } = action.payload;
+            const parentNode = state.nodes[parentNodeId];
+            if (!parentNode) return state;
+            
+            // Remove case from parent's cases array
+            const updatedCases = (parentNode.node as any).cases.filter((id: string) => id !== caseNodeId);
+            const updatedParentNode = {
+                ...parentNode,
+                node: {
+                    ...parentNode.node,
+                    cases: updatedCases
+                }
+            };
+            
+            // Remove case node from nodes
+            const { [caseNodeId]: removed, ...remainingNodes } = state.nodes;
+            
+            // Track deletion
+            const nodeDeletions = new Set(state.nodeDeletions);
+            nodeDeletions.add(caseNodeId);
+            
+            return {
+                ...state,
+                nodes: {
+                    ...remainingNodes,
+                    [parentNodeId]: updatedParentNode as WorkspaceNode
+                },
+                nodeDeletions
+            };
+        }
+        
+        case "initializeWorkflows": {
+            // This is handled in the provider, but we need to ensure workflows are set
+            return { ...state };
+        }
+        
+        case "setActiveWorkflow": {
+            return { ...state, activeWorkflow: action.payload };
+        }
+        
+        case "toggleWorkflowNodeActive": {
+            const { workflowId, nodeId } = action.payload;
+            const workflow = state.workflows[workflowId];
+            if (!workflow) return state;
+            
+            const updatedActiveNodes = new Set(workflow.activeWorkflowNodes);
+            if (updatedActiveNodes.has(nodeId)) {
+                updatedActiveNodes.delete(nodeId);
+            } else {
+                updatedActiveNodes.add(nodeId);
+            }
+            
+            const updatedWorkflows = {
+                ...state.workflows,
+                [workflowId]: {
+                    ...workflow,
+                    activeWorkflowNodes: updatedActiveNodes
+                }
+            };
+            
+            return { ...state, workflows: updatedWorkflows };
+        }
+        
         case "updateNodeName": {
             const { nodeId, nodeName } = action.payload;
             const node = state.nodes[nodeId];
             if (!node) return state;
             
-            // Deep clone the node and update the name
             const updatedNode = { ...node, nodeName };
-            const updatedNodes = { ...state.nodes, [nodeId]: updatedNode };
             
-            // Update currentNode if it's the same node
-            let updatedCurrentNode = state.currentNode;
-            if (state.currentNode?.nodeId === nodeId) {
-                updatedCurrentNode = updatedNode;
+            // Also update the nodeName in the node's data if it's a workflow node
+            if (["trigger", "receiver", "call", "race", "switch", "raceCase", "switchCase"].includes(node.nodeType)) {
+                updatedNode.node = { ...node.node, nodeName };
             }
             
             return {
                 ...state,
-                nodes: updatedNodes,
-                currentNode: updatedCurrentNode,
+                nodes: {
+                    ...state.nodes,
+                    [nodeId]: updatedNode
+                }
             };
-        }
-        
-        case "updateNode": {
-            const { nodeId, node } = action.payload;
-            if (!state.nodes[nodeId]) return state;
-            
-            const updatedNodes = { ...state.nodes, [nodeId]: node };
-            
-            // Update currentNode if it's the same node
-            let updatedCurrentNode = state.currentNode;
-            if (state.currentNode?.nodeId === nodeId) {
-                updatedCurrentNode = node;
-            }
-            
-            return {
-                ...state,
-                nodes: updatedNodes,
-                currentNode: updatedCurrentNode,
-            };
-        }
-        
-        case "updateClientController": {
-            const { nodeId, controller } = action.payload;
-            const node = state.nodes[nodeId];
-            if (!node || node.nodeType !== "client") return state;
-                
-            const client = node.node as WorkspaceClient;
-            client.controller = controller;
-            
-            return { ...state };
-        }
-        
-        case "updateClientSchema": {
-            const { nodeId, schema } = action.payload;
-            const node = state.nodes[nodeId];
-            if (!node || node.nodeType !== "client") return state;
-                
-            const client = node.node as WorkspaceClient;
-            client.schema = schema;
-            
-            return { ...state };
         }
         
         default:
@@ -693,26 +967,27 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
 export function useEditorState(
     parsedNodes: Record<string, WorkspaceNode>,
     parsedCodes: Record<string, WorkspaceCode>,
-    gameId: number
+    gameId: number,
+    workflows: Record<string, WorkflowTab>
 ) {
     const initialState: EditorState = {
         gameId,
         nodes: parsedNodes,
         codes: parsedCodes,
-        openCodes: new Set<string>(),
-        openNodes: new Set<string>(),
-        currentCode: undefined,
         currentNode: undefined,
+        workflows,
+        activeWorkflow: undefined,
         saving: false,
         opening: false,
         cameraX: 0,
         cameraY: 0,
         cameraZoom: 1,
         nodeView: "graph" as const,
-        layoutMode: "hierarchical" as const,
+        activeTab: "basis",
+        pinnedWorkflowIds: [],
         error: undefined,
         success: undefined,
-        modalClosed: false,
+        modalOpen: false,
         changeTracker: {
             nodeDeletions: new Set(),
             codeDeletions: new Set(),
@@ -756,60 +1031,40 @@ export function useEditorState(
         error: (message?: string) => dispatch({ type: "error", payload: message }),
         success: (message?: string) => dispatch({ type: "success", payload: message }),
         saved: () => dispatch({ type: "saved" }),
-        collapse: (value: boolean) => dispatch({ type: "collapse", payload: value }),
+        toggleModal: (value?: boolean) => dispatch({ type: "toggleModal", payload: value }),
         
         // Node actions
         openNode: (nodeId?: string) => dispatch({ type: "openNode", payload: nodeId }),
         delete: (nodeId: string) => dispatch({ type: "delete", payload: nodeId }),
         closeNode: (nodeId: string) => {
             dispatch({ type: "closeNode", payload: nodeId });
-            // Note: This will use the current state at the time of execution
-            // If you need to access current state, use getState() instead
         },
-        createNode: (nodeType: "trigger" | "team" | "state" | "function" | "display" | "signal", nodeName: string) => 
-            dispatch({ type: "createNode", payload: { nodeType, nodeName } }),
-        updateNodeName: (nodeId: string, nodeName: string) => 
-            dispatch({ type: "updateNodeName", payload: { nodeId, nodeName } }),
-        updateNode: (nodeId: string, node: WorkspaceNode) => 
+        createBasisNode: (nodeType: BasisNodeType, nodeName: string) => 
+            dispatch({ type: "createBasisNode", payload: { nodeType, nodeName } }),
+        createWorkflowNode: (nodeType: WorkflowNodeType, then: string | undefined, initiatorId: string, from?: string, insertBetween?: { sourceId: string, targetId: string }, config?: WorkflowNodeConfig) => 
+            dispatch({ type: "createWorkflowNode", payload: { nodeType, then, initiatorId, from, insertBetween, config } }),
+        createWorkflowInitiator: (nodeType: "trigger" | "receiver", nodeName: string) => 
+            dispatch({ type: "createWorkflowInitiator", payload: { nodeType, nodeName } }),
+        createActionNode: (basisType: "team" | "display" | "function" | "signal", basisNode: string, actionType: string, initiatorId: string, config?: ActionNodeConfig) => 
+            dispatch({ type: "createActionNode", payload: { basisType, basisNode, actionType, initiatorId, config } }),
+        updateNode: (nodeId: string, node: Partial<WorkspaceNode>) => 
             dispatch({ type: "updateNode", payload: { nodeId, node } }),
-        updateClientController: (nodeId: string, controller: string[]) => 
-            dispatch({ type: "updateClientController", payload: { nodeId, controller } }),
-        updateClientSchema: (nodeId: string, schema: string | undefined) => 
-            dispatch({ type: "updateClientSchema", payload: { nodeId, schema } }),
+        updateCode: (codeUuid: string, code: Partial<WorkspaceCode>) => 
+            dispatch({ type: "updateCode", payload: { codeUuid, code } }),
         
-        // Code actions
-        edit: (codeUuid: string, code: string) => 
-            dispatch({ type: "edit", payload: { codeUuid, code } }),
+        // Workflow management actions
+        addNodeToWorkflow: (initiatorId: string, nodeId: string) => 
+            dispatch({ type: "addNodeToWorkflow", payload: { initiatorId, nodeId } }),
+        removeNodeFromWorkflow: (initiatorId: string, nodeId: string) => 
+            dispatch({ type: "removeNodeFromWorkflow", payload: { initiatorId, nodeId } }),
         
-        openCode: (codeUuid: string) => {
-            // Request a new frame to ensure state is updated (specifically for newly created nodes)
-            requestAnimationFrame(() => {
-                const currentState = stateRef.current;
-                const codeObject = currentState.codes[codeUuid];
-                if (!codeObject) {
-                    dispatch({ type: "error", payload: "File was not found" });
-                    return;
-                }
-                
-                if (codeObject.code !== null) {
-                    dispatch({ type: "openCode", payload: codeUuid });
-                    return;
-                }
-                
-                // Load the code asynchronously
-                fetch(codeObject.url)
-                    .then(response => response.text())
-                    .then(code => {
-                        dispatch({ type: "loaded", payload: { codeUuid, code } });
-                        dispatch({ type: "openCode", payload: codeUuid });
-                    })
-                    .catch(() => {
-                        dispatch({ type: "error", payload: "Failed to load file" });
-                    });
-            });
-        },
+        // Case node management actions
+        createCaseNode: (parentNodeId: string, nodeType: "raceCase" | "switchCase", caseData?: any) =>
+            dispatch({ type: "createCaseNode", payload: { parentNodeId, nodeType, caseData } }),
+        removeCaseNode: (caseNodeId: string, parentNodeId: string) =>
+            dispatch({ type: "removeCaseNode", payload: { caseNodeId, parentNodeId } }),
         
-        // Load code asynchronously
+        // Load code asynchronously (only for function nodes)
         load: async (codeUuid: string, callback?: () => void): Promise<void> => {
             const currentState = stateRef.current;
             const codeObject = currentState.codes[codeUuid];
@@ -826,22 +1081,44 @@ export function useEditorState(
             try {
                 const response = await fetch(codeObject.url);
                 const code = await response.text();
-                dispatch({ type: "loaded", payload: { codeUuid, code } });
+                // Update the code directly since we removed the loaded action
+                codeObject.code = code;
+                codeObject.initialCode = code;
                 callback?.();
             } catch {
                 dispatch({ type: "error", payload: "Failed to load file" });
             }
         },
         
+        // Workflow actions
+        setActiveWorkflow: (workflowId: string) => 
+            dispatch({ type: "setActiveWorkflow", payload: workflowId }),
+        toggleWorkflowNodeActive: (workflowId: string, nodeId: string) => 
+            dispatch({ type: "toggleWorkflowNodeActive", payload: { workflowId, nodeId } }),
+        updateNodeName: (nodeId: string, nodeName: string) => 
+            dispatch({ type: "updateNodeName", payload: { nodeId, nodeName } }),
+
+        // Workflow tab actions
+        pinWorkflow: (initiatorId: string) => 
+            dispatch({ type: "pinWorkflow", payload: initiatorId }),
+        unpinWorkflow: (initiatorId: string) => 
+            dispatch({ type: "unpinWorkflow", payload: initiatorId }),
+        togglePinWorkflow: (initiatorId: string) => 
+            dispatch({ type: "togglePinWorkflow", payload: initiatorId }),
+        deleteWorkflow: (initiatorId: string) => 
+            dispatch({ type: "deleteWorkflow", payload: initiatorId }),
+        
         // Camera actions
         setCamera: (x: number, y: number, zoom: number) => 
             dispatch({ type: "setCamera", payload: { x, y, zoom } }),
         
         // View actions
-        setNodeView: (view: "list" | "graph" | "table") => 
+        setNodeView: (view: "list" | "graph") => 
             dispatch({ type: "setNodeView", payload: view }),
-        setLayoutMode: (mode: "hierarchical" | "circular" | "grouped" | "random") => 
-            dispatch({ type: "setLayoutMode", payload: mode }),
+        
+        // Tab actions
+        setActiveTab: (tabId: string) => 
+            dispatch({ type: "setActiveTab", payload: tabId }),
         
         // Trigger actions
         updateTriggerCondition: (nodeId: string, conditionPath: string[], uuid: string, state: string, positive?: boolean) => 
@@ -855,42 +1132,6 @@ export function useEditorState(
         updateTriggerTriggerOn: (nodeId: string, triggerOn: "change" | "frame") => 
             dispatch({ type: "updateTriggerTriggerOn", payload: { nodeId, triggerOn } }),
         
-        // Persist actions
-        persist: (codeUuid: string) => dispatch({ type: "persist", payload: codeUuid }),
-
-        // Function actions
-        updateFunctionParameters: (nodeId: string, parameters: { name: string; typeString: string }[]) => {
-            dispatch({ type: "updateFunctionParameters", payload: { nodeId, parameters } });
-        },
-        
-        // Signal actions
-        updateSignalTypeString: (nodeId: string, typeString: string) => {
-            dispatch({ type: "updateSignalTypeString", payload: { nodeId, typeString } });
-        },
-        
-        // Team actions
-        updateSchema: (nodeId: string, schema: string | undefined) => {
-            dispatch({ type: "updateSchema", payload: { nodeId, schema } });
-        },
-        
-        // Reference actions
-        addCodeReference: (codeUuid: string, nodeId: string) => {
-            dispatch({ type: "addCodeReference", payload: { codeUuid, nodeId } });
-        },
-        removeCodeReference: (codeUuid: string, nodeId: string) => {
-            dispatch({ type: "removeCodeReference", payload: { codeUuid, nodeId } });
-        },
-        
-        // Code async actions
-        updateCodeAsync: (codeUuid: string, async: boolean) => {
-            dispatch({ type: "updateCodeAsync", payload: { codeUuid, async } });
-        },
-        
-        // Change tracking methods
-        getChanges: () => {
-            // No longer needed - changes are calculated at save time
-            return [];
-        },
         hasUnsavedChanges: () => {
             const currentState = stateRef.current;
             // Check if there are any real changes by comparing current state with original hashes
@@ -941,7 +1182,9 @@ export function useEditorState(
                 // Check if node has changed
                 const originalHash = currentState.nodeHashes.get(node.nodeId);
                 if(!originalHash) {
-                    getAllCodes(node).forEach(code => codeUpdates.push(code.uuid));
+                    if("code" in node.node && node.node.code !== null) {
+                        codeUpdates.push(node.node.code.uuid);
+                    }
                 }
                 if(!originalHash || originalHash !== hash) {
                     changedNodes.push(node);

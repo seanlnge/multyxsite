@@ -21,12 +21,6 @@ import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
 export default function DisplayModal({ node }: { node: WorkspaceNode<"display"> }) {
     const { state, editor } = useEditor();
     
-    useEffect(() => {
-        if(state.currentNode && state.currentNode.nodeId === node.nodeId) {
-            editor.openCode(node.node.code.uuid);
-        }
-    }, [node.node.code.uuid, state.currentNode, node.nodeId, editor]);
-    
     // If the current node is not the node, return null
     if(!state.currentNode || state.currentNode.nodeId != node.nodeId) return null;
     
@@ -77,19 +71,19 @@ export default function DisplayModal({ node }: { node: WorkspaceNode<"display"> 
                 <div className="flex flex-col gap-2 p-2 rounded-sm bg-m-primary-shallow/20">
                     <div className="flex flex-row gap-2 items-center justify-between p-1 pl-2 rounded-sm border bg-m-primary-shallow/20 border-m-primary-light/50">
                         <span className="text-sm font-medium capitalize">HTML</span>
-                        <Button variant="ghost" size="icon" className="hover:bg-blue-500/10 ml-auto" onClick={() => editor.openCode(node.node.html.uuid)}>
+                        <Button variant="ghost" size="icon" className="hover:bg-blue-500/10 ml-auto">
                             <Pencil className="w-4 h-4 text-blue-500" />
                         </Button>
                     </div>
                     <div className="flex flex-row gap-2 items-center justify-between p-1 pl-2 rounded-sm border bg-m-primary-shallow/20 border-m-primary-light/50">
                         <span className="text-sm font-medium capitalize">CSS</span>
-                        <Button variant="ghost" size="icon" className="hover:bg-blue-500/10 ml-auto" onClick={() => editor.openCode(node.node.css.uuid)}>
+                        <Button variant="ghost" size="icon" className="hover:bg-blue-500/10 ml-auto">
                             <Pencil className="w-4 h-4 text-blue-500" />
                         </Button>
                     </div>
                     <div className="flex flex-row gap-2 items-center justify-between p-1 pl-2 rounded-sm border bg-m-primary-shallow/20 border-m-primary-light/50">
                         <span className="text-sm font-medium capitalize">JavaScript</span>
-                        <Button variant="ghost" size="icon" className="hover:bg-blue-500/10 ml-auto" onClick={() => editor.openCode(node.node.code.uuid)}>
+                        <Button variant="ghost" size="icon" className="hover:bg-blue-500/10 ml-auto">
                             <Pencil className="w-4 h-4 text-blue-500" />
                         </Button>
                     </div>

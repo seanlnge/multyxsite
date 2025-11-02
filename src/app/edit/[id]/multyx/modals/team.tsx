@@ -74,14 +74,19 @@ export default function TeamModal({ node }: { node: WorkspaceNode<"team"> }) {
         };
     }, []);
 
-    useEffect(() => void editor.openCode(node.node.events.initialize.uuid), [editor, node.node.events.initialize.uuid]);
+    // Team nodes no longer have events, so no automatic code opening
     
     // Initialize schema code
     useEffect(() => void setSchemaCode(node.node.schema ?? ""), [node.node.schema, setSchemaCode]);
     
     // Schema modal handlers
     const handleSchemaSave = () => {
-        editor.updateSchema(node.nodeId, schemaCode);
+        editor.updateNode(node.nodeId, {
+            node: {
+                ...node.node,
+                schema: schemaCode
+            }
+        });
         setIsSchemaDialogOpen(false);
     };
     
@@ -150,7 +155,7 @@ export default function TeamModal({ node }: { node: WorkspaceNode<"team"> }) {
                 </AlertDialog>
             </div>
             <div className="flex flex-col h-full w-full gap-2">
-                <Accordion type="multiple" className="w-full mt-auto" defaultValue={["events", "schema"]}>
+                <Accordion type="multiple" className="w-full mt-auto" defaultValue={["schema"]}>
                     <AccordionItem value="schema">
                         <AccordionTrigger className="font-semibold text-lg">Schema</AccordionTrigger>
                         <AccordionContent>
@@ -227,23 +232,6 @@ export default function TeamModal({ node }: { node: WorkspaceNode<"team"> }) {
                                     )}
                                 </div>
                             </div>
-                        </AccordionContent>
-                    </AccordionItem>
-                    <AccordionItem value="events">
-                        <AccordionTrigger className="font-semibold text-lg">Events</AccordionTrigger>
-                        <AccordionContent>
-                            <ScrollArea>
-                                <div className="flex flex-col gap-2 p-2 rounded-sm bg-m-primary-shallow/20">
-                                    {Object.entries(node.node.events).map(([key, value], index) => (
-                                        <div key={index} className="flex flex-row gap-2 items-center justify-between p-1 pl-2 rounded-sm border bg-m-primary-shallow/20 border-m-primary-light/50">
-                                            <span className="text-sm font-medium capitalize">{key}</span>
-                                            <Button variant="ghost" size="icon" className="hover:bg-blue-500/10 ml-auto" onClick={() => editor.openCode(value.uuid)}>
-                                                <Pencil className="w-4 h-4 text-blue-500" />
-                                            </Button>
-                                        </div>
-                                    ))}
-                                </div>    
-                            </ScrollArea>
                         </AccordionContent>
                     </AccordionItem>
                 </Accordion>

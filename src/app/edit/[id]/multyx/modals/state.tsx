@@ -23,8 +23,6 @@ import { Switch } from "~/app/components/ui/switch";
 export default function StateModal({ node }: { node: WorkspaceNode<"state"> }) {
     const { editor } = useEditor();
 
-    useEffect(() => void editor.openCode(node.node.code.uuid), [editor, node.node.code.uuid]);
-
     return (
         <div className="flex flex-col h-full w-full gap-2 p-4">
             <div className="flex flex-row gap-2 items-center justify-between h-18">
@@ -66,7 +64,7 @@ export default function StateModal({ node }: { node: WorkspaceNode<"state"> }) {
                     <div className="flex flex-col gap-2 p-2 rounded-sm bg-m-primary-shallow/20">
                         <div className="flex flex-row gap-2 items-center justify-between p-1 pl-2 rounded-sm border bg-m-primary-shallow/20 border-m-primary-light/50">
                             <span className="text-sm font-medium">Code</span>
-                            <Button variant="ghost" size="icon" className="hover:bg-blue-500/10 ml-auto" onClick={() => editor.openCode(node.node.code.uuid)}>
+                            <Button variant="ghost" size="icon" className="hover:bg-blue-500/10 ml-auto">
                                 <Pencil className="w-4 h-4 text-blue-500" />
                             </Button>
                         </div>
