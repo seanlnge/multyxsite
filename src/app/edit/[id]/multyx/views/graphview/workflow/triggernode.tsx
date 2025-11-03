@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useMemo } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { Handle, Position } from '@xyflow/react';
 import { Plus } from "lucide-react";
 import type { WorkspaceNode } from "../../../reducer/types";
@@ -15,7 +15,7 @@ interface TriggerNodeData {
     onNodeClick?: (nodeId: string) => void;
     onHoverCondition?: (nodeId: string | null) => void;
     allNodes?: Record<string, WorkspaceNode>;
-    openCreateMenu?: (x: number, y: number, sourceNodeId: string) => void;
+    openCreateMenu?: (sourceNodeId: string) => void;
 }
 
 interface ParsedCondition {
@@ -29,6 +29,8 @@ function TriggerNode({ data }: { data: TriggerNodeData }) {
     const { node, onNodeClick, openCreateMenu } = data;
     const { state } = useEditor();
     const triggerNode = node.node;
+    const [isNodeHovered, setIsNodeHovered] = useState(false);
+    const [isPlusButtonHovered, setIsPlusButtonHovered] = useState(false);
     
     // Check if handle is orphaned (no "then" connection)
     const isOrphaned = !triggerNode.then;
@@ -81,6 +83,8 @@ function TriggerNode({ data }: { data: TriggerNodeData }) {
         <div
             className={`w-[200px] h-[40px]`}
             onClick={() => onNodeClick?.(node.nodeId)}
+            onMouseEnter={() => setIsNodeHovered(true)}
+            onMouseLeave={() => setIsNodeHovered(false)}
         >
             <div className={`flex flex-row h-full w-full bg-slate-500/10 rounded-lg border-2 ${TypeToBorderColor("Trigger")}`}>
                 {/* Part 1: Node name (left, colored) */}
@@ -115,17 +119,16 @@ function TriggerNode({ data }: { data: TriggerNodeData }) {
             
             {isOrphaned && (
                 <div 
-                    className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2"
+                    className={`absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 transition-opacity ${isNodeHovered || isPlusButtonHovered ? 'opacity-100' : 'opacity-0'}`}
                     onClick={(e) => {
                         e.stopPropagation();
-                        if (openCreateMenu) {
-                            const rect = e.currentTarget.getBoundingClientRect();
-                            openCreateMenu(rect.left + rect.width / 2, rect.bottom, node.nodeId);
-                        }
+                        openCreateMenu?.(node.nodeId);
                     }}
+                    onMouseEnter={() => setIsPlusButtonHovered(true)}
+                    onMouseLeave={() => setIsPlusButtonHovered(false)}
                 >
                     <div className="w-6 h-6 rounded-full bg-slate-300 border border-slate-200 flex items-center justify-center cursor-pointer hover:scale-110 transition-transform">
-                        <Plus className="w-4 h-4 text-gray-700" />
+                        +
                     </div>
                 </div>
             )}

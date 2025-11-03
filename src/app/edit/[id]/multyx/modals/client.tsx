@@ -147,9 +147,8 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
     };
 
     const handleSave = () => {
-        editor.updateNode(node.nodeId, {
+        editor.updateNode<"client">(node.nodeId, {
             node: {
-                ...currentNode.node,
                 controller: selectedInputs
             }
         });
@@ -172,9 +171,8 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
 
     // Schema modal handlers
     const handleSchemaSave = () => {
-        editor.updateNode(node.nodeId, {
+        editor.updateNode<"client">(node.nodeId, {
             node: {
-                ...currentNode.node,
                 schema: schemaCode
             }
         });
@@ -429,9 +427,8 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
                                                         className="hover:bg-red-500/10"
                                                         onClick={() => {
                                                             const updatedController = currentNode.node.controller.filter(i => i !== input);
-                                                            editor.updateNode(node.nodeId, {
+                                                            editor.updateNode<"client">(node.nodeId, {
                                                                 node: {
-                                                                    ...currentNode.node,
                                                                     controller: updatedController
                                                                 }
                                                             });

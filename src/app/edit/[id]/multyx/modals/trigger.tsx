@@ -373,25 +373,17 @@ export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> 
     
     // Auto-add/remove Client context based on condition tree on mount/update
     useEffect(() => {
-        const hasClientReference = (cond: any): boolean => {
+        const hasClientReference = (cond: Condition): boolean => {
             if (!cond) return false;
-            if (cond.uuid === "client") return true;
-            return hasClientReference(cond.and) || hasClientReference(cond.or);
+            if (state.nodes[cond.uuid]?.nodeType === "client") return true;
+            return (cond.and !== null && hasClientReference(cond.and)) || (cond.or !== null && hasClientReference(cond.or));
         };
         const referencesClient = hasClientReference(node.node.condition);
         if (referencesClient && !node.node.context) {
-            editor.updateNode(node.nodeId, {
-                node: {
-                    context: { name: "Client", type: "Client" }
-                } as any
-            });
+            editor.updateNode<"trigger">(node.nodeId, { node: { context: { name: "Client", type: "Client" } } });
         }
         if (!referencesClient && node.node.context) {
-            editor.updateNode(node.nodeId, {
-                node: {
-                    context: undefined
-                } as any
-            });
+            editor.updateNode<"trigger">(node.nodeId, { node: { context: undefined } });
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [node.node.condition, node.node.context]);
@@ -498,7 +490,7 @@ export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> 
                                     <Input
                                         id="context-name"
                                         value={node.node.context.name}
-                                        onChange={(e) => editor.updateNode(node.nodeId, {
+                                        onChange={(e) => editor.updateNode<"trigger">(node.nodeId, {
                                             node: {
                                                 ...node.node,
                                                 context: {
@@ -515,7 +507,7 @@ export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> 
                                     <Input
                                         id="context-type"
                                         value={node.node.context.type}
-                                        onChange={(e) => editor.updateNode(node.nodeId, {
+                                        onChange={(e) => editor.updateNode<"trigger">(node.nodeId, {
                                             node: {
                                                 ...node.node,
                                                 context: {
@@ -533,37 +525,6 @@ export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> 
                                 No context block - add a condition involving Client node to enable this
                             </div>
                         )}
-                    </AccordionContent>
-                </AccordionItem>
-                <AccordionItem value="then">
-                    <AccordionTrigger className="font-semibold text-lg">Then</AccordionTrigger>
-                    <AccordionContent>
-                        <div className="text-sm text-gray-600 mb-2">
-                            Choose the next workflow step when this trigger's condition is true
-                        </div>
-                        <Select 
-                            value={node.node.then ?? "none"}
-                            onValueChange={(value) => editor.updateNode(node.nodeId, {
-                                node: {
-                                    ...node.node,
-                                    then: value === "none" ? undefined : value
-                                }
-                            })}
-                        >
-                            <SelectTrigger>
-                                <SelectValue placeholder="No next step (finish workflow)" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="none">No next step (finish workflow)</SelectItem>
-                                {Object.values(state.nodes)
-                                    .filter(n => isWorkflowNode(n.nodeType))
-                                    .map((workflowNode) => (
-                                        <SelectItem key={workflowNode.nodeId} value={workflowNode.nodeId}>
-                                            {workflowNode.nodeType.charAt(0).toUpperCase() + workflowNode.nodeType.slice(1)}
-                                        </SelectItem>
-                                    ))}
-                            </SelectContent>
-                        </Select>
                     </AccordionContent>
                 </AccordionItem>
             </Accordion>

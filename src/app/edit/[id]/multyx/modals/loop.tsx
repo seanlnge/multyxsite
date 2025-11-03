@@ -16,21 +16,21 @@ export default function LoopModal({ node }: { node: WorkspaceNode<"loop"> }) {
     const [contextType, setContextType] = useState(loop.context?.type ?? "any");
 
     const updateIterableExpression = (iterableExpression: string) => {
-        editor.updateNode(node.nodeId, {
+        editor.updateNode<"loop">(node.nodeId, {
             node: { iterableExpression }
-        } as Partial<WorkspaceNode<"loop">>);
+        });
     };
 
     const applyContext = () => {
-        editor.updateNode(node.nodeId, {
+        editor.updateNode<"loop">(node.nodeId, {
             node: { context: { name: contextName || "element", type: contextType || "any" } }
-        } as Partial<WorkspaceNode<"loop">>);
+        });
     };
 
     const removeAfter = () => {
-        editor.updateNode(node.nodeId, {
+        editor.updateNode<"loop">(node.nodeId, {
             node: { then: undefined }
-        } as Partial<WorkspaceNode<"loop">>);
+        });
     };
 
     return (

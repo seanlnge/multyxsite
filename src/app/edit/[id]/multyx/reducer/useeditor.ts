@@ -1,10 +1,10 @@
 import { useReducer, useRef, useMemo, useEffect } from "react";
 import type { WorkspaceTrigger, WorkspaceReceiver } from "~/lib/types";
-import type { EditorAction, EditorState, EditorStateAPI, BasisNodeType, WorkspaceCode, WorkspaceNode, WorkflowNodeType, WorkflowTab, WorkflowNode, WorkflowNodeConfig, ActionNodeConfig } from "./types";
+import type { EditorAction, EditorState, EditorStateAPI, BasisNodeType, WorkspaceCode, WorkspaceNode, WorkflowNodeType, WorkflowTab, WorkflowNode, WorkflowNodeConfig, ActionNodeConfig, RecursivePartial, NodeType } from "./types";
 import { addDeletion, createNodeHash } from "./changes";
 import { api } from "~/trpc/react";
 import { createBasisNode, createWorkflowNode, createRaceCaseNode, createSwitchCaseNode, createActionNode } from './generate';
-import { findWorkflowFromNode, isWorkflowNode } from "../utils";
+import { findWorkflowFromNode, isWorkflowNode, isWorkflowInitiator } from "../utils";
 
 // Internal reducer function
 function editorReducer(state: EditorState, action: EditorAction): EditorState {
@@ -100,6 +100,29 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             const updatedNodeDeletions = new Set(state.nodeDeletions);
             updatedNodeDeletions.add(nodeId);
             
+            // Handle workflow initiator deletion
+            let updatedWorkflows = state.workflows;
+            let updatedActiveTab = state.activeTab;
+            let updatedActiveWorkflow = state.activeWorkflow;
+            let updatedPinnedWorkflowIds = state.pinnedWorkflowIds ?? [];
+            
+            if (isWorkflowInitiator(nodeToDelete.nodeType)) {
+                // Remove workflow from workflows
+                const { [nodeId]: _removed, ...remainingWorkflows } = state.workflows;
+                updatedWorkflows = remainingWorkflows;
+                
+                // Remove from pinned workflows
+                updatedPinnedWorkflowIds = updatedPinnedWorkflowIds.filter(x => x !== nodeId);
+                
+                // If this workflow tab is currently open, switch to basis tab
+                if (state.activeTab === nodeId) {
+                    updatedActiveTab = "basis";
+                    updatedActiveWorkflow = undefined;
+                } else if (state.activeWorkflow === nodeId) {
+                    updatedActiveWorkflow = undefined;
+                }
+            }
+            
             return { 
                 ...state, 
                 nodes: updatedNodes, 
@@ -107,6 +130,10 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 currentNode: updatedCurrentNode,
                 changeTracker: updatedChangeTracker,
                 nodeDeletions: updatedNodeDeletions,
+                workflows: updatedWorkflows,
+                activeTab: updatedActiveTab,
+                activeWorkflow: updatedActiveWorkflow,
+                pinnedWorkflowIds: updatedPinnedWorkflowIds,
             };
         }
         
@@ -1047,10 +1074,10 @@ export function useEditorState(
             dispatch({ type: "createWorkflowInitiator", payload: { nodeType, nodeName } }),
         createActionNode: (basisType: "team" | "display" | "function" | "signal", basisNode: string, actionType: string, initiatorId: string, config?: ActionNodeConfig) => 
             dispatch({ type: "createActionNode", payload: { basisType, basisNode, actionType, initiatorId, config } }),
-        updateNode: (nodeId: string, node: Partial<WorkspaceNode>) => 
+        updateNode: <T extends NodeType>(nodeId: string, node: RecursivePartial<WorkspaceNode<T>>) => 
             dispatch({ type: "updateNode", payload: { nodeId, node } }),
-        updateCode: (codeUuid: string, code: Partial<WorkspaceCode>) => 
-            dispatch({ type: "updateCode", payload: { codeUuid, code } }),
+        updateCode: (codeUuid: string, code: RecursivePartial<WorkspaceCode>) => 
+            dispatch({ type: "updateCode", payload: { codeUuid, code: code as WorkspaceCode } }),
         
         // Workflow management actions
         addNodeToWorkflow: (initiatorId: string, nodeId: string) => 

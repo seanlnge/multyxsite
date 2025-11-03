@@ -26,16 +26,16 @@ export default function ScriptModal({ node }: { node: WorkspaceNode<"script"> })
                     <Input
                         placeholder="name"
                         value={script.context?.name ?? "Result"}
-                        onChange={(e) => editor.updateNode(node.nodeId, {
+                        onChange={(e) => editor.updateNode<"script">(node.nodeId, {
                             node: { context: { name: e.target.value || "Result", type: script.context?.type ?? "any" } }
-                        } as Partial<WorkspaceNode<"script">>)}
+                        })}
                     />
                     <Input
                         placeholder="type"
                         value={script.context?.type ?? "any"}
-                        onChange={(e) => editor.updateNode(node.nodeId, {
+                        onChange={(e) => editor.updateNode<"script">(node.nodeId, {
                             node: { context: { name: script.context?.name ?? "Result", type: e.target.value || "any" } }
-                        } as Partial<WorkspaceNode<"script">>)}
+                        })}
                     />
                 </div>
                 <p className="text-xs text-gray-500">Data produced by this script.</p>

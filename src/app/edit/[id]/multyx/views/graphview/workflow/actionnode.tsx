@@ -1,6 +1,6 @@
 "use client";
 
-import { memo } from "react";
+import { memo, useState } from "react";
 import { Handle, Position } from '@xyflow/react';
 import { Plus } from "lucide-react";
 import type { NodeProps } from '@xyflow/react';
@@ -17,7 +17,7 @@ interface ActionNodeData {
     allNodes?: Record<string, WorkspaceNode>;
     edges?: any[];
     onConnect?: (params: any) => void;
-    openCreateMenu?: (x: number, y: number, sourceNodeId: string) => void;
+    openCreateMenu?: (sourceNodeId: string) => void;
     initiatorId?: string;
 }
 
@@ -25,6 +25,8 @@ function ActionNode({ data }: { data: ActionNodeData }) {
     const { node, onNodeClick, allNodes = {}, openCreateMenu } = data;
     const { editor } = useEditor();
     const actionNode = node.node;
+    const [isNodeHovered, setIsNodeHovered] = useState(false);
+    const [isPlusButtonHovered, setIsPlusButtonHovered] = useState(false);
     
     // Check if handle is orphaned (no "then" connection)
     const isOrphaned = !actionNode.then;
@@ -58,58 +60,59 @@ function ActionNode({ data }: { data: ActionNodeData }) {
     return (
         <Tooltip>
             <TooltipTrigger asChild>
-    	<div
-    		className={`w-[200px] h-[40px] relative`}
-    		onClick={() => onNodeClick?.(node.nodeId)}
-    	>
-            <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white" />
-            
-			<div className={`flex w-full h-full bg-slate-500/10 rounded-lg border-2 ${getBorderColor()}`}>
-                {/* Part 1: Node icon (left, colored) */}
-                <div className={`min-w-14 flex items-center justify-center cursor-pointer transition-all hover:shadow-xl ${getBgColor()} ${getBorderColor()}`}>
-                    {getIcon()}
-                </div>
-                
-                {/* Part 2: Action display */}
-				<div className="flex items-center px-2 flex-1 gap-2">
-                    <span className="text-[10px] text-gray-700 dark:text-gray-300 truncate">
-                        {node.nodeName}
-                    </span>
-                </div>
-            </div>
-            
-            {/* Context handle (if context exists) */}
-            {actionNode.context && (
-                <Handle type="source" position={Position.Right} id="context" className="invisible pointer-events-none" />
-            )}
-            
-            {/* Incomplete warning */}
-            {(!basisNodeId || basisNodeId === "") && (
-                <div title={incompleteIssues.join(", ")}
-                    className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-yellow-400 text-black flex items-center justify-center text-xs font-bold">
-                    !
-                </div>
-            )}
-            
-            <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white" />
-            
-            {isOrphaned && (
-                <div 
-                    className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2"
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        if (openCreateMenu) {
-                            const rect = e.currentTarget.getBoundingClientRect();
-                            openCreateMenu(rect.left + rect.width / 2, rect.bottom, node.nodeId);
-                        }
-                    }}
+                <div
+                    className={`w-[200px] h-[40px] relative`}
+                    onClick={() => onNodeClick?.(node.nodeId)}
+                    onMouseEnter={() => setIsNodeHovered(true)}
+                    onMouseLeave={() => setIsNodeHovered(false)}
                 >
-                    <div className="w-6 h-6 rounded-full bg-slate-300 border border-slate-200 flex items-center justify-center cursor-pointer hover:scale-110 transition-transform">
-                        <Plus className="w-4 h-4 text-gray-700" />
+                    <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white" />
+                    
+                    <div className={`flex w-full h-full bg-slate-500/10 rounded-lg border-2 ${getBorderColor()}`}>
+                        {/* Part 1: Node icon (left, colored) */}
+                        <div className={`min-w-14 flex items-center justify-center cursor-pointer transition-all hover:shadow-xl ${getBgColor()} ${getBorderColor()}`}>
+                            {getIcon()}
+                        </div>
+                        
+                        {/* Part 2: Action display */}
+                        <div className="flex items-center px-2 flex-1 gap-2">
+                            <span className="text-[10px] text-gray-700 dark:text-gray-300 truncate">
+                                {node.nodeName}
+                            </span>
+                        </div>
                     </div>
+                    
+                    {/* Context handle (if context exists) */}
+                    {actionNode.context && (
+                        <Handle type="source" position={Position.Right} id="context" className="invisible pointer-events-none" />
+                    )}
+                    
+                    {/* Incomplete warning */}
+                    {(!basisNodeId || basisNodeId === "") && (
+                        <div title={incompleteIssues.join(", ")}
+                            className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-yellow-400 text-black flex items-center justify-center text-xs font-bold">
+                            !
+                        </div>
+                    )}
+                    
+                    <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white" />
+                    
+                    {isOrphaned && (
+                        <div 
+                            className={`absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 transition-opacity ${isNodeHovered || isPlusButtonHovered ? 'opacity-100' : 'opacity-0'}`}
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                openCreateMenu?.(node.nodeId);
+                            }}
+                            onMouseEnter={() => setIsPlusButtonHovered(true)}
+                            onMouseLeave={() => setIsPlusButtonHovered(false)}
+                        >
+                            <div className="w-6 h-6 rounded-full bg-slate-300 border border-slate-200 flex items-center justify-center cursor-pointer hover:scale-110 transition-transform">
+                                <Plus className="w-4 h-4 text-gray-700" />
+                            </div>
+                        </div>
+                    )}
                 </div>
-            )}
-        </div>
             </TooltipTrigger>
             <TooltipContent>
                 <p>{NODE_INFO.action.shortDescription}</p>
@@ -119,4 +122,3 @@ function ActionNode({ data }: { data: ActionNodeData }) {
 }
 
 export default memo(ActionNode);
-

@@ -75,10 +75,8 @@ export default function StateModal({ node }: { node: WorkspaceNode<"state"> }) {
                             </div>
                             <Switch 
                                 checked={node.node.perClient ?? false}
-                                onCheckedChange={(checked) => editor.updateNode(node.nodeId, {
-                                    ...node,
+                                onCheckedChange={(checked) => editor.updateNode<"state">(node.nodeId, {
                                     node: {
-                                        ...node.node,
                                         perClient: checked
                                     }
                                 })}

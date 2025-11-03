@@ -22,8 +22,6 @@ import {
 } from "../../../nodes/nodeInfo";
 
 interface CreateMenuProps {
-    x: number;
-    y: number;
     sourceNodeId: string;
     targetNodeId: string | null;
     onClose: () => void;
@@ -50,6 +48,10 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
     const [selectedActionType, setSelectedActionType] = useState("");
     const [selectedBasisNode, setSelectedBasisNode] = useState("");
     const [selectedRaceFunction, setSelectedRaceFunction] = useState("");
+    const [createNewDisplay, setCreateNewDisplay] = useState(false);
+    const [createNewFunction, setCreateNewFunction] = useState(false);
+    const [newDisplayName, setNewDisplayName] = useState("");
+    const [newFunctionName, setNewFunctionName] = useState("");
     
     // Step 3 config
     const [contextEnabled, setContextEnabled] = useState(true);
@@ -84,6 +86,10 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
         setSelectedActionType("");
         setSelectedBasisNode("");
         setSelectedRaceFunction("");
+        setCreateNewDisplay(false);
+        setCreateNewFunction(false);
+        setNewDisplayName("");
+        setNewFunctionName("");
         setContextEnabled(true);
         setContextName("");
         setContextType("");
@@ -156,11 +162,20 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
         if (!selection) return false;
         if (selection.type === "workflow") {
             const nodeType = selection.nodeType;
-            if (nodeType === "call") return selectedFunction !== "";
-            if (nodeType === "director") return selectedDisplay !== "";
+            if (nodeType === "call") {
+                if (createNewFunction) return newFunctionName.trim() !== "";
+                return selectedFunction !== "";
+            }
+            if (nodeType === "director") {
+                if (createNewDisplay) return newDisplayName.trim() !== "";
+                return selectedDisplay !== "";
+            }
             if (nodeType === "loop") return iterableExpression !== "";
             if (nodeType === "if") return expression !== "";
-            if (nodeType === "race") return selectedRaceFunction !== ""; // Race needs at least one function
+            if (nodeType === "race") {
+                if (createNewFunction) return newFunctionName.trim() !== "";
+                return selectedRaceFunction !== ""; // Race needs at least one function
+            }
             if (nodeType === "switch") return true; // Switch can have empty expression
             return true;
         } else {
@@ -177,7 +192,7 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
         }
     };
 
-    const handleCreate = () => {
+    const handleCreate = async () => {
         if (!selection) return;
 
         if (selection.type === "workflow") {
@@ -185,7 +200,18 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
             const config: WorkflowNodeConfig = {};
 
             if (nodeType === "call") {
-                config.functionUuid = selectedFunction;
+                let functionUuid = selectedFunction;
+                if (createNewFunction && newFunctionName.trim() !== "") {
+                    // Create the function first
+                    editor.createBasisNode("function", newFunctionName.trim());
+                    // Wait a bit for the node to be created and get its UUID
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                    const newFunction = Object.values(state.nodes).find(n => n.nodeType === "function" && n.nodeName === newFunctionName.trim());
+                    if (newFunction) {
+                        functionUuid = newFunction.nodeId;
+                    }
+                }
+                config.functionUuid = functionUuid;
                 if (contextEnabled && contextName && contextType) {
                     config.context = { name: contextName, type: contextType };
                 } else if (!contextEnabled) {
@@ -201,7 +227,18 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
             } else if (nodeType === "switch") {
                 config.expression = expression;
             } else if (nodeType === "director") {
-                config.displayId = selectedDisplay;
+                let displayId = selectedDisplay;
+                if (createNewDisplay && newDisplayName.trim() !== "") {
+                    // Create the display first
+                    editor.createBasisNode("display", newDisplayName.trim());
+                    // Wait a bit for the node to be created and get its UUID
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                    const newDisplay = Object.values(state.nodes).find(n => n.nodeType === "display" && n.nodeName === newDisplayName.trim());
+                    if (newDisplay) {
+                        displayId = newDisplay.nodeId;
+                    }
+                }
+                config.displayId = displayId;
             } else if (nodeType === "script") {
                 if (contextEnabled && contextName && contextType) {
                     config.context = { name: contextName, type: contextType };
@@ -212,8 +249,19 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
                 if (contextName && contextType) {
                     config.context = { name: contextName, type: contextType };
                 }
+                let raceFunctionUuid = selectedRaceFunction;
+                if (createNewFunction && newFunctionName.trim() !== "") {
+                    // Create the function first
+                    editor.createBasisNode("function", newFunctionName.trim());
+                    // Wait a bit for the node to be created and get its UUID
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                    const newFunction = Object.values(state.nodes).find(n => n.nodeType === "function" && n.nodeName === newFunctionName.trim());
+                    if (newFunction) {
+                        raceFunctionUuid = newFunction.nodeId;
+                    }
+                }
                 // Store the initial function for race case creation
-                config.initialRaceFunction = selectedRaceFunction;
+                config.initialRaceFunction = raceFunctionUuid;
             }
 
             // Handle insertion logic
@@ -340,6 +388,7 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
                                                 <CommandItem
                                                     key={nodeType}
                                                     onSelect={() => handleWorkflowNodeSelect(nodeType)}
+                                                    onMouseLeave={() => setSelection(null)}
                                                     className="cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700"
                                                 >
                                                     <Icon className="h-4 w-4 text-gray-700 dark:text-gray-300" />
@@ -407,19 +456,47 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
                             <>
                                 {selection.nodeType === "call" && (
                                     <div className="space-y-2">
-                                        <Label className="text-gray-900 dark:text-gray-100">Function</Label>
-                                        <select
-                                            value={selectedFunction}
-                                            onChange={(e) => setSelectedFunction(e.target.value)}
-                                            className="flex h-9 w-full rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-m-primary dark:focus-visible:ring-m-primary"
-                                        >
-                                            <option value="" className="bg-white dark:bg-gray-800">Select a function...</option>
-                                            {functionNodes.map(node => (
-                                                <option key={node.nodeId} value={node.nodeId} className="bg-white dark:bg-gray-800">
-                                                    {node.nodeName}
-                                                </option>
-                                            ))}
-                                        </select>
+                                        <div className="flex items-center gap-2">
+                                            <Label className="text-gray-900 dark:text-gray-100">Function</Label>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setCreateNewFunction(!createNewFunction);
+                                                    setCreateNewDisplay(false);
+                                                    if (!createNewFunction) {
+                                                        setSelectedFunction("");
+                                                    }
+                                                }}
+                                                className={`text-xs px-2 py-1 rounded border transition-colors ${
+                                                    createNewFunction
+                                                        ? "bg-m-primary text-white border-m-primary"
+                                                        : "bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-700 text-gray-900 dark:text-gray-100"
+                                                }`}
+                                            >
+                                                Create New
+                                            </button>
+                                        </div>
+                                        {createNewFunction ? (
+                                            <Input
+                                                value={newFunctionName}
+                                                onChange={(e) => setNewFunctionName(e.target.value)}
+                                                placeholder="Function name..."
+                                                className="bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-700 text-gray-900 dark:text-gray-100"
+                                            />
+                                        ) : (
+                                            <select
+                                                value={selectedFunction}
+                                                onChange={(e) => setSelectedFunction(e.target.value)}
+                                                className="flex h-9 w-full rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-m-primary dark:focus-visible:ring-m-primary"
+                                            >
+                                                <option value="" className="bg-white dark:bg-gray-800">Select a function...</option>
+                                                {functionNodes.map(node => (
+                                                    <option key={node.nodeId} value={node.nodeId} className="bg-white dark:bg-gray-800">
+                                                        {node.nodeName}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        )}
                                     </div>
                                 )}
 
@@ -455,19 +532,47 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
 
                                 {selection.nodeType === "director" && (
                                     <div className="space-y-2">
-                                        <Label className="text-gray-900 dark:text-gray-100">Display</Label>
-                                        <select
-                                            value={selectedDisplay}
-                                            onChange={(e) => setSelectedDisplay(e.target.value)}
-                                            className="flex h-9 w-full rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-m-primary dark:focus-visible:ring-m-primary"
-                                        >
-                                            <option value="" className="bg-white dark:bg-gray-800">Select a display...</option>
-                                            {displayNodes.map(node => (
-                                                <option key={node.nodeId} value={node.nodeId} className="bg-white dark:bg-gray-800">
-                                                    {node.nodeName}
-                                                </option>
-                                            ))}
-                                        </select>
+                                        <div className="flex items-center gap-2">
+                                            <Label className="text-gray-900 dark:text-gray-100">Display</Label>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setCreateNewDisplay(!createNewDisplay);
+                                                    setCreateNewFunction(false);
+                                                    if (!createNewDisplay) {
+                                                        setSelectedDisplay("");
+                                                    }
+                                                }}
+                                                className={`text-xs px-2 py-1 rounded border transition-colors ${
+                                                    createNewDisplay
+                                                        ? "bg-m-primary text-white border-m-primary"
+                                                        : "bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-700 text-gray-900 dark:text-gray-100"
+                                                }`}
+                                            >
+                                                Create New
+                                            </button>
+                                        </div>
+                                        {createNewDisplay ? (
+                                            <Input
+                                                value={newDisplayName}
+                                                onChange={(e) => setNewDisplayName(e.target.value)}
+                                                placeholder="Display name..."
+                                                className="bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-700 text-gray-900 dark:text-gray-100"
+                                            />
+                                        ) : (
+                                            <select
+                                                value={selectedDisplay}
+                                                onChange={(e) => setSelectedDisplay(e.target.value)}
+                                                className="flex h-9 w-full rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-m-primary dark:focus-visible:ring-m-primary"
+                                            >
+                                                <option value="" className="bg-white dark:bg-gray-800">Select a display...</option>
+                                                {displayNodes.map(node => (
+                                                    <option key={node.nodeId} value={node.nodeId} className="bg-white dark:bg-gray-800">
+                                                        {node.nodeName}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        )}
                                     </div>
                                 )}
 
@@ -488,19 +593,47 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
 
                                 {selection.nodeType === "race" && (
                                     <div className="space-y-2">
-                                        <Label className="text-gray-900 dark:text-gray-100">Initial Function</Label>
-                                        <select
-                                            value={selectedRaceFunction}
-                                            onChange={(e) => setSelectedRaceFunction(e.target.value)}
-                                            className="flex h-9 w-full rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-m-primary dark:focus-visible:ring-m-primary"
-                                        >
-                                            <option value="" className="bg-white dark:bg-gray-800">Select a function...</option>
-                                            {functionNodes.map(node => (
-                                                <option key={node.nodeId} value={node.nodeId} className="bg-white dark:bg-gray-800">
-                                                    {node.nodeName}
-                                                </option>
-                                            ))}
-                                        </select>
+                                        <div className="flex items-center gap-2">
+                                            <Label className="text-gray-900 dark:text-gray-100">Initial Function</Label>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setCreateNewFunction(!createNewFunction);
+                                                    setCreateNewDisplay(false);
+                                                    if (!createNewFunction) {
+                                                        setSelectedRaceFunction("");
+                                                    }
+                                                }}
+                                                className={`text-xs px-2 py-1 rounded border transition-colors ${
+                                                    createNewFunction
+                                                        ? "bg-m-primary text-white border-m-primary"
+                                                        : "bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-700 text-gray-900 dark:text-gray-100"
+                                                }`}
+                                            >
+                                                Create New
+                                            </button>
+                                        </div>
+                                        {createNewFunction ? (
+                                            <Input
+                                                value={newFunctionName}
+                                                onChange={(e) => setNewFunctionName(e.target.value)}
+                                                placeholder="Function name..."
+                                                className="bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-700 text-gray-900 dark:text-gray-100"
+                                            />
+                                        ) : (
+                                            <select
+                                                value={selectedRaceFunction}
+                                                onChange={(e) => setSelectedRaceFunction(e.target.value)}
+                                                className="flex h-9 w-full rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-m-primary dark:focus-visible:ring-m-primary"
+                                            >
+                                                <option value="" className="bg-white dark:bg-gray-800">Select a function...</option>
+                                                {functionNodes.map(node => (
+                                                    <option key={node.nodeId} value={node.nodeId} className="bg-white dark:bg-gray-800">
+                                                        {node.nodeName}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        )}
                                         <div className="text-xs text-gray-500 dark:text-gray-400">
                                             Race nodes require at least one function to race
                                         </div>

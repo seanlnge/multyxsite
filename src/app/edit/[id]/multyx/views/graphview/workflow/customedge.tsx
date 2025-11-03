@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { BaseEdge, EdgeProps, getBezierPath, EdgeLabelRenderer } from '@xyflow/react';
 import { Plus } from 'lucide-react';
+import { useEditor } from '../../../reducer/provider';
 
 interface CustomEdgeData {
-    openCreateMenu?: (x: number, y: number, sourceNodeId: string, targetNodeId?: string) => void;
+    openCreateMenu?: (sourceNodeId: string, targetNodeId?: string) => void;
     sourceNodeId?: string;
     targetNodeId?: string;
 }
@@ -23,6 +24,7 @@ export function CustomEdge({
     markerEnd
 }: EdgeProps) {
     const [hovered, setHovered] = useState(false);
+    const { state } = useEditor();
     
     const [edgePath, labelX, labelY] = getBezierPath({
         sourceX,
@@ -39,10 +41,15 @@ export function CustomEdge({
     const handlePlusClick = useCallback((e: React.MouseEvent) => {
         e.stopPropagation();
         if (openCreateMenu && sourceNodeId) {
-            openCreateMenu(labelX, labelY, sourceNodeId, targetNodeId);
+            openCreateMenu(sourceNodeId, targetNodeId);
         }
-    }, [openCreateMenu, sourceNodeId, targetNodeId, labelX, labelY]);
-    
+    }, [openCreateMenu, sourceNodeId, targetNodeId]);
+
+    // Don't put plus button on node -> nodecase edges (race/switch nodes)
+    const isTargetCase = useMemo(() =>
+        targetNodeId && (state.nodes[targetNodeId]?.nodeType === 'raceCase' || state.nodes[targetNodeId]?.nodeType === 'switchCase')
+    , [targetNodeId, state.nodes]);
+
     return (
         <>
             {/* Visible edge */}
@@ -74,7 +81,7 @@ export function CustomEdge({
                     onMouseEnter={() => setHovered(true)}
                     onMouseLeave={() => setHovered(false)}
                 >
-                    {hovered && (
+                    {hovered && !isTargetCase && (
                         <button
                             onClick={handlePlusClick}
                             className="w-6 h-6 rounded-full bg-slate-300 border border-slate-200 shadow-lg flex items-center justify-center cursor-pointer hover:scale-110 transition-transform"

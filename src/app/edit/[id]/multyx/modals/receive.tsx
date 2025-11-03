@@ -81,13 +81,11 @@ export default function ReceiveModal({ node }: { node: WorkspaceNode<"receiver">
                         <label htmlFor="context-name" className="text-sm font-medium">Context Name</label>
                         <Input
                             id="context-name"
-                            value={node.node.context.name}
-                            onChange={(e) => editor.updateNode(node.nodeId, {
+                            value={node.node.context?.name ?? "Message"}
+                            onChange={(e) => editor.updateNode<"receiver">(node.nodeId, {
                                 node: {
-                                    ...node.node,
                                     context: {
-                                        name: e.target.value,
-                                        type: node.node.context.type
+                                        name: e.target.value
                                     }
                                 }
                             })}
@@ -98,13 +96,11 @@ export default function ReceiveModal({ node }: { node: WorkspaceNode<"receiver">
                         <label htmlFor="context-type" className="text-sm font-medium">Context Type</label>
                         <Input
                             id="context-type"
-                            value={node.node.context.type}
+                            value={node.node.context?.type ?? "any"}
                             onChange={(e) => editor.updateNode(node.nodeId, {
                                 node: {
-                                    ...node.node,
                                     context: {
-                                        name: node.node.context.name,
-                                        type: e.target.value
+                                        name: node.node.context?.name ?? "Message"
                                     }
                                 }
                             })}

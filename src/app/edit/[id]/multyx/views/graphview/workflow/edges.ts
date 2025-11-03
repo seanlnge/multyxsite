@@ -6,7 +6,7 @@ import { useDarkMode } from '~/app/components/hooks/use-darkmode';
 
 export function extractWorkflowEdges(
     nodes: WorkspaceNode[],
-    openCreateMenu?: (x: number, y: number, sourceNodeId: string, targetNodeId?: string) => void
+    openCreateMenu?: (sourceNodeId: string, targetNodeId?: string) => void
 ): Edge[] {
     const edges: Edge[] = [];
     const edgeIds = new Set<string>();
@@ -60,8 +60,7 @@ export function extractWorkflowEdges(
         color: string = defaultEdgeColor,
         sourceHandleType: string,
         targetHandleType: string,
-        sourceNodeId?: string,
-        openCreateMenu?: (x: number, y: number, sourceNodeId: string, targetNodeId?: string) => void
+        openCreateMenu?: (sourceNodeId: string, targetNodeId?: string) => void
     ) => {
         const edgeId = `${source}-${target}`;
         if (edgeIds.has(edgeId)) return;
@@ -87,7 +86,7 @@ export function extractWorkflowEdges(
                 height: 10
             },
             data: {
-                sourceNodeId,
+                sourceNodeId: source,
                 targetNodeId: target,
                 openCreateMenu
             }
@@ -137,9 +136,15 @@ export function extractWorkflowEdges(
             case 'trigger':
             case 'receiver':
             case 'call':
+            case 'raceCase':
+            case 'switchCase':
+            case 'if':
+            case 'director':
+            case 'script':
+            case 'action':
                 const simpleNode = node.node;
                 if (simpleNode.then) {
-                    createEdge(node.nodeId, simpleNode.then, defaultEdgeColor, 'then', 'then', node.nodeId, openCreateMenu);
+                    createEdge(node.nodeId, simpleNode.then, defaultEdgeColor, 'then', 'then', openCreateMenu);
                 }
                 break;
                 
@@ -147,7 +152,7 @@ export function extractWorkflowEdges(
                 const raceNode = node.node;
                 // Create edges from main race node to each case node (orange) - no plus button
                 raceNode.cases?.forEach((caseNodeId: string) => {
-                    createEdge(node.nodeId, caseNodeId, '#f97316', 'case', 'case', node.nodeId, undefined); // orange-500
+                    createEdge(node.nodeId, caseNodeId, '#f97316', 'case', 'case', undefined); // orange-500
                 });
                 break;
                 
@@ -155,62 +160,24 @@ export function extractWorkflowEdges(
                 const switchNode = node.node;
                 // Create edges from main switch node to each case node (indigo) - no plus button
                 switchNode.cases?.forEach((caseNodeId: string) => {
-                    createEdge(node.nodeId, caseNodeId, '#6366f1', 'case', 'case', node.nodeId, undefined);
+                    createEdge(node.nodeId, caseNodeId, '#6366f1', 'case', 'case', undefined);
                 });
-                break;
-                
-            case 'raceCase':
-                const raceCaseNode = node.node;
-                if (raceCaseNode.then) {
-                    createEdge(node.nodeId, raceCaseNode.then, defaultEdgeColor, 'then', 'then', node.nodeId, openCreateMenu);
-                }
-                break;
-                
-            case 'switchCase':
-                const switchCaseNode = node.node;
-                if (switchCaseNode.then) {
-                    createEdge(node.nodeId, switchCaseNode.then, defaultEdgeColor, 'then', 'then', node.nodeId, openCreateMenu);
-                }
                 break;
             case 'random':
                 const randomNode = node.node;
                 (randomNode.cases || []).forEach((targetId: string) => {
                     if (targetId) {
-                        createEdge(node.nodeId, targetId, '#14b8a6', 'case', 'then', node.nodeId, openCreateMenu); // teal-500
+                        createEdge(node.nodeId, targetId, '#14b8a6', 'case', 'then', openCreateMenu); // teal-500
                     }
                 });
                 break;
             case 'loop':
                 const loopNode = node.node;
                 if (loopNode.body) {
-                    createEdge(node.nodeId, loopNode.body, '#f97316', 'body', 'then', node.nodeId, openCreateMenu);
+                    createEdge(node.nodeId, loopNode.body, '#f97316', 'body', 'then', openCreateMenu);
                 }
                 if (loopNode.then) {
-                    createEdge(node.nodeId, loopNode.then, defaultEdgeColor, 'after', 'then', node.nodeId, openCreateMenu);
-                }
-                break;
-            case 'if':
-                const ifNode = node.node;
-                if (ifNode.then) {
-                    createEdge(node.nodeId, ifNode.then, defaultEdgeColor, 'then', 'then', node.nodeId, openCreateMenu);
-                }
-                break;
-            case 'director':
-                const directorNode = node.node;
-                if (directorNode.then) {
-                    createEdge(node.nodeId, directorNode.then, defaultEdgeColor, 'then', 'then', node.nodeId, openCreateMenu);
-                }
-                break;
-            case 'script':
-                const scriptNode = node.node;
-                if (scriptNode.then) {
-                    createEdge(node.nodeId, scriptNode.then, defaultEdgeColor, 'then', 'then', node.nodeId, openCreateMenu);
-                }
-                break;
-            case 'action':
-                const actionNode = node.node;
-                if (actionNode.then) {
-                    createEdge(node.nodeId, actionNode.then, defaultEdgeColor, 'then', 'then', node.nodeId, openCreateMenu);
+                    createEdge(node.nodeId, loopNode.then, defaultEdgeColor, 'after', 'then', openCreateMenu);
                 }
                 break;
         }

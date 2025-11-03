@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "~/app/components/ui/button";
-import { Trash2, Plus, X, Pencil } from "lucide-react";
+import { Trash2, Plus, X, ExternalLink } from "lucide-react";
 import type { WorkspaceNode } from "~/app/edit/[id]/multyx/reducer/types";
 import { useState, useMemo } from "react";
 import { Input } from "~/app/components/ui/input";
@@ -24,7 +24,6 @@ import {
     SelectValue,
 } from "~/app/components/ui/select";
 import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
-import Link from "next/link";
 
 export default function RaceModal({ node }: { node: WorkspaceNode<"race"> }) {
     const { state, editor } = useEditor();
@@ -45,7 +44,6 @@ export default function RaceModal({ node }: { node: WorkspaceNode<"race"> }) {
     const caseNodes = useMemo(() => {
         return node.node.cases.map(caseId => state.nodes[caseId]).filter(Boolean) as WorkspaceNode<"raceCase">[];
     }, [node.node.cases, state.nodes]);
-    const defaultCaseNode = caseNodes.find(caseNode => caseNode.node.isDefault);
 
     const addFunction = () => {
         editor.createCaseNode(node.nodeId, "raceCase", { functionUuid: "" });
@@ -55,24 +53,15 @@ export default function RaceModal({ node }: { node: WorkspaceNode<"race"> }) {
         editor.removeCaseNode(caseNodeId, node.nodeId);
     };
 
-    const updateFunction = (caseNodeId: string, field: "functionUuid" | "then", value: string) => {
+    const updateFunction = (caseNodeId: string, value: string) => {
         const caseNode = state.nodes[caseNodeId];
         if (!caseNode) return;
         
-        if(field === "functionUuid") {
-            editor.updateNode(caseNodeId, {
-                node: {
-                    ...caseNode.node,
-                    functionUuid: value
-                }
-            } as Partial<WorkspaceNode<"raceCase">>);
-        } else {
-            editor.updateNode(caseNodeId, {
-                node: {
-                    [field]: value
-                }
-            } as Partial<WorkspaceNode<"raceCase">>);
-        }
+        editor.updateNode<"raceCase">(caseNodeId, {
+            node: {
+                functionUuid: value
+            }
+        });
     };
 
     return (
@@ -120,13 +109,12 @@ export default function RaceModal({ node }: { node: WorkspaceNode<"race"> }) {
                             <div>
                                 <label className="text-xs text-gray-600 mb-1 block">Context Name</label>
                                 <Input
-                                    value={node.node.context.name}
-                                    onChange={(e) => editor.updateNode(node.nodeId, {
+                                    value={node.node.context?.name ?? "Result"}
+                                    onChange={(e) => editor.updateNode<"race">(node.nodeId, {
                                         node: {
-                                            ...node.node,
                                             context: {
                                                 name: e.target.value,
-                                                type: node.node.context.type
+                                                type: node.node.context?.type ?? "any"
                                             }
                                         }
                                     })}
@@ -136,13 +124,11 @@ export default function RaceModal({ node }: { node: WorkspaceNode<"race"> }) {
                             <div>
                                 <label className="text-xs text-gray-600 mb-1 block">Context Type</label>
                                 <Input
-                                    value={node.node.context.type}
-                                    onChange={(e) => editor.updateNode(node.nodeId, {
+                                    value={node.node.context?.type ?? "any"}
+                                    onChange={(e) => editor.updateNode<"race">(node.nodeId, {
                                         node: {
-                                            ...node.node,
                                             context: {
-                                                name: node.node.context.name,
-                                                type: e.target.value
+                                                name: node.node.context?.name ?? "Result"
                                             }
                                         }
                                     })}
@@ -171,63 +157,42 @@ export default function RaceModal({ node }: { node: WorkspaceNode<"race"> }) {
                             </p>
                         </div>
                     ) : (
-                        <div className="space-y-3">
-                            {caseNodes.filter(c => !c.node.isDefault).map((caseNode, index) => (
-                                <div key={caseNode.nodeId} className="p-3 border rounded-lg bg-gray-50 dark:bg-gray-800">
-                                    <div className="flex items-center justify-between mb-3">
-                                        <span className="text-sm font-medium">Function {index + 1}</span>
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            onClick={() => removeFunction(caseNode.nodeId)}
-                                            className="hover:bg-red-500/10 text-red-500"
+                        <div className="flex flex-col gap-3">
+                            {caseNodes.map((caseNode) => (
+                                <div key={caseNode.nodeId} className="flex flex-row items-center gap-2">
+                                    <div className="flex-1">
+                                        <Select
+                                            value={caseNode.node.functionUuid}
+                                            onValueChange={(value) => updateFunction(caseNode.nodeId, value)}
                                         >
-                                            <Trash2 className="w-4 h-4" />
-                                        </Button>
+                                            <SelectTrigger>
+                                                <SelectValue placeholder="Select function" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {functionNodes.map((funcNode) => (
+                                                    <SelectItem key={funcNode.nodeId} value={funcNode.nodeId}>
+                                                        {funcNode.nodeName}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
                                     </div>
-                                    
-                                    <div className="grid grid-cols-2 gap-3">
-                                        <div>
-                                            <div className="flex flex-row items-center justify-center">
-                                                <label className="text-xs text-gray-600 mb-1 block">Function</label>
-                                                <Pencil className="w-4 h-4 cursor-pointer hover:underline" onClick={() => editor.openNode(caseNode.node.functionUuid)} />
-                                            </div>
-                                            <Select
-                                                value={caseNode.node.functionUuid}
-                                                onValueChange={(value) => updateFunction(caseNode.nodeId, "functionUuid", value)}
-                                            >
-                                                <SelectTrigger>
-                                                    <SelectValue placeholder="Select function" />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {functionNodes.map((funcNode) => (
-                                                        <SelectItem key={funcNode.nodeId} value={funcNode.nodeId}>
-                                                            {funcNode.nodeName}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                        
-                                        <div>
-                                            <label className="text-xs text-gray-600 mb-1 block">Action</label>
-                                            <Select
-                                                value={caseNode.node.then || ""}
-                                                onValueChange={(value) => updateFunction(caseNode.nodeId, "then", value)}
-                                            >
-                                                <SelectTrigger>
-                                                    <SelectValue placeholder="Select action" />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {workflowNodes.map((workflowNode) => (
-                                                        <SelectItem key={workflowNode.nodeId} value={workflowNode.nodeId}>
-                                                            {workflowNode.nodeType.charAt(0).toUpperCase() + workflowNode.nodeType.slice(1)}
-                                                        </SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                    </div>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        onClick={() => editor.openNode(caseNode.node.functionUuid)}
+                                        className="hover:bg-blue-500/10"
+                                    >
+                                        <ExternalLink className="w-4 h-4 text-blue-500" />
+                                    </Button>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        onClick={() => removeFunction(caseNode.nodeId)}
+                                        className="hover:bg-red-500/10 text-red-500"
+                                    >
+                                        <X className="w-4 h-4" />
+                                    </Button>
                                 </div>
                             ))}
                         </div>

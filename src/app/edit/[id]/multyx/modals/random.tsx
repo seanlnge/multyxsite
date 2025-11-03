@@ -49,24 +49,24 @@ export default function RandomModal({ node }: { node: WorkspaceNode<"random"> })
     function addCase() {
         const newWeights = [...(node.node.weight || []), 1];
         const newCases = [...(node.node.cases || []), ""];
-        editor.updateNode(node.nodeId, { node: { weight: newWeights, cases: newCases } } as Partial<WorkspaceNode<"random">>);
+        editor.updateNode<"random">(node.nodeId, { node: { weight: newWeights, cases: newCases } });
     }
     function removeCase(index: number) {
         const newWeights = [...(node.node.weight || [])];
         const newCases = [...(node.node.cases || [])];
         newWeights.splice(index, 1);
         newCases.splice(index, 1);
-        editor.updateNode(node.nodeId, { node: { weight: newWeights, cases: newCases } } as Partial<WorkspaceNode<"random">>);
+        editor.updateNode<"random">(node.nodeId, { node: { weight: newWeights, cases: newCases } });
     }
     function updateWeight(index: number, weight: number) {
         const newWeights = [...(node.node.weight || [])];
         newWeights[index] = isFinite(weight) ? weight : 1;
-        editor.updateNode(node.nodeId, { node: { weight: newWeights } } as Partial<WorkspaceNode<"random">>);
+        editor.updateNode<"random">(node.nodeId, { node: { weight: newWeights } });
     }
     function updateTarget(index: number, targetId: string) {
         const newCases = [...(node.node.cases || [])];
         newCases[index] = targetId;
-        editor.updateNode(node.nodeId, { node: { cases: newCases } } as Partial<WorkspaceNode<"random">>);
+        editor.updateNode<"random">(node.nodeId, { node: { cases: newCases } });
     }
 
     return (

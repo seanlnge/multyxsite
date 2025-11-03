@@ -43,34 +43,15 @@ export default function SwitchModal({ node }: { node: WorkspaceNode<"switch"> })
         editor.removeCaseNode(caseNodeId, node.nodeId);
     };
 
-    const updateCaseAction = (caseNodeId: string, actionUuid: string) => {
-        const caseNode = state.nodes[caseNodeId];
-        if (!caseNode) return;
-        
-        editor.updateNode(caseNodeId, {
-            node: {
-                then: actionUuid
-            }
-        } as Partial<WorkspaceNode<"switchCase">>);
-    };
-
     const updateCaseValue = (caseNodeId: string, caseValue: string) => {
         const caseNode = state.nodes[caseNodeId];
         if (!caseNode) return;
         
-        editor.updateNode(caseNodeId, {
-            node: {
-                caseValue
-            }
-        } as Partial<WorkspaceNode<"switchCase">>);
+        editor.updateNode<"switchCase">(caseNodeId, { node: { caseValue } });
     };
 
     const updateExpression = (expression: string) => {
-        editor.updateNode(node.nodeId, {
-            node: {
-                expression
-            }
-        } as Partial<WorkspaceNode<"switch">>);
+        editor.updateNode<"switch">(node.nodeId, { node: { expression } });
     };
 
     const availableWorkflowNodes = Object.values(state.nodes).filter(n => isWorkflowNode(n.nodeType));
@@ -168,22 +149,6 @@ export default function SwitchModal({ node }: { node: WorkspaceNode<"switch"> })
                                         onChange={(e) => updateCaseValue(caseNode.nodeId, e.target.value)}
                                         placeholder="Case value"
                                     />
-                                    <label className="text-xs font-medium text-gray-600 dark:text-gray-400">Action (Next Step)</label>
-                                    <Select 
-                                        value={caseNode.node.then || ""}
-                                        onValueChange={(value) => updateCaseAction(caseNode.nodeId, value)}
-                                    >
-                                        <SelectTrigger>
-                                            <SelectValue placeholder="Select an action" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {availableWorkflowNodes.map((workflowNode) => (
-                                                <SelectItem key={workflowNode.nodeId} value={workflowNode.nodeId}>
-                                                    {workflowNode.nodeType.charAt(0).toUpperCase() + workflowNode.nodeType.slice(1)}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
                                 </div>
                             </div>
                         ))}
@@ -207,21 +172,6 @@ export default function SwitchModal({ node }: { node: WorkspaceNode<"switch"> })
                                 <X className="w-4 h-4" />
                             </Button>
                         </div>
-                        <Select 
-                            value={defaultCaseNode.node.then || ""}
-                            onValueChange={(value) => updateCaseAction(defaultCaseNode.nodeId, value)}
-                        >
-                            <SelectTrigger>
-                                <SelectValue placeholder="Select an action" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {availableWorkflowNodes.map((workflowNode) => (
-                                    <SelectItem key={workflowNode.nodeId} value={workflowNode.nodeId}>
-                                        {workflowNode.nodeType.charAt(0).toUpperCase() + workflowNode.nodeType.slice(1)}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
                     </div>}
                 </div>
             </div>

@@ -8,12 +8,11 @@ import { useEditor } from "../reducer/provider";
 
 export default function DirectorModal({ node }: { node: WorkspaceNode<"director"> }) {
     const { editor, state } = useEditor();
-    const director = node.node;
 
     const displayNodes = Object.values(state.nodes).filter(n => n.nodeType === "display");
 
     const updateDisplay = (displayId: string) => {
-        editor.updateNode(node.nodeId, { ...node, node: { ...director, displayId } });
+        editor.updateNode<"director">(node.nodeId, { node: { displayId } });
     };
 
     return (
@@ -27,7 +26,7 @@ export default function DirectorModal({ node }: { node: WorkspaceNode<"director"
 
             <div className="flex flex-col gap-2">
                 <label className="text-sm font-medium">Display</label>
-                <Select value={director.displayId || ""} onValueChange={updateDisplay}>
+                <Select value={node.node.displayId || ""} onValueChange={updateDisplay}>
                     <SelectTrigger>
                         <SelectValue placeholder="Select a display" />
                     </SelectTrigger>

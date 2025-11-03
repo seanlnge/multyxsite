@@ -24,30 +24,24 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
     // Create menu state
     const [createMenuState, setCreateMenuState] = useState<{
         visible: boolean;
-        x: number;
-        y: number;
         sourceNodeId: string | null;
         targetNodeId: string | null;
     }>({
         visible: false,
-        x: 0,
-        y: 0,
         sourceNodeId: null,
         targetNodeId: null,
     });
     
-    const openCreateMenu = (x: number, y: number, sourceNodeId: string, targetNodeId?: string) => {
+    const openCreateMenu = (sourceNodeId: string, targetNodeId?: string) => {
         setCreateMenuState({ 
-            visible: true, 
-            x, 
-            y, 
+            visible: true,
             sourceNodeId: sourceNodeId,
             targetNodeId: targetNodeId || null
         });
     };
     
     const closeCreateMenu = () => {
-        setCreateMenuState({ visible: false, x: 0, y: 0, sourceNodeId: null, targetNodeId: null });
+        setCreateMenuState({ visible: false, sourceNodeId: null, targetNodeId: null });
     };
     
     // Get the initiator node
@@ -106,7 +100,7 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
             id: contextId,
             type: 'contextBlock',
             position: { 
-                x: ownerPosition.x + ownerWidth + 10, // 10px gap to the right
+                x: ownerPosition.x + ownerWidth, // No gap - directly next to workflow node
                 y: ownerPosition.y 
             },
             draggable: false,
@@ -217,8 +211,6 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
         {/* Create Menu */}
         <CreateMenu
             initiatorId={initiatorId}
-            x={createMenuState.x}
-            y={createMenuState.y}
             sourceNodeId={createMenuState.sourceNodeId || ""}
             targetNodeId={createMenuState.targetNodeId}
             onClose={closeCreateMenu}

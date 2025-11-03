@@ -58,13 +58,13 @@ export default function ActionModal({ node }: { node: WorkspaceNode<"action"> })
     const removeArgument = (index: number) => {
         const newArguments = node.node.action.arguments.filter((_, i) => i !== index);
         
-        editor.updateNode(node.nodeId, {
+        editor.updateNode<"action">(node.nodeId, {
             node: {
                 action: {
                     arguments: newArguments
                 }
             }
-        } as Partial<WorkflowNode<"action">>);
+        });
     };
 
     const updateArgument = (index: number, field: "name" | "value", value: string) => {
@@ -73,31 +73,31 @@ export default function ActionModal({ node }: { node: WorkspaceNode<"action"> })
             ...newArguments[index],
             [field]: value 
         } as any;
-        editor.updateNode(node.nodeId, { 
+        editor.updateNode<"action">(node.nodeId, { 
             node: { 
                 action: { 
                     arguments: newArguments 
                 } 
             }
-        } as Partial<WorkspaceNode<"action">>);
+        });
     };
 
     const updateBasisNode = (value: string) => {
-        editor.updateNode(node.nodeId, {
+        editor.updateNode<"action">(node.nodeId, {
             node: {
                 action: {
                     basisNode: value
                 }
             }
-        } as Partial<WorkspaceNode<"action">>);
+        });
     };
 
     const updateThen = (value: string) => {
-        editor.updateNode(node.nodeId, {
+        editor.updateNode<"action">(node.nodeId, {
             node: {
                 then: value === "" ? undefined : value
             }
-        } as Partial<WorkspaceNode<"action">>);
+        });
     };
 
     return (
@@ -246,12 +246,12 @@ export default function ActionModal({ node }: { node: WorkspaceNode<"action"> })
                                     <label className="text-xs text-gray-600 mb-1 block">Context Name</label>
                                     <Input
                                         value={node.node.context.name}
-                                        onChange={(e) => editor.updateNode(node.nodeId, {
+                                        onChange={(e) => editor.updateNode<"action">(node.nodeId, {
                                             node: {
                                                 ...node.node,
                                                 context: {
                                                     name: e.target.value,
-                                                    type: node.node.context.type
+                                                    type: node.node.context?.type ?? "any"
                                                 }
                                             }
                                         })}
@@ -273,28 +273,6 @@ export default function ActionModal({ node }: { node: WorkspaceNode<"action"> })
                         </div>
                     )}
 
-                    <div>
-                        <label className="text-sm font-medium mb-2 block">Then</label>
-                        <Select
-                            value={node.node.then ?? ""}
-                            onValueChange={updateThen}
-                        >
-                            <SelectTrigger>
-                                <SelectValue placeholder="No next step (finish workflow)" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="">No next step (finish workflow)</SelectItem>
-                                {workflowNodes.map((workflowNode) => (
-                                    <SelectItem key={workflowNode.nodeId} value={workflowNode.nodeId}>
-                                        {workflowNode.nodeName}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                        <p className="text-xs text-gray-500 mt-1">
-                            Next workflow step after this action completes
-                        </p>
-                    </div>
                 </div>
             </div>
         </div>

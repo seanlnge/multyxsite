@@ -215,7 +215,7 @@ export function MainEditor() {
                             )}
                         </div>
 
-                        {/* Active Basis Nodes */}
+                        {/* Basis Nodes */}
                         <div className="flex-shrink-0 border-t border-m-primary-light/50 bg-m-primary/50">
                             <div className="flex items-center gap-2 p-2">
                                 <TooltipProvider>
@@ -231,17 +231,10 @@ export function MainEditor() {
                                                     <Tooltip key={nodeId}>
                                                         <TooltipTrigger asChild>
                                                             <div
-                                                                className={`flex items-center gap-1 px-3 py-1 rounded-sm text-sm border ${MultyxTypeToColor(sysType, ["bg", "border", "text"])}`}
+                                                                className={`flex items-center gap-1 px-3 py-1 rounded-sm text-sm border cursor-pointer hover:opacity-80 transition-opacity ${MultyxTypeToColor(sysType, ["bg", "border", "text"])}`}
+                                                                onClick={() => editor.openNode(nodeId)}
                                                             >
                                                                 <span>{node.nodeName}</span>
-                                                                <Button
-                                                                    variant="ghost"
-                                                                    size="icon"
-                                                                    className="h-4 w-4 hover:bg-m-primary-black/70"
-                                                                    onClick={() => editor.closeNode(nodeId)}
-                                                                >
-                                                                    <X className="w-3 h-3" />
-                                                                </Button>
                                                             </div>
                                                         </TooltipTrigger>
                                                         <TooltipContent>

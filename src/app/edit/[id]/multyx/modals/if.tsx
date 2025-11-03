@@ -11,7 +11,7 @@ export default function IfModal({ node }: { node: WorkspaceNode<"if"> }) {
     const ifNode = node.node;
 
     const updateExpression = (expression: string) => {
-        editor.updateNode(node.nodeId, { ...node, node: { ...ifNode, expression } });
+        editor.updateNode<"if">(node.nodeId, { node: { expression } });
     };
 
     return (

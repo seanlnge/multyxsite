@@ -15,7 +15,8 @@ import SwitchModal from "./switch";
 import LoopModal from "./loop";
 import IfModal from "./if";
 import DirectorModal from "./director";
-import ScriptModal from "./script";
+import ActionModal from "./action";
+import RandomModal from "./random";
 
 interface ModalContentProps {
     node: WorkspaceNode;
@@ -27,7 +28,6 @@ export default function ModalContent({ node }: ModalContentProps) {
     return (
         <div className="flex-1 flex flex-col bg-m-white dark:bg-slate-900 overflow-hidden h-full">
             <div className="p-4 h-full">
-                {nodeType === "function" && <FunctionModal node={node as WorkspaceNode<"function">} />}
                 {nodeType === "team" && <TeamModal node={node as WorkspaceNode<"team">} />}
                 {nodeType === "state" && <StateModal node={node as WorkspaceNode<"state">} />}
                 {nodeType === "trigger" && <TriggerModal node={node as WorkspaceNode<"trigger">} />}
@@ -41,7 +41,8 @@ export default function ModalContent({ node }: ModalContentProps) {
                 {nodeType === "loop" && <LoopModal node={node as WorkspaceNode<"loop">} />}
                 {nodeType === "if" && <IfModal node={node as WorkspaceNode<"if">} />}
                 {nodeType === "director" && <DirectorModal node={node as WorkspaceNode<"director">} />}
-                {nodeType === "script" && <ScriptModal node={node as WorkspaceNode<"script">} />}
+                {nodeType === "action" && <ActionModal node={node as WorkspaceNode<"action">} />}
+                {nodeType === "random" && <RandomModal node={node as WorkspaceNode<"random">} />}
             </div>
         </div>
     );

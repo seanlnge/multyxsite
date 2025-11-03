@@ -24,7 +24,6 @@ import {
 } from "~/app/components/ui/select";
 import { Input } from "~/app/components/ui/input";
 import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
-import { string } from "zod";
 
 export default function CallModal({ node }: { node: WorkspaceNode<"call"> }) {
     const { state, editor } = useEditor();
@@ -33,13 +32,6 @@ export default function CallModal({ node }: { node: WorkspaceNode<"call"> }) {
     const functionNodes = useMemo(() => {
         return Object.values(state.nodes).filter(n => n.nodeType === "function");
     }, [state.nodes]);
-    
-    // Get all workflow nodes for then selection
-    const workflowNodes = useMemo(() => {
-        return Object.values(state.nodes).filter(n => 
-            ["trigger", "call", "switch", "race"].includes(n.nodeType)
-        );
-    }, [state.nodes]);
 
     const addArgument = () => {
         const newArgument = {
@@ -47,23 +39,9 @@ export default function CallModal({ node }: { node: WorkspaceNode<"call"> }) {
             value: ""
         };
         
-        editor.updateNode(node.nodeId, {
-            ...node,
+        editor.updateNode<"call">(node.nodeId, {
             node: {
-                ...node.node,
                 arguments: [...node.node.arguments, newArgument]
-            }
-        });
-    };
-
-    const removeArgument = (index: number) => {
-        const newArguments = node.node.arguments.filter((_, i) => i !== index);
-        
-        editor.updateNode(node.nodeId, {
-            ...node,
-            node: {
-                ...node.node,
-                arguments: newArguments
             }
         });
     };
@@ -71,25 +49,13 @@ export default function CallModal({ node }: { node: WorkspaceNode<"call"> }) {
     const updateArgument = (index: number, value: string) => {
         const newArguments = [...node.node.arguments];
         newArguments[index] = { name: newArguments[index]?.name ?? "", value: value };
-        editor.updateNode(node.nodeId, { ...node, node: { ...node.node, arguments: newArguments } });
+        editor.updateNode<"call">(node.nodeId, { node: { arguments: newArguments } });
     };
 
     const updateFunctionUuid = (value: string) => {
-        editor.updateNode(node.nodeId, {
-            ...node,
+        editor.updateNode<"call">(node.nodeId, {
             node: {
-                ...node.node,
                 functionUuid: value
-            }
-        });
-    };
-
-    const updateThen = (value: string) => {
-        editor.updateNode(node.nodeId, {
-            ...node,
-            node: {
-                ...node.node,
-                then: value === "" ? undefined : value
             }
         });
     };
@@ -226,13 +192,13 @@ export default function CallModal({ node }: { node: WorkspaceNode<"call"> }) {
                             <div>
                                 <label className="text-xs text-gray-600 mb-1 block">Context Name</label>
                                 <Input
-                                    value={node.node.context.name}
-                                    onChange={(e) => editor.updateNode(node.nodeId, {
+                                    value={node.node.context?.name ?? "Result"}
+                                    onChange={(e) => editor.updateNode<"call">(node.nodeId, {
                                         node: {
                                             ...node.node,
                                             context: {
                                                 name: e.target.value,
-                                                type: node.node.context.type
+                                                type: node.node.context?.type ?? "any"
                                             }
                                         }
                                     })}
@@ -242,13 +208,13 @@ export default function CallModal({ node }: { node: WorkspaceNode<"call"> }) {
                             <div>
                                 <label className="text-xs text-gray-600 mb-1 block">Context Type</label>
                                 <Input
-                                    value={node.node.context.type}
-                                    onChange={(e) => editor.updateNode(node.nodeId, {
+                                    value={node.node.context?.type ?? "any"}
+                                    onChange={(e) => editor.updateNode<"call">(node.nodeId, {
                                         node: {
                                             ...node.node,
                                             context: {
-                                                name: node.node.context.name,
-                                                type: e.target.value
+                                                name: node.node.context?.name ?? "Result",
+                                                type: e.target.value ?? "any"
                                             }
                                         }
                                     })}
@@ -261,28 +227,6 @@ export default function CallModal({ node }: { node: WorkspaceNode<"call"> }) {
                         </p>
                     </div>
 
-                    <div>
-                        <label className="text-sm font-medium mb-2 block">Then</label>
-                        <Select
-                            value={node.node.then ?? ""}
-                            onValueChange={updateThen}
-                        >
-                            <SelectTrigger>
-                                <SelectValue placeholder="No next step (finish workflow)" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="none">No next step (finish workflow)</SelectItem>
-                                {workflowNodes.map((workflowNode) => (
-                                    <SelectItem key={workflowNode.nodeId} value={workflowNode.nodeId}>
-                                        {workflowNode.nodeType.charAt(0).toUpperCase() + workflowNode.nodeType.slice(1)}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                        <p className="text-xs text-gray-500 mt-1">
-                            Next workflow step after this function call completes
-                        </p>
-                    </div>
                 </div>
             </div>
         </div>

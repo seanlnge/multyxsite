@@ -124,6 +124,10 @@ export type EditorState = {
     nodeDeletions: Set<string>; // node IDs that have been deleted
 };
 
+export type RecursivePartial<T> = {
+    [P in keyof T]?: T[P] extends object ? RecursivePartial<T[P]> : T[P];
+};
+
 // Type for the new class-like API
 export type EditorStateAPI = {
     // Simple actions
@@ -141,8 +145,8 @@ export type EditorStateAPI = {
     createWorkflowNode: (nodeType: WorkflowNodeType, then: string | undefined, initiatorId: string, from?: string, insertBetween?: { sourceId: string, targetId: string }, config?: WorkflowNodeConfig) => void;
     createWorkflowInitiator: (nodeType: "trigger" | "receiver", nodeName: string) => void;
     createActionNode: (basisType: "team" | "display" | "function" | "signal", basisNode: string, actionType: string, initiatorId: string, config?: ActionNodeConfig) => void;
-    updateNode: (nodeId: string, node: Partial<WorkspaceNode>) => void;
-    updateCode: (codeUuid: string, code: Partial<WorkspaceCode>) => void;
+    updateNode<T extends NodeType>(nodeId: string, node: RecursivePartial<WorkspaceNode<T>>): void;
+    updateCode: (codeUuid: string, code: RecursivePartial<WorkspaceCode>) => void;
 
     // Code actions (only for function nodes)
     load: (codeUuid: string, callback?: () => void) => Promise<void>;
@@ -214,7 +218,7 @@ export type EditorAction =
     | { type: "initializeNodeHashes" }
     | { type: "addCodeUpdate"; payload: string }
     | { type: "clearCodeUpdates" }
-    | { type: "updateNode"; payload: { nodeId: string; node: Partial<WorkspaceNode> } }
+    | { type: "updateNode"; payload: { nodeId: string; node: RecursivePartial<WorkspaceNode> } }
     | { type: "updateCode"; payload: { codeUuid: string; code: Partial<WorkspaceCode> } }
     | { type: "initializeWorkflows" }
     | { type: "setActiveWorkflow"; payload: string }

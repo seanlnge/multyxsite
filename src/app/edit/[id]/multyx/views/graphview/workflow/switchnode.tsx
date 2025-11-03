@@ -16,7 +16,6 @@ interface SwitchNodeData {
 
 function SwitchNode({ data }: { data: SwitchNodeData }) {
     const { node, onNodeClick } = data;
-    const { state } = useEditor();
     const switchNode = node.node;
 
     const expressionPreview = useMemo(() => switchNode.expression, [switchNode.expression]);
