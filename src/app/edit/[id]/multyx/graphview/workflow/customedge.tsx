@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { BaseEdge, EdgeProps, getBezierPath, EdgeLabelRenderer } from '@xyflow/react';
 import { Plus } from 'lucide-react';
-import { useEditor } from '../../../reducer/provider';
+import { useEditor } from '../../reducer/provider';
 
 interface CustomEdgeData {
     openCreateMenu?: (sourceNodeId: string, targetNodeId?: string) => void;

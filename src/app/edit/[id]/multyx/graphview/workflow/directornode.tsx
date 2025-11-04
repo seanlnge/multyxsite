@@ -2,10 +2,10 @@
 
 import { memo, useMemo, useState } from "react";
 import { Handle, Position } from '@xyflow/react';
-import type { WorkspaceNode } from "../../../reducer/types";
-import { TypeToBgColor, TypeToBorderColor } from "../../../utils";
-import { useEditor } from "../../../reducer/provider";
-import { NODE_INFO } from "../../../nodes/nodeInfo";
+import type { WorkspaceNode } from "../../reducer/types";
+import { TypeToBgColor, TypeToBorderColor } from "../../utils";
+import { useEditor } from "../../reducer/provider";
+import { NODE_INFO } from "../../nodes/nodeInfo";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/app/components/ui/tooltip";
 
 interface DirectorNodeData {

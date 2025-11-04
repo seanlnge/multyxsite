@@ -10,31 +10,139 @@ import { WorkspaceCodeSchema } from "../code";
  * along with including the nodeType -> schema mapping in the DisplayNodeSchemaUnion export.
  */
 
+const PositionSchema = z.object({
+    anchor: z.enum(['center', 'left', 'right', 'top', 'bottom', 'topleft', 'topright', 'bottomleft', 'bottomright']),
+    x: z.number(),
+    y: z.number(),
+    width: z.number(),
+    height: z.number(),
+    zIndex: z.number(),
+    opacity: z.number(),
+    rotation: z.number(),
+    scale: z.number(),
+});
+
+const StyleSchema = z.object({
+    background: z.object({
+        color: z.string(),
+        opacity: z.number(),
+    }),
+    border: z.object({
+        color: z.string(),
+        width: z.number(),
+        radius: z.number(),
+    }),
+    opacity: z.number(),
+    zIndex: z.number(),
+    tailwind: z.string(),
+});
+
+const ActionSchema = z.object({
+    onClick: WorkspaceCodeSchema.optional(),
+    onHover: WorkspaceCodeSchema.optional(),
+    onFocus: WorkspaceCodeSchema.optional(),
+    onBlur: WorkspaceCodeSchema.optional(),
+    onMouseEnter: WorkspaceCodeSchema.optional(),
+    onMouseLeave: WorkspaceCodeSchema.optional(),
+    onMouseMove: WorkspaceCodeSchema.optional(),
+    onMouseDown: WorkspaceCodeSchema.optional(),
+    onMouseUp: WorkspaceCodeSchema.optional(),
+});
 
 export const WorkspaceDisplaySchema = z.object({
-    code: WorkspaceCodeSchema,
-    html: WorkspaceCodeSchema,
-    css: WorkspaceCodeSchema,
+    children: z.array(z.string()).default([]),
+    style: StyleSchema,
+    actions: ActionSchema,
 });
 
 export const WorkspaceCanvasSchema = z.object({
-    nodeName: z.string(),
-    then: z.string().optional(),
-    context: z.object({
-        name: z.string(),
-        type: z.string(),
+    position: PositionSchema,
+    style: StyleSchema,
+    actions: ActionSchema,
+});
+
+export const WorkspaceTextSchema = z.object({
+    text: z.string(),
+    position: PositionSchema,
+    style: StyleSchema.extend({
+        text: z.object({
+            color: z.string(),
+            size: z.number(),
+            weight: z.number(),
+            family: z.string(),
+            align: z.enum(['left', 'center', 'right']),
+            decoration: z.enum(['none', 'underline', 'overline', 'line-through']),
+            transform: z.enum(['none', 'uppercase', 'lowercase', 'capitalize']),
+            overflow: z.enum(['clip', 'ellipsis', 'string']),
+            wrap: z.enum(['wrap', 'nowrap', 'wrap-reverse']),
+        }),
     }),
+    actions: ActionSchema,
+});
+
+export const WorkspaceButtonSchema = z.object({
+    text: z.string(),
+    children: z.array(z.string()).default([]),
+    position: PositionSchema,
+    style: StyleSchema.extend({
+        text: z.object({
+            color: z.string(),
+            size: z.number(),
+            weight: z.number(),
+        }),
+    }),
+    actions: ActionSchema,
+});
+
+export const WorkspaceImageSchema = z.object({
+    src: z.string(),
+    children: z.array(z.string()).default([]),
+    position: PositionSchema,
+    style: StyleSchema.extend({
+        image: z.object({
+            fit: z.enum(['cover', 'contain', 'fill', 'none', 'scale-down']),
+        }),
+    }),
+    actions: ActionSchema,
+});
+
+export const WorkspaceBoxSchema = z.object({
+    children: z.array(z.string()).default([]),
+    position: PositionSchema,
+    style: StyleSchema,
+    actions: ActionSchema,
+});
+
+export const WorkspaceInputSchema = z.object({
+    value: z.any(),
+    placeholder: z.any(),
+    disabled: z.boolean(),
+
+    position: PositionSchema,
+    type: z.enum(['text', 'number', 'email', 'password', 'tel', 'url', 'search', 'date', 'time', 'datetime-local', 'month', 'week']),
+    style: StyleSchema,
+    actions: ActionSchema,
 });
 
 export type WorkspaceDisplay = z.infer<typeof WorkspaceDisplaySchema>;
 export type WorkspaceCanvas = z.infer<typeof WorkspaceCanvasSchema>;
+export type WorkspaceText = z.infer<typeof WorkspaceTextSchema>;
+export type WorkspaceButton = z.infer<typeof WorkspaceButtonSchema>;
+export type WorkspaceImage = z.infer<typeof WorkspaceImageSchema>;
+export type WorkspaceBox = z.infer<typeof WorkspaceBoxSchema>;
+export type WorkspaceInput = z.infer<typeof WorkspaceInputSchema>;
 
 export const DisplayNodeSchemaUnion = z.discriminatedUnion("nodeType", [
     z.object({ nodeType: z.literal("display"), node: WorkspaceDisplaySchema }),
     z.object({ nodeType: z.literal("canvas"), node: WorkspaceCanvasSchema }),
+    z.object({ nodeType: z.literal("text"), node: WorkspaceTextSchema }),
+    z.object({ nodeType: z.literal("button"), node: WorkspaceButtonSchema }),
+    z.object({ nodeType: z.literal("image"), node: WorkspaceImageSchema }),
+    z.object({ nodeType: z.literal("box"), node: WorkspaceBoxSchema }),
+    z.object({ nodeType: z.literal("input"), node: WorkspaceInputSchema }),
 ]);
 
-export const DisplayNodeTypes = ["display", "canvas"] as const;
+export const DisplayNodeTypes = ["display", "canvas", "text", "button", "image", "box", "input"] as const;
 export type DisplayNodeType = z.infer<typeof DisplayNodeSchemaUnion>["nodeType"];
 
 /**

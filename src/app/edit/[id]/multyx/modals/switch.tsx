@@ -19,7 +19,7 @@ import {
 } from "~/app/components/ui/alert-dialog";
 import { useState } from "react";
 import SingleLineCodeEditor from "~/app/components/editor/SingleLineCodeEditor";
-import { isWorkflowNode } from "../utils";
+import { isWorkflowNodeType } from "../utils";
 
 export default function SwitchModal({ node }: { node: WorkspaceNode<"switch"> }) {
     const { editor, state } = useEditor();
@@ -54,7 +54,7 @@ export default function SwitchModal({ node }: { node: WorkspaceNode<"switch"> })
         editor.updateNode<"switch">(node.nodeId, { node: { expression } });
     };
 
-    const availableWorkflowNodes = Object.values(state.nodes).filter(n => isWorkflowNode(n.nodeType));
+    const availableWorkflowNodes = Object.values(state.nodes).filter(n => isWorkflowNodeType(n.nodeType));
 
     return (
         <div className="flex flex-col h-full w-full gap-4 p-4">

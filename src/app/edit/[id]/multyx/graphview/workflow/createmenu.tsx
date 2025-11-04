@@ -2,24 +2,24 @@
 
 import { useState } from "react";
 import { ArrowLeft } from "lucide-react";
-import { useEditor } from "../../../reducer/provider";
+import { useEditor } from "../../reducer/provider";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "~/app/components/ui/dialog";
 import { Button } from "~/app/components/ui/button";
 import { Input } from "~/app/components/ui/input";
 import { Label } from "~/app/components/ui/label";
 import { Switch } from "~/app/components/ui/switch";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "~/app/components/ui/command";
-import { TypeToBorderColor, TypeToBgColor, TypeToTextColor, isBasisNode } from "../../../utils";
-import type { WorkflowNodeType, BasisNodeType, WorkflowNodeConfig, ActionNodeConfig } from "../../../reducer/types";
+import { Command, CommandEmpty, CommandGroup, CommandItem, CommandList } from "~/app/components/ui/command";
+import { isBasisNodeType, isNodeType } from "../../utils";
+import type { WorkflowNodeType, BasisNodeType, WorkflowNodeConfig, ActionNodeConfig } from "../../reducer/types";
 import SingleLineCodeEditor from "~/app/components/editor/SingleLineCodeEditor";
 import { 
     NODE_INFO, 
     ACTION_LABELS, 
     ACTIONS_BY_TYPE, 
     WORKFLOW_NODE_TYPES_FOR_CREATE,
-    getBasisNodeInfo
-} from "../../../nodes/nodeInfo";
+    getNodeInfo
+} from "../../nodes/nodeInfo";
 
 interface CreateMenuProps {
     sourceNodeId: string;
@@ -58,9 +58,9 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
     const [contextName, setContextName] = useState("");
     const [contextType, setContextType] = useState("");
 
-    const basisNodes = Object.values(state.nodes).filter(n => isBasisNode(n.nodeType));
+    const basisNodes = Object.values(state.nodes).filter(n => isBasisNodeType(n.nodeType));
     const functionNodes = basisNodes.filter(n => n.nodeType === "function");
-    const displayNodes = basisNodes.filter(n => n.nodeType === "display");
+    const displayNodes = Object.values(state.nodes).filter(n => isNodeType(n, "display"));
 
     const filteredWorkflowNodes = WORKFLOW_NODE_TYPES_FOR_CREATE.filter(nodeType => {
         const nodeInfo = NODE_INFO[nodeType];
@@ -230,7 +230,7 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
                 let displayId = selectedDisplay;
                 if (createNewDisplay && newDisplayName.trim() !== "") {
                     // Create the display first
-                    editor.createBasisNode("display", newDisplayName.trim());
+                    editor.createDisplayNode("display", newDisplayName.trim());
                     // Wait a bit for the node to be created and get its UUID
                     await new Promise(resolve => setTimeout(resolve, 100));
                     const newDisplay = Object.values(state.nodes).find(n => n.nodeType === "display" && n.nodeName === newDisplayName.trim());
@@ -302,7 +302,7 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
                     config.context = null;
                 }
                 editor.createWorkflowNode("call", undefined, initiatorId, sourceNodeId, undefined, config);
-            } else if (selection.basisType === "display" && selectedActionType === "Director") {
+            } else if (selection.basisType === "display" as BasisNodeType && selectedActionType === "Director") {
                 editor.createWorkflowNode("director", undefined, initiatorId, sourceNodeId, undefined, {
                     displayId: selectedBasisNode
                 });
@@ -319,9 +319,7 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
         if (selection.type === "workflow") {
             return NODE_INFO[selection.nodeType]?.shortDescription || "";
         } else {
-            const nodeInfo = getBasisNodeInfo(selection.basisType);
-            if (selection.basisType === "function") return "Call a function";
-            if (selection.basisType === "display") return "Set the display";
+            const nodeInfo = getNodeInfo(selection.basisType);
             return nodeInfo.shortDescription;
         }
     };
@@ -331,7 +329,7 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
         if (selection.type === "workflow") {
             return NODE_INFO[selection.nodeType]?.label || "";
         } else {
-            return getBasisNodeInfo(selection.basisType).label;
+            return getNodeInfo(selection.basisType).label;
         }
     };
 
@@ -421,7 +419,7 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
                                 <div className="grid grid-cols-3 gap-4 py-4 px-4">
                                     {filteredBasisNodes.map((node) => {
                                         const basisType = node.nodeType as BasisNodeType;
-                                        const nodeInfo = getBasisNodeInfo(basisType);
+                                        const nodeInfo = getNodeInfo(basisType);
                                         const Icon = nodeInfo.icon;
                                         return (
                                             <button
@@ -683,19 +681,6 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
                                         >
                                             <div className="font-medium text-gray-900 dark:text-gray-100">Call</div>
                                             <div className="text-xs text-gray-600 dark:text-gray-400">Call this function</div>
-                                        </button>
-                                    )}
-                                    {selection.basisType === "display" && (
-                                        <button
-                                            onClick={() => setSelectedActionType("Director")}
-                                            className={`w-full p-3 text-left rounded-lg border-2 transition-colors ${
-                                                selectedActionType === "Director"
-                                                    ? "border-m-primary bg-m-primary/10 dark:bg-m-primary/20"
-                                                    : "border-gray-300 dark:border-gray-700 hover:border-m-primary/50 dark:hover:border-m-primary/50 bg-white dark:bg-gray-800"
-                                            }`}
-                                        >
-                                            <div className="font-medium text-gray-900 dark:text-gray-100">Director</div>
-                                            <div className="text-xs text-gray-600 dark:text-gray-400">Set this display</div>
                                         </button>
                                     )}
                                     {ACTIONS_BY_TYPE[selection.basisType]?.map(action => (

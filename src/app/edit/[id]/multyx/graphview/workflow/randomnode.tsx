@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { Handle, Position } from "@xyflow/react";
-import { WorkspaceNode } from "../../../reducer/types";
-import { TypeToBgColor, TypeToBorderColor } from "../../../utils";
-import { NODE_INFO } from "../../../nodes/nodeInfo";
+import { WorkspaceNode } from "../../reducer/types";
+import { TypeToBgColor, TypeToBorderColor } from "../../utils";
+import { NODE_INFO } from "../../nodes/nodeInfo";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/app/components/ui/tooltip";
 
 interface RandomNodeData {

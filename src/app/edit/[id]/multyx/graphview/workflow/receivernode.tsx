@@ -4,10 +4,9 @@ import { memo, useState } from "react";
 import { Handle, Position } from '@xyflow/react';
 import { Plus } from "lucide-react";
 import type { NodeProps } from '@xyflow/react';
-import type { WorkspaceNode } from "../../../reducer/types";
-import { TypeToBgColor, TypeToBorderColor } from "../../../utils";
-import { WorkspaceReceiver } from "~/lib/types";
-import { NODE_INFO } from "../../../nodes/nodeInfo";
+import type { WorkspaceNode } from "../../reducer/types";
+import { TypeToBgColor, TypeToBorderColor } from "../../utils";
+import { NODE_INFO } from "../../nodes/nodeInfo";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/app/components/ui/tooltip";
 
 interface ReceiverNodeData {
@@ -20,7 +19,7 @@ interface ReceiverNodeData {
 
 function ReceiverNode({ data }: NodeProps) {
     const { node, onNodeClick, openCreateMenu } = data as unknown as ReceiverNodeData;
-    const receiverNode = node.node as WorkspaceReceiver;
+    const receiverNode = node.node as WorkspaceNode<"receiver">;
     const [isNodeHovered, setIsNodeHovered] = useState(false);
     const [isPlusButtonHovered, setIsPlusButtonHovered] = useState(false);
     

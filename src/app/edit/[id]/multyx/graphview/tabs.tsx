@@ -1,16 +1,17 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { useEditor } from "../../reducer/provider";
-import { isWorkflowInitiator } from "../../utils";
+import { useEditor } from "../reducer/provider";
+import { isBasisNodeType, isDisplayNodeType, isNodeType } from "../utils";
 import { EllipsisVertical, Pin, Pencil, Trash } from "lucide-react";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "~/app/components/ui/dropdown-menu";
-
+import { WorkspaceNode } from "../reducer/types";
 
 interface Tab {
     id: string;
     label: string;
-    type: "basis" | "workflow";
+    type: "basis" | "workflow" | "display";
+    nodes: WorkspaceNode[];
 }
 
 interface GraphTabsProps {
@@ -24,21 +25,31 @@ export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
     const basisTab: Tab = {
         id: "basis",
         label: "Nodes",
-        type: "basis"
+        type: "basis",
+        nodes: Object.values(state.nodes).filter(node => isBasisNodeType(node.nodeType))
     };
     
     // Create workflow initiator tabs
     const workflowInitiators = Object.values(state.nodes).filter(node => 
-        isWorkflowInitiator(node.nodeType)
+        isNodeType(node, "trigger") || isNodeType(node, "receiver")
     );
     
     const workflowTabs: Tab[] = workflowInitiators.map(node => ({
         id: node.nodeId,
         label: node.nodeName,
-        type: "workflow" as const
+        type: "workflow",
+        nodes: node.node.workflowNodes.map(id => state.nodes[id]).filter(node => node !== undefined)
+    }));
+
+    // Create display tabs
+    const displayTabs: Tab[] = Object.values(state.nodes).filter(node => isNodeType(node, "display")).map(node => ({
+        id: node.nodeId,
+        label: node.nodeName,
+        type: "display",
+        nodes: node.node.children.map(id => state.nodes[id]).filter(node => node !== undefined)
     }));
     
-    const allTabs = [basisTab, ...workflowTabs];
+    const allTabs = [basisTab, ...workflowTabs, ...displayTabs];
 
     return (
         <div className="flex items-center bg-gray-100 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 overflow-x-auto">

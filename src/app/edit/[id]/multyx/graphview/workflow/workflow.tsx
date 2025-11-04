@@ -1,6 +1,6 @@
 import { ReactFlow, Background, BackgroundVariant, useReactFlow } from '@xyflow/react';
 import { CustomControls } from '../controls';
-import { useEditor } from '../../../reducer/provider';
+import { useEditor } from '../../reducer/provider';
 import { useEffect, useState } from 'react';
 import { getVerticalWorkflowLayout } from './layout';
 import { nodeTypes } from './nodes';

@@ -4,24 +4,30 @@ import { memo, useState } from "react";
 import { Handle, Position } from '@xyflow/react';
 import { Plus } from "lucide-react";
 import type { NodeProps } from '@xyflow/react';
-import type { WorkspaceNode } from "../../../reducer/types";
-import { TypeToBgColor, TypeToBorderColor } from "../../../utils";
-import { NODE_INFO } from "../../../nodes/nodeInfo";
+import type { WorkspaceNode } from "../../reducer/types";
+import { TypeToBgColor, TypeToBorderColor } from "../../utils";
+import { NODE_INFO } from "../../nodes/nodeInfo";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/app/components/ui/tooltip";
 
-interface SwitchCaseNodeData {
-    node: WorkspaceNode<"switchCase">;
+interface RaceCaseNodeData {
+    node: WorkspaceNode<"raceCase">;
+    allNodes: Record<string, WorkspaceNode>;
+    onNodeClick?: (nodeId: string) => void;
     openCreateMenu?: (sourceNodeId: string) => void;
     edges?: any[];
 }
 
-function SwitchCaseNode({ data }: { data: SwitchCaseNodeData } & NodeProps) {
-    const { node, openCreateMenu, edges = [] } = data;
+function RaceCaseNode({ data }: { data: RaceCaseNodeData } & NodeProps) {
+    const { node, allNodes, onNodeClick, openCreateMenu, edges = [] } = data;
     const [isNodeHovered, setIsNodeHovered] = useState(false);
     const [isPlusButtonHovered, setIsPlusButtonHovered] = useState(false);
     
-    const caseValue = node.node.isDefault ? "Default" : node.node.caseValue || "Case";
+    const functionNode = allNodes[node.node.functionUuid];
+    const functionName = (functionNode as WorkspaceNode<"function">)?.nodeName || "No Function";
     const isCaseOrphaned = !node.node.then;
+    
+    // Check if this node has incoming connections
+    const hasIncomingConnections = edges.some((edge: any) => edge.target === node.nodeId);
     
     return (
         <Tooltip>
@@ -31,16 +37,16 @@ function SwitchCaseNode({ data }: { data: SwitchCaseNodeData } & NodeProps) {
                     onMouseLeave={() => setIsNodeHovered(false)}>
                     <Handle type="target" position={Position.Top} id="case" className="w-3 h-3 bg-white" />
                     
-                    <div className={`flex flex-row h-full bg-slate-500/10 rounded-lg border-2 ${TypeToBorderColor("SwitchCase")}`}>
-                        <div className={`min-w-14 flex items-center justify-center ${TypeToBgColor("SwitchCase")}`}>
+                    <div className={`flex flex-row h-full w-full bg-slate-500/10 rounded-lg border-2 ${TypeToBorderColor("RaceCase")}`}>
+                        <div className={`w-14 flex items-center justify-center ${TypeToBgColor("RaceCase")}`}>
                             {(() => {
-                                const Icon = NODE_INFO.switchCase.icon;
-                                return <Icon className={`w-5 h-5 ${NODE_INFO.switchCase.iconColor || ""}`} />;
+                                const Icon = NODE_INFO.raceCase.icon;
+                                return <Icon className={`w-5 h-5 ${NODE_INFO.raceCase.iconColor || ""}`} />;
                             })()}
                         </div>
                         <div className="flex items-center px-2 bg-slate-700/50 flex-1">
                             <div className="text-xs text-slate-400 font-medium truncate">
-                                {caseValue}
+                                {functionName}
                             </div>
                         </div>
                     </div>
@@ -65,10 +71,10 @@ function SwitchCaseNode({ data }: { data: SwitchCaseNodeData } & NodeProps) {
                 </div>
             </TooltipTrigger>
             <TooltipContent>
-                <p>{NODE_INFO.switchCase.shortDescription}</p>
+                <p>{NODE_INFO.raceCase.shortDescription}</p>
             </TooltipContent>
         </Tooltip>
     );
 }
 
-export default memo(SwitchCaseNode);
+export default memo(RaceCaseNode);

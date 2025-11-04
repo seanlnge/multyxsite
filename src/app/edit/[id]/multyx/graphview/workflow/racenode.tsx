@@ -3,10 +3,9 @@
 import { memo } from "react";
 import { Handle, Position } from '@xyflow/react';
 import type { NodeProps } from '@xyflow/react';
-import type { WorkspaceNode } from "../../../reducer/types";
-import { TypeToBgColor, TypeToBorderColor } from "../../../utils";
-import { WorkspaceRace } from "~/lib/types";
-import { NODE_INFO } from "../../../nodes/nodeInfo";
+import type { WorkspaceNode } from "../../reducer/types";
+import { TypeToBgColor, TypeToBorderColor } from "../../utils";
+import { NODE_INFO } from "../../nodes/nodeInfo";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/app/components/ui/tooltip";
 
 interface RaceNodeData {

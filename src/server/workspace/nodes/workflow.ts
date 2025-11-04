@@ -40,13 +40,20 @@ export const WorkspaceTriggerSchema = z.object({
     workflowNodes: z.array(z.string()).default([]),
 });
 
+export const WorkspaceReceiverSchema = z.object({
+    context: z.object({
+        name: z.string(),
+        type: z.string(),
+    }),
+    then: z.string().optional(),
+    workflowNodes: z.array(z.string()).default([]),
+});
 
 export const WorkspaceSignalSchema = z.object({
     typeString: z.string(),
 });
 
 export const WorkspaceRaceSchema = z.object({
-    nodeName: z.string(),
     context: z.object({
         name: z.string(),
         type: z.string(),
@@ -55,7 +62,6 @@ export const WorkspaceRaceSchema = z.object({
 });
 
 export const WorkspaceRaceCaseSchema = z.object({
-    nodeName: z.string(),
     parentRaceId: z.string(), // nodeId of parent race node
     functionUuid: z.string(), // UUID of function to call
     isDefault: z.boolean().default(false), // Whether this is the default timeout case
@@ -63,7 +69,6 @@ export const WorkspaceRaceCaseSchema = z.object({
 });
 
 export const WorkspaceSwitchCaseSchema = z.object({
-    nodeName: z.string(),
     parentSwitchId: z.string(), // nodeId of parent switch node
     caseValue: z.string().optional(), // The value to match (undefined for default case)
     isDefault: z.boolean().default(false), // Whether this is the default case
@@ -71,20 +76,17 @@ export const WorkspaceSwitchCaseSchema = z.object({
 });
 
 export const WorkspaceSwitchSchema = z.object({
-    nodeName: z.string(),
     expression: z.string(), // TS expression to switch on
     cases: z.array(z.string()).default([]), // Array of switch case node IDs
 });
 
 export const WorkspaceRandomSchema = z.object({
-    nodeName: z.string(),
     weight: z.array(z.number()),
     cases: z.array(z.string()).default([]) // Array of random case node ids,
 });
 
 // New workflow node schemas
 export const WorkspaceLoopSchema = z.object({
-    nodeName: z.string(),
     iterableExpression: z.string(), // TS expression that yields an iterable
     context: z.object({
         name: z.string().default("element"),
@@ -95,19 +97,16 @@ export const WorkspaceLoopSchema = z.object({
 });
 
 export const WorkspaceIfSchema = z.object({
-    nodeName: z.string(),
     expression: z.string(), // TS expression that evaluates to truthy/falsey
     then: z.string().optional(), // then path only
 });
 
 export const WorkspaceDirectorSchema = z.object({
-    nodeName: z.string(),
     displayId: z.string(), // nodeId of display node to set
     then: z.string().optional(),
 });
 
 export const WorkspaceCallSchema = z.object({
-    nodeName: z.string(),
     functionUuid: z.string(),
     arguments: z.array(z.object({
         name: z.string(),
@@ -121,7 +120,6 @@ export const WorkspaceCallSchema = z.object({
 });
 
 export const WorkspaceScriptSchema = z.object({
-    nodeName: z.string(),
     code: WorkspaceCodeSchema,
     then: z.string().optional(),
     context: z.object({
@@ -130,18 +128,7 @@ export const WorkspaceScriptSchema = z.object({
     }),
 });
 
-export const WorkspaceReceiverSchema = z.object({
-    nodeName: z.string(),
-    context: z.object({
-        name: z.string(),
-        type: z.string(),
-    }),
-    then: z.string().optional(),
-    workflowNodes: z.array(z.string()).default([]),
-});
-
 export const WorkspaceActionSchema = z.object({
-    nodeName: z.string(),
     action: z.object({
         basisType: z.enum(["team", "display", "function", "signal"]),
         basisNode: z.string(),
@@ -159,11 +146,12 @@ export const WorkspaceActionSchema = z.object({
 });
 
 export type WorkspaceTrigger = z.infer<typeof WorkspaceTriggerSchema>;
+export type WorkspaceReceiver = z.infer<typeof WorkspaceReceiverSchema>;
+
 export type WorkspaceSignal = z.infer<typeof WorkspaceSignalSchema>;
 export type WorkspaceRace = z.infer<typeof WorkspaceRaceSchema>;
 export type WorkspaceSwitch = z.infer<typeof WorkspaceSwitchSchema>;
 export type WorkspaceCall = z.infer<typeof WorkspaceCallSchema>;
-export type WorkspaceReceiver = z.infer<typeof WorkspaceReceiverSchema>;
 export type WorkspaceRaceCase = z.infer<typeof WorkspaceRaceCaseSchema>;
 export type WorkspaceSwitchCase = z.infer<typeof WorkspaceSwitchCaseSchema>;
 export type WorkspaceCode = z.infer<typeof WorkspaceCodeSchema>;
@@ -189,9 +177,10 @@ export const WorkflowNodeSchemaUnion = z.discriminatedUnion("nodeType", [
     z.object({ nodeType: z.literal("director"), node: WorkspaceDirectorSchema }),
     z.object({ nodeType: z.literal("script"), node: WorkspaceScriptSchema }),
     z.object({ nodeType: z.literal("action"), node: WorkspaceActionSchema }),
+    z.object({ nodeType: z.literal("signal"), node: WorkspaceSignalSchema }),
 ]);
 
-export const WorkflowNodeTypes = ["race", "switch", "trigger", "call", "receiver", "raceCase", "switchCase", "random", "loop", "if", "director", "script", "action"] as const;
+export const WorkflowNodeTypes = ["race", "switch", "trigger", "call", "receiver", "raceCase", "switchCase", "random", "loop", "if", "director", "script", "action", "signal"] as const;
 export type WorkflowNodeType = z.infer<typeof WorkflowNodeSchemaUnion>["nodeType"];
 
 /**

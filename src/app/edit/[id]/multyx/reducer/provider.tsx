@@ -2,9 +2,9 @@
 
 import { createContext, useContext } from "react";
 import type { ReactNode } from "react";
-import type { EditorState, EditorStateAPI, WorkspaceCode, WorkspaceNode, WorkflowTab } from "./types";
+import type { EditorState, EditorStateAPI, WorkspaceCode, WorkspaceNode, Tab } from "./types";
 import { useEditorState } from "./useeditor";
-import { WorkspaceFunction, WorkspaceState } from "~/lib/types";
+import { isNodeType } from "../utils";
 
 // Context for the editor state
 type EditorContextType = {
@@ -34,14 +34,15 @@ export function ClientEditorProvider({
     const parsedCodes = Object.entries(codes).reduce((acc: Record<string, WorkspaceCode>, [uuid, url]) => {
         const fromNode = Object.keys(parsedNodes).find(nodeId => {
             const node = parsedNodes[nodeId];
-            if (!node || (node.nodeType !== "function" && node.nodeType !== "state")) return false;
+            if (!node || (!isNodeType(node, "function") && !isNodeType(node, "state"))) return false;
             return node.node.code.uuid === uuid;
         });
 
         if(!fromNode) return acc;
 
         const node = parsedNodes[fromNode]!;
-        const codeObject = (node.node as WorkspaceFunction | WorkspaceState).code;
+        const codeObject = isNodeType(node, "function") ? node.node.code : isNodeType(node, "state") ? node.node.code : undefined;
+        if(!codeObject) return acc;
         
         acc[uuid] = {
             code: null,
@@ -59,20 +60,20 @@ export function ClientEditorProvider({
     }, {} as Record<string, WorkspaceCode>);
 
     // Compute workflows from triggers and receivers
-    const workflows: Record<string, WorkflowTab> = {};
+    const tabs: Record<string, Tab> = {};
     Object.values(parsedNodes).forEach(node => {
-        if (node.nodeType === "trigger" || node.nodeType === "receiver") {
-            const workflowNodes = (node.node as any).workflowNodes || [];
-            workflows[node.nodeId] = {
-                initiatorId: node.nodeId,
-                initiatorName: node.nodeName,
-                workflowNodeIds: workflowNodes,
-                activeWorkflowNodes: new Set<string>()
+        if (isNodeType(node, "trigger") || isNodeType(node, "receiver")) {
+            const workflowNodes = node.node.workflowNodes || [];
+            tabs[node.nodeId] = {
+                id: node.nodeId,
+                label: node.nodeName,
+                type: "workflow",
+                nodes: workflowNodes.map(id => parsedNodes[id]).filter(node => node !== undefined)
             };
         }
     });
 
-    const { state, editor } = useEditorState(parsedNodes, parsedCodes, workspace.gameId, workflows);
+    const { state, editor } = useEditorState(parsedNodes, parsedCodes, workspace.gameId, tabs);
 
     if (!workspace.nodes) return <>{children}</>;
 

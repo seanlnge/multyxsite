@@ -12,9 +12,14 @@ import {
     Dice5,
     DiamondMinus,
     ArrowDown01,
-    ListEnd
+    ListEnd,
+    Image,
+    Text,
+    Pencil,
+    PlayCircle,
+    PenBox
 } from "lucide-react";
-import type { BasisNodeType, WorkflowNodeType, NodeType } from "../reducer/types";
+import type { WorkflowNodeType, WorkspaceNodeType } from "../reducer/types";
 
 export interface NodeInfo {
     label: string;
@@ -25,20 +30,12 @@ export interface NodeInfo {
     bgColor: string; // Tailwind class
     textColor: string; // Tailwind class
     hexColor: string; // Hex color for edges
-    iconColor?: string; // Tailwind class for icon color (used in nodes)
-}
-
-export interface BasisNodeInfo extends NodeInfo {
+    iconColor?: string; // Tailwind class for icon color (used in nodes),
     actions?: string[];
 }
 
-export interface ActionInfo {
-    label: string;
-    description?: string;
-}
-
-export const NODE_INFO: Record<NodeType, NodeInfo | BasisNodeInfo> = {
-    // Basis Nodes
+export const NODE_INFO: { [key in WorkspaceNodeType]: NodeInfo } = {
+    /* Basis Nodes */
     team: {
         label: "Team",
         shortDescription: "Group of clients",
@@ -61,7 +58,6 @@ export const NODE_INFO: Record<NodeType, NodeInfo | BasisNodeInfo> = {
         textColor: "text-rose-500",
         hexColor: "#f43f5e",
         iconColor: "text-rose-200",
-        actions: []
     },
     function: {
         label: "Function",
@@ -73,19 +69,6 @@ export const NODE_INFO: Record<NodeType, NodeInfo | BasisNodeInfo> = {
         textColor: "text-stone-500",
         hexColor: "#78716c",
         iconColor: "text-stone-200",
-        actions: []
-    },
-    display: {
-        label: "Display",
-        shortDescription: "Display interface",
-        longDescription: "A display node represents a UI interface that can be shown to users",
-        icon: Monitor,
-        borderColor: "border-amber-500",
-        bgColor: "bg-amber-500/50",
-        textColor: "text-amber-500",
-        hexColor: "#f59e0b",
-        iconColor: "text-amber-200",
-        actions: []
     },
     client: {
         label: "Client",
@@ -97,8 +80,9 @@ export const NODE_INFO: Record<NodeType, NodeInfo | BasisNodeInfo> = {
         textColor: "text-cyan-500",
         hexColor: "#06b6d4",
         iconColor: "text-cyan-200",
-        actions: []
     },
+
+    /* Workflow Nodes */
     signal: {
         label: "Signal",
         shortDescription: "Custom communication to clients",
@@ -112,7 +96,6 @@ export const NODE_INFO: Record<NodeType, NodeInfo | BasisNodeInfo> = {
         actions: ["sendTo"]
     },
     
-    // Workflow Nodes
     trigger: {
         label: "Trigger",
         shortDescription: "Start workflow when conditions met",
@@ -255,6 +238,86 @@ export const NODE_INFO: Record<NodeType, NodeInfo | BasisNodeInfo> = {
         textColor: "text-indigo-500",
         hexColor: "#6366f1",
         iconColor: "text-indigo-200"
+    },
+
+    /* Display Nodes */
+    display: {
+        label: "Display",
+        shortDescription: "Display interface",
+        longDescription: "A display node represents a UI interface that can be shown to users",
+        icon: Monitor,
+        borderColor: "border-amber-500",
+        bgColor: "bg-amber-500/50",
+        textColor: "text-amber-500",
+        hexColor: "#f59e0b",
+        iconColor: "text-amber-200",
+    },
+
+    canvas: {
+        label: "Canvas",
+        shortDescription: "Canvas for drawing",
+        longDescription: "A canvas node represents a canvas for drawing",
+        icon: Pencil,
+        borderColor: "border-gray-500",
+        bgColor: "bg-gray-500/50",
+        textColor: "text-gray-500",
+        iconColor: "text-gray-200",
+        hexColor: "#6366f1",
+    },
+    text: {
+        label: "Text",
+        shortDescription: "Text for displaying text",
+        longDescription: "A text node represents a text for displaying text",
+        icon: Text,
+        borderColor: "border-gray-500",
+        bgColor: "bg-gray-500/50",
+        textColor: "text-gray-500",
+        iconColor: "text-gray-200",
+        hexColor: "#6366f1",
+    },
+    button: {
+        label: "Button",
+        shortDescription: "Button for clicking",
+        longDescription: "A button node represents a button for clicking",
+        icon: PlayCircle,
+        borderColor: "border-gray-500",
+        bgColor: "bg-gray-500/50",
+        textColor: "text-gray-500",
+        iconColor: "text-gray-200",
+        hexColor: "#6366f1",
+    },
+    image: {
+        label: "Image",
+        shortDescription: "Image for displaying an image",
+        longDescription: "An image node represents an image for displaying an image",
+        icon: Image,
+        borderColor: "border-gray-500",
+        bgColor: "bg-gray-500/50",
+        textColor: "text-gray-500",
+        iconColor: "text-gray-200",
+        hexColor: "#6366f1",
+    },
+    box: {
+        label: "Box",
+        shortDescription: "Box for displaying a box",
+        longDescription: "A box node represents a box for displaying a box",
+        icon: Box,
+        borderColor: "border-gray-500",
+        bgColor: "bg-gray-500/50",
+        textColor: "text-gray-500",
+        iconColor: "text-gray-200",
+        hexColor: "#6366f1",
+    },
+    input: {
+        label: "Input",
+        shortDescription: "Input for entering text",
+        longDescription: "An input node represents an input for entering text",
+        icon: PenBox,
+        borderColor: "border-gray-500",
+        bgColor: "bg-gray-500/50",
+        textColor: "text-gray-500",
+        iconColor: "text-gray-200",
+        hexColor: "#6366f1",
     }
 };
 
@@ -267,47 +330,35 @@ export const ACTION_LABELS: Record<string, string> = {
     sendTo: "Send To",
 };
 
-export const ACTIONS_BY_TYPE: Record<BasisNodeType, string[]> = {
+export const ACTIONS_BY_TYPE: { [key in WorkspaceNodeType]?: string[] } = {
     team: ["addClient", "removeClient", "addPublic", "removePublic", "getClient"],
-    display: [],
-    function: [],
     signal: ["sendTo"],
-    state: [],
-    client: [],
 };
 
 // Helper functions to get node info
-export function getNodeInfo(nodeType: NodeType): NodeInfo {
-    return NODE_INFO[nodeType] as NodeInfo;
-}
-
-export function getBasisNodeInfo(nodeType: BasisNodeType): BasisNodeInfo {
-    return NODE_INFO[nodeType] as BasisNodeInfo;
-}
-
-export function getWorkflowNodeInfo(nodeType: WorkflowNodeType): NodeInfo {
+export function getNodeInfo(nodeType: WorkspaceNodeType): NodeInfo {
     return NODE_INFO[nodeType] as NodeInfo;
 }
 
 // Get icon component
-export function getNodeIcon(nodeType: NodeType) {
+export function getNodeIcon(nodeType: WorkspaceNodeType) {
     return NODE_INFO[nodeType]?.icon;
 }
 
 // Get colors
-export function getNodeBorderColor(nodeType: NodeType): string {
+export function getNodeBorderColor(nodeType: WorkspaceNodeType): string {
     return NODE_INFO[nodeType]?.borderColor || "border-gray-500";
 }
 
-export function getNodeBgColor(nodeType: NodeType): string {
+export function getNodeBgColor(nodeType: WorkspaceNodeType): string {
     return NODE_INFO[nodeType]?.bgColor || "bg-gray-500/50";
 }
 
-export function getNodeTextColor(nodeType: NodeType): string {
+export function getNodeTextColor(nodeType: WorkspaceNodeType): string {
     return NODE_INFO[nodeType]?.textColor || "text-gray-500";
 }
 
-export function getNodeHexColor(nodeType: NodeType): string {
+export function getNodeHexColor(nodeType: WorkspaceNodeType): string {
     return NODE_INFO[nodeType]?.hexColor || "#6366f1";
 }
 

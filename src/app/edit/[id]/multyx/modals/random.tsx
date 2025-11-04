@@ -25,14 +25,14 @@ import {
 } from "~/app/components/ui/select";
 import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
 import Link from "next/link";
-import { isWorkflowNode } from "../utils";
+import { isWorkflowNodeType } from "../utils";
 
 export default function RandomModal({ node }: { node: WorkspaceNode<"random"> }) {
     const { state, editor } = useEditor();
     
     // Get all workflow nodes for action selection
     const workflowNodes = useMemo(() => {
-        return Object.values(state.nodes).filter(n => isWorkflowNode(n.nodeType));
+        return Object.values(state.nodes).filter(n => isWorkflowNodeType(n.nodeType));
     }, [state.nodes]);
 
     // Cases are direct workflow node IDs; weights align by index

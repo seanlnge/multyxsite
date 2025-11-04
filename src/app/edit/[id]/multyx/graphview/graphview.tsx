@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { ReactFlowProvider } from '@xyflow/react';
-import { useEditor } from "../../reducer/provider";
+import { useEditor } from "../reducer/provider";
 
 import '@xyflow/react/dist/style.css';
 import { customStyles } from "./styles"; 

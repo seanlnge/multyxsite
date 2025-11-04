@@ -20,7 +20,6 @@ import { ScopeItem, BuildDeclarationString } from "./scope";
 import { AddScopeItemsDialog } from "./addscope";
 import { GenerateScopeItems } from "./references";
 import { MultyxTypeDeclaration } from "../../multyx";
-import type { WorkspaceFunction } from "~/lib/types";
 import type { WorkspaceNode } from "../reducer/types";
 
 // Helper function to get all codes from a node
@@ -218,7 +217,7 @@ export default function CodeEditor() {
     }, [state.currentNode, editor]);
     
     // When the code changes, update the scope items
-    const params = (state.currentNode?.node as WorkspaceFunction)?.parameters;
+    const params = (state.currentNode as WorkspaceNode<"function">)?.node?.parameters;
     useEffect(() => {
         if(!state.currentNode) return;
 

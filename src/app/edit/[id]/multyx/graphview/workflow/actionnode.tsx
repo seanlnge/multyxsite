@@ -4,39 +4,58 @@ import { memo, useState } from "react";
 import { Handle, Position } from '@xyflow/react';
 import { Plus } from "lucide-react";
 import type { NodeProps } from '@xyflow/react';
-import type { BasisNode, WorkspaceNode } from "../../../reducer/types";
-import { TypeToBgColor, TypeToBorderColor, TypeToTextColor } from "../../../utils";
-import { CreateMenu } from "./createmenu";
-import { NODE_INFO } from "../../../nodes/nodeInfo";
+import type { BasisNodeType, WorkspaceNode } from "../../reducer/types";
+import { TypeToBgColor, TypeToBorderColor } from "../../utils";
+import { useEditor } from "../../reducer/provider";
+import { NODE_INFO, getNodeInfo } from "../../nodes/nodeInfo";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/app/components/ui/tooltip";
 
-interface CallNodeData {
-    node: WorkspaceNode<"call">;
+interface ActionNodeData {
+    node: WorkspaceNode<"action">;
     onNodeClick?: (nodeId: string) => void;
     onHoverCondition?: (nodeId: string | null) => void;
     allNodes?: Record<string, WorkspaceNode>;
     edges?: any[];
     onConnect?: (params: any) => void;
     openCreateMenu?: (sourceNodeId: string) => void;
+    initiatorId?: string;
 }
 
-function CallNode({ data }: NodeProps) {
-    const { node, onNodeClick, allNodes = {}, openCreateMenu } = data as unknown as CallNodeData;
-    const callNode = node.node;
+function ActionNode({ data }: { data: ActionNodeData }) {
+    const { node, onNodeClick, allNodes = {}, openCreateMenu } = data;
+    const { editor } = useEditor();
+    const actionNode = node.node;
     const [isNodeHovered, setIsNodeHovered] = useState(false);
     const [isPlusButtonHovered, setIsPlusButtonHovered] = useState(false);
     
     // Check if handle is orphaned (no "then" connection)
-    const isOrphaned = !callNode.then;
+    const isOrphaned = !actionNode.then;
     
-    // Get function name
-    const functionUuid = callNode.functionUuid;
-    let functionName = "No function";
-    if (functionUuid && allNodes[functionUuid]) {
-        functionName = (allNodes[functionUuid] as BasisNode).nodeName || functionUuid;
+    // Get basis node name
+    const basisNodeId = actionNode.action.basisNode;
+    const basisType = actionNode.action.basisType;
+    let basisNodeName = "Unknown";
+    if (basisNodeId && allNodes[basisNodeId]) {
+        basisNodeName = (allNodes[basisNodeId] as WorkspaceNode<BasisNodeType>).nodeName || basisNodeId;
     }
+    
+    // Get icon and color based on basis type
+    const getIcon = () => {
+        const nodeInfo = getNodeInfo(basisType);
+        const Icon = nodeInfo.icon;
+        return <Icon className={`w-5 h-5 ${nodeInfo.iconColor || ""}`} />;
+    };
+    
+    const getBorderColor = () => {
+        return getNodeInfo(basisType).borderColor;
+    };
+    
+    const getBgColor = () => {
+        return getNodeInfo(basisType).bgColor;
+    };
+    
     const incompleteIssues: string[] = [];
-    if (!functionUuid) incompleteIssues.push("Function not set");
+    if (!basisNodeId || basisNodeId === "") incompleteIssues.push("Basis node not set");
     
     return (
         <Tooltip>
@@ -49,30 +68,27 @@ function CallNode({ data }: NodeProps) {
                 >
                     <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white" />
                     
-                    <div className={`flex w-full h-full bg-slate-500/10 rounded-lg border-2 ${TypeToBorderColor("Call")}`}>
-                        {/* Part 1: Node name (left, colored) */}
-                        <div className={`min-w-14 flex items-center justify-center cursor-pointer transition-all hover:shadow-xl ${TypeToBgColor("Call")} ${TypeToBorderColor("Call")}`}>
-                            {(() => {
-                                const Icon = NODE_INFO.call.icon;
-                                return <Icon className={`w-5 h-5 ${NODE_INFO.call.iconColor || ""}`} />;
-                            })()}
+                    <div className={`flex w-full h-full bg-slate-500/10 rounded-lg border-2 ${getBorderColor()}`}>
+                        {/* Part 1: Node icon (left, colored) */}
+                        <div className={`min-w-14 flex items-center justify-center cursor-pointer transition-all hover:shadow-xl ${getBgColor()} ${getBorderColor()}`}>
+                            {getIcon()}
                         </div>
                         
-                        {/* Part 2: Name and arguments preview (10% opacity) */}
-                        <div className="flex items-center px-2 bg-green-500/10 flex-1 gap-2">
-                            {functionUuid && allNodes[functionUuid] && (
-                                <span className={`text-[10px] px-1.5 py-0.5 rounded-sm border ${TypeToBorderColor("Function")} ${TypeToBgColor("Function")} text-black/80 dark:text-white/90 truncate`}>
-                                    {(allNodes[functionUuid] as BasisNode).nodeName}
-                                </span>
-                            )}
+                        {/* Part 2: Action display */}
+                        <div className="flex items-center px-2 flex-1 gap-2">
+                            <span className="text-[10px] text-gray-700 dark:text-gray-300 truncate">
+                                {node.nodeName}
+                            </span>
                         </div>
                     </div>
                     
-                    {/* Context handle (hidden, non-interactive) */}
-                    <Handle type="source" position={Position.Right} id="context" className="invisible pointer-events-none" />
+                    {/* Context handle (if context exists) */}
+                    {actionNode.context && (
+                        <Handle type="source" position={Position.Right} id="context" className="invisible pointer-events-none" />
+                    )}
                     
                     {/* Incomplete warning */}
-                    {(!functionUuid || functionUuid === "") && (
+                    {(!basisNodeId || basisNodeId === "") && (
                         <div title={incompleteIssues.join(", ")}
                             className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-yellow-400 text-black flex items-center justify-center text-xs font-bold">
                             !
@@ -99,10 +115,10 @@ function CallNode({ data }: NodeProps) {
                 </div>
             </TooltipTrigger>
             <TooltipContent>
-                <p>{NODE_INFO.call.shortDescription}</p>
+                <p>{NODE_INFO.action.shortDescription}</p>
             </TooltipContent>
         </Tooltip>
     );
 }
 
-export default memo(CallNode);
+export default memo(ActionNode);

@@ -1,5 +1,5 @@
 import type { Node } from '@xyflow/react';
-import type { WorkspaceNode } from '../../../reducer/types';
+import type { WorkspaceNode } from '../../reducer/types';
 import dagre from 'dagre';
 
 interface WorkflowNodeData {

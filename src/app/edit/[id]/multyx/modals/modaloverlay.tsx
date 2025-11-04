@@ -61,17 +61,6 @@ export default function ModalOverlay({ node, onClose }: ModalOverlayProps) {
                 const refs = stateNode.node.code.references || [];
                 const codeRefs = state.codes[stateNode.node.code.uuid]?.references || [];
                 return [...new Set([...refs, ...codeRefs])];
-            } else if (n.nodeType === "display") {
-                const displayNode = n as WorkspaceNode<"display">;
-                const refs = displayNode.node.code.references || [];
-                const codeRefs = state.codes[displayNode.node.code.uuid]?.references || [];
-                return [...new Set([...refs, ...codeRefs])];
-            } else if (n.nodeType === "team") {
-                // Team nodes no longer have events, so no references to collect
-                return [];
-            } else if (n.nodeType === "client") {
-                // Client nodes no longer have events, so no references to collect
-                return [];
             }
             return [];
         };

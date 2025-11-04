@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "~/app/components/hooks/use-toast";
-import ListView from "./views/listview";
-import GraphView from "./views/graphview/graphview";
+import GraphView from "./graphview/graphview";
 import { ResizablePanel, ResizablePanelGroup, ResizableHandle } from "~/app/components/ui/resizable";
 import CodeEditor from "./code/code";
 import { Button } from "~/app/components/ui/button";
@@ -18,8 +17,8 @@ import { useEditor } from "./reducer/provider";
 import ModalOverlay from "./modals/modaloverlay";
 import ModalContent from "./modals/modalcontent";
 import useWindowDimensions from "~/app/components/hooks/use-window";
-import type { WorkspaceTriggerCondition, WorkspaceNode, BasisNodeType, BasisNode } from "./reducer/types";
-import { isBasisNode, isWorkflowNode } from "./utils";
+import type { WorkspaceTriggerCondition, WorkspaceNode, BasisNodeType } from "./reducer/types";
+import { isBasisNodeType, isWorkflowNodeType, isDisplayNodeType } from "./utils";
 import OrphanedNodeCreator from "./components/orphanednodecreator";
 import { NODE_INFO } from "./nodes/nodeInfo";
 
@@ -126,8 +125,7 @@ export function MainEditor() {
         <main className="flex-1 flex flex-row bg-m-white dark:bg-m-black dark:text-m-white max-h-[calc(100vh-96px)]">
             <ResizablePanelGroup direction="horizontal" className="w-full h-full bg-m-white/80 dark:bg-m-black/80">
                 <ResizablePanel className="h-full flex flex-row">
-                    { state.nodeView == "list" && (<ListView />) }
-                    { state.nodeView == "graph" && (<GraphView />) }
+                    <GraphView />
                 </ResizablePanel>
 
                 <ResizableHandle className="opacity-0" />
@@ -139,12 +137,6 @@ export function MainEditor() {
                             <div className="mt-auto flex flex-col items-center gap-2 w-12 p-2 border-t border-m-primary/50">
                                 <Button variant="ghost" size="icon" className="text-m-black dark:text-m-white bg-m-grey/20 hover:bg-m-grey/30" onClick={() => setIsCreateNodeDialogOpen(true)}>
                                     <Plus className="w-4 h-4" />
-                                </Button>
-                                <Button variant="ghost" size="icon" className="text-m-black dark:text-m-white bg-m-grey/20 hover:bg-m-grey/30" onClick={() => editor.setNodeView("list")}>
-                                    <List className="w-4 h-4" />
-                                </Button>
-                                <Button variant="ghost" size="icon" className="text-m-black dark:text-m-white bg-m-grey/20 hover:bg-m-grey/30" onClick={() => editor.setNodeView("graph")}>
-                                    <Network className="w-4 h-4" />
                                 </Button>
                             </div>
                         </div>
@@ -222,7 +214,7 @@ export function MainEditor() {
                                     <ScrollArea className="flex-1">
                                         <div className="flex gap-1">
                                             {Object.entries(state.nodes).map(([nodeId, node]) => {
-                                                if (!node || !isBasisNode(node.nodeType)) return null;
+                                                if (!node || !isBasisNodeType(node.nodeType)) return null;
                                                 
                                                 const sysType = node.nodeType.charAt(0).toUpperCase() + node.nodeType.slice(1);
                                                 const nodeInfo = NODE_INFO[node.nodeType];

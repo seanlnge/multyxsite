@@ -30,7 +30,6 @@ import {
     AlertDialogTrigger,
 } from "~/app/components/ui/alert-dialog";
 import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
-import { isWorkflowNode } from "../utils";
 
 type Condition = WorkspaceNode<"trigger">["node"]["condition"];
 

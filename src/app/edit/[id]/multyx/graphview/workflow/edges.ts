@@ -1,7 +1,7 @@
 import type { Edge } from '@xyflow/react';
-import type { WorkspaceNode, NodeType } from '../../../reducer/types';
+import type { WorkspaceNode, WorkspaceNodeType } from '../../reducer/types';
 import { MarkerType } from '@xyflow/react';
-import { getNodeHexColor } from '../../../nodes/nodeInfo';
+import { getNodeHexColor } from '../../nodes/nodeInfo';
 import { useDarkMode } from '~/app/components/hooks/use-darkmode';
 
 export function extractWorkflowEdges(
@@ -24,7 +24,7 @@ export function extractWorkflowEdges(
         const normalized = type.charAt(0).toUpperCase() + type.slice(1).toLowerCase();
         
         // Map to NodeType if possible
-        const nodeTypeMap: Record<string, NodeType> = {
+        const nodeTypeMap: Record<string, WorkspaceNodeType> = {
             'Client': 'client',
             'Team': 'team',
             'State': 'state',
@@ -93,44 +93,6 @@ export function extractWorkflowEdges(
         });
     };
     
-    // First pass: Create edges to context blocks for nodes that have context
-    nodes.forEach(node => {
-        const nodeData = node.node;
-        if ("context" in nodeData && nodeData.context?.name) {
-            const contextId = `${node.nodeId}-context`;
-            const edgeId = `${node.nodeId}-context-connection`;
-            if (edgeIds.has(edgeId)) return;
-            edgeIds.add(edgeId);
-            
-            // Create edge from workflow node to its context block (transparent gray)
-            edges.push({
-                id: edgeId,
-                source: node.nodeId,
-                target: contextId,
-                sourceHandle: 'context',
-                targetHandle: 'context',
-                type: 'custom',
-                animated: false,
-                interactionWidth: 20,
-                style: { 
-                    stroke: 'rgba(100, 116, 139, 0.5)', // transparent gray
-                    strokeWidth: 2 
-                },
-                markerEnd: {
-                    type: MarkerType.ArrowClosed,
-                    color: 'rgba(100, 116, 139, 0.5)',
-                    width: 10,
-                    height: 10
-                },
-                data: {
-                    sourceNodeId: node.nodeId,
-                    targetNodeId: contextId,
-                    openCreateMenu
-                }
-            });
-        }
-    });
-    
     nodes.forEach(node => {
         switch (node.nodeType) {
             case 'trigger':
@@ -142,42 +104,42 @@ export function extractWorkflowEdges(
             case 'director':
             case 'script':
             case 'action':
-                const simpleNode = node.node;
-                if (simpleNode.then) {
-                    createEdge(node.nodeId, simpleNode.then, defaultEdgeColor, 'then', 'then', openCreateMenu);
+                const simpleNode = node as WorkspaceNode<"action">;
+                if (simpleNode.node.then) {
+                    createEdge(node.nodeId, simpleNode.node.then, defaultEdgeColor, 'then', 'then', openCreateMenu);
                 }
                 break;
                 
             case 'race':
-                const raceNode = node.node;
+                const raceNode = node as WorkspaceNode<"race">;
                 // Create edges from main race node to each case node (orange) - no plus button
-                raceNode.cases?.forEach((caseNodeId: string) => {
+                raceNode.node.cases?.forEach((caseNodeId: string) => {
                     createEdge(node.nodeId, caseNodeId, '#f97316', 'case', 'case', undefined); // orange-500
                 });
                 break;
                 
             case 'switch':
-                const switchNode = node.node;
+                const switchNode = node as WorkspaceNode<"switch">;
                 // Create edges from main switch node to each case node (indigo) - no plus button
-                switchNode.cases?.forEach((caseNodeId: string) => {
+                switchNode.node.cases?.forEach((caseNodeId: string) => {
                     createEdge(node.nodeId, caseNodeId, '#6366f1', 'case', 'case', undefined);
                 });
                 break;
             case 'random':
-                const randomNode = node.node;
-                (randomNode.cases || []).forEach((targetId: string) => {
+                const randomNode = node as WorkspaceNode<"random">;
+                (randomNode.node.cases || []).forEach((targetId: string) => {
                     if (targetId) {
                         createEdge(node.nodeId, targetId, '#14b8a6', 'case', 'then', openCreateMenu); // teal-500
                     }
                 });
                 break;
             case 'loop':
-                const loopNode = node.node;
-                if (loopNode.body) {
-                    createEdge(node.nodeId, loopNode.body, '#f97316', 'body', 'then', openCreateMenu);
+                const loopNode = node as WorkspaceNode<"loop">;
+                if (loopNode.node.body) {
+                    createEdge(node.nodeId, loopNode.node.body, '#f97316', 'body', 'then', openCreateMenu);
                 }
-                if (loopNode.then) {
-                    createEdge(node.nodeId, loopNode.then, defaultEdgeColor, 'after', 'then', openCreateMenu);
+                if (loopNode.node.then) {
+                    createEdge(node.nodeId, loopNode.node.then, defaultEdgeColor, 'after', 'then', openCreateMenu);
                 }
                 break;
         }

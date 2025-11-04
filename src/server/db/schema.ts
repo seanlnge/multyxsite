@@ -13,7 +13,7 @@ import {
     varchar,
 } from "drizzle-orm/pg-core";
 import { type AdapterAccount } from "next-auth/adapters";
-import { WorkspaceNodeTypes, WorkspaceNode } from "../workspace/nodes";
+import { WorkspaceNodeTypeList, WorkspaceNode } from "../workspace/nodes";
 
 export const createTable = pgTableCreator((name) => `multyxsite_${name}`);
 
@@ -163,7 +163,7 @@ export const workspaces = createTable("workspace", {
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull()
 });
 
-export const workspaceNodeTypes = pgEnum("node_type", WorkspaceNodeTypes);
+export const workspaceNodeTypes = pgEnum("node_type", WorkspaceNodeTypeList);
 
 export const workspaceNodes = createTable("workspace_node", {
     workspaceId: integer("workspace_id").references(() => workspaces.gameId).notNull(),

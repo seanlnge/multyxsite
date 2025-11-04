@@ -24,9 +24,9 @@ export const WorkspaceNodeSchema = z.union([
     workspaceId: z.number(),
 }));
 
-export type WorkspaceNode = z.infer<typeof WorkspaceNodeSchema>;
-export const WorkspaceNodeTypes = [...BasisNodeTypes, ...DisplayNodeTypes, ...WorkflowNodeTypes] as const;
+export type WorkspaceNode<T extends WorkspaceNodeType = WorkspaceNodeType> = Extract<z.infer<typeof WorkspaceNodeSchema>, { nodeType: T }>;
 export type WorkspaceNodeType = z.infer<typeof WorkspaceNodeSchema>["nodeType"];
+export const WorkspaceNodeTypeList = [...BasisNodeTypes, ...DisplayNodeTypes, ...WorkflowNodeTypes] as const;
 
 export function GetAllCodes(node: WorkspaceNode): string[] {
     if(node.nodeType == "function" && "code" in node.node) {

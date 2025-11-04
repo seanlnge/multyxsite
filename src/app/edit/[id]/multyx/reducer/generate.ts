@@ -1,5 +1,5 @@
 import { randomUUID, variableName } from "../utils";
-import type { BasisNode, BasisNodeType, WorkflowNode, WorkflowNodeType, WorkspaceCode, WorkspaceNode } from "./types";
+import type { BasisNodeType, WorkflowNodeType, DisplayNodeType, WorkspaceCode, WorkspaceNode } from "./types";
 
 const GenerateCode = (code: string, fromNode: string, uuid: string, codeName: string, language: "ts" | "js" | "html" | "css" = "ts") => ({
     code,
@@ -14,7 +14,7 @@ const GenerateCode = (code: string, fromNode: string, uuid: string, codeName: st
     async: false
 });
 
-export function createBasisNode(nodeType: BasisNodeType, nodeName: string, workspaceId: number): { node: BasisNode | undefined, codes: WorkspaceCode[] } {
+export function createBasisNode(nodeType: BasisNodeType, nodeName: string, workspaceId: number): { node: WorkspaceNode<BasisNodeType> | undefined, codes: WorkspaceCode[] } {
     switch(nodeType) {
         case "function": {
             const nodeId = randomUUID();
@@ -78,35 +78,6 @@ export function createBasisNode(nodeType: BasisNodeType, nodeName: string, works
             }
         }
 
-        case "display": {
-            const nodeId = randomUUID();
-            const codeUuid = randomUUID();
-            const htmlUuid = randomUUID();
-            const cssUuid = randomUUID();
-            const initCode = "// Display code for " + nodeName + "\n";
-            const initHtml = "<div id=\"" + variableName(nodeName, false) + "\"></div>";
-            const initCss = "#" + variableName(nodeName, false) + " { width: 100%; height: 100%; }";
-
-            return {
-                node: {
-                    nodeId,
-                    nodeType: "display" as const,
-                    nodeName,
-                    workspaceId,
-                    node: {
-                        code: { uuid: codeUuid, references: [], language: "js", async: false },
-                        html: { uuid: htmlUuid, references: [], language: "html", async: false },
-                        css: { uuid: cssUuid, references: [], language: "css", async: false }
-                    }
-                },
-                codes: [
-                    GenerateCode(initCode, nodeId, codeUuid, "Display", "js"),
-                    GenerateCode(initHtml, nodeId, htmlUuid, "HTML", "html"),
-                    GenerateCode(initCss, nodeId, cssUuid, "CSS", "css")
-                ]
-            }
-        }
-
         default: {
             return { node: undefined, codes: [] }
         }
@@ -126,7 +97,6 @@ export function createRaceCaseNode(
         nodeName: nodeName || "RaceCase",
         workspaceId,
         node: {
-            nodeName: nodeName || "RaceCase",
             parentRaceId,
             isDefault,
             functionUuid,
@@ -148,7 +118,6 @@ export function createSwitchCaseNode(
         nodeName: nodeName || "SwitchCase",
         workspaceId,
         node: {
-            nodeName: nodeName || "SwitchCase",
             parentSwitchId,
             caseValue,
             isDefault,
@@ -157,55 +126,51 @@ export function createSwitchCaseNode(
     };
 }
 
-export function createWorkflowNode(nodeType: WorkflowNodeType, workspaceId: number, then?: string, nodeName?: string, config?: any): WorkflowNode | undefined {
+export function createWorkflowNode<T extends WorkflowNodeType>(nodeType: T, workspaceId: number, then?: string, nodeName?: string, config?: any): WorkspaceNode<T> | undefined {
     const nodeId = randomUUID();
     
     switch(nodeType) {
         case "call": return {
             nodeId,
-            nodeType: "call" as const,
+            nodeType,
             nodeName: nodeName ?? "Call",
             workspaceId,
             node: {
-                nodeName: nodeName ?? "Call",
                 functionUuid: config?.functionUuid ?? "",
                 arguments: [],
                 context: config?.context !== undefined ? config.context : { type: "any", name: "Return" },
                 then: then
             }
-        } as WorkflowNode<"call">;
+        } as WorkspaceNode<T>;
 
         case "switch": return {
             nodeId,
-            nodeType: "switch" as const,
+            nodeType,
             nodeName: nodeName ?? "Switch",
             workspaceId,
             node: {
-                nodeName: nodeName ?? "Switch",
                 expression: config?.expression ?? "",
                 cases: []
             }
-        } as WorkflowNode<"switch">;
+        } as WorkspaceNode<T>;
 
         case "race": return {
             nodeId,
-            nodeType: "race" as const,
+            nodeType,
             nodeName: nodeName ?? "Race",
             workspaceId,
             node: {
-                nodeName: nodeName ?? "Race",
                 context: config?.context ?? { type: "number", name: "Time" },
                 cases: []
             }
-        } as WorkflowNode<"race">;
+        } as WorkspaceNode<T>;
 
         case "trigger": return {
             nodeId,
-            nodeType: "trigger" as const,
+            nodeType,
             nodeName: nodeName ?? "Trigger",
             workspaceId,
             node: {
-                nodeName: nodeName ?? "Trigger",
                 condition: {
                     uuid: "multyx",
                     state: "update",
@@ -217,85 +182,79 @@ export function createWorkflowNode(nodeType: WorkflowNodeType, workspaceId: numb
                 then: then,
                 workflowNodes: []
             }
-        } as WorkflowNode<"trigger">;
+        } as WorkspaceNode<T>;
 
         case "receiver": return {
             nodeId,
-            nodeType: "receiver" as const,
+            nodeType,
             nodeName: nodeName ?? "Receiver",
             workspaceId,
             node: {
-                nodeName: nodeName ?? "Receiver",
                 context: { type: "any", name: "Signal" },
                 then: then,
                 workflowNodes: []
             }
-        } as WorkflowNode<"receiver">;
+        } as WorkspaceNode<T>;
 
         case "random": return {
             nodeId,
-            nodeType: "random" as const,
+            nodeType,
             nodeName: nodeName ?? "Random",
             workspaceId,
             node: {
-                nodeName: nodeName ?? "Random",
                 weight: [],
                 cases: []
             }
-        } as WorkflowNode<"random">
+        } as WorkspaceNode<T>;
 
         case "loop": return {
             nodeId,
-            nodeType: "loop" as const,
+            nodeType,
             nodeName: nodeName ?? "Loop",
             workspaceId,
             node: {
-                nodeName: nodeName ?? "Loop",
                 iterableExpression: config?.iterableExpression ?? "",
                 context: config?.context ?? { name: "element", type: "any" },
                 body: undefined,
                 then: undefined,
             }
-        } as WorkflowNode<"loop">;
+        } as WorkspaceNode<T>;
 
         case "if": return {
             nodeId,
-            nodeType: "if" as const,
+            nodeType,
             nodeName: nodeName ?? "If",
             workspaceId,
             node: {
-                nodeName: nodeName ?? "If",
                 expression: config?.expression ?? "",
                 then: undefined,
             }
-        } as WorkflowNode<"if">;
+        } as WorkspaceNode<T>;
 
         case "director": return {
             nodeId,
-            nodeType: "director" as const,
+            nodeType,
             nodeName: nodeName ?? "Director",
             workspaceId,
             node: {
-                nodeName: nodeName ?? "Director",
                 displayId: config?.displayId ?? "",
                 then: undefined,
             }
-        } as WorkflowNode<"director">;
+        } as WorkspaceNode<T>;
 
         case "script": {
             const codeUuid = randomUUID();
             return {
                 nodeId,
-                nodeType: "script" as const,
+                nodeType,
                 nodeName: nodeName ?? "Script",
                 workspaceId,
                 node: {
-                    nodeName: nodeName ?? "Script",
                     code: { uuid: codeUuid, references: [], language: "ts", async: false },
                     context: config?.context !== undefined ? config.context : { name: "Result", type: "any" },
                     then: then,
                 }
-            } as WorkflowNode<"script">;
+            } as WorkspaceNode<T>;
         }
 
         default: return undefined;
@@ -334,7 +293,6 @@ export function createActionNode(
             nodeName: nodeName ?? `${basisNodeName}.${actionType}`,
             workspaceId,
             node: {
-                nodeName: nodeName ?? `${basisNodeName}.${actionType}`,
                 action: {
                     basisType,
                     basisNode: basisNodeId,
@@ -347,4 +305,73 @@ export function createActionNode(
         },
         codes: []
     };
+}
+
+export function createDisplayNode<T extends DisplayNodeType>(nodeType: T, workspaceId: number, nodeName?: string): WorkspaceNode<T> {
+    const nodeId = randomUUID();
+    switch(nodeType) {
+        case "display": return {
+            nodeId,
+            nodeType,
+            nodeName: nodeName ?? "Display",
+            workspaceId,
+            node: {
+                code: { uuid: randomUUID(), references: [], language: "ts", async: false },
+            }
+        } as WorkspaceNode<T>;
+        case "canvas": return {
+            nodeId,
+            nodeType,
+            nodeName: nodeName ?? "Canvas",
+            workspaceId,
+            node: {
+                code: { uuid: randomUUID(), references: [], language: "ts", async: false },
+            }
+        } as WorkspaceNode<T>;
+        case "text": return {
+            nodeId,
+            nodeType,
+            nodeName: nodeName ?? "Text",
+            workspaceId,
+            node: {
+                code: { uuid: randomUUID(), references: [], language: "ts", async: false },
+            }
+        } as WorkspaceNode<T>;
+        case "button": return {
+            nodeId,
+            nodeType,
+            nodeName: nodeName ?? "Button",
+            workspaceId,
+            node: {
+                code: { uuid: randomUUID(), references: [], language: "ts", async: false },
+            }
+        } as WorkspaceNode<T>;
+        case "image": return {
+            nodeId,
+            nodeType,
+            nodeName: nodeName ?? "Image",
+            workspaceId,
+            node: {
+                code: { uuid: randomUUID(), references: [], language: "ts", async: false },
+            }
+        } as WorkspaceNode<T>;
+        case "box": return {
+            nodeId,
+            nodeType,
+            nodeName: nodeName ?? "Box",
+            workspaceId,
+            node: {
+                code: { uuid: randomUUID(), references: [], language: "ts", async: false },
+            }
+        } as WorkspaceNode<T>;
+        case "input": return {
+            nodeId,
+            nodeType,
+            nodeName: nodeName ?? "Input",
+            workspaceId,
+            node: {
+                code: { uuid: randomUUID(), references: [], language: "ts", async: false },
+            }
+        } as WorkspaceNode<T>;
+    }
 }
