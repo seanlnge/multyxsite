@@ -9,8 +9,7 @@ import {
 import { workspaceNodes, workspaces } from "~/server/db/schema";
 import { TRPCError } from "@trpc/server";
 import { aws } from "~/server/aws";
-import { zodNodeSchema } from "~/lib/types";
-import { GetAllCodes } from "./nodeflow";
+import { WorkspaceNodeSchema, GetAllCodes, WorkspaceNode } from "~/server/workspace/nodes";
 
 export const workspaceRouter = createTRPCRouter({
     get: protectedProcedure
@@ -46,12 +45,11 @@ export const workspaceRouter = createTRPCRouter({
     saveChanges: protectedProcedure
         .input(z.object({
             workspaceId: z.number().int().positive(),
-            additions: z.array(zodNodeSchema),
+            additions: z.array(WorkspaceNodeSchema),
             deletions: z.array(z.string()),
             codeUpdates: z.array(z.string()),
         }))
         .mutation(async ({ ctx, input }) => {
-            console.log("the input works lmfao retard")
             // Verify workspace ownership
             const workspace = await ctx.db.query.workspaces.findFirst({
                 where: and(eq(workspaces.gameId, input.workspaceId), eq(workspaces.createdById, ctx.session.user.id))
@@ -95,7 +93,7 @@ export const workspaceRouter = createTRPCRouter({
 
                     // Add code UUIDs to the set
                     // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-argument
-                    GetAllCodes(node as any).forEach(code => codesSet.add(code));
+                    GetAllCodes(node as WorkspaceNode).forEach(code => codesSet.add(code));
                 } catch (error) {
                     errors.push(`Failed to process node addition ${node.nodeId}: ${String(error)}`);
                 }

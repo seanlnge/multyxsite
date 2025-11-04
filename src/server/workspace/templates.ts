@@ -1,7 +1,6 @@
-import type { Merge, WorkspaceNode } from "~/server/db/schema";
+import type { WorkspaceNode } from "~/server/workspace/nodes";
 import crypto from "crypto";
-import type { 
-    WorkspaceTriggerCondition, 
+import type {
     WorkspaceTrigger, 
     WorkspaceTeam, 
     WorkspaceState, 
@@ -21,7 +20,8 @@ import type {
     WorkspaceRandom,
     WorkspaceRaceCase,
     WorkspaceSwitchCase
-} from "./types";
+} from "./nodes";
+import type { WorkspaceCode } from "./code";
 
 // WorkspaceGroup type definition (not exported from types.ts)
 type WorkspaceGroup = {
@@ -39,7 +39,7 @@ type TemplateTriggerCondition = {
     or: TemplateTriggerCondition | null;
 };
 
-type TemplateCode = Omit<import("./types").WorkspaceCode, 'uuid' | 'references'> & {
+type TemplateCode = Omit<WorkspaceCode, 'uuid' | 'references'> & {
     uuid: string; // Code content
     references: (symbol | string)[];
 };

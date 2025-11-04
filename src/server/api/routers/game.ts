@@ -13,7 +13,7 @@ import { TRPCError } from "@trpc/server";
 import { aws } from "~/server/aws";
 import { TRPCClientError } from "@trpc/client";
 import { getTableColumns } from "drizzle-orm";
-import { Templates, GenerateTemplate } from "~/lib/templates";
+import { Templates, GenerateTemplate } from "~/server/workspace/templates";
 import { CheckDeployFlowStatus } from "~/server/aws/sfn";
 
 export const gameRouter = createTRPCRouter({

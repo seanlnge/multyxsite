@@ -13,7 +13,7 @@ import {
     varchar,
 } from "drizzle-orm/pg-core";
 import { type AdapterAccount } from "next-auth/adapters";
-import type { WorkspaceFunction, WorkspaceTeam, WorkspaceState, WorkspaceDisplay, WorkspaceTrigger, WorkspaceClient, WorkspaceSignal, WorkspaceRace, WorkspaceSwitch, WorkspaceCall, WorkspaceReceiver, WorkspaceRaceCase, WorkspaceSwitchCase, WorkspaceAction, WorkspaceRandom, WorkspaceLoop, WorkspaceIf, WorkspaceDirector, WorkspaceScript } from "~/lib/types";
+import { WorkspaceNodeTypes, WorkspaceNode } from "../workspace/nodes";
 
 export const createTable = pgTableCreator((name) => `multyxsite_${name}`);
 
@@ -163,15 +163,14 @@ export const workspaces = createTable("workspace", {
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull()
 });
 
-export const workspaceNodeTypes = pgEnum("node_type", ["team", "state", "trigger", "function", "display", "client", "signal", "race", "switch", "call", "receiver", "raceCase", "switchCase", "action", "random", "loop", "if", "director", "script"]);
-export type WorkspaceNodeTypes = (typeof workspaceNodeTypes.enumValues)[number];
+export const workspaceNodeTypes = pgEnum("node_type", WorkspaceNodeTypes);
 
 export const workspaceNodes = createTable("workspace_node", {
     workspaceId: integer("workspace_id").references(() => workspaces.gameId).notNull(),
     nodeId: varchar("node_id", { length: 256 }).notNull().primaryKey().$defaultFn(() => crypto.randomUUID()),
     nodeType: workspaceNodeTypes("node_type").notNull(),
     nodeName: varchar("node_name", { length: 256 }).notNull(),
-    node: jsonb("node").notNull().$type<WorkspaceTrigger | WorkspaceTeam | WorkspaceState | WorkspaceFunction | WorkspaceDisplay | WorkspaceClient | WorkspaceSignal | WorkspaceRace | WorkspaceSwitch | WorkspaceCall | WorkspaceReceiver | WorkspaceRaceCase | WorkspaceSwitchCase | WorkspaceAction | WorkspaceRandom | WorkspaceLoop | WorkspaceIf | WorkspaceDirector | WorkspaceScript>(),
+    node: jsonb("node").notNull().$type<WorkspaceNode["node"]>(),
     createdAt: timestamp("created_at", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull(),
 });
@@ -278,10 +277,6 @@ export type Tag = typeof tags.$inferSelect;
 export type Creator = Merge<typeof creators.$inferSelect & { games?: Game[] }>;
 export type Game = Merge<typeof games.$inferSelect & { deployment?: Deployment, workspace?: Workspace, creator?: Creator, tags?: Tag[] }>;
 export type Workspace = Merge<typeof workspaces.$inferSelect & { game?: Game, nodes?: WorkspaceNode[] }>;
-export type WorkspaceNode<T extends WorkspaceNodeTypes = WorkspaceNodeTypes> = Merge<
-    typeof workspaceNodes.$inferSelect & { nodeType: T } &
-    { node: T extends "trigger" ? WorkspaceTrigger : T extends "team" ? WorkspaceTeam : T extends "state" ? WorkspaceState : T extends "function" ? WorkspaceFunction : T extends "display" ? WorkspaceDisplay : T extends "signal" ? WorkspaceSignal : T extends "client" ? WorkspaceClient : T extends "race" ? WorkspaceRace : T extends "switch" ? WorkspaceSwitch : T extends "call" ? WorkspaceCall : T extends "receiver" ? WorkspaceReceiver : T extends "raceCase" ? WorkspaceRaceCase : T extends "switchCase" ? WorkspaceSwitchCase : T extends "action" ? WorkspaceAction : T extends "random" ? WorkspaceRandom : T extends "loop" ? WorkspaceLoop : T extends "if" ? WorkspaceIf : T extends "director" ? WorkspaceDirector : T extends "script" ? WorkspaceScript : never }
->;
 export type NodeFlow = Record<string, string[]>;
 export type Deployment = Merge<typeof deployments.$inferSelect & { game?: Game }>;
 export const VCPUOptions = deploymentVCPU.enumValues;
