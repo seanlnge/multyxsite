@@ -307,6 +307,46 @@ export function createActionNode(
     };
 }
 
+// Helper functions to create default display node structures
+const createDefaultPosition = () => ({
+    anchor: 'center' as const,
+    x: 0,
+    y: 0,
+    width: 100,
+    height: 100,
+    zIndex: 0,
+    opacity: 1,
+    rotation: 0,
+    scale: 1,
+});
+
+const createDefaultStyle = () => ({
+    background: {
+        color: '#ffffff',
+        opacity: 1,
+    },
+    border: {
+        color: '#000000',
+        width: 0,
+        radius: 0,
+    },
+    opacity: 1,
+    zIndex: 0,
+    tailwind: '',
+});
+
+const createDefaultActions = () => ({
+    onClick: undefined,
+    onHover: undefined,
+    onFocus: undefined,
+    onBlur: undefined,
+    onMouseEnter: undefined,
+    onMouseLeave: undefined,
+    onMouseMove: undefined,
+    onMouseDown: undefined,
+    onMouseUp: undefined,
+});
+
 export function createDisplayNode<T extends DisplayNodeType>(nodeType: T, workspaceId: number, nodeName?: string): WorkspaceNode<T> {
     const nodeId = randomUUID();
     switch(nodeType) {
@@ -316,7 +356,9 @@ export function createDisplayNode<T extends DisplayNodeType>(nodeType: T, worksp
             nodeName: nodeName ?? "Display",
             workspaceId,
             node: {
-                code: { uuid: randomUUID(), references: [], language: "ts", async: false },
+                children: [],
+                style: createDefaultStyle(),
+                actions: createDefaultActions(),
             }
         } as WorkspaceNode<T>;
         case "canvas": return {
@@ -325,7 +367,9 @@ export function createDisplayNode<T extends DisplayNodeType>(nodeType: T, worksp
             nodeName: nodeName ?? "Canvas",
             workspaceId,
             node: {
-                code: { uuid: randomUUID(), references: [], language: "ts", async: false },
+                position: createDefaultPosition(),
+                style: createDefaultStyle(),
+                actions: createDefaultActions(),
             }
         } as WorkspaceNode<T>;
         case "text": return {
@@ -334,7 +378,23 @@ export function createDisplayNode<T extends DisplayNodeType>(nodeType: T, worksp
             nodeName: nodeName ?? "Text",
             workspaceId,
             node: {
-                code: { uuid: randomUUID(), references: [], language: "ts", async: false },
+                text: "Text",
+                position: createDefaultPosition(),
+                style: {
+                    ...createDefaultStyle(),
+                    text: {
+                        color: '#000000',
+                        size: 16,
+                        weight: 400,
+                        family: 'sans-serif',
+                        align: 'left' as const,
+                        decoration: 'none' as const,
+                        transform: 'none' as const,
+                        overflow: 'clip' as const,
+                        wrap: 'wrap' as const,
+                    }
+                },
+                actions: createDefaultActions(),
             }
         } as WorkspaceNode<T>;
         case "button": return {
@@ -343,7 +403,18 @@ export function createDisplayNode<T extends DisplayNodeType>(nodeType: T, worksp
             nodeName: nodeName ?? "Button",
             workspaceId,
             node: {
-                code: { uuid: randomUUID(), references: [], language: "ts", async: false },
+                text: "Button",
+                children: [],
+                position: createDefaultPosition(),
+                style: {
+                    ...createDefaultStyle(),
+                    text: {
+                        color: '#000000',
+                        size: 16,
+                        weight: 400,
+                    }
+                },
+                actions: createDefaultActions(),
             }
         } as WorkspaceNode<T>;
         case "image": return {
@@ -352,7 +423,16 @@ export function createDisplayNode<T extends DisplayNodeType>(nodeType: T, worksp
             nodeName: nodeName ?? "Image",
             workspaceId,
             node: {
-                code: { uuid: randomUUID(), references: [], language: "ts", async: false },
+                src: "",
+                children: [],
+                position: createDefaultPosition(),
+                style: {
+                    ...createDefaultStyle(),
+                    image: {
+                        fit: 'cover' as const,
+                    }
+                },
+                actions: createDefaultActions(),
             }
         } as WorkspaceNode<T>;
         case "box": return {
@@ -361,7 +441,10 @@ export function createDisplayNode<T extends DisplayNodeType>(nodeType: T, worksp
             nodeName: nodeName ?? "Box",
             workspaceId,
             node: {
-                code: { uuid: randomUUID(), references: [], language: "ts", async: false },
+                children: [],
+                position: createDefaultPosition(),
+                style: createDefaultStyle(),
+                actions: createDefaultActions(),
             }
         } as WorkspaceNode<T>;
         case "input": return {
@@ -370,7 +453,13 @@ export function createDisplayNode<T extends DisplayNodeType>(nodeType: T, worksp
             nodeName: nodeName ?? "Input",
             workspaceId,
             node: {
-                code: { uuid: randomUUID(), references: [], language: "ts", async: false },
+                value: null,
+                placeholder: null,
+                disabled: false,
+                position: createDefaultPosition(),
+                type: 'text' as const,
+                style: createDefaultStyle(),
+                actions: createDefaultActions(),
             }
         } as WorkspaceNode<T>;
     }

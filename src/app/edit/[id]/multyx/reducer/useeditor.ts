@@ -10,7 +10,7 @@ import type {
 
 import { addDeletion, createNodeHash } from "./changes";
 import { api } from "~/trpc/react";
-import { createBasisNode, createWorkflowNode, createRaceCaseNode, createSwitchCaseNode, createActionNode } from './generate';
+import { createBasisNode, createWorkflowNode, createRaceCaseNode, createSwitchCaseNode, createActionNode, createDisplayNode } from './generate';
 import { findTabFromNode, isWorkflowNodeType, isWorkflowInitiatorNodeType, GetAllCodes, isNodeType } from "../utils";
 
 // Internal reducer function
@@ -372,6 +372,64 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 codes: updatedCodes,
                 currentNode: node
             };
+        }
+
+        case "createDisplayNode": {
+            const { nodeType, nodeName, parentDisplayId } = action.payload;
+            const node = createDisplayNode(nodeType, state.gameId, nodeName);
+            if(!node) return state;
+            
+            // If nodeType is "display", create a new tab (like workflow initiators)
+            if (nodeType === "display") {
+                const updatedNodes = { ...state.nodes, [node.nodeId]: node as WorkspaceNode };
+                const updatedTabs = { ...state.tabs, [node.nodeId]: {
+                    id: node.nodeId,
+                    label: node.nodeName,
+                    type: "display",
+                    nodes: [] // Children will be added later
+                } as Tab };
+                return { ...state, nodes: updatedNodes, tabs: updatedTabs, activeTab: node.nodeId };
+            }
+            
+            // For other display node types, add as child to parent display node
+            if (!parentDisplayId) {
+                return { ...state, error: "Parent display ID required for child display nodes" };
+            }
+            
+            const parentNode = state.nodes[parentDisplayId];
+            if (!parentNode || parentNode.nodeType !== "display") {
+                return { ...state, error: "Invalid parent display node" };
+            }
+            
+            // Add to nodes
+            const updatedNodes = { ...state.nodes, [node.nodeId]: node as WorkspaceNode };
+            
+            // Add to parent's children array
+            const updatedParentNode = {
+                ...parentNode,
+                node: {
+                    ...parentNode.node,
+                    children: [...(parentNode.node as any).children, node.nodeId]
+                }
+            };
+            updatedNodes[parentDisplayId] = updatedParentNode as WorkspaceNode;
+            
+            // Add to tab's nodes array
+            const updatedTab = state.tabs[parentDisplayId];
+            if (updatedTab) {
+                const updatedTab2 = {
+                    ...updatedTab,
+                    nodes: [...updatedTab.nodes, node]
+                };
+                return {
+                    ...state,
+                    nodes: updatedNodes,
+                    tabs: { ...state.tabs, [parentDisplayId]: updatedTab2 },
+                    currentNode: node
+                };
+            }
+            
+            return { ...state, nodes: updatedNodes, currentNode: node };
         }
         
         case "openNode": {
@@ -999,8 +1057,8 @@ export function useEditorState(
             dispatch({ type: "createWorkflowInitiator", payload: { nodeType, nodeName } }),
         createActionNode: (basisType: "team" | "display" | "function" | "signal", basisNode: string, actionType: string, initiatorId: string, config?: ActionNodeConfig) => 
             dispatch({ type: "createActionNode", payload: { basisType, basisNode, actionType, initiatorId, config } }),
-        createDisplayNode: (nodeType: DisplayNodeType, nodeName: string) => 
-            dispatch({ type: "createDisplayNode", payload: { nodeType, nodeName } }),
+        createDisplayNode: (nodeType: DisplayNodeType, nodeName: string, parentDisplayId?: string) => 
+            dispatch({ type: "createDisplayNode", payload: { nodeType, nodeName, parentDisplayId } }),
         updateNode: <T extends WorkspaceNodeType>(nodeId: string, node: RecursivePartial<WorkspaceNode<T>>) => 
             dispatch({ type: "updateNode", payload: { nodeId, node } }),
         updateCode: (codeUuid: string, code: RecursivePartial<WorkspaceCode>) => 

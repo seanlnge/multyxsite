@@ -17,10 +17,11 @@ import { useEditor } from "./reducer/provider";
 import ModalOverlay from "./modals/modaloverlay";
 import ModalContent from "./modals/modalcontent";
 import useWindowDimensions from "~/app/components/hooks/use-window";
-import type { WorkspaceTriggerCondition, WorkspaceNode, BasisNodeType } from "./reducer/types";
+import type { WorkspaceTriggerCondition, WorkspaceNode, BasisNodeType, DisplayNodeType } from "./reducer/types";
 import { isBasisNodeType, isWorkflowNodeType, isDisplayNodeType } from "./utils";
 import OrphanedNodeCreator from "./components/orphanednodecreator";
 import { NODE_INFO } from "./nodes/nodeInfo";
+import { Separator } from "~/app/components/ui/separator";
 
 // Helper function to format trigger condition as a readable string (node names only)
 function formatTriggerCondition(
@@ -116,7 +117,15 @@ export function MainEditor() {
     // Create node dialog state
     const [isCreateNodeDialogOpen, setIsCreateNodeDialogOpen] = useState(false);
     const [newNodeName, setNewNodeName] = useState("");
-    const [newNodeType, setNewNodeType] = useState<"trigger" | "receiver" | "team" | "state" | "function" | "display" | "signal" | "group">("function");
+    const [newNodeType, setNewNodeType] = useState<"trigger" | "receiver" | "team" | "state" | "function" | "display" | "canvas" | "text" | "button" | "image" | "box" | "input" | "signal">("function");
+    
+    // Track which code is currently selected (for display node actions)
+    const [selectedCodeUuid, setSelectedCodeUuid] = useState<string | undefined>(undefined);
+    
+    // Reset selected code when changing nodes
+    useEffect(() => {
+        setSelectedCodeUuid(undefined);
+    }, [state.currentNode?.nodeId]);
 
     const dimensions = useWindowDimensions();
     const width = dimensions?.width ?? 100;
@@ -132,14 +141,81 @@ export function MainEditor() {
 
                 <ResizablePanel className="h-full flex flex-row" minSize={Math.round(48 / width * 100)} defaultSize={Math.round(48 / width * 100)}>
                     <div className="ml-auto flex flex-row">
-                        <div className="flex flex-col w-12 h-full bg-m-primary-ultralight dark:bg-m-primary-ultradark">
-                            <OrphanedNodeCreator />
-                            <div className="mt-auto flex flex-col items-center gap-2 w-12 p-2 border-t border-m-primary/50">
-                                <Button variant="ghost" size="icon" className="text-m-black dark:text-m-white bg-m-grey/20 hover:bg-m-grey/30" onClick={() => setIsCreateNodeDialogOpen(true)}>
-                                    <Plus className="w-4 h-4" />
-                                </Button>
-                            </div>
-                        </div>
+                        {(() => {
+                            // Determine active tab type
+                            const getActiveTabType = () => {
+                                if (state.activeTab === "basis") return "basis";
+                                const activeNode = state.nodes[state.activeTab];
+                                if (activeNode && isDisplayNodeType(activeNode.nodeType)) {
+                                    return "display";
+                                }
+                                return "workflow";
+                            };
+                            
+                            const activeTabType = getActiveTabType();
+                            
+                            // For display tabs, show nodes in the tab
+                            if (activeTabType === "display") {
+                                const displayRootNode = state.nodes[state.activeTab];
+                                const childNodeIds = displayRootNode ? (displayRootNode.node as any).children || [] : [];
+                                const childNodes = childNodeIds
+                                    .map((id: string) => state.nodes[id])
+                                    .filter((node: any) => node !== undefined);
+                                
+                                return (
+                                    <div className="flex flex-col w-12 h-full bg-m-primary-ultralight dark:bg-m-primary-ultradark">
+                                        <ScrollArea className="w-12 h-full">
+                                            <div className="flex flex-col items-center gap-2 p-1">
+                                                <div className="space-y-2">
+                                                    {childNodes.map((node: WorkspaceNode) => {
+                                                        const nodeInfo = NODE_INFO[node.nodeType as keyof typeof NODE_INFO];
+                                                        const Icon = nodeInfo?.icon;
+                                                        
+                                                        return (
+                                                            <TooltipProvider key={node.nodeId}>
+                                                                <Tooltip>
+                                                                    <TooltipTrigger asChild>
+                                                                        <Button
+                                                                            size="icon"
+                                                                            className={`w-10 h-10 text-m-black dark:text-m-white flex flex-col justify-center items-center gap-0 rounded-sm relative border ${nodeInfo?.bgColor} ${nodeInfo?.borderColor} hover:scale-105 transition-transform`}
+                                                                            onClick={() => editor.openNode(node.nodeId)}
+                                                                        >
+                                                                            {Icon && <Icon className="w-5 h-5" />}
+                                                                        </Button>
+                                                                    </TooltipTrigger>
+                                                                    <TooltipContent side="right">
+                                                                        <p className="font-semibold">{node.nodeName}</p>
+                                                                        <p className="text-xs text-gray-400">{nodeInfo?.shortDescription || node.nodeType}</p>
+                                                                    </TooltipContent>
+                                                                </Tooltip>
+                                                            </TooltipProvider>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </div>
+                                            <ScrollBar orientation="vertical" className="w-1" />
+                                        </ScrollArea>
+                                        <div className="mt-auto flex flex-col items-center gap-2 w-12 p-2 border-t border-m-primary/50">
+                                            <Button variant="ghost" size="icon" className="text-m-black dark:text-m-white bg-m-grey/20 hover:bg-m-grey/30" onClick={() => setIsCreateNodeDialogOpen(true)}>
+                                                <Plus className="w-4 h-4" />
+                                            </Button>
+                                        </div>
+                                    </div>
+                                );
+                            }
+                            
+                            // For workflow and basis tabs, show the OrphanedNodeCreator
+                            return (
+                                <div className="flex flex-col w-12 h-full bg-m-primary-ultralight dark:bg-m-primary-ultradark">
+                                    <OrphanedNodeCreator />
+                                    <div className="mt-auto flex flex-col items-center gap-2 w-12 p-2 border-t border-m-primary/50">
+                                        <Button variant="ghost" size="icon" className="text-m-black dark:text-m-white bg-m-grey/20 hover:bg-m-grey/30" onClick={() => setIsCreateNodeDialogOpen(true)}>
+                                            <Plus className="w-4 h-4" />
+                                        </Button>
+                                    </div>
+                                </div>
+                            );
+                        })()}
                     </div>
                     <div className="h-full flex flex-col bg-m-primary/50 w-full overflow-hidden">
                         {/* Node Info Bar - Above content */}
@@ -187,7 +263,7 @@ export function MainEditor() {
                         <div className="flex-1 min-h-0 bg-m-white dark:bg-slate-900 overflow-hidden">
                             {state.currentNode ? (
                                 (state.currentNode.nodeType === "function" || state.currentNode.nodeType === "state" || state.currentNode.nodeType === "script") ? (
-                                    <CodeEditor />
+                                    <CodeEditor selectedCodeUuid={selectedCodeUuid} />
                                 ) : (
                                     <ScrollArea className="h-full w-full">
                                         <ModalContent node={state.currentNode} />
@@ -207,38 +283,108 @@ export function MainEditor() {
                             )}
                         </div>
 
-                        {/* Basis Nodes */}
+                        {/* Bottom Viewer - Display Actions or Basis Nodes */}
                         <div className="flex-shrink-0 border-t border-m-primary-light/50 bg-m-primary/50">
                             <div className="flex items-center gap-2 p-2">
-                                <TooltipProvider>
-                                    <ScrollArea className="flex-1">
-                                        <div className="flex gap-1">
-                                            {Object.entries(state.nodes).map(([nodeId, node]) => {
-                                                if (!node || !isBasisNodeType(node.nodeType)) return null;
+                                {(() => {
+                                    // Determine active tab type
+                                    const getActiveTabType = () => {
+                                        if (state.activeTab === "basis") return "basis";
+                                        const activeNode = state.nodes[state.activeTab];
+                                        if (activeNode && isDisplayNodeType(activeNode.nodeType)) {
+                                            return "display";
+                                        }
+                                        return "workflow";
+                                    };
+                                    
+                                    const activeTabType = getActiveTabType();
+                                    
+                                    // For display tabs, show actions
+                                    if (activeTabType === "display" && state.currentNode && isDisplayNodeType(state.currentNode.nodeType)) {
+                                        const displayNode = state.currentNode as any;
+                                        const actions = displayNode.node?.actions || {};
+                                        const actionNames = Object.keys(actions).filter(key => actions[key]);
+                                        
+                                        return (
+                                            <TooltipProvider>
+                                                {/* Modal button on the left */}
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    className="text-m-black dark:text-m-white bg-m-grey/20 hover:bg-m-grey/30"
+                                                    onClick={() => editor.toggleModal(true)}
+                                                >
+                                                    <BookOpenText className="w-4 h-4" />
+                                                </Button>
                                                 
-                                                const sysType = node.nodeType.charAt(0).toUpperCase() + node.nodeType.slice(1);
-                                                const nodeInfo = NODE_INFO[node.nodeType];
-                                                
-                                                return (
-                                                    <Tooltip key={nodeId}>
-                                                        <TooltipTrigger asChild>
-                                                            <div
-                                                                className={`flex items-center gap-1 px-3 py-1 rounded-sm text-sm border cursor-pointer hover:opacity-80 transition-opacity ${MultyxTypeToColor(sysType, ["bg", "border", "text"])}`}
-                                                                onClick={() => editor.openNode(nodeId)}
-                                                            >
-                                                                <span>{node.nodeName}</span>
-                                                            </div>
-                                                        </TooltipTrigger>
-                                                        <TooltipContent>
-                                                            <p>{nodeInfo?.shortDescription || node.nodeType}</p>
-                                                        </TooltipContent>
-                                                    </Tooltip>
-                                                );
-                                            })}
-                                        </div>
-                                        <ScrollBar orientation="horizontal" className="h-1 mt-1" />
-                                    </ScrollArea>
-                                </TooltipProvider>
+                                                <ScrollArea className="flex-1">
+                                                    <div className="flex gap-1">
+                                                        {actionNames.map((actionName) => {
+                                                            return (
+                                                                <Tooltip key={actionName}>
+                                                                    <TooltipTrigger asChild>
+                                                                        <div
+                                                                            className="flex items-center gap-1 px-3 py-1 rounded-sm text-sm border cursor-pointer hover:opacity-80 transition-opacity bg-purple-500/20 border-purple-500/50 text-purple-700 dark:text-purple-300"
+                                                                            onClick={() => {
+                                                                                // Open code editor for this action
+                                                                                const actionCode = actions[actionName];
+                                                                                if (actionCode?.uuid && state.codes[actionCode.uuid]) {
+                                                                                    setSelectedCodeUuid(actionCode.uuid);
+                                                                                    editor.load(actionCode.uuid, () => {
+                                                                                        // Code is loaded, editor will show it
+                                                                                    });
+                                                                                }
+                                                                            }}
+                                                                        >
+                                                                            <span>{actionName}</span>
+                                                                        </div>
+                                                                    </TooltipTrigger>
+                                                                    <TooltipContent>
+                                                                        <p>Click to edit {actionName} action</p>
+                                                                    </TooltipContent>
+                                                                </Tooltip>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                    <ScrollBar orientation="horizontal" className="h-1 mt-1" />
+                                                </ScrollArea>
+                                            </TooltipProvider>
+                                        );
+                                    }
+                                    
+                                    // For other tabs, show basis nodes
+                                    return (
+                                        <TooltipProvider>
+                                            <ScrollArea className="flex-1">
+                                                <div className="flex gap-1">
+                                                    {Object.entries(state.nodes).map(([nodeId, node]) => {
+                                                        if (!node || !isBasisNodeType(node.nodeType)) return null;
+                                                        
+                                                        const sysType = node.nodeType.charAt(0).toUpperCase() + node.nodeType.slice(1);
+                                                        const nodeInfo = NODE_INFO[node.nodeType];
+                                                        
+                                                        return (
+                                                            <Tooltip key={nodeId}>
+                                                                <TooltipTrigger asChild>
+                                                                    <div
+                                                                        className={`flex items-center gap-1 px-3 py-1 rounded-sm text-sm border cursor-pointer hover:opacity-80 transition-opacity ${MultyxTypeToColor(sysType, ["bg", "border", "text"])}`}
+                                                                        onClick={() => editor.openNode(nodeId)}
+                                                                    >
+                                                                        <span>{node.nodeName}</span>
+                                                                    </div>
+                                                                </TooltipTrigger>
+                                                                <TooltipContent>
+                                                                    <p>{nodeInfo?.shortDescription || node.nodeType}</p>
+                                                                </TooltipContent>
+                                                            </Tooltip>
+                                                        );
+                                                    })}
+                                                </div>
+                                                <ScrollBar orientation="horizontal" className="h-1 mt-1" />
+                                            </ScrollArea>
+                                        </TooltipProvider>
+                                    );
+                                })()}
                             </div>
                         </div>
                     </div>
@@ -262,7 +408,7 @@ export function MainEditor() {
                         </div>
                         <div className="grid gap-2">
                             <div className="text-sm font-medium">Node Type</div>
-                            <Select value={newNodeType} onValueChange={(value) => setNewNodeType(value as "trigger" | "receiver" | "team" | "state" | "function" | "display" | "signal" | "group")}>
+                            <Select value={newNodeType} onValueChange={(value) => setNewNodeType(value as typeof newNodeType)}>
                                 <SelectTrigger>
                                     <SelectValue />
                                 </SelectTrigger>
@@ -270,10 +416,20 @@ export function MainEditor() {
                                     <SelectItem value="function">Function</SelectItem>
                                     <SelectItem value="team">Team</SelectItem>
                                     <SelectItem value="state">State</SelectItem>
-                                    <SelectItem value="display">Display</SelectItem>
                                     <SelectItem value="signal">Signal</SelectItem>
+                                    <Separator />
                                     <SelectItem value="trigger">Trigger</SelectItem>
                                     <SelectItem value="receiver">Receiver</SelectItem>
+                                    <Separator />
+                                    <SelectItem value="display">Display</SelectItem>
+                                    {state.tabs[state.activeTab]?.type == "display" && <>
+                                        <SelectItem value="canvas">Canvas</SelectItem>
+                                        <SelectItem value="text">Text</SelectItem>
+                                        <SelectItem value="button">Button</SelectItem>
+                                        <SelectItem value="image">Image</SelectItem>
+                                        <SelectItem value="box">Box</SelectItem>
+                                        <SelectItem value="input">Input</SelectItem>
+                                    </>}
                                 </SelectContent>
                             </Select>
                         </div>
@@ -289,6 +445,23 @@ export function MainEditor() {
                                     // Check if it's a workflow initiator
                                     if (newNodeType === "trigger" || newNodeType === "receiver") {
                                         editor.createWorkflowInitiator(newNodeType, newNodeName.trim());
+                                    } else if (["display", "canvas", "text", "button", "image", "box", "input"].includes(newNodeType)) {
+                                        // Determine if we're in a display tab context
+                                        const getActiveTabType = () => {
+                                            if (state.activeTab === "basis") return "basis";
+                                            const activeNode = state.nodes[state.activeTab];
+                                            if (activeNode && isDisplayNodeType(activeNode.nodeType)) {
+                                                return "display";
+                                            }
+                                            return "workflow";
+                                        };
+                                        
+                                        const activeTabType = getActiveTabType();
+                                        const parentDisplayId = activeTabType === "display" && newNodeType !== "display" 
+                                            ? state.activeTab 
+                                            : undefined;
+                                        
+                                        editor.createDisplayNode(newNodeType as DisplayNodeType, newNodeName.trim(), parentDisplayId);
                                     } else {
                                         editor.createBasisNode(newNodeType as BasisNodeType, newNodeName.trim());
                                     }

@@ -20,7 +20,8 @@ import { ScopeItem, BuildDeclarationString } from "./scope";
 import { AddScopeItemsDialog } from "./addscope";
 import { GenerateScopeItems } from "./references";
 import { MultyxTypeDeclaration } from "../../multyx";
-import type { WorkspaceNode } from "../reducer/types";
+import type { DisplayNodeType, WorkspaceCode, WorkspaceNode } from "../reducer/types";
+import { isDisplayNodeType } from "../utils";
 
 // Helper function to get all codes from a node
 function getAllCodes(node: WorkspaceNode) {
@@ -32,6 +33,16 @@ function getAllCodes(node: WorkspaceNode) {
         codes.push(node.node.code);
     } else if (node.nodeType === "script" && "code" in node.node) {
         codes.push(node.node.code);
+    } else if (isDisplayNodeType(node.nodeType)) {
+        // Handle display nodes with actions
+        const actions = (node as WorkspaceNode<DisplayNodeType>).node.actions;
+        if (actions) {
+            Object.values(actions).forEach((action) => {
+                if (action && action.uuid) {
+                    codes.push(action);
+                }
+            });
+        }
     }
     
     return codes;
@@ -177,7 +188,7 @@ export function setupMultyxMonaco(
     };
 }
 
-export default function CodeEditor() {
+export default function CodeEditor({ selectedCodeUuid }: { selectedCodeUuid?: string } = {}) {
     const { state, editor } = useEditor();
     const darkModeRef = useRef(false); // Theme of the editor
     const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
@@ -203,18 +214,24 @@ export default function CodeEditor() {
             return;
         }
 
-        // Get the first code from the current node
+        // Get the codes from the current node
         const node = state.currentNode;
-        if (node.nodeType === "function" || node.nodeType === "state") {
-            const codes = getAllCodes(node);
-            if (codes.length > 0) {
-                const firstCode = codes[0];
-                if (firstCode && state.codes[firstCode.uuid]?.code === null) {
-                    editor.load(firstCode.uuid);
-                }
+        const codes = getAllCodes(node);
+        
+        // If a specific code is selected, load it
+        if (selectedCodeUuid) {
+            const selectedCode = codes.find(c => c.uuid === selectedCodeUuid);
+            if (selectedCode && state.codes[selectedCode.uuid]?.code === null) {
+                editor.load(selectedCode.uuid);
+            }
+        } else if (codes.length > 0) {
+            // Otherwise load the first code
+            const firstCode = codes[0];
+            if (firstCode && state.codes[firstCode.uuid]?.code === null) {
+                editor.load(firstCode.uuid);
             }
         }
-    }, [state.currentNode, editor]);
+    }, [state.currentNode, editor, selectedCodeUuid]);
     
     // When the code changes, update the scope items
     const params = (state.currentNode as WorkspaceNode<"function">)?.node?.parameters;
@@ -224,15 +241,21 @@ export default function CodeEditor() {
         const codes = getAllCodes(state.currentNode);
         if (codes.length === 0) return;
 
-        const firstCode = codes[0];
-        if (!firstCode) return;
+        // Use the selected code if available, otherwise use the first one
+        let codeToUse = codes[0];
+        if (selectedCodeUuid) {
+            const selectedCode = codes.find(c => c.uuid === selectedCodeUuid);
+            if (selectedCode) codeToUse = selectedCode;
+        }
+        
+        if (!codeToUse) return;
 
         setScopeItems(GenerateScopeItems(
-            firstCode.uuid,
+            codeToUse.uuid,
             state.nodes
         ));
 
-    }, [state.nodes, state.currentNode, params]);
+    }, [state.nodes, state.currentNode, params, selectedCodeUuid]);
 
     // Create a dependency that captures schema content of all scoped nodes
     const scopedNodeSchemas = useMemo(() => {
@@ -291,7 +314,14 @@ export default function CodeEditor() {
     const monacoMount = (editor: editor.IStandaloneCodeEditor, monaco: Monaco) => {
         // Get the current code from the current node
         const codes = state.currentNode ? getAllCodes(state.currentNode) : [];
-        const currentCode = codes.length > 0 ? state.codes[codes[0].uuid] : null;
+        let currentCode = null;
+        if (selectedCodeUuid) {
+            const selectedCode = codes.find(c => c.uuid === selectedCodeUuid);
+            currentCode = selectedCode ? state.codes[selectedCode.uuid] : null;
+        }
+        if (!currentCode && codes.length > 0) {
+            currentCode = state.codes[codes[0].uuid];
+        }
 
         // Ignore specific TypeScript errors based on code settings
         if(currentCode?.language == "ts") {
@@ -422,7 +452,15 @@ export default function CodeEditor() {
         {/* Display the code editor */}
         {(() => {
             const codes = state.currentNode ? getAllCodes(state.currentNode) : [];
-            const currentCode = codes.length > 0 ? state.codes[codes[0].uuid] : null;
+            // If selectedCodeUuid is provided, use that; otherwise use the first code
+            let currentCode = null;
+            if (selectedCodeUuid) {
+                const selectedCode = codes.find(c => c.uuid === selectedCodeUuid);
+                currentCode = selectedCode ? state.codes[selectedCode.uuid] : null;
+            }
+            if (!currentCode && codes.length > 0) {
+                currentCode = state.codes[codes[0].uuid];
+            }
             
             return currentCode ? (
                 <Editor

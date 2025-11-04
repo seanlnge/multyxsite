@@ -15,45 +15,6 @@ export function extractWorkflowEdges(
     const isDarkMode = useDarkMode();
     const defaultEdgeColor = isDarkMode ? '#ffffff' : '#000000';
     
-    const typeToHexColor = (type: string): string => {
-        // Handle special cases
-        if (type === 'Client[]') return '#06b6d4'; // cyan-500
-        if (type === 'Multyx') return '#a855f7'; // purple-500
-        
-        // Normalize type (capitalize first letter, lowercase rest)
-        const normalized = type.charAt(0).toUpperCase() + type.slice(1).toLowerCase();
-        
-        // Map to NodeType if possible
-        const nodeTypeMap: Record<string, WorkspaceNodeType> = {
-            'Client': 'client',
-            'Team': 'team',
-            'State': 'state',
-            'Function': 'function',
-            'Trigger': 'trigger',
-            'Display': 'display',
-            'Signal': 'signal',
-            'Race': 'race',
-            'Switch': 'switch',
-            'Call': 'call',
-            'Receiver': 'receiver',
-            'Racecase': 'raceCase',
-            'Switchcase': 'switchCase',
-            'Random': 'random',
-            'Loop': 'loop',
-            'If': 'if',
-            'Director': 'director',
-            'Script': 'script',
-            'Action': 'action'
-        };
-        
-        const nodeType = nodeTypeMap[normalized];
-        if (nodeType) {
-            return getNodeHexColor(nodeType);
-        }
-        
-        return '#6366f1'; // fallback indigo-500
-    };
-    
     const createEdge = (
         source: string, 
         target: string, 

@@ -119,7 +119,7 @@ export type EditorStateAPI = {
     createWorkflowNode: (nodeType: WorkflowNodeType, then: string | undefined, initiatorId: string, from?: string, insertBetween?: { sourceId: string, targetId: string }, config?: WorkflowNodeConfig) => void;
     createWorkflowInitiator: (nodeType: "trigger" | "receiver", nodeName: string) => void;
     createActionNode: (basisType: "team" | "display" | "function" | "signal", basisNode: string, actionType: string, initiatorId: string, config?: ActionNodeConfig) => void;
-    createDisplayNode: (nodeType: DisplayNodeType, nodeName: string) => void;
+    createDisplayNode: (nodeType: DisplayNodeType, nodeName: string, parentDisplayId?: string) => void;
     updateNode<T extends WorkspaceNodeType>(nodeId: string, node: RecursivePartial<WorkspaceNode<T>>): void;
     updateCode: (codeUuid: string, code: RecursivePartial<WorkspaceCode>) => void;
     updateNodeName: (nodeId: string, nodeName: string) => void;
@@ -171,7 +171,7 @@ export type EditorAction =
     | { type: "createWorkflowNode"; payload: { nodeType: WorkflowNodeType; then: string | undefined; initiatorId: string; from?: string; insertBetween?: { sourceId: string; targetId: string }; config?: WorkflowNodeConfig } }
     | { type: "createWorkflowInitiator"; payload: { nodeType: "trigger" | "receiver"; nodeName: string } }
     | { type: "createActionNode"; payload: { basisType: "team" | "display" | "function" | "signal"; basisNode: string; actionType: string; initiatorId: string; config?: ActionNodeConfig } }
-    | { type: "createDisplayNode"; payload: { nodeType: DisplayNodeType; nodeName: string } }
+    | { type: "createDisplayNode"; payload: { nodeType: DisplayNodeType; nodeName: string; parentDisplayId?: string } }
     | { type: "openNode"; payload?: string }
     | { type: "closeNode"; payload: string }
     | { type: "toggleModal"; payload?: boolean }

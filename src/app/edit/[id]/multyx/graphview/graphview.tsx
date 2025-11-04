@@ -9,6 +9,8 @@ import { customStyles } from "./styles";
 import { GraphTabs } from "./tabs";
 import BasisNodeflow from "./basis/basis";
 import WorkflowNodeflow from "./workflow/workflow";
+import DisplayNodeflow from "./display/display";
+import { isDisplayNodeType } from "../utils";
 
 export default function GraphView() {
     const { state, editor } = useEditor();
@@ -24,6 +26,20 @@ export default function GraphView() {
         };
     }, []);
 
+    // Determine the active tab type
+    const getActiveTabType = () => {
+        if (state.activeTab === "basis") return "basis";
+        
+        const activeNode = state.nodes[state.activeTab];
+        if (activeNode && isDisplayNodeType(activeNode.nodeType)) {
+            return "display";
+        }
+        
+        return "workflow";
+    };
+
+    const activeTabType = getActiveTabType();
+
     return (
         <ReactFlowProvider>
             <div className="w-full h-full flex flex-col">
@@ -35,8 +51,10 @@ export default function GraphView() {
                 
                 {/* Graph View */}
                 <div className="flex-1 relative">
-                    {state.activeTab === "basis" ? (
+                    {activeTabType === "basis" ? (
                         <BasisNodeflow />
+                    ) : activeTabType === "display" ? (
+                        <DisplayNodeflow />
                     ) : (
                         <WorkflowNodeflow initiatorId={state.activeTab} />
                     )}
