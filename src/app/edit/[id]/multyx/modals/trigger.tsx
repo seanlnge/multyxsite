@@ -375,8 +375,12 @@ export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> 
     useEffect(() => {
         const hasClientReference = (cond: Condition): boolean => {
             if (!cond) return false;
+            // Check if the current condition references a client node
             if (state.nodes[cond.uuid]?.nodeType === "client") return true;
-            return (cond.and !== null && hasClientReference(cond.and)) || (cond.or !== null && hasClientReference(cond.or));
+            // Recursively check and/or branches if they exist
+            if (cond.and != null && hasClientReference(cond.and)) return true;
+            if (cond.or != null && hasClientReference(cond.or)) return true;
+            return false;
         };
         const referencesClient = hasClientReference(node.node.condition);
         if (referencesClient && !node.node.context) {
@@ -386,7 +390,7 @@ export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> 
             editor.updateNode<"trigger">(node.nodeId, { node: { context: undefined } });
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [node.node.condition, node.node.context]);
+    }, [node.node.condition, node.node.context, state.nodes]);
     
     // If the node is not a trigger or the current node is not the node, return null
     if(!state.currentNode || node.nodeType != "trigger") return null;

@@ -365,7 +365,7 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
 
                 {/* Step 1: Node Type Selection */}
                 {step === 1 && (
-                    <div className="space-y-6">
+                    <div className="space-y-6 flex flex-col gap-3">
                         {/* Workflow Nodes Section */}
                         <div className="space-y-3">
                             <div className="flex items-center justify-between">
@@ -377,31 +377,33 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
                                     className="w-48 h-8 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-700 text-gray-900 dark:text-gray-100 placeholder:text-gray-500 dark:placeholder:text-gray-400"
                                 />
                             </div>
-                            <Command className="border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800">
-                                <CommandList>
-                                    <CommandEmpty className="text-gray-500 dark:text-gray-400">No workflow nodes found.</CommandEmpty>
-                                    <CommandGroup>
-                                        {filteredWorkflowNodes.map((nodeType) => {
-                                            const nodeInfo = NODE_INFO[nodeType];
-                                            const Icon = nodeInfo.icon;
-                                            return (
-                                                <CommandItem
-                                                    key={nodeType}
-                                                    onSelect={() => handleWorkflowNodeSelect(nodeType)}
-                                                    onMouseLeave={() => setSelection(null)}
-                                                    className="cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700"
-                                                >
-                                                    <Icon className="h-4 w-4 text-gray-700 dark:text-gray-300" />
-                                                    <div className="flex-1">
-                                                        <div className="font-medium text-gray-900 dark:text-gray-100">{nodeInfo.label}</div>
-                                                        <div className="text-xs text-gray-600 dark:text-gray-400">{nodeInfo.shortDescription}</div>
-                                                    </div>
-                                                </CommandItem>
-                                            );
-                                        })}
-                                    </CommandGroup>
-                                </CommandList>
-                            </Command>
+                            <div>
+                                <Command className="border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800">
+                                    <CommandList>
+                                        <CommandEmpty className="text-gray-500 dark:text-gray-400">No workflow nodes found.</CommandEmpty>
+                                        <CommandGroup>
+                                            {filteredWorkflowNodes.map((nodeType) => {
+                                                const nodeInfo = NODE_INFO[nodeType];
+                                                const Icon = nodeInfo.icon;
+                                                return (
+                                                    <CommandItem
+                                                        key={nodeType}
+                                                        onSelect={() => handleWorkflowNodeSelect(nodeType)}
+                                                        onMouseLeave={() => setSelection(null)}
+                                                        className="cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700"
+                                                    >
+                                                        <Icon className="h-4 w-4 text-gray-700 dark:text-gray-300" />
+                                                        <div className="flex-1">
+                                                            <div className="font-medium text-gray-900 dark:text-gray-100">{nodeInfo.label}</div>
+                                                            <div className="text-xs text-gray-600 dark:text-gray-400">{nodeInfo.shortDescription}</div>
+                                                        </div>
+                                                    </CommandItem>
+                                                );
+                                            })}
+                                        </CommandGroup>
+                                    </CommandList>
+                                </Command>
+                            </div>
                         </div>
 
                         {/* Basis Nodes Section */}
@@ -415,8 +417,8 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
                                     className="w-48 h-8 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-700 text-gray-900 dark:text-gray-100 placeholder:text-gray-500 dark:placeholder:text-gray-400"
                                 />
                             </div>
-                            <ScrollArea className="w-full">
-                                <div className="flex gap-3 pb-4">
+                            <ScrollArea className="w-full rounded-lg dark:bg-slate-900 border border-gray-200 dark:border-gray-700">
+                                <div className="grid grid-cols-3 gap-4 py-4 px-4">
                                     {filteredBasisNodes.map((node) => {
                                         const basisType = node.nodeType as BasisNodeType;
                                         const nodeInfo = getBasisNodeInfo(basisType);
@@ -438,7 +440,7 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
                                         );
                                     })}
                                 </div>
-                                <ScrollBar orientation="horizontal" />
+                                <ScrollBar orientation="vertical" />
                             </ScrollArea>
                         </div>
                     </div>

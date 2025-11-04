@@ -3,8 +3,9 @@
 import { Button } from "@/components/ui/button";
 import { useEditor } from "../../reducer/provider";
 import { isWorkflowInitiator } from "../../utils";
-import { EllipsisVertical, Pin } from "lucide-react";
+import { EllipsisVertical, Pin, Pencil, Trash } from "lucide-react";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "~/app/components/ui/dropdown-menu";
+
 
 interface Tab {
     id: string;
@@ -19,7 +20,6 @@ interface GraphTabsProps {
 
 export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
     const { state, editor } = useEditor();
-    
     // Create basis tab
     const basisTab: Tab = {
         id: "basis",
@@ -45,7 +45,7 @@ export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
             {allTabs.map((tab, index) => (
                 <div
                     key={tab.id}
-                    className={`flex items-center min-w-32 group ${
+                    className={`flex items-center w-32 group ${
                         activeTab === tab.id
                             ? "bg-white dark:bg-gray-900 border-b-2 border-m-accent"
                             : "hover:bg-gray-50 dark:hover:bg-gray-700"
@@ -53,14 +53,14 @@ export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
                 >
                     <Button
                         variant="ghost"
-                        className={`flex-1 min-w-32 px-4 py-2 h-10 group-hover:bg-gray-50 dark:group-hover:bg-gray-700 rounded-none border-0 ${
+                        className={`flex-1 w-28 px-4 py-2 h-10 group-hover:bg-gray-50 dark:group-hover:bg-gray-700 rounded-none border-0 ${
                             activeTab === tab.id
                                 ? "text-m-accent font-medium"
                                 : "text-gray-600 dark:text-gray-300"
                         }`}
                         onClick={() => onTabChange(tab.id)}
                     >
-                        <span className="truncate max-w-28 flex items-center gap-1">
+                        <span className="truncate left-2 max-w-24 flex items-center gap-1">
                             {tab.label}
                             {tab.type === "workflow" && state.pinnedWorkflowIds?.includes(tab.id) && (
                                 <Pin className="w-3 h-3 text-m-accent" />
@@ -71,7 +71,7 @@ export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
                         <DropdownMenuTrigger>
                             <EllipsisVertical className="w-4 h-4" />
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent>
+                        <DropdownMenuContent className="dark:bg-m-primary-blueshift font-header dark:text-m-white">
                             {tab.type === "workflow" ? (
                                 <>
                                     <DropdownMenuItem
@@ -82,6 +82,7 @@ export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
                                             }
                                         }}
                                     >
+                                        <Pencil className="w-4 h-4" />
                                         Change Name
                                     </DropdownMenuItem>
                                     <DropdownMenuItem
@@ -92,12 +93,14 @@ export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
                                             }
                                         }}
                                     >
+                                        <Trash className="w-4 h-4" />
                                         Delete Workflow
                                     </DropdownMenuItem>
                                     <DropdownMenuItem
                                         onClick={() => editor.togglePinWorkflow(tab.id)}
                                     >
-                                        {state.pinnedWorkflowIds?.includes(tab.id) ? "Unpin" : "Pin"}
+                                        <Pin className="w-4 h-4" />
+                                        {state.pinnedWorkflowIds?.includes(tab.id) ? "Unpin Workflow" : "Pin Workflow"}
                                     </DropdownMenuItem>
                                 </>
                             ) : (

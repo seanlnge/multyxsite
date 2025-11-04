@@ -78,6 +78,35 @@ export function createBasisNode(nodeType: BasisNodeType, nodeName: string, works
             }
         }
 
+        case "display": {
+            const nodeId = randomUUID();
+            const codeUuid = randomUUID();
+            const htmlUuid = randomUUID();
+            const cssUuid = randomUUID();
+            const initCode = "// Display code for " + nodeName + "\n";
+            const initHtml = "<div id=\"" + variableName(nodeName, false) + "\"></div>";
+            const initCss = "#" + variableName(nodeName, false) + " { width: 100%; height: 100%; }";
+
+            return {
+                node: {
+                    nodeId,
+                    nodeType: "display" as const,
+                    nodeName,
+                    workspaceId,
+                    node: {
+                        code: { uuid: codeUuid, references: [], language: "js", async: false },
+                        html: { uuid: htmlUuid, references: [], language: "html", async: false },
+                        css: { uuid: cssUuid, references: [], language: "css", async: false }
+                    }
+                },
+                codes: [
+                    GenerateCode(initCode, nodeId, codeUuid, "Display", "js"),
+                    GenerateCode(initHtml, nodeId, htmlUuid, "HTML", "html"),
+                    GenerateCode(initCss, nodeId, cssUuid, "CSS", "css")
+                ]
+            }
+        }
+
         default: {
             return { node: undefined, codes: [] }
         }

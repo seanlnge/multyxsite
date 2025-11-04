@@ -26,7 +26,6 @@ export const WorkspaceCodeSchema = z.object({
 });
 
 export const WorkspaceTriggerSchema = z.object({
-    nodeName: z.string(),
     condition: WorkspaceTriggerConditionSchema,
     triggerOn: z.enum(["change", "frame"]).default("frame"),
     then: z.string().optional(),

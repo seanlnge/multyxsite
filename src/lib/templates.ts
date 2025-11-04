@@ -1,15 +1,223 @@
 import type { Merge, WorkspaceNode } from "~/server/db/schema";
 import crypto from "crypto";
-import type { WorkspaceTriggerCondition, WorkspaceTrigger, WorkspaceTeam, WorkspaceState, WorkspaceFunction, WorkspaceDisplay, WorkspaceClient, WorkspaceSignal, WorkspaceGroup } from "./types";
+import type { 
+    WorkspaceTriggerCondition, 
+    WorkspaceTrigger, 
+    WorkspaceTeam, 
+    WorkspaceState, 
+    WorkspaceFunction, 
+    WorkspaceDisplay, 
+    WorkspaceClient, 
+    WorkspaceSignal,
+    WorkspaceRace,
+    WorkspaceSwitch,
+    WorkspaceCall,
+    WorkspaceReceiver,
+    WorkspaceScript,
+    WorkspaceLoop,
+    WorkspaceIf,
+    WorkspaceDirector,
+    WorkspaceAction,
+    WorkspaceRandom,
+    WorkspaceRaceCase,
+    WorkspaceSwitchCase
+} from "./types";
 
-type TemplateNode = Merge<(WorkspaceTrigger | WorkspaceTeam | WorkspaceState | WorkspaceFunction | WorkspaceDisplay | WorkspaceClient | WorkspaceSignal | WorkspaceGroup) & {
-    localId: string,
-    nodeType: "trigger" | "team" | "state" | "function" | "display" | "client" | "signal" | "group",
-    nodeName: string,
+// WorkspaceGroup type definition (not exported from types.ts)
+type WorkspaceGroup = {
+    description?: string;
+    title?: string;
+    references: (symbol | string)[];
+};
+
+// Template-specific types that allow symbols and extra fields
+type TemplateTriggerCondition = {
+    positive: boolean;
+    uuid: symbol | string;
+    state: string;
+    and: TemplateTriggerCondition | null;
+    or: TemplateTriggerCondition | null;
+};
+
+type TemplateCode = Omit<import("./types").WorkspaceCode, 'uuid' | 'references'> & {
+    uuid: string; // Code content
+    references: (symbol | string)[];
+};
+
+type TemplateTeam = Omit<WorkspaceTeam, 'events'> & {
+    events?: {
+        initialize?: TemplateCode;
+        join?: TemplateCode;
+        leave?: TemplateCode;
+        update?: TemplateCode;
+    };
+};
+
+type TemplateState = Omit<WorkspaceState, 'code'> & {
+    code: TemplateCode;
+};
+
+type TemplateFunction = Omit<WorkspaceFunction, 'code'> & {
+    code: TemplateCode;
+};
+
+type TemplateDisplay = Omit<WorkspaceDisplay, 'code' | 'html' | 'css'> & {
+    code: TemplateCode;
+    html: TemplateCode;
+    css: TemplateCode;
+};
+
+type TemplateClient = Omit<WorkspaceClient, 'join' | 'leave' | 'update'> & {
+    join: TemplateCode;
+    leave: TemplateCode;
+    update: TemplateCode;
+};
+
+type TemplateSignal = WorkspaceSignal;
+
+// Workflow node template types
+type TemplateRace = Omit<WorkspaceRace, 'cases'> & {
+    cases: (symbol | string)[];
+};
+
+type TemplateSwitch = Omit<WorkspaceSwitch, 'cases'> & {
+    cases: (symbol | string)[];
+};
+
+type TemplateCall = Omit<WorkspaceCall, 'functionUuid'> & {
+    functionUuid: symbol | string;
+};
+
+type TemplateReceiver = Omit<WorkspaceReceiver, 'workflowNodes'> & {
+    workflowNodes: (symbol | string)[];
+};
+
+type TemplateScript = Omit<WorkspaceScript, 'code'> & {
+    code: TemplateCode;
+};
+
+type TemplateLoop = Omit<WorkspaceLoop, 'body' | 'then'> & {
+    body?: symbol | string;
+    then?: symbol | string;
+};
+
+type TemplateIf = Omit<WorkspaceIf, 'then'> & {
+    then?: symbol | string;
+};
+
+type TemplateDirector = Omit<WorkspaceDirector, 'displayId'> & {
+    displayId: symbol | string;
+};
+
+type TemplateAction = Omit<WorkspaceAction, 'action'> & {
+    action: Omit<WorkspaceAction['action'], 'basisNode'> & {
+        basisNode: symbol | string;
+    };
+};
+
+type TemplateRandom = Omit<WorkspaceRandom, 'cases'> & {
+    cases: (symbol | string)[];
+};
+
+type TemplateRaceCase = Omit<WorkspaceRaceCase, 'parentRaceId' | 'functionUuid' | 'then'> & {
+    parentRaceId: symbol | string;
+    functionUuid: symbol | string;
+    then?: symbol | string;
+};
+
+type TemplateSwitchCase = Omit<WorkspaceSwitchCase, 'parentSwitchId' | 'then'> & {
+    parentSwitchId: symbol | string;
+    then?: symbol | string;
+};
+
+type TemplateTrigger = Omit<WorkspaceTrigger, 'condition' | 'then' | 'workflowNodes'> & {
+    condition: TemplateTriggerCondition;
+    code: TemplateCode;
+    then?: symbol | string;
+    workflowNodes?: (symbol | string)[];
+};
+
+type TemplateNodeBase = {
+    localId: symbol;
+    nodeType: "trigger" | "team" | "state" | "function" | "display" | "client" | "signal" | "group" | "race" | "switch" | "call" | "receiver" | "script" | "loop" | "if" | "director" | "action" | "random" | "raceCase" | "switchCase";
+    nodeName: string;
     settings?: Record<string, unknown>;
-}>[];
+};
 
-const BasicTemplate: TemplateNode = [
+type TemplateNode = (
+    TemplateTrigger | 
+    TemplateTeam | 
+    TemplateState | 
+    TemplateFunction | 
+    TemplateDisplay | 
+    TemplateClient | 
+    TemplateSignal | 
+    WorkspaceGroup |
+    TemplateRace |
+    TemplateSwitch |
+    TemplateCall |
+    TemplateReceiver |
+    TemplateScript |
+    TemplateLoop |
+    TemplateIf |
+    TemplateDirector |
+    TemplateAction |
+    TemplateRandom |
+    TemplateRaceCase |
+    TemplateSwitchCase
+) & TemplateNodeBase;
+
+// Symbol used to mark code content that should be stored separately
+export const CODE_SYMBOL = Symbol("CODE_CONTENT");
+
+// Helper function to create a symbol for a node ID
+function nodeId(name: string): symbol {
+    return Symbol(`node:${name}`);
+}
+
+// Create symbols for node references
+const CLIENT_NODE = nodeId("client");
+const NODE_1 = nodeId("1");
+const NODE_2 = nodeId("2");
+const NODE_2A = nodeId("2a");
+const NODE_2B = nodeId("2b");
+const NODE_2C = nodeId("2c");
+const NODE_3 = nodeId("3");
+const NODE_4 = nodeId("4");
+const NODE_5 = nodeId("5");
+const NODE_6 = nodeId("6");
+const NODE_7 = nodeId("7");
+const NODE_8 = nodeId("8");
+const NODE_9 = nodeId("9");
+const NODE_10 = nodeId("10");
+const NODE_11 = nodeId("11");
+const NODE_12 = nodeId("12");
+const NODE_13 = nodeId("13");
+const NODE_14 = nodeId("14");
+const NODE_15 = nodeId("15");
+const NODE_16 = nodeId("16");
+const NODE_17 = nodeId("17");
+const NODE_18 = nodeId("18");
+const NODE_19 = nodeId("19");
+const NODE_20 = nodeId("20");
+const NODE_21 = nodeId("21");
+const NODE_22 = nodeId("22");
+const NODE_23 = nodeId("23");
+const NODE_24 = nodeId("24");
+const NODE_25 = nodeId("25");
+const NODE_26 = nodeId("26");
+const NODE_27 = nodeId("27");
+const NODE_28 = nodeId("28");
+const NODE_29 = nodeId("29");
+const NODE_30 = nodeId("30");
+const NODE_31 = nodeId("31");
+const NODE_32 = nodeId("32");
+const NODE_33 = nodeId("33");
+const NODE_34 = nodeId("34");
+const NODE_35 = nodeId("35");
+const NODE_36 = nodeId("36");
+
+const BasicTemplate: TemplateNode[] = [
     {
         nodeType: "client",
         nodeName: "Client",
@@ -32,8 +240,85 @@ const BasicTemplate: TemplateNode = [
             async: false
         },
         controller: ["mousemove"],
-        schema: "interface ClientSchema {\n\tself: {\n\t\t// Define the schema for Client.self\n\t};\n}",
-        localId: "client"
+        schema: "interface ClientSchema {\n\tself: {\n\t\tx: number;\n\t\ty: number;\n\t\tdirection: number;\n\t};\n}",
+        localId: CLIENT_NODE
+    },
+    {
+        nodeType: "team",
+        nodeName: "Game",
+        schema: "interface GameSchema {\n\tself: {\n\t\t// Define the schema for Game.self\n\t};\n}",
+        localId: NODE_2
+    },
+    {
+        nodeType: "state",
+        nodeName: "Ready",
+        code: {
+            uuid: "return clients.all(client => client.self.ready);",
+            references: [],
+            language: "ts",
+            async: false
+        },
+        perClient: false,
+        localId: NODE_2A
+    },
+    {
+        nodeType: "state",
+        nodeName: "Active",
+        code: {
+            uuid: "return !current.paused;",
+            references: [],
+            language: "ts",
+            async: false
+        },
+        perClient: false,
+        localId: NODE_2C
+    },
+    {
+        nodeType: "function",
+        nodeName: "CalculateDistance",
+        code: {
+            uuid: "return Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2));",
+            references: [],
+            language: "ts",
+            async: false
+        },
+        parameters: [
+            { name: "x1", typeString: "number" },
+            { name: "y1", typeString: "number" },
+            { name: "x2", typeString: "number" },
+            { name: "y2", typeString: "number" }
+        ],
+        returnType: "number",
+        localId: NODE_5
+    },
+    {
+        nodeType: "display",
+        nodeName: "Game Display",
+        code: {
+            uuid: "// Display code",
+            references: [],
+            language: "js",
+            async: false
+        },
+        html: {
+            uuid: "<div id=\"game-container\"></div>",
+            references: [],
+            language: "html",
+            async: false
+        },
+        css: {
+            uuid: "#game-container { width: 100%; height: 100%; }",
+            references: [],
+            language: "css",
+            async: false
+        },
+        localId: NODE_12
+    },
+    {
+        nodeType: "signal",
+        nodeName: "GameSignal",
+        typeString: "string",
+        localId: NODE_6
     },
     {
         nodeType: "trigger",
@@ -51,195 +336,247 @@ const BasicTemplate: TemplateNode = [
             language: "ts",
             async: false
         },
-        triggerOn: "change",
-        localId: "1"
+        triggerOn: "frame",
+        workflowNodes: [NODE_14],
+        localId: NODE_1
     },
     {
-        nodeType: "team",
-        nodeName: "Game Chat",
-        events: {
-            initialize: {
-                uuid: "// lmao there is no code here\n// this is just a test trigger that lowk does nothing",
-                references: [],
-                language: "ts",
-                async: false,
-            },
-            join: {
-                uuid: "self.chat.push({ message: client.uuid + 'joined the game', type: 'join' });",
-                references: [],
-                language: "ts",
-                async: false,
-            },
-            leave: {
-                uuid: "self.chat.push({ message: client.uuid + 'left the game', type: 'leave' });",
-                references: [],
-                language: "ts",
-                async: false,
-            },
-            update: {
-                uuid: "self.chat.slice(-100);",
-                references: [],
-                language: "ts",
-                async: false,
-            }
-        },
-        settings: {},
-        localId: "2"
-    },
-    {
-        nodeType: "state",
-        nodeName: "Ready",
+        nodeType: "script",
+        nodeName: "Update Positions",
         code: {
-            uuid: "return clients.all(client => client.self.ready);",
+            uuid: "// Update player positions based on movement\nfor(const client of clients) {\n\tif(client.shared.x < 0) client.shared.x = 0;\n\tif(client.shared.x > 600) client.shared.x = 600;\n\tif(client.shared.y < 0) client.shared.y = 0;\n\tif(client.shared.y > 600) client.shared.y = 600;\n}",
             references: [],
             language: "ts",
             async: false
         },
-        perClient: false,
-        localId: "2a"
+        context: {
+            name: "context",
+            type: "any"
+        },
+        then: NODE_15,
+        localId: NODE_14
     },
     {
-        nodeType: "state",
-        nodeName: "Paused",
-        code: {
-            uuid: "return current.paused;",
-            references: [],
-            language: "ts",
-            async: false
+        nodeType: "call",
+        nodeName: "Calculate Distances",
+        functionUuid: NODE_5,
+        arguments: [
+            { name: "x1", value: "0" },
+            { name: "y1", value: "0" },
+            { name: "x2", value: "client.shared.x" },
+            { name: "y2", value: "client.shared.y" }
+        ],
+        context: {
+            name: "distance",
+            type: "number"
         },
-        perClient: false,
-        localId: "2b"
+        then: NODE_16,
+        localId: NODE_15
     },
     {
-        nodeType: "state",
-        nodeName: "Active",
-        code: {
-            uuid: "return !current.paused;",
-            references: [],
-            language: "ts",
-            async: false
-        },
-        perClient: false,
-        localId: "2c"
+        nodeType: "if",
+        nodeName: "Check Distance",
+        expression: "distance > 100",
+        then: NODE_17,
+        localId: NODE_16
     },
     {
-        nodeType: "team",
-        nodeName: "Waiting Room",
-        events: {
-            initialize: {
-                uuid: "// lmao there is no code here\n// this is just a test trigger that lowk does nothing",
-                references: [],
-                language: "ts",
-                async: false,
-            },
-            join: {
-                uuid: "// Handle client joining",
-                references: [],
-                language: "ts",
-                async: false,
-            },
-            leave: {
-                uuid: "// Handle client leaving",
-                references: [],
-                language: "ts",
-                async: false,
-            },
-            update: {
-                uuid: "// Handle updates",
-                references: [],
-                language: "ts",
-                async: false,
-            }
+        nodeType: "action",
+        nodeName: "Emit Signal",
+        action: {
+            basisType: "signal",
+            basisNode: NODE_6,
+            actionType: "emit",
+            arguments: [
+                { name: "value", value: "\"player_moved\"" }
+            ]
         },
-        settings: {},
-        localId: "4"
+        localId: NODE_17
     },
     {
         nodeType: "trigger",
-        nodeName: "Test one with ands and ors",
+        nodeName: "Client Join",
         condition: {
             positive: true,
-            uuid: "client",
+            uuid: CLIENT_NODE,
             state: "join",
-            and: {
-                positive: true,
-                uuid: "2",
-                state: "active",
-                and: null,
-                or: {
-                    positive: false,
-                    uuid: "4",
-                    state: "ready",
-                    and: null,
-                    or: null,
-                }
-            },
+            and: null,
             or: null,
         },
         code: {
-            uuid: "// lmao there is no code here\n// this is just a test trigger that lowk does nothing",
+            uuid: "client.self.ready = false;",
             references: [],
             language: "ts",
             async: false
         },
         triggerOn: "change",
-        localId: "3"
+        workflowNodes: [NODE_18],
+        localId: NODE_3
     },
     {
-        nodeType: "function",
-        nodeName: "Addition",
+        nodeType: "director",
+        nodeName: "Set Display",
+        displayId: NODE_12,
+        then: NODE_19,
+        localId: NODE_18
+    },
+    {
+        nodeType: "receiver",
+        nodeName: "Receive Signal",
+        context: {
+            name: "signalData",
+            type: "string"
+        },
+        workflowNodes: [NODE_20],
+        localId: NODE_19
+    },
+    {
+        nodeType: "loop",
+        nodeName: "Process Clients",
+        iterableExpression: "clients",
+        context: {
+            name: "client",
+            type: "any"
+        },
+        body: NODE_21,
+        then: NODE_22,
+        localId: NODE_20
+    },
+    {
+        nodeType: "script",
+        nodeName: "Process Client",
         code: {
-            uuid: "return a + b;",
+            uuid: "// Process each client\nclient.self.processed = true;",
             references: [],
             language: "ts",
             async: false
         },
-        parameters: [
-            {
-                name: "a",
-                typeString: "number"
-            },
-            {
-                name: "b",
-                typeString: "number"
-            }
-        ],
-        returnType: "number",
-        localId: "5"
+        context: {
+            name: "result",
+            type: "any"
+        },
+        localId: NODE_21
     },
     {
-        nodeType: "signal",
-        nodeName: "Game Signal",
-        typeString: "string",
-        localId: "6"
+        nodeType: "switch",
+        nodeName: "Switch Signal",
+        expression: "signalData",
+        cases: [NODE_23, NODE_24],
+        localId: NODE_22
+    },
+    {
+        nodeType: "switchCase",
+        nodeName: "Case 'start'",
+        parentSwitchId: NODE_22,
+        caseValue: "'start'",
+        isDefault: false,
+        then: NODE_25,
+        localId: NODE_23
+    },
+    {
+        nodeType: "switchCase",
+        nodeName: "Default Case",
+        parentSwitchId: NODE_22,
+        isDefault: true,
+        localId: NODE_24
+    },
+    {
+        nodeType: "random",
+        nodeName: "Random Choice",
+        weight: [0.5, 0.3, 0.2],
+        cases: [NODE_7, NODE_8, NODE_9],
+        localId: NODE_25
+    },
+    {
+        nodeType: "race",
+        nodeName: "Race Condition",
+        context: {
+            name: "result",
+            type: "any"
+        },
+        cases: [NODE_10, NODE_11],
+        localId: NODE_4
+    },
+    {
+        nodeType: "raceCase",
+        nodeName: "First Response",
+        parentRaceId: NODE_4,
+        functionUuid: NODE_5,
+        isDefault: false,
+        then: NODE_13,
+        localId: NODE_10
+    },
+    {
+        nodeType: "raceCase",
+        nodeName: "Timeout",
+        parentRaceId: NODE_4,
+        functionUuid: NODE_5,
+        isDefault: true,
+        localId: NODE_11
+    },
+    {
+        nodeType: "script",
+        nodeName: "Final Script",
+        code: {
+            uuid: "// Final processing",
+            references: [],
+            language: "ts",
+            async: false
+        },
+        context: {
+            name: "final",
+            type: "any"
+        },
+        localId: NODE_13
+    },
+    {
+        nodeType: "random",
+        nodeName: "Random Path 1",
+        weight: [1],
+        cases: [],
+        localId: NODE_7
+    },
+    {
+        nodeType: "random",
+        nodeName: "Random Path 2",
+        weight: [1],
+        cases: [],
+        localId: NODE_8
+    },
+    {
+        nodeType: "random",
+        nodeName: "Random Path 3",
+        weight: [1],
+        cases: [],
+        localId: NODE_9
     }
 ];
 
-const BlackjackTemplate: TemplateNode = [
+const BlackjackTemplate: TemplateNode[] = [
     {
         nodeType: "client",
         nodeName: "Client",
         join: {
-            uuid: "",
+            uuid: "client.self.funds = 1000;\nclient.self.bet = 1;\nclient.self.ready = false;",
             references: [],
             language: "ts",
             async: false
         },
         leave: {
-            uuid: "",
+            uuid: "// Handle client leaving",
             references: [],
             language: "ts",
             async: false
         },
         update: {
-            uuid: "",
+            uuid: "// Handle client updates",
             references: [],
             language: "ts",
             async: false
         },
         controller: [],
-        schema: "interface ClientSchema {\n\tself: {\n\t\t// Define the schema for Client.self\n\t};\n}",
-        localId: "client"
+        schema: "interface ClientSchema {\n\tself: {\n\t\tfunds: number;\n\t\tbet: number;\n\t\tready: boolean;\n\t\tcards?: any[];\n\t\tcardsValue?: number;\n\t\tresult?: string;\n\t\taction?: string;\n\t};\n}",
+        localId: CLIENT_NODE
     },
     {
         nodeType: "function",
@@ -257,7 +594,7 @@ const BlackjackTemplate: TemplateNode = [
             }
         ],
         returnType: "",
-        localId: "1"
+        localId: NODE_1
     },
     {
         nodeType: "function",
@@ -275,7 +612,7 @@ const BlackjackTemplate: TemplateNode = [
             }
         ],
         returnType: "number",
-        localId: "2"
+        localId: NODE_2
     },
     {
         nodeType: "function",
@@ -288,187 +625,437 @@ const BlackjackTemplate: TemplateNode = [
         },
         parameters: [],
         returnType: "any[]",
-        localId: "3"
+        localId: NODE_3
     },
     {
         nodeType: "team",
         nodeName: "Lobby",
-        events: {
-            initialize: {
-                uuid: "// Initialize lobby",
-                references: [],
-                language: "ts",
-                async: false,
-            },
-            join: {
-                uuid: "// Handle client joining lobby",
-                references: [],
-                language: "ts",
-                async: false,
-            },
-            leave: {
-                uuid: "// Handle client leaving lobby",
-                references: [],
-                language: "ts",
-                async: false,
-            },
-            update: {
-                uuid: "// Handle lobby updates",
-                references: [],
-                language: "ts",
-                async: false,
-            }
-        },
-        localId: "5"
-    },
-    {
-        nodeType: "trigger",
-        nodeName: "Join Lobby",
-        code: {
-            uuid: "client.self.funds = 1000;\nclient.self.bet = 1;\nclient.self.bet.int().min(1);",
-            references: [],
-            language: "ts",
-            async: false
-        },
-        condition: {
-            positive: true,
-            uuid: "5",
-            state: "join",
-            and: null,
-            or: null,
-        },
-        triggerOn: "change",
-        localId: "6"
-    },
-    {
-        nodeType: "trigger",
-        nodeName: "All Ready",
-        code: {
-            uuid: "clients.forEach(client => {\n\tblackjack.addClient(client);\n\tcurrent.removeClient(client);\n});",
-            references: ["8"],
-            language: "ts",
-            async: false
-        },
-        condition: {
-            positive: true,
-            uuid: "5",
-            state: "ready",
-            and: null,
-            or: null,
-        },
-        triggerOn: "change",
-        localId: "7"
+        schema: "interface LobbySchema {\n\tself: {\n\t\t// Lobby state\n\t};\n}",
+        localId: NODE_5
     },
     {
         nodeType: "team",
         nodeName: "Blackjack",
-        events: {
-            initialize: {
-                uuid: "current.active = false;\ncurrent.self.deck = createDeck();\nshuffle(current.self.deck);",
-                references: ["3", "1"],
-                language: "ts",
-                async: false,
-            },
-            join: {
-                uuid: "// Handle client joining blackjack game",
-                references: [],
-                language: "ts",
-                async: false,
-            },
-            leave: {
-                uuid: "// Handle client leaving blackjack game",
-                references: [],
-                language: "ts",
-                async: false,
-            },
-            update: {
-                uuid: "// Handle blackjack game updates",
-                references: [],
-                language: "ts",
-                async: false,
-            }
+        schema: "interface BlackjackSchema {\n\tself: {\n\t\tdeck: any[];\n\t\tactive: boolean;\n\t};\n}",
+        localId: NODE_8
+    },
+    {
+        nodeType: "state",
+        nodeName: "Ready",
+        code: {
+            uuid: "return clients.all(client => client.self.ready);",
+            references: [],
+            language: "ts",
+            async: false
         },
-        localId: "8"
+        perClient: false,
+        localId: NODE_2A
+    },
+    {
+        nodeType: "trigger",
+        nodeName: "Join Lobby",
+        condition: {
+            positive: true,
+            uuid: NODE_5,
+            state: "join",
+            and: null,
+            or: null,
+        },
+        code: {
+            uuid: "client.self.bet.int().min(1);",
+            references: [],
+            language: "ts",
+            async: false
+        },
+        triggerOn: "change",
+        workflowNodes: [NODE_14],
+        localId: NODE_6
+    },
+    {
+        nodeType: "call",
+        nodeName: "Initialize Bet",
+        functionUuid: NODE_13,
+        arguments: [],
+        context: {
+            name: "result",
+            type: "any"
+        },
+        then: NODE_15,
+        localId: NODE_14
+    },
+    {
+        nodeType: "if",
+        nodeName: "Check Funds",
+        expression: "client.self.funds >= client.self.bet",
+        then: NODE_16,
+        localId: NODE_15
+    },
+    {
+        nodeType: "action",
+        nodeName: "Set Ready",
+        action: {
+            basisType: "team",
+            basisNode: NODE_5,
+            actionType: "setReady",
+            arguments: [
+                { name: "client", value: "client" }
+            ]
+        },
+        localId: NODE_16
+    },
+    {
+        nodeType: "trigger",
+        nodeName: "All Ready",
+        condition: {
+            positive: true,
+            uuid: NODE_5,
+            state: "ready",
+            and: null,
+            or: null,
+        },
+        code: {
+            uuid: "clients.forEach(client => {\n\tblackjack.addClient(client);\n\tcurrent.removeClient(client);\n});",
+            references: [NODE_8],
+            language: "ts",
+            async: false
+        },
+        triggerOn: "change",
+        workflowNodes: [NODE_17],
+        localId: NODE_7
+    },
+    {
+        nodeType: "script",
+        nodeName: "Move to Game",
+        code: {
+            uuid: "// Move clients to blackjack team",
+            references: [],
+            language: "ts",
+            async: false
+        },
+        context: {
+            name: "result",
+            type: "any"
+        },
+        then: NODE_18,
+        localId: NODE_17
+    },
+    {
+        nodeType: "call",
+        nodeName: "Create Deck",
+        functionUuid: NODE_3,
+        arguments: [],
+        context: {
+            name: "deck",
+            type: "any[]"
+        },
+        then: NODE_19,
+        localId: NODE_18
+    },
+    {
+        nodeType: "call",
+        nodeName: "Shuffle Deck",
+        functionUuid: NODE_1,
+        arguments: [
+            { name: "deck", value: "deck" }
+        ],
+        context: {
+            name: "shuffled",
+            type: "any[]"
+        },
+        localId: NODE_19
     },
     {
         nodeType: "trigger",
         nodeName: "GameStart",
-        code: {
-            uuid: "// Shuffle deck if low on cards\nif(deck.length < 26) shuffle(deck);\n\n// Deal cards to the dealer\ncards = [deck.pop(), deck.pop()]; // Deal two cards to the dealer\ncards[1].unrelay(); // Hide the second card from the clients\ncardsValue = handValue(cards); // Calculate the value of the first card\n\n// Deal cards to the clients\nfor(const client of clients) {\n\tclient.self.funds -= client.self.bet;\n\tclient.self.cards = [deck.pop(), deck.pop()]; // Deal two cards to the client\n\tclient.self.cardsValue = handValue(client.self.cards); // Calculate the value of the cards\n\tclient.self.cards.disable(); // Disable the cards from being changed\n\tclient.self.cardsValue.disable(); // Disable the value from being changed\n\tclient.self.bet.disable(); // Disable the bet from being changed\n\tclient.self.cards.addPublic(team); // Let all clients on team see the cards\n\tclient.self.cardsValue.addPublic(team); // Let all clients on team see the value\n\tclient.self.bet.addPublic(team); // Let all clients on team see the bet\n}",
-            references: ["3", "1", "2"],
-            language: "ts",
-            async: false
-        },
         condition: {
             positive: true,
-            uuid: "8",
+            uuid: NODE_8,
             state: "gameStart",
             and: null,
             or: null,
         },
+        code: {
+            uuid: "// Initialize game state",
+            references: [],
+            language: "ts",
+            async: false
+        },
         triggerOn: "change",
-        localId: "9"
+        workflowNodes: [NODE_20],
+        localId: NODE_9
+    },
+    {
+        nodeType: "loop",
+        nodeName: "Deal Cards",
+        iterableExpression: "clients",
+        context: {
+            name: "client",
+            type: "any"
+        },
+        body: NODE_21,
+        then: NODE_22,
+        localId: NODE_20
+    },
+    {
+        nodeType: "call",
+        nodeName: "Deal Two Cards",
+        functionUuid: NODE_12,
+        arguments: [
+            { name: "client", value: "client" }
+        ],
+        context: {
+            name: "cards",
+            type: "any[]"
+        },
+        then: NODE_23,
+        localId: NODE_21
+    },
+    {
+        nodeType: "call",
+        nodeName: "Calculate Hand Value",
+        functionUuid: NODE_2,
+        arguments: [
+            { name: "hand", value: "cards" }
+        ],
+        context: {
+            name: "value",
+            type: "number"
+        },
+        localId: NODE_23
+    },
+    {
+        nodeType: "switch",
+        nodeName: "Check Hand Value",
+        expression: "value",
+        cases: [NODE_24, NODE_25],
+        localId: NODE_22
+    },
+    {
+        nodeType: "switchCase",
+        nodeName: "Case 21",
+        parentSwitchId: NODE_22,
+        caseValue: "21",
+        isDefault: false,
+        then: NODE_11,
+        localId: NODE_24
+    },
+    {
+        nodeType: "switchCase",
+        nodeName: "Default",
+        parentSwitchId: NODE_22,
+        isDefault: true,
+        localId: NODE_25
     },
     {
         nodeType: "trigger",
         nodeName: "TurnStart",
-        code: {
-            uuid: "// Wait for the client to send an action\nconst data = await client.self.await('action'); // Wait for the client to send an action\n\n// Delete the action from the client\ndelete client.self.action;\n\n// If the client hits, deal a card to the client\nif(data == 'hit') {\n\tclient.self.cards.push(deck.pop()); // Deal a card to the client\n\tclient.self.cardsValue = handValue(client.self.cards); // Calculate the value of the cards\n\n\t// If the client has busted, set the result to lose and move to the next turn\n\tif(client.self.cardsValue > 21) {\n\t\tclient.self.result = 'lose';\n\t\treturn nextTurn();\n\t}\n}\n\n// If the client doubles, double the bet\nif(data == 'double') {\n\tclient.self.funds -= client.self.bet;\n\tclient.self.bet *= 2;\n}\n\n// If the client hits, repeat the turn\nif(data == 'hit') return repeatTurn();\n\n// Move to the next turn\nreturn nextTurn();",
-            references: ["3", "1", "2"],
-            language: "ts",
-            async: false
-        },
         condition: {
             positive: true,
-            uuid: "8",
+            uuid: NODE_8,
             state: "turnStart",
             and: null,
             or: null,
         },
+        code: {
+            uuid: "// Wait for player action",
+            references: [],
+            language: "ts",
+            async: false
+        },
         triggerOn: "change",
-        localId: "10"
+        workflowNodes: [NODE_4],
+        localId: NODE_10
+    },
+    {
+        nodeType: "race",
+        nodeName: "Wait for Action",
+        context: {
+            name: "action",
+            type: "string"
+        },
+        cases: [NODE_10, NODE_11],
+        localId: NODE_4
+    },
+    {
+        nodeType: "raceCase",
+        nodeName: "Action Received",
+        parentRaceId: NODE_4,
+        functionUuid: NODE_12,
+        isDefault: false,
+        then: NODE_26,
+        localId: NODE_10
+    },
+    {
+        nodeType: "raceCase",
+        nodeName: "Timeout",
+        parentRaceId: NODE_4,
+        functionUuid: NODE_12,
+        isDefault: true,
+        localId: NODE_11
+    },
+    {
+        nodeType: "switch",
+        nodeName: "Handle Action",
+        expression: "action",
+        cases: [NODE_27, NODE_28, NODE_29],
+        localId: NODE_26
+    },
+    {
+        nodeType: "switchCase",
+        nodeName: "Case 'hit'",
+        parentSwitchId: NODE_26,
+        caseValue: "'hit'",
+        isDefault: false,
+        then: NODE_30,
+        localId: NODE_27
+    },
+    {
+        nodeType: "switchCase",
+        nodeName: "Case 'stand'",
+        parentSwitchId: NODE_26,
+        caseValue: "'stand'",
+        isDefault: false,
+        localId: NODE_28
+    },
+    {
+        nodeType: "switchCase",
+        nodeName: "Default",
+        parentSwitchId: NODE_26,
+        isDefault: true,
+        localId: NODE_29
+    },
+    {
+        nodeType: "call",
+        nodeName: "Add Card",
+        functionUuid: NODE_12,
+        arguments: [
+            { name: "client", value: "client" }
+        ],
+        context: {
+            name: "newCards",
+            type: "any[]"
+        },
+        then: NODE_31,
+        localId: NODE_30
+    },
+    {
+        nodeType: "call",
+        nodeName: "Calculate New Value",
+        functionUuid: NODE_2,
+        arguments: [
+            { name: "hand", value: "newCards" }
+        ],
+        context: {
+            name: "newValue",
+            type: "number"
+        },
+        then: NODE_32,
+        localId: NODE_31
+    },
+    {
+        nodeType: "if",
+        nodeName: "Check Bust",
+        expression: "newValue > 21",
+        then: NODE_33,
+        localId: NODE_32
+    },
+    {
+        nodeType: "script",
+        nodeName: "Set Lose",
+        code: {
+            uuid: "client.self.result = 'lose';",
+            references: [],
+            language: "ts",
+            async: false
+        },
+        context: {
+            name: "result",
+            type: "any"
+        },
+        localId: NODE_33
     },
     {
         nodeType: "trigger",
         nodeName: "GameEnd",
-        code: {
-            uuid: "clients.forEach(client => {\n\tclient.self.result = 'lose';\n\tclient.self.funds -= client.self.bet;\n\tclient.self.bet = 1;\n\tclient.self.bet.int().min(1);\n\tcurrent.removeClient(client);\n\tlobby.addClient(client);\n});",
-            references: ["5"],
-            language: "ts",
-            async: false
-        },
         condition: {
             positive: true,
-            uuid: "8",
+            uuid: NODE_8,
             state: "gameEnd",
             and: null,
             or: null,
         },
+        code: {
+            uuid: "clients.forEach(client => {\n\tif(!client.self.result) client.self.result = 'lose';\n\tclient.self.funds -= client.self.bet;\n\tclient.self.bet = 1;\n\tclient.self.bet.int().min(1);\n\tcurrent.removeClient(client);\n\tlobby.addClient(client);\n});",
+            references: [NODE_5],
+            language: "ts",
+            async: false
+        },
         triggerOn: "change",
-        localId: "11"
+        workflowNodes: [NODE_34],
+        localId: NODE_11
+    },
+    {
+        nodeType: "director",
+        nodeName: "Set Display",
+        displayId: NODE_36,
+        then: NODE_35,
+        localId: NODE_34
+    },
+    {
+        nodeType: "random",
+        nodeName: "Random End",
+        weight: [0.7, 0.3],
+        cases: [],
+        localId: NODE_35
+    },
+    {
+        nodeType: "function",
+        nodeName: "DealCard",
+        code: {
+            uuid: "return deck.pop();",
+            references: [],
+            language: "ts",
+            async: false
+        },
+        parameters: [],
+        returnType: "any",
+        localId: NODE_12
+    },
+    {
+        nodeType: "function",
+        nodeName: "InitializeClient",
+        code: {
+            uuid: "client.self.funds = 1000;\nclient.self.bet = 1;",
+            references: [],
+            language: "ts",
+            async: false
+        },
+        parameters: [],
+        returnType: "",
+        localId: NODE_13
     },
     {
         nodeType: "display",
         nodeName: "Blackjack Table",
         code: {
-            uuid: "// add code here at some point lmao",
+            uuid: "// Display code for blackjack table",
             references: [],
             language: "js",
             async: false
         },
         html: {
-            uuid: "<div>\n\t<h1>This is the HTML for my blackjack table space!</h1>\n</div>",
+            uuid: "<div id=\"blackjack-table\">\n\t<h1>Blackjack Table</h1>\n</div>",
             references: [],
             language: "html",
             async: false
         },
         css: {
-            uuid: "h1 { color: blue; }",
+            uuid: "#blackjack-table { width: 100%; height: 100%; background: green; }",
             references: [],
             language: "css",
             async: false
         },
-        localId: "12"
+        localId: NODE_36
     },
     {
         nodeType: "display",
@@ -491,7 +1078,17 @@ const BlackjackTemplate: TemplateNode = [
             language: "css",
             async: false
         },
-        localId: "13"
+        localId: NODE_13
+    }
+];
+
+const EmptyTemplate: TemplateNode[] = [
+    {
+        nodeType: "client",
+        nodeName: "Client",
+        controller: [],
+        schema: "interface ClientSchema {\n\tself: {\n\t\t// Define the schema for Client.self\n\t};\n}",
+        localId: CLIENT_NODE
     }
 ];
 
@@ -502,15 +1099,16 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
     const templateNodes = Templates[template];
     
     const nodes: WorkspaceNode[] = [];
-    const localIdToNode: Record<string, WorkspaceNode> = {};
-
+    const symbolToUuid: Map<symbol, string> = new Map();
     const uuidToCode: Record<string, string> = {};
 
+    // First pass: create nodes and map symbols to UUIDs
     for(const templateNode of templateNodes) {
-        const id = crypto.randomUUID();
+        const nodeId = crypto.randomUUID();
+        symbolToUuid.set(templateNode.localId, nodeId);
 
         const node = {
-            nodeId: id,
+            nodeId,
             nodeType: templateNode.nodeType,
             nodeName: templateNode.nodeName,
             createdAt: new Date(),
@@ -519,131 +1117,68 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
             node: {}
         };
 
-        if(templateNode.nodeType == "team") {
-            const templateTeam = templateNode as WorkspaceTeam;
-
-            const events: Record<string, { uuid: string, references: string[] }> = {};
-            for(const eventName in templateTeam.events) {
-                const eventCode = templateTeam.events[eventName as keyof typeof templateTeam.events];
-                const uuid = crypto.randomUUID();
-                uuidToCode[uuid] = eventCode.uuid;
-                events[eventName] = { ...eventCode, uuid };
-            }
-
-            node.node = {
-                events,
-                schema: templateTeam.schema
-            };
-        } else if(templateNode.nodeType == "state") {
-            const templateState = templateNode as WorkspaceState;
-
-            uuidToCode[node.nodeId] = templateState.code.uuid;
-            node.node = {
-                code: { ...templateState.code, uuid: node.nodeId }
-            };
-        } else if(templateNode.nodeType == "trigger") {
-            const templateTrigger = templateNode as WorkspaceTrigger;
-
-            uuidToCode[node.nodeId] = templateTrigger.code.uuid;
-
-            node.node = {
-                condition: templateTrigger.condition,
-                code: { ...templateTrigger.code, uuid: node.nodeId },
-                triggerOn: "change"
-            }
-        } else if(templateNode.nodeType == "function") {
-            const templateFunction = templateNode as WorkspaceFunction;
-
-            uuidToCode[node.nodeId] = templateFunction.code.uuid;
-            node.node = {
-                code: { ...templateFunction.code, uuid: node.nodeId }, 
-                parameters: templateFunction.parameters,
-                returnType: templateFunction.returnType
-            };
-        } else if(templateNode.nodeType == "display") {
-            const templateDisplay = templateNode as WorkspaceDisplay;
-
-            const htmlUuid = crypto.randomUUID();
-            const cssUuid = crypto.randomUUID();
-            uuidToCode[htmlUuid] = templateDisplay.html.uuid;
-            uuidToCode[cssUuid] = templateDisplay.css.uuid;
-
-            uuidToCode[node.nodeId] = templateDisplay.code.uuid;
-            node.node = { 
-                code: { ...templateDisplay.code, uuid: node.nodeId }, 
-                html: { ...templateDisplay.html, uuid: htmlUuid }, 
-                css: { ...templateDisplay.css, uuid: cssUuid } 
-            };
-        } else if(templateNode.nodeType == "client") {
-            const templateClient = templateNode as WorkspaceClient;
-
-            const joinUuid = crypto.randomUUID();
-            const leaveUuid = crypto.randomUUID();
-            const updateUuid = crypto.randomUUID();
-            uuidToCode[joinUuid] = templateClient.join.uuid;
-            uuidToCode[leaveUuid] = templateClient.leave.uuid;
-            uuidToCode[updateUuid] = templateClient.update.uuid;
-
-            node.node = { 
-                join: { ...templateClient.join, uuid: joinUuid }, 
-                leave: { ...templateClient.leave, uuid: leaveUuid },
-                update: { ...templateClient.update, uuid: updateUuid },
-                controller: templateClient.controller,
-                schema: templateClient.schema
-            };
-        } else if(templateNode.nodeType == "signal") {
-            const templateSignal = templateNode as WorkspaceSignal;
-            node.node = {
-                typeString: templateSignal.typeString
-            };
-        } else if(templateNode.nodeType == "group") {
-            const templateGroup = templateNode as WorkspaceGroup;
-            node.node = {
-                description: templateGroup.description,
-                title: templateGroup.title,
-                references: templateGroup.references
-            };
-        }
-
         // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-assignment
         nodes.push(node as any);
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment
-        localIdToNode[templateNode.localId] = node as any;
     }
 
-    
-    const recurseTriggerId = (condition: WorkspaceTriggerCondition) => {
-        condition.uuid = localIdToNode[condition.uuid]?.nodeId ?? condition.uuid;
-        if(condition.and) recurseTriggerId(condition.and);
-        if(condition.or) recurseTriggerId(condition.or);
-    }
+    // Recursive function to process any object and replace symbols with UUIDs
+    const processValue = (value: unknown): unknown => {
+        if (value === null || value === undefined) {
+            return value;
+        }
 
-    // Update references to local ids to node ids
-    for(const node of nodes) {
-        if(node.nodeType == "trigger") {
-            const trigger = node.node as WorkspaceTrigger;
-            recurseTriggerId(trigger.condition);
-        } else if(node.nodeType == "team") {
-            const teamNode = node.node as WorkspaceTeam;
-            for(const eventName in teamNode.events) {
-                const eventCodeUuid = teamNode.events[eventName as keyof typeof teamNode.events];
-                if (typeof eventCodeUuid === 'string') {
-                    (teamNode.events as Record<string, unknown>)[eventName] = localIdToNode[eventCodeUuid]?.nodeId ?? eventCodeUuid;
+        // If it's a symbol, replace with UUID if found
+        if (typeof value === 'symbol') {
+            return symbolToUuid.get(value) ?? value;
+        }
+
+        // If it's an array, process each element
+        if (Array.isArray(value)) {
+            return value.map(processValue);
+        }
+
+        // If it's an object, process each property
+        if (typeof value === 'object') {
+            const obj = value as Record<string, unknown>;
+            const processed: Record<string, unknown> = {};
+            
+            // Check if this is a code object (has uuid, references, language, async fields)
+            const isCodeObject = 'uuid' in obj && 'references' in obj && 'language' in obj && 'async' in obj;
+            
+            for (const [key, val] of Object.entries(value)) {
+                // Special handling for code objects: extract code content and replace uuid with UUID
+                if (isCodeObject && key === 'uuid' && typeof val === 'string') {
+                    // This is a code content field in a code object
+                    const codeUuid = crypto.randomUUID();
+                    uuidToCode[codeUuid] = val;
+                    processed[key] = codeUuid;
+                } else {
+                    processed[key] = processValue(val);
                 }
             }
-        } else if(node.nodeType == "state") {
-            const stateNode = node.node as WorkspaceState;
-            stateNode.code.references = stateNode.code.references.map(reference => localIdToNode[reference]?.nodeId ?? reference);
-        } else if(node.nodeType == "function") {
-            const functionNode = node.node as WorkspaceFunction;
-            functionNode.code.references = functionNode.code.references.map(reference => localIdToNode[reference]?.nodeId ?? reference);
-        } else if(node.nodeType == "display") {
-            const displayNode = node.node as WorkspaceDisplay;
-            displayNode.code.references = displayNode.code.references.map(reference => localIdToNode[reference]?.nodeId ?? reference);
-        } else if(node.nodeType == "group") {
-            const groupNode = node.node as WorkspaceGroup;
-            groupNode.references = groupNode.references.map(reference => localIdToNode[reference]?.nodeId ?? reference);
+            
+            return processed;
         }
+
+        return value;
+    };
+
+    // Second pass: process each node's node object
+    for(let i = 0; i < nodes.length; i++) {
+        const node = nodes[i];
+        const templateNode = templateNodes[i];
+        
+        if (!node || !templateNode) continue;
+        
+        // Deep clone the template node (excluding localId and nodeType/nodeName which are already set)
+        const nodeData = { ...templateNode };
+        delete (nodeData as { localId?: symbol }).localId;
+        delete (nodeData as { nodeType?: string }).nodeType;
+        delete (nodeData as { nodeName?: string }).nodeName;
+        delete (nodeData as { settings?: Record<string, unknown> }).settings;
+
+        // Process the node data recursively
+        node.node = processValue(nodeData) as typeof node.node;
     }
 
     return { nodes, codes: uuidToCode };
@@ -652,6 +1187,7 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
 export const Templates = {
     basic: BasicTemplate,
     blackjack: BlackjackTemplate,
+    empty: EmptyTemplate,
 };
 
 export type Template = keyof typeof Templates;

@@ -23,6 +23,7 @@ import nightOwl from "~/app/edit/[id]/nightowl.json";
 // variableName is imported but not used
 
 import { Input } from "~/app/components/ui/input";
+import { useDarkMode } from "~/app/components/hooks/use-darkmode";
 
 // Input events from multyx.ts
 const INPUT_EVENTS = {
@@ -66,6 +67,11 @@ const INPUT_EVENTS = {
 
 export default function ClientModal({ node }: { node: WorkspaceNode<"client"> }) {
     const { state, editor } = useEditor();
+
+    // If the current node is not the node, return null
+    if(!state.currentNode || state.currentNode.nodeId != node.nodeId) return null;
+    
+    if (!node) return null;
     
     // Local state for adding new inputs
     const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -77,18 +83,12 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
     const [schemaCode, setSchemaCode] = useState<string>("");
     const monacoEditorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
     const modelRef = useRef<editor.ITextModel | null>(null);
-    
-    // Local state for theme
-    const darkModeRef = useRef(false);
-    
-    // Get the current node data from the editor state to ensure we have the latest data
-    const currentNode = state.nodes[node.nodeId] as WorkspaceNode<"client">;
-    
+
     // Initialize schema code when dialog opens and cleanup when it closes
     useEffect(() => {
-        if (isSchemaDialogOpen && currentNode?.node.schema) {
-            setSchemaCode(currentNode.node.schema);
-        } else if (isSchemaDialogOpen && !currentNode?.node.schema) {
+        if (isSchemaDialogOpen && node.node.schema) {
+            setSchemaCode(node.node.schema);
+        } else if (isSchemaDialogOpen && !node.node.schema) {
             // Generate interface name from node name
             setSchemaCode(`interface ClientSchema {\n\tself: {\n\t\t// Define the schema for Client.self\n\t};\n}`);
         } else {
@@ -99,20 +99,15 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
             }
             monacoEditorRef.current = null;
         }
-    }, [isSchemaDialogOpen, currentNode?.node.schema]);
+    }, [isSchemaDialogOpen, node.node.schema]);
     
     // Update the theme when the user toggles dark mode
+    const darkMode = useDarkMode();
     useEffect(() => {
-        const observer = new MutationObserver(() => {
-            darkModeRef.current = document.documentElement.classList.contains("dark");
-            monacoEditorRef.current?.updateOptions({
-                theme: darkModeRef.current ? "nightowl" : "vs"
-            });
+        monacoEditorRef.current?.updateOptions({
+            theme: darkMode ? "nightowl" : "vs"
         });
-        observer.observe(document.documentElement, { attributes: true });
-        
-        return () => observer.disconnect();
-    }, []);
+    }, [darkMode]);
 
     // Cleanup on component unmount
     useEffect(() => {
@@ -124,19 +119,6 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
             monacoEditorRef.current = null;
         };
     }, []);
-    
-    // If the current node is not the node, return null
-    if(!state.currentNode || state.currentNode.nodeId != node.nodeId) return null;
-    
-    if (!currentNode) return null;
-    
-    // Update state when currentNode changes
-    if (selectedInputs.length === 0) {
-        setSelectedInputs(currentNode.node.controller);
-    }
-    if (!schemaCode) {
-        setSchemaCode(currentNode.node.schema ?? "");
-    }
     
     const toggleInput = (input: string) => {
         setSelectedInputs(prev => 
@@ -156,7 +138,7 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
     };
 
     const handleCancel = () => {
-        setSelectedInputs(currentNode.node.controller);
+        setSelectedInputs(node.node.controller);
         setIsDialogOpen(false);
     };
 
@@ -180,7 +162,7 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
     };
     
     const handleSchemaCancel = () => {
-        setSchemaCode(currentNode.node.schema ?? "");
+        setSchemaCode(node.node.schema ?? "");
         setIsSchemaDialogOpen(false);
     };
     
@@ -203,8 +185,7 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
         
         // Set the theme (but avoid touching global TypeScript config)
         monaco.editor.defineTheme('nightowl', nightOwl as editor.IStandaloneThemeData);
-        darkModeRef.current = document.documentElement.classList.contains("dark");
-        monaco.editor.setTheme(darkModeRef.current ? "nightowl" : "vs");
+        monaco.editor.setTheme(darkMode ? "nightowl" : "vs");
     };
 
 
@@ -237,7 +218,7 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
                                                 size="sm"
                                             >
                                                 <Settings className="w-4 h-4 mr-2" />
-                                                {currentNode.node.schema ? "Edit Schema" : "Create Schema"}
+                                                {node.node.schema ? "Edit Schema" : "Create Schema"}
                                             </Button>
                                         </DialogTrigger>
                                         <DialogContent className="sm:max-w-[700px] dark:bg-m-black dark:text-white">
@@ -252,7 +233,7 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
                                                         <Editor
                                                             height="100%"
                                                             defaultLanguage="typescript"
-                                                            theme={darkModeRef.current ? "nightowl" : "vs"}
+                                                            theme={darkMode ? "nightowl" : "vs"}
                                                             value={schemaCode}
                                                             onChange={(value) => setSchemaCode(value ?? "")}
                                                             onMount={handleEditorDidMount}
@@ -286,10 +267,10 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
                                 
                                 {/* Display current schema */}
                                 <div className="flex flex-col gap-2 p-2 rounded-sm bg-m-primary-shallow/20">
-                                    {currentNode.node.schema ? (
+                                    {node.node.schema ? (
                                         <div className="rounded-sm p-2 bg-m-primary-shallow/20 border border-m-primary-shallow/50">
                                             <pre className="text-sm font-mono text-gray-600 dark:text-gray-400 whitespace-pre-wrap overflow-x-auto">
-                                                {currentNode.node.schema ?? ""}
+                                                {node.node.schema ?? ""}
                                             </pre>
                                         </div>
                                     ) : (
@@ -415,10 +396,10 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
                                 
                                 <ScrollArea>
                                     <div className="flex flex-col gap-2 p-2 rounded-sm bg-m-primary-shallow/20">
-                                        {currentNode.node.controller.length === 0 ? (
+                                        {node.node.controller.length === 0 ? (
                                             <div className="text-gray-500 text-sm italic p-2">No input events configured</div>
                                         ) : (
-                                            currentNode.node.controller.map((input, index) => (
+                                            node.node.controller.map((input, index) => (
                                                 <div key={index} className="flex flex-row gap-2 items-center justify-between p-1 pl-2 rounded-sm border bg-m-primary-shallow/20 border-m-primary-light/50">
                                                     <span className="text-sm font-medium">{input}</span>
                                                     <Button 
@@ -426,7 +407,7 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
                                                         size="icon" 
                                                         className="hover:bg-red-500/10"
                                                         onClick={() => {
-                                                            const updatedController = currentNode.node.controller.filter(i => i !== input);
+                                                            const updatedController = node.node.controller.filter(i => i !== input);
                                                             editor.updateNode<"client">(node.nodeId, {
                                                                 node: {
                                                                     controller: updatedController
