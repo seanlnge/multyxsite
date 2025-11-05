@@ -73,7 +73,7 @@ export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
                     >
                         <span className="truncate left-2 max-w-24 flex items-center gap-1">
                             {tab.label}
-                            {tab.type === "workflow" && state.pinnedWorkflowIds?.includes(tab.id) && (
+                            {tab.type === "workflow" && state.pinnedTabIds?.includes(tab.id) && (
                                 <Pin className="w-3 h-3 text-m-accent" />
                             )}
                         </span>
@@ -99,7 +99,7 @@ export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
                                     <DropdownMenuItem
                                         onClick={() => {
                                             if (confirm("Delete this workflow and all its nodes?")) {
-                                                editor.deleteWorkflow(tab.id);
+                                                editor.deleteTab(tab.id);
                                                 onTabChange("basis");
                                             }
                                         }}
@@ -108,12 +108,16 @@ export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
                                         Delete Workflow
                                     </DropdownMenuItem>
                                     <DropdownMenuItem
-                                        onClick={() => editor.togglePinWorkflow(tab.id)}
+                                        onClick={() => editor.togglePinTab(tab.id)}
                                     >
                                         <Pin className="w-4 h-4" />
-                                        {state.pinnedWorkflowIds?.includes(tab.id) ? "Unpin Workflow" : "Pin Workflow"}
+                                        {state.pinnedTabIds?.includes(tab.id) ? "Unpin Workflow" : "Pin Workflow"}
                                     </DropdownMenuItem>
                                 </>
+                            ) : tab.type === "display" ? (
+                                <DropdownMenuItem disabled>
+                                    Display Tab
+                                </DropdownMenuItem>
                             ) : (
                                 <DropdownMenuItem disabled>
                                     Basis Tab

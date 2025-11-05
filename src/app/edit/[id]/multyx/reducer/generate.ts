@@ -14,6 +14,26 @@ const GenerateCode = (code: string, fromNode: string, uuid: string, codeName: st
     async: false
 });
 
+export function createDisplayActionCode(
+    nodeId: string,
+    nodeName: string,
+    actionName: string,
+    codeUuid: string
+): WorkspaceCode {
+    return {
+        code: null,
+        initialCode: null,
+        url: "",
+        uuid: codeUuid,
+        fromNode: nodeId,
+        persistent: false,
+        codeName: `${nodeName}.${actionName}`,
+        references: [],
+        language: "ts",
+        async: false
+    };
+}
+
 export function createBasisNode(nodeType: BasisNodeType, nodeName: string, workspaceId: number): { node: WorkspaceNode<BasisNodeType> | undefined, codes: WorkspaceCode[] } {
     switch(nodeType) {
         case "function": {

@@ -8,10 +8,10 @@ import type {
     WorkflowNodeConfig, ActionNodeConfig, RecursivePartial,
 } from "./types";
 
-import { addDeletion, createNodeHash } from "./changes";
+import { addDeletion, createNodeHash, createCodeHash } from "./changes";
 import { api } from "~/trpc/react";
-import { createBasisNode, createWorkflowNode, createRaceCaseNode, createSwitchCaseNode, createActionNode, createDisplayNode } from './generate';
-import { findTabFromNode, isWorkflowNodeType, isWorkflowInitiatorNodeType, GetAllCodes, isNodeType } from "../utils";
+import { createBasisNode, createWorkflowNode, createRaceCaseNode, createSwitchCaseNode, createActionNode, createDisplayNode, createDisplayActionCode } from './generate';
+import { findTabFromNode, isWorkflowNodeType, isWorkflowInitiatorNodeType, GetAllCodes, isNodeType, randomUUID, isDisplayNodeType } from "../utils";
 
 // Internal reducer function
 function editorReducer(state: EditorState, action: EditorAction): EditorState {
@@ -809,20 +809,18 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             };
         }
         
-        case "addCodeUpdate": {
-            const updatedCodeUpdates = new Set(state.codeUpdates);
-            updatedCodeUpdates.add(action.payload);
+        case "initializeCodeHashes": {
+            const codeHashes = new Map<string, string>();
+            Object.values(state.codes).forEach(code => {
+                if (code.code !== null) {
+                    const hash = createCodeHash(code.code);
+                    codeHashes.set(code.uuid, hash);
+                }
+            });
             
             return {
                 ...state,
-                codeUpdates: updatedCodeUpdates,
-            };
-        }
-        
-        case "clearCodeUpdates": {
-            return {
-                ...state,
-                codeUpdates: new Set<string>(),
+                codeHashes,
             };
         }
         
@@ -847,16 +845,47 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             return { ...state };
         }
 
-        case "updateCode": {
-            const { codeUuid, code } = action.payload;
-            const updatedCodes = { ...state.codes };
-            if (updatedCodes[codeUuid]) {
-                updatedCodes[codeUuid] = { ...updatedCodes[codeUuid], ...code };
-            } else {
-                // Allow adding new codes
-                updatedCodes[codeUuid] = code as WorkspaceCode;
+        case "addDisplayAction": {
+            const { nodeId, actionName, openEditor = true } = action.payload;
+            const node = state.nodes[nodeId];
+            if (!node || !isDisplayNodeType(node.nodeType)) return state;
+            
+            // Generate UUID for the code
+            const codeUuid = randomUUID();
+            
+            // Create the code entry using the helper function
+            const codeEntry = createDisplayActionCode(nodeId, node.nodeName, actionName, codeUuid);
+            
+            // Update the node to add the action
+            const updatedNodes = { ...state.nodes };
+            const updatedNode = { ...node };
+            const updatedNodeData = (updatedNode as WorkspaceNode<Exclude<DisplayNodeType, "display">>).node;
+            
+            if (!updatedNodeData.actions) {
+                updatedNodeData.actions = {};
             }
-            return { ...state, codes: updatedCodes };
+            updatedNodeData.actions[actionName as keyof typeof updatedNodeData.actions] = {
+                uuid: codeUuid,
+                references: [],
+                language: "ts",
+                async: false
+            };
+            
+            updatedNode.node = updatedNodeData;
+            updatedNodes[nodeId] = updatedNode;
+            
+            // Add the code to the codes state
+            const updatedCodes = { ...state.codes, [codeUuid]: codeEntry };
+            
+            // If openEditor is true, set activeComponentId to open the code editor
+            const newState = {
+                ...state,
+                nodes: updatedNodes,
+                codes: updatedCodes,
+                ...(openEditor ? { activeComponentId: codeUuid } : {})
+            };
+            
+            return newState;
         }
         
         case "addNodeToWorkflow": {
@@ -1019,7 +1048,7 @@ export function useEditorState(
             hasUnsavedChanges: false,
         },
         nodeHashes: new Map<string, string>(),
-        codeUpdates: new Set<string>(),
+        codeHashes: new Map<string, string>(),
         nodeDeletions: new Set<string>(),
     };
 
@@ -1029,6 +1058,7 @@ export function useEditorState(
     const initializedRef = useRef(false);
     if (!initializedRef.current) {
         dispatch({ type: "initializeNodeHashes" });
+        dispatch({ type: "initializeCodeHashes" });
         initializedRef.current = true;
     }
 
@@ -1076,8 +1106,6 @@ export function useEditorState(
             dispatch({ type: "createDisplayNode", payload: { nodeType, nodeName, parentDisplayId } }),
         updateNode: <T extends WorkspaceNodeType>(nodeId: string, node: RecursivePartial<WorkspaceNode<T>>) => 
             dispatch({ type: "updateNode", payload: { nodeId, node } }),
-        updateCode: (codeUuid: string, code: RecursivePartial<WorkspaceCode>) => 
-            dispatch({ type: "updateCode", payload: { codeUuid, code: code as WorkspaceCode } }),
         
         // Workflow management actions
         addNodeToWorkflow: (initiatorId: string, nodeId: string) => 
@@ -1108,15 +1136,21 @@ export function useEditorState(
             try {
                 const response = await fetch(codeObject.url);
                 const code = await response.text();
-                // Update the code directly since we removed the loaded action
+                // Update the code directly (mutable reference)
                 codeObject.code = code;
                 codeObject.initialCode = code;
+                
+                // Reinitialize code hashes to include the newly loaded code
+                dispatch({ type: "initializeCodeHashes" });
+                
                 callback?.();
             } catch {
                 dispatch({ type: "error", payload: "Failed to load file" });
             }
         },
         openCode: (codeUuid: string) => dispatch({ type: "openCode", payload: codeUuid }),
+        addDisplayAction: (nodeId: string, actionName: string, openEditor?: boolean) =>
+            dispatch({ type: "addDisplayAction", payload: { nodeId, actionName, openEditor } }),
 
         updateNodeName: (nodeId: string, nodeName: string) => 
             dispatch({ type: "updateNodeName", payload: { nodeId, nodeName } }),
@@ -1153,9 +1187,8 @@ export function useEditorState(
         
         hasUnsavedChanges: () => {
             const currentState = stateRef.current;
-            // Check if there are any real changes by comparing current state with original hashes
-            // or if there are code updates or node deletions
-            if (currentState.codeUpdates.size > 0 || currentState.nodeDeletions.size > 0) {
+            // Check if there are node deletions
+            if (currentState.nodeDeletions.size > 0) {
                 return true;
             }
             
@@ -1177,6 +1210,18 @@ export function useEditorState(
                 }
             }
             
+            // Check if any codes have changed by comparing hashes
+            for (const [codeUuid, code] of Object.entries(currentState.codes)) {
+                if (code.code !== null) {
+                    const currentHash = createCodeHash(code.code);
+                    const originalHash = currentState.codeHashes.get(codeUuid);
+                    
+                    if (originalHash && originalHash !== currentHash) {
+                        return true;
+                    }
+                }
+            }
+            
             return false;
         },
         clearChanges: () => dispatch({ type: "clearChanges" }),
@@ -1189,8 +1234,19 @@ export function useEditorState(
             const changedNodes: WorkspaceNode[] = [];
             const currentHashes = new Map<string, string>();
             
-            // Get code updates
-            const codeUpdates = Array.from(currentState.codeUpdates);
+            // Find changed codes by rehashing and comparing
+            const codeUpdates: string[] = [];
+            Object.values(currentState.codes).forEach(code => {
+                if (code.code !== null) {
+                    const currentHash = createCodeHash(code.code);
+                    const originalHash = currentState.codeHashes.get(code.uuid);
+                    
+                    // If code has changed (hash differs) or is new (no original hash), add to updates
+                    if (!originalHash || originalHash !== currentHash) {
+                        codeUpdates.push(code.uuid);
+                    }
+                }
+            });
             
             // Create current hashes
             Object.values(currentState.nodes).forEach(node => {
@@ -1200,11 +1256,6 @@ export function useEditorState(
                 
                 // Check if node has changed
                 const originalHash = currentState.nodeHashes.get(node.nodeId);
-                if(!originalHash) {
-                    if("code" in node.node && node.node.code !== null) {
-                        codeUpdates.push(node.node.code.uuid);
-                    }
-                }
                 if(!originalHash || originalHash !== hash) {
                     changedNodes.push(node);
                 }
@@ -1255,9 +1306,9 @@ export function useEditorState(
                         await Promise.all(uploadPromises);
                     }
                     
-                    // Update node hashes with current hashes
+                    // Update node hashes and code hashes with current hashes
                     dispatch({ type: "initializeNodeHashes" });
-                    dispatch({ type: "clearCodeUpdates" });
+                    dispatch({ type: "initializeCodeHashes" });
                     dispatch({ type: "markSaved" });
                     dispatch({ type: "success", payload: "Changes saved successfully" });
                 } else {

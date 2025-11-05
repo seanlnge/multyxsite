@@ -19,7 +19,7 @@ interface ReceiverNodeData {
 
 function ReceiverNode({ data }: NodeProps) {
     const { node, onNodeClick, openCreateMenu } = data as unknown as ReceiverNodeData;
-    const receiverNode = node.node as WorkspaceNode<"receiver">;
+    const receiverNode = node.node;
     const [isNodeHovered, setIsNodeHovered] = useState(false);
     const [isPlusButtonHovered, setIsPlusButtonHovered] = useState(false);
     

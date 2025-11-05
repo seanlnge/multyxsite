@@ -39,7 +39,7 @@ import {
 } from "~/app/components/ui/select";
 import { Input } from "~/app/components/ui/input";
 import { getNodeInfo } from "../../nodes/nodeInfo";
-import { randomUUID, capitalize } from "../../utils";
+import { capitalize } from "../../utils";
 
 export default function BaseDisplayModal({ 
     node,
@@ -69,39 +69,7 @@ export default function BaseDisplayModal({
     };
 
     const addAction = (actionName: string) => {
-        const codeUuid = randomUUID();
-        const codeEntry = {
-            code: null,
-            initialCode: null,
-            url: "",
-            uuid: codeUuid,
-            fromNode: node.nodeId,
-            persistent: false,
-            codeName: `${node.nodeName}.${actionName}`,
-            references: [],
-            language: "ts" as const,
-            async: false
-        };
-
-        // Update the node to add the action
-        editor.updateNode(node.nodeId, {
-            node: {
-                actions: {
-                    [actionName]: {
-                        uuid: codeUuid,
-                        references: [],
-                        language: "ts",
-                        async: false
-                    }
-                }
-            }
-        });
-
-        // Add the code to the codes state
-        editor.updateCode(codeUuid, codeEntry);
-
-        // Open the code editor for the new action
-        editor.openCode(codeUuid);
+        editor.addDisplayAction(node.nodeId, actionName, true);
         setIsAddActionDialogOpen(false);
     };
 
@@ -177,7 +145,6 @@ export default function BaseDisplayModal({
 
     const actions = node.node.actions as any;
     const actionFields = ['onClick', 'onHover', 'onFocus', 'onBlur', 'onMouseEnter', 'onMouseLeave', 'onMouseMove', 'onMouseDown', 'onMouseUp'];
-    const existingActions = actionFields.filter(field => actions[field]);
     const availableActions = actionFields.filter(field => !actions[field]);
 
     // Separate style into nested objects and top-level fields

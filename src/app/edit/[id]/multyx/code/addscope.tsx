@@ -72,10 +72,8 @@ export function AddScopeItemsDialog({
                                         if (codes.length > 0) {
                                             const currentCode = state.codes[codes[0].uuid];
                                             if (currentCode) {
-                                                const updatedReferences = [...currentCode.references, node.nodeId];
-                                                editor.updateCode(codes[0].uuid, {
-                                                    references: updatedReferences
-                                                });
+                                                // Update code directly in state (mutable reference)
+                                                currentCode.references = [...currentCode.references, node.nodeId];
                                             }
                                         }
                                         setIsOpen(false);

@@ -54,3 +54,8 @@ export type ServerResponse = {
 export const createNodeHash = (nodeData: string): string => {
     return crypto.createHash('sha256').update(nodeData).digest('hex');
 };
+
+// Hash function for codes
+export const createCodeHash = (code: string | null): string => {
+    return crypto.createHash('sha256').update(code ?? '').digest('hex');
+};

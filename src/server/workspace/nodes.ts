@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { BasisNodeSchemaUnion, BasisNodeTypes } from "./nodes/basis";
-import { DisplayNodeSchemaUnion, DisplayNodeTypes } from "./nodes/display";
+import { DisplayNodeSchemaUnion, DisplayNodeTypes, DisplayNodeType, isDisplayNodeType, WorkspaceDisplay } from "./nodes/display";
 import { WorkflowNodeSchemaUnion, WorkflowNodeTypes } from "./nodes/workflow";
 
 import type { WorkspaceFunction } from "./nodes/basis";
@@ -38,6 +38,10 @@ export function GetAllCodes(node: WorkspaceNode): string[] {
     } else if(node.nodeType == "script" && "code" in node.node) {
         const scriptNode = node.node as WorkspaceScript;
         return [scriptNode.code.uuid];
+    } else if(isDisplayNodeType(node.nodeType)) {
+        if(node.nodeType == "display") return [];
+        const displayNode = (node as WorkspaceNode<Exclude<DisplayNodeType, "display">>).node;
+        return Object.values(displayNode.actions ?? {}).map(action => action.uuid);
     }
 
     return [];

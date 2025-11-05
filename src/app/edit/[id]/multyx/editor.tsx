@@ -119,14 +119,6 @@ export function MainEditor() {
     const [newNodeName, setNewNodeName] = useState("");
     const [newNodeType, setNewNodeType] = useState<"trigger" | "receiver" | "team" | "state" | "function" | "display" | "canvas" | "text" | "button" | "image" | "box" | "input" | "signal">("function");
     
-    // Track which code is currently selected (for display node actions)
-    const [selectedCodeUuid, setSelectedCodeUuid] = useState<string | undefined>(undefined);
-    
-    // Reset selected code when changing nodes
-    useEffect(() => {
-        setSelectedCodeUuid(undefined);
-    }, [state.currentNode?.nodeId]);
-
     const dimensions = useWindowDimensions();
     const width = dimensions?.width ?? 100;
 
@@ -264,9 +256,7 @@ export function MainEditor() {
                             {state.activeComponentId && state.codes[state.activeComponentId] ? (
                                 <CodeEditor selectedCodeUuid={state.activeComponentId} />
                             ) : state.currentNode ? (
-                                <ScrollArea className="h-full w-full">
-                                    <ModalContent node={state.currentNode} />
-                                </ScrollArea>
+                                <ModalContent node={state.currentNode} />
                             ) : (
                                 <div className="flex-1 flex items-center h-full justify-center bg-gradient-to-br from-purple-50/30 to-white dark:from-purple-950/10 dark:to-slate-800">
                                     <div className="text-center p-8">
@@ -310,9 +300,9 @@ export function MainEditor() {
                                                     variant="ghost"
                                                     size="sm"
                                                     className="text-m-black dark:text-m-white bg-m-grey/20 hover:bg-m-grey/30"
-                                                    onClick={() => editor.toggleModal(true)}
+                                                    onClick={() => editor.openNode(state.currentNode?.nodeId)}
                                                 >
-                                                    <BookOpenText className="w-4 h-4" />
+                                                    {state.currentNode.nodeName}
                                                 </Button>
                                                 
                                                 <ScrollArea className="flex-1">
@@ -324,14 +314,8 @@ export function MainEditor() {
                                                                         <div
                                                                             className="flex items-center gap-1 px-3 py-1 rounded-sm text-sm border cursor-pointer hover:opacity-80 transition-opacity bg-purple-500/20 border-purple-500/50 text-purple-700 dark:text-purple-300"
                                                                             onClick={() => {
-                                                                                // Open code editor for this action
                                                                                 const actionCode = actions[actionName];
-                                                                                if (actionCode?.uuid && state.codes[actionCode.uuid]) {
-                                                                                    setSelectedCodeUuid(actionCode.uuid);
-                                                                                    editor.load(actionCode.uuid, () => {
-                                                                                        // Code is loaded, editor will show it
-                                                                                    });
-                                                                                }
+                                                                                if (actionCode?.uuid) editor.openCode(actionCode.uuid);
                                                                             }}
                                                                         >
                                                                             <span>{actionName}</span>
@@ -420,14 +404,12 @@ export function MainEditor() {
                                     <SelectItem value="receiver">Receiver</SelectItem>
                                     <Separator />
                                     <SelectItem value="display">Display</SelectItem>
-                                    {state.tabs[state.activeTab]?.type == "display" && <>
-                                        <SelectItem value="canvas">Canvas</SelectItem>
-                                        <SelectItem value="text">Text</SelectItem>
-                                        <SelectItem value="button">Button</SelectItem>
-                                        <SelectItem value="image">Image</SelectItem>
-                                        <SelectItem value="box">Box</SelectItem>
-                                        <SelectItem value="input">Input</SelectItem>
-                                    </>}
+                                    <SelectItem value="canvas">Canvas</SelectItem>
+                                    <SelectItem value="text">Text</SelectItem>
+                                    <SelectItem value="button">Button</SelectItem>
+                                    <SelectItem value="image">Image</SelectItem>
+                                    <SelectItem value="box">Box</SelectItem>
+                                    <SelectItem value="input">Input</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>

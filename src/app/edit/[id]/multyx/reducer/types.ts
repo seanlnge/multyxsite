@@ -95,7 +95,7 @@ export type EditorState = {
     
     // New save tracking
     nodeHashes: Map<string, string>; // nodeId to hash
-    codeUpdates: Set<string>; // code UUIDs that need to be updated
+    codeHashes: Map<string, string>; // codeUuid to hash (initial hash when code was loaded)
     nodeDeletions: Set<string>; // node IDs that have been deleted
 };
 
@@ -122,12 +122,12 @@ export type EditorStateAPI = {
     createActionNode: (basisType: "team" | "display" | "function" | "signal", basisNode: string, actionType: string, initiatorId: string, config?: ActionNodeConfig) => void;
     createDisplayNode: (nodeType: DisplayNodeType, nodeName: string, parentDisplayId?: string) => void;
     updateNode<T extends WorkspaceNodeType>(nodeId: string, node: RecursivePartial<WorkspaceNode<T>>): void;
-    updateCode: (codeUuid: string, code: RecursivePartial<WorkspaceCode>) => void;
     updateNodeName: (nodeId: string, nodeName: string) => void;
 
     // Code actions
     openCode: (codeUuid: string) => void;
     load: (codeUuid: string, callback?: () => void) => Promise<void>;
+    addDisplayAction: (nodeId: string, actionName: string, openEditor?: boolean) => void;
     
     // Camera actions
     setCamera: (x: number, y: number, zoom: number) => void;
@@ -189,14 +189,13 @@ export type EditorAction =
     | { type: "clearChanges" }
     | { type: "markSaved" }
     | { type: "initializeNodeHashes" }
+    | { type: "initializeCodeHashes" }
     
     | { type: "openCode"; payload: string }
-    | { type: "addCodeUpdate"; payload: string }
-    | { type: "clearCodeUpdates" }
 
     | { type: "updateNodeName"; payload: { nodeId: string; nodeName: string } }
     | { type: "updateNode"; payload: { nodeId: string; node: RecursivePartial<WorkspaceNode> } }
-    | { type: "updateCode"; payload: { codeUuid: string; code: Partial<WorkspaceCode> } }
+    | { type: "addDisplayAction"; payload: { nodeId: string; actionName: string; openEditor?: boolean } }
 
     | { type: "updateTriggerCondition"; payload: { nodeId: string; conditionPath: string[]; uuid: string; state: string; positive?: boolean } }
     | { type: "toggleTriggerConditionOperator"; payload: { nodeId: string; conditionPath: string[] } }

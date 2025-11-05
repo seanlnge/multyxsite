@@ -1,7 +1,6 @@
 "use client";
 
 import type { WorkspaceNode } from "../reducer/types";
-import FunctionModal from "./basis/function";
 import TeamModal from "./basis/team";
 import StateModal from "./basis/state";
 import TriggerModal from "./workflow/trigger";
@@ -23,6 +22,8 @@ import IfModal from "./workflow/if";
 import DirectorModal from "./workflow/director";
 import ActionModal from "./workflow/action";
 import RandomModal from "./workflow/random";
+import FunctionModal from "./basis/function";
+import { ScrollArea } from "~/app/components/ui/scroll-area";
 
 interface ModalContentProps {
     node: WorkspaceNode;
@@ -30,32 +31,41 @@ interface ModalContentProps {
 
 export default function ModalContent({ node }: ModalContentProps) {
     const nodeType = node.nodeType;
+
+    if(nodeType === "function") {
+        return <FunctionModal node={node as WorkspaceNode<"function">} />;
+    }
+
+    if(nodeType === "state") {
+        return <StateModal node={node as WorkspaceNode<"state">} />;
+    }
     
     return (
-        <div className="flex-1 flex flex-col bg-m-white dark:bg-slate-900 overflow-hidden h-full">
-            <div className="p-4 h-full">
-                {nodeType === "team" && <TeamModal node={node as WorkspaceNode<"team">} />}
-                {nodeType === "state" && <StateModal node={node as WorkspaceNode<"state">} />}
-                {nodeType === "trigger" && <TriggerModal node={node as WorkspaceNode<"trigger">} />}
-                {nodeType === "display" && <DisplayModal node={node as WorkspaceNode<"display">} />}
-                {nodeType === "canvas" && <CanvasModal node={node as WorkspaceNode<"canvas">} />}
-                {nodeType === "text" && <TextModal node={node as WorkspaceNode<"text">} />}
-                {nodeType === "button" && <ButtonModal node={node as WorkspaceNode<"button">} />}
-                {nodeType === "image" && <ImageModal node={node as WorkspaceNode<"image">} />}
-                {nodeType === "box" && <BoxModal node={node as WorkspaceNode<"box">} />}
-                {nodeType === "input" && <InputModal node={node as WorkspaceNode<"input">} />}
-                {nodeType === "signal" && <SignalModal node={node as WorkspaceNode<"signal">} />}
-                {nodeType === "client" && <ClientModal node={node as WorkspaceNode<"client">} />}
-                {nodeType === "receiver" && <ReceiveModal node={node as WorkspaceNode<"receiver">} />}
-                {nodeType === "call" && <CallModal node={node as WorkspaceNode<"call">} />}
-                {nodeType === "race" && <RaceModal node={node as WorkspaceNode<"race">} />}
-                {nodeType === "switch" && <SwitchModal node={node as WorkspaceNode<"switch">} />}
-                {nodeType === "loop" && <LoopModal node={node as WorkspaceNode<"loop">} />}
-                {nodeType === "if" && <IfModal node={node as WorkspaceNode<"if">} />}
-                {nodeType === "director" && <DirectorModal node={node as WorkspaceNode<"director">} />}
-                {nodeType === "action" && <ActionModal node={node as WorkspaceNode<"action">} />}
-                {nodeType === "random" && <RandomModal node={node as WorkspaceNode<"random">} />}
+        <ScrollArea className="h-full w-full">
+            <div className="flex-1 flex flex-col bg-m-white dark:bg-slate-900 overflow-hidden h-full">
+                <div className="p-4 h-full">
+                    {nodeType === "team" && <TeamModal node={node as WorkspaceNode<"team">} />}
+                    {nodeType === "trigger" && <TriggerModal node={node as WorkspaceNode<"trigger">} />}
+                    {nodeType === "display" && <DisplayModal node={node as WorkspaceNode<"display">} />}
+                    {nodeType === "canvas" && <CanvasModal node={node as WorkspaceNode<"canvas">} />}
+                    {nodeType === "text" && <TextModal node={node as WorkspaceNode<"text">} />}
+                    {nodeType === "button" && <ButtonModal node={node as WorkspaceNode<"button">} />}
+                    {nodeType === "image" && <ImageModal node={node as WorkspaceNode<"image">} />}
+                    {nodeType === "box" && <BoxModal node={node as WorkspaceNode<"box">} />}
+                    {nodeType === "input" && <InputModal node={node as WorkspaceNode<"input">} />}
+                    {nodeType === "signal" && <SignalModal node={node as WorkspaceNode<"signal">} />}
+                    {nodeType === "client" && <ClientModal node={node as WorkspaceNode<"client">} />}
+                    {nodeType === "receiver" && <ReceiveModal node={node as WorkspaceNode<"receiver">} />}
+                    {nodeType === "call" && <CallModal node={node as WorkspaceNode<"call">} />}
+                    {nodeType === "race" && <RaceModal node={node as WorkspaceNode<"race">} />}
+                    {nodeType === "switch" && <SwitchModal node={node as WorkspaceNode<"switch">} />}
+                    {nodeType === "loop" && <LoopModal node={node as WorkspaceNode<"loop">} />}
+                    {nodeType === "if" && <IfModal node={node as WorkspaceNode<"if">} />}
+                    {nodeType === "director" && <DirectorModal node={node as WorkspaceNode<"director">} />}
+                    {nodeType === "action" && <ActionModal node={node as WorkspaceNode<"action">} />}
+                    {nodeType === "random" && <RandomModal node={node as WorkspaceNode<"random">} />}
+                </div>
             </div>
-        </div>
+        </ScrollArea>
     );
 }

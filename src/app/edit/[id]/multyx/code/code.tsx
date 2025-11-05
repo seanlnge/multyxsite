@@ -188,7 +188,7 @@ export function setupMultyxMonaco(
     };
 }
 
-export default function CodeEditor({ selectedCodeUuid }: { selectedCodeUuid?: string } = {}) {
+export default function CodeEditor({ selectedCodeUuid }: { selectedCodeUuid: string }) {
     const { state, editor } = useEditor();
     const darkModeRef = useRef(false); // Theme of the editor
     const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
@@ -219,17 +219,9 @@ export default function CodeEditor({ selectedCodeUuid }: { selectedCodeUuid?: st
         const codes = getAllCodes(node);
         
         // If a specific code is selected, load it
-        if (selectedCodeUuid) {
-            const selectedCode = codes.find(c => c.uuid === selectedCodeUuid);
-            if (selectedCode && state.codes[selectedCode.uuid]?.code === null) {
-                editor.load(selectedCode.uuid);
-            }
-        } else if (codes.length > 0) {
-            // Otherwise load the first code
-            const firstCode = codes[0];
-            if (firstCode && state.codes[firstCode.uuid]?.code === null) {
-                editor.load(firstCode.uuid);
-            }
+        const selectedCode = codes.find(c => c.uuid === selectedCodeUuid);
+        if (selectedCode && state.codes[selectedCode.uuid]?.code === null) {
+            editor.load(selectedCode.uuid);
         }
     }, [state.currentNode, editor, selectedCodeUuid]);
     
@@ -379,9 +371,8 @@ export default function CodeEditor({ selectedCodeUuid }: { selectedCodeUuid?: st
                                         const firstCode = codes[0];
                                         const currentCode = state.codes[firstCode.uuid];
                                         if (currentCode) {
-                                            editor.updateCode(firstCode.uuid, {
-                                                async: !currentCode.async
-                                            });
+                                            // Update code directly in state (mutable reference)
+                                            currentCode.async = !currentCode.async;
                                         }
                                     }
                                 }}
@@ -425,10 +416,8 @@ export default function CodeEditor({ selectedCodeUuid }: { selectedCodeUuid?: st
                                             
                                             // Remove from code references
                                             if (currentCode && scopeItem.uuid) {
-                                                const updatedReferences = currentCode.references.filter(ref => ref !== scopeItem.uuid);
-                                                editor.updateCode(codes[0].uuid, {
-                                                    references: updatedReferences
-                                                });
+                                                // Update code directly in state (mutable reference)
+                                                currentCode.references = currentCode.references.filter(ref => ref !== scopeItem.uuid);
                                             }
                                         } : undefined}
                                     />
@@ -476,7 +465,8 @@ export default function CodeEditor({ selectedCodeUuid }: { selectedCodeUuid?: st
                     onMount={monacoMount}
                     onChange={code => {
                         if (currentCode && code !== undefined) {
-                            editor.updateCode(codes[0].uuid, { code });
+                            // Update code directly in state (mutable reference)
+                            currentCode.code = code;
                         }
                     }}
                 />
