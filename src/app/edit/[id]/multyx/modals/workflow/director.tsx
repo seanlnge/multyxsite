@@ -3,8 +3,8 @@
 import { Button } from "~/app/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/app/components/ui/select";
 import { Trash2 } from "lucide-react";
-import type { WorkspaceNode } from "../reducer/types";
-import { useEditor } from "../reducer/provider";
+import type { WorkspaceNode } from "../../reducer/types";
+import { useEditor } from "../../reducer/provider";
 
 export default function DirectorModal({ node }: { node: WorkspaceNode<"director"> }) {
     const { editor, state } = useEditor();

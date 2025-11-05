@@ -3,9 +3,9 @@
 import { Button } from "~/app/components/ui/button";
 import { Input } from "~/app/components/ui/input";
 import { Trash2 } from "lucide-react";
-import type { WorkspaceNode } from "../reducer/types";
-import { useEditor } from "../reducer/provider";
-import CodeEditor from "../code/code";
+import type { WorkspaceNode } from "../../reducer/types";
+import { useEditor } from "../../reducer/provider";
+import CodeEditor from "../../code/code";
 
 export default function ScriptModal({ node }: { node: WorkspaceNode<"script"> }) {
     const { editor } = useEditor();

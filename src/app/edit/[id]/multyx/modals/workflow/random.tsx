@@ -25,7 +25,7 @@ import {
 } from "~/app/components/ui/select";
 import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
 import Link from "next/link";
-import { isWorkflowNodeType } from "../utils";
+import { isWorkflowNodeType } from "../../utils";
 
 export default function RandomModal({ node }: { node: WorkspaceNode<"random"> }) {
     const { state, editor } = useEditor();

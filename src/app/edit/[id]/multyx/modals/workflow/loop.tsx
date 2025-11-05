@@ -4,8 +4,8 @@ import { useState, useMemo } from "react";
 import { Button } from "~/app/components/ui/button";
 import { Input } from "~/app/components/ui/input";
 import { Trash2 } from "lucide-react";
-import type { WorkspaceNode } from "../reducer/types";
-import { useEditor } from "../reducer/provider";
+import type { WorkspaceNode } from "../../reducer/types";
+import { useEditor } from "../../reducer/provider";
 import SingleLineCodeEditor from "~/app/components/editor/SingleLineCodeEditor";
 
 export default function LoopModal({ node }: { node: WorkspaceNode<"loop"> }) {

@@ -69,9 +69,10 @@ export type EditorState = {
     gameId: number;
 
     nodes: Record<string, WorkspaceNode>;
-    codes: Record<string, WorkspaceCode>; // uuid to code (only for function nodes)
+    codes: Record<string, WorkspaceCode>; // uuid to code
 
     currentNode: WorkspaceNode | undefined; // the active node
+    activeComponentId: string | undefined;
 
     tabs: Record<string, Tab>; // tabId to Tab
     activeTab: string; // the active tab ID
@@ -124,7 +125,8 @@ export type EditorStateAPI = {
     updateCode: (codeUuid: string, code: RecursivePartial<WorkspaceCode>) => void;
     updateNodeName: (nodeId: string, nodeName: string) => void;
 
-    // Code actions (only for function nodes)
+    // Code actions
+    openCode: (codeUuid: string) => void;
     load: (codeUuid: string, callback?: () => void) => Promise<void>;
     
     // Camera actions
@@ -187,7 +189,8 @@ export type EditorAction =
     | { type: "clearChanges" }
     | { type: "markSaved" }
     | { type: "initializeNodeHashes" }
-
+    
+    | { type: "openCode"; payload: string }
     | { type: "addCodeUpdate"; payload: string }
     | { type: "clearCodeUpdates" }
 

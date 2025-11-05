@@ -92,7 +92,6 @@ export const workspaceRouter = createTRPCRouter({
                     }
 
                     // Add code UUIDs to the set
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-argument
                     GetAllCodes(node as WorkspaceNode).forEach(code => codesSet.add(code));
                 } catch (error) {
                     errors.push(`Failed to process node addition ${node.nodeId}: ${String(error)}`);
@@ -112,8 +111,7 @@ export const workspaceRouter = createTRPCRouter({
                     await ctx.db.delete(workspaceNodes).where(eq(workspaceNodes.nodeId, nodeId));
 
                     // Remove code UUIDs from set
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-argument
-                    GetAllCodes(existingNode as any).forEach(code => codesSet.delete(code));
+                    GetAllCodes(existingNode as WorkspaceNode).forEach(code => codesSet.delete(code));
                 } catch (error) {
                     errors.push(`Failed to process node deletion ${nodeId}: ${String(error)}`);
                 }

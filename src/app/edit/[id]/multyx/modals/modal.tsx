@@ -1,23 +1,23 @@
 import type { WorkspaceNode } from "../reducer/types";
-import FunctionModal from "./function";
-import TeamModal from "./team";
-import StateModal from "./state";
-import TriggerModal from "./trigger";
-import DisplayModal from "./display";
-import CanvasModal from "./canvas";
-import TextModal from "./text";
-import ButtonModal from "./button";
-import ImageModal from "./image";
-import BoxModal from "./box";
-import InputModal from "./input";
-import SignalModal from "./signal";
-import RaceModal from "./race";
-import SwitchModal from "./switch";
-import CallModal from "./call";
-import ActionModal from "./action";
+import FunctionModal from "./basis/function";
+import TeamModal from "./basis/team";
+import StateModal from "./basis/state";
+import TriggerModal from "./workflow/trigger";
+import DisplayModal from "./display/display";
+import CanvasModal from "./display/canvas";
+import TextModal from "./display/text";
+import ButtonModal from "./display/button";
+import ImageModal from "./display/image";
+import BoxModal from "./display/box";
+import InputModal from "./display/input";
+import SignalModal from "./workflow/signal";
+import RaceModal from "./workflow/race";
+import SwitchModal from "./workflow/switch";
+import CallModal from "./workflow/call";
+import ActionModal from "./workflow/action";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
-import ClientModal from "./client";
-import MultyxModal from "./multyx";
+import ClientModal from "./basis/client";
+import MultyxModal from "./basis/multyx";
 
 export default function Modal({ node, multyx }: { node?: WorkspaceNode, multyx?: boolean }) {
     return (

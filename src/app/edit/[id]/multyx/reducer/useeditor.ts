@@ -443,9 +443,17 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             return { 
                 ...state, 
                 currentNode: node,
+                activeComponentId: nodeId,
             };
         }
-        
+
+        case "openCode": {
+            const codeUuid = action.payload;
+            const code = state.codes[codeUuid];
+            if (!code) return { ...state, error: "Code not found" };
+
+            return { ...state, activeComponentId: codeUuid };
+        }
         
         case "closeNode": {
             const nodeId = action.payload;
@@ -841,9 +849,14 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
 
         case "updateCode": {
             const { codeUuid, code } = action.payload;
-            if (!state.codes[codeUuid]) return state;
-            state.codes[codeUuid] = { ...state.codes[codeUuid], ...code };
-            return { ...state };
+            const updatedCodes = { ...state.codes };
+            if (updatedCodes[codeUuid]) {
+                updatedCodes[codeUuid] = { ...updatedCodes[codeUuid], ...code };
+            } else {
+                // Allow adding new codes
+                updatedCodes[codeUuid] = code as WorkspaceCode;
+            }
+            return { ...state, codes: updatedCodes };
         }
         
         case "addNodeToWorkflow": {
@@ -983,7 +996,9 @@ export function useEditorState(
         gameId,
         nodes: parsedNodes,
         codes: parsedCodes,
+
         currentNode: undefined,
+        activeComponentId: undefined,
 
         tabs,
         pinnedTabIds: [],
@@ -1076,7 +1091,7 @@ export function useEditorState(
         removeCaseNode: (caseNodeId: string, parentNodeId: string) =>
             dispatch({ type: "removeCaseNode", payload: { caseNodeId, parentNodeId } }),
         
-        // Load code asynchronously (only for function nodes)
+        // Load code asynchronously
         load: async (codeUuid: string, callback?: () => void): Promise<void> => {
             const currentState = stateRef.current;
             const codeObject = currentState.codes[codeUuid];
@@ -1101,6 +1116,7 @@ export function useEditorState(
                 dispatch({ type: "error", payload: "Failed to load file" });
             }
         },
+        openCode: (codeUuid: string) => dispatch({ type: "openCode", payload: codeUuid }),
 
         updateNodeName: (nodeId: string, nodeName: string) => 
             dispatch({ type: "updateNodeName", payload: { nodeId, nodeName } }),

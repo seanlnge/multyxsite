@@ -261,14 +261,12 @@ export function MainEditor() {
                         )}
                         
                         <div className="flex-1 min-h-0 bg-m-white dark:bg-slate-900 overflow-hidden">
-                            {state.currentNode ? (
-                                (state.currentNode.nodeType === "function" || state.currentNode.nodeType === "state" || state.currentNode.nodeType === "script") ? (
-                                    <CodeEditor selectedCodeUuid={selectedCodeUuid} />
-                                ) : (
-                                    <ScrollArea className="h-full w-full">
-                                        <ModalContent node={state.currentNode} />
-                                    </ScrollArea>
-                                )
+                            {state.activeComponentId && state.codes[state.activeComponentId] ? (
+                                <CodeEditor selectedCodeUuid={state.activeComponentId} />
+                            ) : state.currentNode ? (
+                                <ScrollArea className="h-full w-full">
+                                    <ModalContent node={state.currentNode} />
+                                </ScrollArea>
                             ) : (
                                 <div className="flex-1 flex items-center h-full justify-center bg-gradient-to-br from-purple-50/30 to-white dark:from-purple-950/10 dark:to-slate-800">
                                     <div className="text-center p-8">

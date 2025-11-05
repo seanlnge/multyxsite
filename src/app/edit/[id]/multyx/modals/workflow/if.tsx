@@ -2,8 +2,8 @@
 
 import { Button } from "~/app/components/ui/button";
 import { Trash2 } from "lucide-react";
-import type { WorkspaceNode } from "../reducer/types";
-import { useEditor } from "../reducer/provider";
+import type { WorkspaceNode } from "../../reducer/types";
+import { useEditor } from "../../reducer/provider";
 import SingleLineCodeEditor from "~/app/components/editor/SingleLineCodeEditor";
 
 export default function IfModal({ node }: { node: WorkspaceNode<"if"> }) {

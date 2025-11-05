@@ -19,7 +19,7 @@ import {
 } from "~/app/components/ui/alert-dialog";
 import { useState } from "react";
 import SingleLineCodeEditor from "~/app/components/editor/SingleLineCodeEditor";
-import { isWorkflowNodeType } from "../utils";
+import { isWorkflowNodeType } from "../../utils";
 
 export default function SwitchModal({ node }: { node: WorkspaceNode<"switch"> }) {
     const { editor, state } = useEditor();
