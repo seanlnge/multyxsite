@@ -15,6 +15,8 @@ import {
     DropdownMenuTrigger,
 } from "~/app/components/ui/dropdown-menu";
 import { Checkbox } from "~/app/components/ui/checkbox";
+import { Spinner } from "~/app/components/ui/spinner";
+import { useDarkMode } from "~/app/components/hooks/use-darkmode";
 import { useEditor } from "../reducer/provider";
 import { ScopeItem, BuildDeclarationString } from "./scope";
 import { AddScopeItemsDialog } from "./addscope";
@@ -191,10 +193,33 @@ export function setupMultyxMonaco(
 export default function CodeEditor({ selectedCodeUuid }: { selectedCodeUuid: string }) {
     const { state, editor } = useEditor();
     const darkModeRef = useRef(false); // Theme of the editor
+    const isDarkMode = useDarkMode();
     const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
     const monacoRef = useRef<Monaco | null>(null);
     const [scopeItems, setScopeItems] = useState<ScopeItem[]>([]);
     const [addNodesDialogOpen, setAddNodesDialogOpen] = useState(false);
+
+    // Helper function to get the current code, handling both direct lookup and currentNode lookup
+    const getCurrentCode = (): WorkspaceCode | null => {
+        // If selectedCodeUuid is provided, try to get it directly from state.codes first
+        if (selectedCodeUuid && state.codes[selectedCodeUuid]) {
+            return state.codes[selectedCodeUuid];
+        }
+        
+        // Otherwise, try to get codes from currentNode
+        if (state.currentNode) {
+            const codes = getAllCodes(state.currentNode);
+            if (selectedCodeUuid) {
+                const selectedCode = codes.find(c => c.uuid === selectedCodeUuid);
+                if (selectedCode) return state.codes[selectedCode.uuid] ?? null;
+            }
+            if (codes.length > 0) {
+                return state.codes[codes[0].uuid] ?? null;
+            }
+        }
+        
+        return null;
+    };
 
     // Update the theme when the user toggles dark mode
     useEffect(() => {
@@ -209,6 +234,13 @@ export default function CodeEditor({ selectedCodeUuid }: { selectedCodeUuid: str
 
     // When file is changing, update the current code and scope items
     useEffect(() => {
+        // If a specific code is selected, check if it needs to be loaded
+        if (selectedCodeUuid && state.codes[selectedCodeUuid]?.code === null) {
+            editor.load(selectedCodeUuid);
+            return;
+        }
+
+        // Otherwise, if currentNode is set, check codes from that node
         if(!state.currentNode) {
             setScopeItems([]);
             return;
@@ -223,31 +255,24 @@ export default function CodeEditor({ selectedCodeUuid }: { selectedCodeUuid: str
         if (selectedCode && state.codes[selectedCode.uuid]?.code === null) {
             editor.load(selectedCode.uuid);
         }
-    }, [state.currentNode, editor, selectedCodeUuid]);
+    }, [state.currentNode, editor, selectedCodeUuid, state.codes]);
     
     // When the code changes, update the scope items
     const params = (state.currentNode as WorkspaceNode<"function">)?.node?.parameters;
     useEffect(() => {
-        if(!state.currentNode) return;
-
-        const codes = getAllCodes(state.currentNode);
-        if (codes.length === 0) return;
-
-        // Use the selected code if available, otherwise use the first one
-        let codeToUse = codes[0];
-        if (selectedCodeUuid) {
-            const selectedCode = codes.find(c => c.uuid === selectedCodeUuid);
-            if (selectedCode) codeToUse = selectedCode;
-        }
+        const currentCode = getCurrentCode();
         
-        if (!codeToUse) return;
+        if (!currentCode) {
+            setScopeItems([]);
+            return;
+        }
 
         setScopeItems(GenerateScopeItems(
-            codeToUse.uuid,
+            currentCode.uuid,
             state.nodes
         ));
 
-    }, [state.nodes, state.currentNode, params, selectedCodeUuid]);
+    }, [state.nodes, state.currentNode, params, selectedCodeUuid, state.codes]);
 
     // Create a dependency that captures schema content of all scoped nodes
     const scopedNodeSchemas = useMemo(() => {
@@ -287,33 +312,21 @@ export default function CodeEditor({ selectedCodeUuid }: { selectedCodeUuid: str
 
     // Update TypeScript diagnostics when async setting changes
     useEffect(() => {
-        if(!monacoRef.current || !state.currentNode) return;
+        if(!monacoRef.current) return;
 
-        const codes = getAllCodes(state.currentNode);
-        if (codes.length === 0) return;
-
-        const firstCode = codes[0];
-        if (!firstCode || state.codes[firstCode.uuid]?.language !== "ts") return;
+        const currentCode = getCurrentCode();
+        if (!currentCode || currentCode.language !== "ts") return;
 
         const ignoreCodes = [1108]; // "return outside function" error
-        if(state.codes[firstCode.uuid]?.async) {
+        if(currentCode.async) {
             ignoreCodes.push(1375, 1378); // "await expressions are only allowed within async functions"
         }
         monacoRef.current.languages.typescript.typescriptDefaults.setDiagnosticsOptions({ diagnosticCodesToIgnore: ignoreCodes });
-    }, [state.currentNode, state.codes]);
+    }, [state.currentNode, state.codes, selectedCodeUuid]);
 
     // When the editor is mounted, add multyx autofill and type definitions
     const monacoMount = (editor: editor.IStandaloneCodeEditor, monaco: Monaco) => {
-        // Get the current code from the current node
-        const codes = state.currentNode ? getAllCodes(state.currentNode) : [];
-        let currentCode = null;
-        if (selectedCodeUuid) {
-            const selectedCode = codes.find(c => c.uuid === selectedCodeUuid);
-            currentCode = selectedCode ? state.codes[selectedCode.uuid] : null;
-        }
-        if (!currentCode && codes.length > 0) {
-            currentCode = state.codes[codes[0].uuid];
-        }
+        const currentCode = getCurrentCode();
 
         // Ignore specific TypeScript errors based on code settings
         if(currentCode?.language == "ts") {
@@ -338,8 +351,9 @@ export default function CodeEditor({ selectedCodeUuid }: { selectedCodeUuid: str
             setupMultyxMarkerFilter(editor, monaco);
         }
         
-        if(codes.length > 0) setScopeItems(GenerateScopeItems(
-            codes[0].uuid,
+        const codeForScope = getCurrentCode();
+        if(codeForScope) setScopeItems(GenerateScopeItems(
+            codeForScope.uuid,
             state.nodes
         ));
     }
@@ -366,27 +380,16 @@ export default function CodeEditor({ selectedCodeUuid }: { selectedCodeUuid: str
                                 className="flex items-center justify-between cursor-pointer"
                                 onClick={(e) => {
                                     e.preventDefault();
-                                    const codes = state.currentNode ? getAllCodes(state.currentNode) : [];
-                                    if (codes.length > 0) {
-                                        const firstCode = codes[0];
-                                        const currentCode = state.codes[firstCode.uuid];
-                                        if (currentCode) {
-                                            // Update code directly in state (mutable reference)
-                                            currentCode.async = !currentCode.async;
-                                        }
+                                    const currentCode = getCurrentCode();
+                                    if (currentCode) {
+                                        // Update code directly in state (mutable reference)
+                                        currentCode.async = !currentCode.async;
                                     }
                                 }}
                             >
                                 <span>Async</span>
                                 <Checkbox 
-                                    checked={(() => {
-                                        const codes = state.currentNode ? getAllCodes(state.currentNode) : [];
-                                        if (codes.length > 0) {
-                                            const currentCode = state.codes[codes[0].uuid];
-                                            return currentCode?.async ?? false;
-                                        }
-                                        return false;
-                                    })()}
+                                    checked={getCurrentCode()?.async ?? false}
                                 />
                             </DropdownMenuItem>
                         </DropdownMenuContent>
@@ -399,8 +402,7 @@ export default function CodeEditor({ selectedCodeUuid }: { selectedCodeUuid: str
                         {
                             scopeItems.map((scopeItem, index) => {
                                 // Get current code to check references
-                                const codes = state.currentNode ? getAllCodes(state.currentNode) : [];
-                                const currentCode = codes.length > 0 ? state.codes[codes[0].uuid] : null;
+                                const currentCode = getCurrentCode();
                                 
                                 // Check if this item is removable (has uuid and is in references)
                                 const isRemovable = Boolean(scopeItem.uuid && currentCode?.references?.includes(scopeItem.uuid));
@@ -440,15 +442,16 @@ export default function CodeEditor({ selectedCodeUuid }: { selectedCodeUuid: str
 
         {/* Display the code editor */}
         {(() => {
-            const codes = state.currentNode ? getAllCodes(state.currentNode) : [];
-            // If selectedCodeUuid is provided, use that; otherwise use the first code
-            let currentCode = null;
-            if (selectedCodeUuid) {
-                const selectedCode = codes.find(c => c.uuid === selectedCodeUuid);
-                currentCode = selectedCode ? state.codes[selectedCode.uuid] : null;
-            }
-            if (!currentCode && codes.length > 0) {
-                currentCode = state.codes[codes[0].uuid];
+            const currentCode = getCurrentCode();
+            const isCodeLoading = currentCode && currentCode.code === null && selectedCodeUuid === state.activeComponentId;
+            
+            // Show loading spinner if code is loading and this is the active component
+            if (isCodeLoading) {
+                return (
+                    <div className={`flex-1 w-full h-full flex items-center justify-center ${isDarkMode ? "bg-m-primary-blueshift" : "bg-white"}`}>
+                        <Spinner size={48} className="text-m-primary" />
+                    </div>
+                );
             }
             
             return currentCode ? (

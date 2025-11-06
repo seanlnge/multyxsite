@@ -815,7 +815,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 if (code.code !== null) {
                     const hash = createCodeHash(code.code);
                     codeHashes.set(code.uuid, hash);
-                }
+        }
             });
             
             return {
@@ -844,7 +844,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             
             return { ...state };
         }
-
+        
         case "addDisplayAction": {
             const { nodeId, actionName, openEditor = true } = action.payload;
             const node = state.nodes[nodeId];

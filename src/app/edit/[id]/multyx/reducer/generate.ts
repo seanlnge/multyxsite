@@ -20,9 +20,10 @@ export function createDisplayActionCode(
     actionName: string,
     codeUuid: string
 ): WorkspaceCode {
+    const defaultCode = `// ${nodeName}.${actionName}\n// Add your ${actionName} handler here\n\n`;
     return {
-        code: null,
-        initialCode: null,
+        code: defaultCode,
+        initialCode: defaultCode,
         url: "",
         uuid: codeUuid,
         fromNode: nodeId,

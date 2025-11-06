@@ -4,7 +4,7 @@ import { createContext, useContext } from "react";
 import type { ReactNode } from "react";
 import type { EditorState, EditorStateAPI, WorkspaceCode, WorkspaceNode, Tab } from "./types";
 import { useEditorState } from "./useeditor";
-import { isNodeType } from "../utils";
+import { isNodeType, isDisplayNodeType } from "../utils";
 
 // Context for the editor state
 type EditorContextType = {
@@ -30,32 +30,64 @@ export function ClientEditorProvider({
         return acc;
     }, {} as Record<string, WorkspaceNode>) ?? {};
 
-    // Parse codes for function and state nodes
+    // Parse codes for function, state, and display action nodes
     const parsedCodes = Object.entries(codes).reduce((acc: Record<string, WorkspaceCode>, [uuid, url]) => {
-        const fromNode = Object.keys(parsedNodes).find(nodeId => {
+        // Try to find the code in function or state nodes first
+        let fromNode = Object.keys(parsedNodes).find(nodeId => {
             const node = parsedNodes[nodeId];
             if (!node || (!isNodeType(node, "function") && !isNodeType(node, "state"))) return false;
             return node.node.code.uuid === uuid;
         });
 
-        if(!fromNode) return acc;
+        if (fromNode) {
+            const node = parsedNodes[fromNode]!;
+            const codeObject = isNodeType(node, "function") ? node.node.code : isNodeType(node, "state") ? node.node.code : undefined;
+            if (codeObject) {
+                acc[uuid] = {
+                    code: null,
+                    initialCode: null,
+                    url: url,
+                    uuid: uuid,
+                    fromNode: fromNode,
+                    language: codeObject?.language ?? "ts",
+                    persistent: false,
+                    codeName: node.nodeName,
+                    references: codeObject?.references ?? [],
+                    async: codeObject?.async ?? false
+                };
+                return acc;
+            }
+        }
 
-        const node = parsedNodes[fromNode]!;
-        const codeObject = isNodeType(node, "function") ? node.node.code : isNodeType(node, "state") ? node.node.code : undefined;
-        if(!codeObject) return acc;
-        
-        acc[uuid] = {
-            code: null,
-            initialCode: null,
-            url: url,
-            uuid: uuid,
-            fromNode: fromNode,
-            language: codeObject?.language ?? "ts",
-            persistent: false,
-            codeName: node.nodeName,
-            references: codeObject?.references ?? [],
-            async: codeObject?.async ?? false
-        };
+        // Try to find the code in display action nodes
+        for (const nodeId of Object.keys(parsedNodes)) {
+            const node = parsedNodes[nodeId];
+            if (!node || !isDisplayNodeType(node.nodeType)) continue;
+            
+            const actions = (node.node as any).actions;
+            if (!actions) continue;
+
+            // Check each action to see if it matches the uuid
+            for (const [actionName, action] of Object.entries(actions)) {
+                if (action && typeof action === 'object' && 'uuid' in action && (action as { uuid: string }).uuid === uuid) {
+                    const actionCode = action as { uuid: string; references?: string[]; language?: "ts" | "js" | "html" | "css"; async?: boolean };
+                    acc[uuid] = {
+                        code: null,
+                        initialCode: null,
+                        url: url,
+                        uuid: uuid,
+                        fromNode: nodeId,
+                        language: (actionCode?.language ?? "ts") as "ts" | "js" | "html" | "css",
+                        persistent: false,
+                        codeName: `${node.nodeName}.${actionName}`,
+                        references: actionCode?.references ?? [],
+                        async: actionCode?.async ?? false
+                    };
+                    return acc;
+                }
+            }
+        }
+
         return acc;
     }, {} as Record<string, WorkspaceCode>);
 

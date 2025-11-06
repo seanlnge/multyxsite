@@ -27,22 +27,3 @@ export const WorkspaceNodeSchema = z.union([
 export type WorkspaceNode<T extends WorkspaceNodeType = WorkspaceNodeType> = Extract<z.infer<typeof WorkspaceNodeSchema>, { nodeType: T }>;
 export type WorkspaceNodeType = z.infer<typeof WorkspaceNodeSchema>["nodeType"];
 export const WorkspaceNodeTypeList = [...BasisNodeTypes, ...DisplayNodeTypes, ...WorkflowNodeTypes] as const;
-
-export function GetAllCodes(node: WorkspaceNode): string[] {
-    if(node.nodeType == "function" && "code" in node.node) {
-        const functionNode = node.node as WorkspaceFunction;
-        return [functionNode.code.uuid];
-    } else if(node.nodeType == "state" && "code" in node.node) {
-        const stateNode = node.node as WorkspaceState;
-        return [stateNode.code.uuid];
-    } else if(node.nodeType == "script" && "code" in node.node) {
-        const scriptNode = node.node as WorkspaceScript;
-        return [scriptNode.code.uuid];
-    } else if(isDisplayNodeType(node.nodeType)) {
-        if(node.nodeType == "display") return [];
-        const displayNode = (node as WorkspaceNode<Exclude<DisplayNodeType, "display">>).node;
-        return Object.values(displayNode.actions ?? {}).map(action => action.uuid);
-    }
-
-    return [];
-}

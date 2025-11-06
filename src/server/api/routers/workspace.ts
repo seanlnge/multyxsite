@@ -9,7 +9,7 @@ import {
 import { workspaceNodes, workspaces } from "~/server/db/schema";
 import { TRPCError } from "@trpc/server";
 import { aws } from "~/server/aws";
-import { WorkspaceNodeSchema, GetAllCodes, WorkspaceNode } from "~/server/workspace/nodes";
+import { WorkspaceNodeSchema } from "~/server/workspace/nodes";
 
 export const workspaceRouter = createTRPCRouter({
     get: protectedProcedure
@@ -64,6 +64,11 @@ export const workspaceRouter = createTRPCRouter({
             const codesSet = new Set(workspace.codes);
             const errors: string[] = [];
 
+            // Add all code updates to the codes set
+            for (const codeUuid of input.codeUpdates) {
+                codesSet.add(codeUuid);
+            }
+
             // Process additions - check if node exists in DB
             for (const node of input.additions) {
                 try {
@@ -90,9 +95,6 @@ export const workspaceRouter = createTRPCRouter({
                             node: node.node,
                         });
                     }
-
-                    // Add code UUIDs to the set
-                    GetAllCodes(node as WorkspaceNode).forEach(code => codesSet.add(code));
                 } catch (error) {
                     errors.push(`Failed to process node addition ${node.nodeId}: ${String(error)}`);
                 }
@@ -109,9 +111,6 @@ export const workspaceRouter = createTRPCRouter({
 
                     // Delete node from DB
                     await ctx.db.delete(workspaceNodes).where(eq(workspaceNodes.nodeId, nodeId));
-
-                    // Remove code UUIDs from set
-                    GetAllCodes(existingNode as WorkspaceNode).forEach(code => codesSet.delete(code));
                 } catch (error) {
                     errors.push(`Failed to process node deletion ${nodeId}: ${String(error)}`);
                 }
