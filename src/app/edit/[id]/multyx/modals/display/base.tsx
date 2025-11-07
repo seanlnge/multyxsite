@@ -166,19 +166,22 @@ export default function BaseDisplayModal({
                 <div className="flex gap-1 w-[180px]">
                     <Input
                         type="number"
-                        value={numValue}
-                        onChange={(e) => onUpdate(`${e.target.value}${unit}`)}
+                        defaultValue={numValue}
+                        onBlur={(e) => onUpdate(`${e.target.value}${unit}`)}
                         className="flex-1"
+                        key={`${value}-input`}
                     />
-                    <Select value={unit} onValueChange={(newUnit) => onUpdate(`${numValue}${newUnit}`)}>
-                        <SelectTrigger className="w-[60px]">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="px">px</SelectItem>
-                            <SelectItem value="%">%</SelectItem>
-                        </SelectContent>
-                    </Select>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="w-[50px] px-2 bg-white dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100 dark:hover:bg-gray-700"
+                        onClick={() => {
+                            const newUnit = unit === 'px' ? '%' : 'px';
+                            onUpdate(`${numValue}${newUnit}`);
+                        }}
+                    >
+                        {unit}
+                    </Button>
                 </div>
             );
         }
@@ -187,9 +190,10 @@ export default function BaseDisplayModal({
             return (
                 <Input
                     type="number"
-                    value={value}
-                    onChange={(e) => onUpdate(parseFloat(e.target.value) || 0)}
+                    defaultValue={value}
+                    onBlur={(e) => onUpdate(parseFloat(e.target.value) || 0)}
                     className="w-[180px]"
+                    key={`${value}-number`}
                 />
             );
         }
@@ -198,9 +202,10 @@ export default function BaseDisplayModal({
         return (
             <Input
                 type="text"
-                value={value || ''}
-                onChange={(e) => onUpdate(e.target.value)}
+                defaultValue={value || ''}
+                onBlur={(e) => onUpdate(e.target.value)}
                 className="w-[180px]"
+                key={`${value}-text`}
             />
         );
     };
@@ -221,6 +226,124 @@ export default function BaseDisplayModal({
             topLevelStyleKeys.push(key);
         }
     });
+
+    // Helper to render simplified style sections
+    const renderStyleSection = (sectionKey: string, sectionData: any) => {
+        if (sectionKey === 'border') {
+            return (
+                <div className="space-y-3">
+                    {sectionData.color && (
+                        <div className="flex items-center justify-between">
+                            <span className="text-sm font-medium">Color</span>
+                            {renderFieldInput('color', sectionData.color, (newValue) => {
+                                editor.updateNode(node.nodeId, {
+                                    node: { style: { border: { color: newValue } } }
+                                });
+                            })}
+                        </div>
+                    )}
+                    {sectionData.width !== undefined && (
+                        <div className="flex items-center justify-between">
+                            <span className="text-sm font-medium">Width</span>
+                            {renderFieldInput('width', sectionData.width, (newValue) => {
+                                editor.updateNode(node.nodeId, {
+                                    node: { style: { border: { width: newValue } } }
+                                });
+                            })}
+                        </div>
+                    )}
+                    {sectionData.radius !== undefined && (
+                        <div className="flex items-center justify-between">
+                            <span className="text-sm font-medium">Radius</span>
+                            {renderFieldInput('radius', sectionData.radius, (newValue) => {
+                                editor.updateNode(node.nodeId, {
+                                    node: { style: { border: { radius: newValue } } }
+                                });
+                            })}
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        if (sectionKey === 'background') {
+            return (
+                <div className="space-y-3">
+                    {sectionData.color && (
+                        <div className="flex items-center justify-between">
+                            <span className="text-sm font-medium">Color</span>
+                            {renderFieldInput('color', sectionData.color, (newValue) => {
+                                editor.updateNode(node.nodeId, {
+                                    node: { style: { background: { color: newValue } } }
+                                });
+                            })}
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        if (sectionKey === 'text') {
+            return (
+                <div className="space-y-3">
+                    {sectionData.color && (
+                        <div className="flex items-center justify-between">
+                            <span className="text-sm font-medium">Color</span>
+                            {renderFieldInput('color', sectionData.color, (newValue) => {
+                                editor.updateNode(node.nodeId, {
+                                    node: { style: { text: { color: newValue } } }
+                                });
+                            })}
+                        </div>
+                    )}
+                    {sectionData.size !== undefined && (
+                        <div className="flex items-center justify-between">
+                            <span className="text-sm font-medium">Size</span>
+                            {renderFieldInput('size', sectionData.size, (newValue) => {
+                                editor.updateNode(node.nodeId, {
+                                    node: { style: { text: { size: newValue } } }
+                                });
+                            })}
+                        </div>
+                    )}
+                    {sectionData.align && (
+                        <div className="flex items-center justify-between">
+                            <span className="text-sm font-medium">Align</span>
+                            {renderFieldInput('align', sectionData.align, (newValue) => {
+                                editor.updateNode(node.nodeId, {
+                                    node: { style: { text: { align: newValue } } }
+                                });
+                            })}
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        // Default rendering for other sections
+        return (
+            <div className="flex flex-col gap-3">
+                {Object.entries(sectionData).map(([fieldName, value]) => (
+                    <div key={fieldName} className="flex items-center justify-between">
+                        <span className="text-sm font-medium capitalize">
+                            {fieldName.replace(/([A-Z])/g, ' $1').trim()}
+                        </span>
+                        {renderFieldInput(fieldName, value, (newValue) => {
+                            editor.updateNode(node.nodeId, {
+                                node: {
+                                    style: {
+                                        [sectionKey]: {
+                                            [fieldName]: newValue
+                                        }
+                                    }
+                                }
+                            });
+                        })}
+                    </div>
+                ))}
+            </div>
+        );
+    };
     
     return (
         <div>
@@ -274,22 +397,24 @@ export default function BaseDisplayModal({
                         <AccordionTrigger className="font-semibold text-lg">Position</AccordionTrigger>
                         <AccordionContent>
                             <div className="flex flex-col gap-3">
-                                {Object.entries(node.node.position).map(([fieldName, value]) => (
-                                    <div key={fieldName} className="flex items-center justify-between">
-                                        <span className="text-sm font-medium capitalize">
-                                            {fieldName.replace(/([A-Z])/g, ' $1').trim()}
-                                        </span>
-                                        {renderFieldInput(fieldName, value, (newValue) => {
-                                            editor.updateNode(node.nodeId, {
-                                                node: {
-                                                    position: {
-                                                        [fieldName]: newValue
+                                {Object.entries(node.node.position)
+                                    .filter(([fieldName]) => !['opacity', 'scale'].includes(fieldName))
+                                    .map(([fieldName, value]) => (
+                                        <div key={fieldName} className="flex items-center justify-between">
+                                            <span className="text-sm font-medium capitalize">
+                                                {fieldName.replace(/([A-Z])/g, ' $1').trim()}
+                                            </span>
+                                            {renderFieldInput(fieldName, value, (newValue) => {
+                                                editor.updateNode(node.nodeId, {
+                                                    node: {
+                                                        position: {
+                                                            [fieldName]: newValue
+                                                        }
                                                     }
-                                                }
-                                            });
-                                        })}
-                                    </div>
-                                ))}
+                                                });
+                                            })}
+                                        </div>
+                                    ))}
                             </div>
                         </AccordionContent>
                     </AccordionItem>
@@ -308,35 +433,20 @@ export default function BaseDisplayModal({
                             >
                                 {nestedStyleKeys.map((nestedKey) => (
                                     <AccordionItem key={nestedKey} value={nestedKey}>
-                                        <AccordionTrigger className="text-sm capitalize">{nestedKey}</AccordionTrigger>
-                                        <AccordionContent>
-                                            <div className="flex flex-col gap-3">
-                                                {Object.entries(style[nestedKey] as any).map(([fieldName, value]) => (
-                                                    <div key={fieldName} className="flex items-center justify-between">
-                                                        <span className="text-sm font-medium capitalize">
-                                                            {fieldName.replace(/([A-Z])/g, ' $1').trim()}
-                                                        </span>
-                                                        {renderFieldInput(fieldName, value, (newValue) => {
-                                                            editor.updateNode(node.nodeId, {
-                                                                node: {
-                                                                    style: {
-                                                                        [nestedKey]: {
-                                                                            [fieldName]: newValue
-                                                                        }
-                                                                    }
-                                                                }
-                                                            });
-                                                        })}
-                                                    </div>
-                                                ))}
-                                            </div>
+                                        <AccordionTrigger className="text-sm capitalize hover:no-underline">
+                                            <span className="font-medium">{nestedKey}</span>
+                                        </AccordionTrigger>
+                                        <AccordionContent className="pt-2">
+                                            {renderStyleSection(nestedKey, style[nestedKey])}
                                         </AccordionContent>
                                     </AccordionItem>
                                 ))}
                                 {topLevelStyleKeys.length > 0 && (
                                     <AccordionItem value="general">
-                                        <AccordionTrigger className="text-sm">General</AccordionTrigger>
-                                        <AccordionContent>
+                                        <AccordionTrigger className="text-sm hover:no-underline">
+                                            <span className="font-medium">General</span>
+                                        </AccordionTrigger>
+                                        <AccordionContent className="pt-2">
                                             <div className="flex flex-col gap-3">
                                                 {topLevelStyleKeys.map((fieldName) => (
                                                     <div key={fieldName} className="flex items-center justify-between">
@@ -364,17 +474,30 @@ export default function BaseDisplayModal({
 
                     {/* Actions Accordion */}
                     <AccordionItem value="actions">
-                        <AccordionTrigger className="font-semibold text-lg">Actions</AccordionTrigger>
+                        <div className="flex items-center">
+                            <AccordionTrigger className="font-semibold text-lg flex-1">
+                                Actions
+                            </AccordionTrigger>
+                            <Button 
+                                variant="ghost" 
+                                size="sm"
+                                className="h-7 px-2 mr-4 hover:bg-blue-50 dark:hover:bg-blue-950/30"
+                                onClick={() => setIsAddActionDialogOpen(true)}
+                            >
+                                <Plus className="w-3 h-3 mr-1" />
+                                Add
+                            </Button>
+                        </div>
                         <AccordionContent>
                             <div className="flex flex-col gap-2">
                                 {Object.entries(actions).filter(([_, actionValue]) => actionValue).length === 0 ? (
-                                    <div className="text-sm text-gray-500 italic">No actions defined</div>
+                                    <div className="text-sm text-gray-500 dark:text-gray-400 italic">No actions defined</div>
                                 ) : (
                                     Object.entries(actions)
                                         .filter(([_, actionValue]) => actionValue)
                                         .map(([actionName]) => (
-                                            <div key={actionName} className="flex items-center justify-between p-2 rounded-sm border bg-m-primary-shallow/20 border-m-primary-light/50">
-                                                <span className="text-sm font-medium">{actionName}</span>
+                                            <div key={actionName} className="flex items-center justify-between p-3 rounded-md border bg-blue-50 border-blue-200 dark:bg-blue-950/30 dark:border-blue-800/50">
+                                                <span className="text-sm font-medium text-gray-900 dark:text-gray-100">{actionName}</span>
                                                 <div className="flex gap-1">
                                                     <Button 
                                                         variant="ghost" 
@@ -382,7 +505,7 @@ export default function BaseDisplayModal({
                                                         className="hover:bg-blue-500/10 h-8 w-8"
                                                         onClick={() => openActionCode(actionName)}
                                                     >
-                                                        <Pencil className="w-4 h-4 text-blue-500" />
+                                                        <Pencil className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                                                     </Button>
                                                     <AlertDialog>
                                                         <AlertDialogTrigger asChild>
@@ -391,7 +514,7 @@ export default function BaseDisplayModal({
                                                                 size="icon" 
                                                                 className="hover:bg-red-500/10 h-8 w-8"
                                                             >
-                                                                <Trash2 className="w-4 h-4 text-red-500" />
+                                                                <Trash2 className="w-4 h-4 text-red-600 dark:text-red-400" />
                                                             </Button>
                                                         </AlertDialogTrigger>
                                                         <AlertDialogContent>
@@ -405,7 +528,7 @@ export default function BaseDisplayModal({
                                                                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                                                                 <AlertDialogAction 
                                                                     onClick={() => deleteAction(actionName)}
-                                                                    className="bg-red-500 hover:bg-red-600"
+                                                                    className="bg-red-500 hover:bg-red-600 dark:bg-red-600 dark:hover:bg-red-700"
                                                                 >
                                                                     Delete
                                                                 </AlertDialogAction>
@@ -416,52 +539,46 @@ export default function BaseDisplayModal({
                                             </div>
                                         ))
                                 )}
-                                <Dialog open={isAddActionDialogOpen} onOpenChange={setIsAddActionDialogOpen}>
-                                    <Button 
-                                        variant="outline" 
-                                        className="w-full mt-2"
-                                        onClick={() => setIsAddActionDialogOpen(true)}
-                                    >
-                                        <Plus className="w-4 h-4 mr-2" />
-                                        Add Action
-                                    </Button>
-                                    <DialogContent>
-                                        <DialogHeader>
-                                            <DialogTitle>Add Action</DialogTitle>
-                                            <DialogDescription>
-                                                Select an action to add to this node.
-                                            </DialogDescription>
-                                        </DialogHeader>
-                                        <div className="flex flex-col gap-2 py-4">
-                                            {availableActions.length === 0 ? (
-                                                <div className="text-sm text-gray-500 italic text-center py-4">
-                                                    All actions have been added
-                                                </div>
-                                            ) : (
-                                                availableActions.map((actionName) => (
-                                                    <Button
-                                                        key={actionName}
-                                                        variant="outline"
-                                                        className="w-full justify-start"
-                                                        onClick={() => addAction(actionName)}
-                                                    >
-                                                        {actionName}
-                                                    </Button>
-                                                ))
-                                            )}
-                                        </div>
-                                        <DialogFooter>
-                                            <Button variant="outline" onClick={() => setIsAddActionDialogOpen(false)}>
-                                                Cancel
-                                            </Button>
-                                        </DialogFooter>
-                                    </DialogContent>
-                                </Dialog>
                             </div>
                         </AccordionContent>
                     </AccordionItem>
                 </Accordion>
             </div>
+
+            {/* Add Action Dialog */}
+            <Dialog open={isAddActionDialogOpen} onOpenChange={setIsAddActionDialogOpen}>
+                <DialogContent className="sm:max-w-md bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100">
+                    <DialogHeader>
+                        <DialogTitle className="text-gray-900 dark:text-gray-100">Add Action</DialogTitle>
+                        <DialogDescription className="text-gray-600 dark:text-gray-400">
+                            Select an action to add to this node.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="flex flex-col gap-2 py-4">
+                        {availableActions.length === 0 ? (
+                            <div className="text-sm text-gray-500 dark:text-gray-400 italic text-center py-4">
+                                All actions have been added
+                            </div>
+                        ) : (
+                            availableActions.map((actionName) => (
+                                <Button
+                                    key={actionName}
+                                    variant="outline"
+                                    className="w-full justify-start bg-white hover:bg-blue-50 dark:bg-gray-800 dark:hover:bg-blue-950/30 dark:border-gray-700 dark:text-gray-100"
+                                    onClick={() => addAction(actionName)}
+                                >
+                                    {actionName}
+                                </Button>
+                            ))
+                        )}
+                    </div>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setIsAddActionDialogOpen(false)} className="bg-white dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100">
+                            Cancel
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

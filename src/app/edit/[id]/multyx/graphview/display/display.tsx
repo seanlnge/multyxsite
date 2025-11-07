@@ -4,7 +4,9 @@ import { useEditor } from "../../reducer/provider";
 import { isDisplayNodeType } from "../../utils";
 import { getNodeHexColor } from "../../nodes/nodeInfo";
 import type { WorkspaceNode, DisplayNodeType } from "../../reducer/types";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
+import { Smartphone, Laptop, Monitor } from "lucide-react";
+import { Button } from "~/app/components/ui/button";
 
 // Helper to parse position string (e.g., "50px" or "25%") or legacy numeric value
 function parsePositionValue(value: string | number): { number: number; unit: 'px' | '%' } {
@@ -175,11 +177,50 @@ function DisplayNodeComponent({ node, parentWidth, parentHeight, allNodes, onNod
 
 export default function DisplayNodeflow() {
     const { state, editor } = useEditor();
-    const [previewWidth, setPreviewWidth] = useState(1920);
-    const [previewHeight, setPreviewHeight] = useState(1080);
+    const [previewWidth, setPreviewWidth] = useState(1280);
+    const [previewHeight, setPreviewHeight] = useState(720);
+    const containerRef = useRef<HTMLDivElement>(null);
+    const [containerSize, setContainerSize] = useState({ width: 1000, height: 800 });
+
+    // Device presets
+    const devicePresets = [
+        { name: "Phone", icon: Smartphone, width: 390, height: 844 },
+        { name: "Laptop", icon: Laptop, width: 1280, height: 720 },
+        { name: "Desktop", icon: Monitor, width: 1920, height: 1080 }
+    ];
     
     // Get the active tab node (the display root node)
     const activeNode = state.nodes[state.activeTab];
+    
+    // Measure container size and update on resize
+    useEffect(() => {
+        if (!containerRef.current) return;
+        
+        const updateSize = () => {
+            if (containerRef.current) {
+                const rect = containerRef.current.getBoundingClientRect();
+                setContainerSize({
+                    width: rect.width,
+                    height: rect.height
+                });
+            }
+        };
+        
+        // Initial measurement
+        updateSize();
+        
+        // Set up ResizeObserver to track container size changes
+        const resizeObserver = new ResizeObserver(updateSize);
+        resizeObserver.observe(containerRef.current);
+        
+        // Also listen to window resize as a fallback
+        window.addEventListener('resize', updateSize);
+        
+        return () => {
+            resizeObserver.disconnect();
+            window.removeEventListener('resize', updateSize);
+        };
+    }, []);
     
     if (!activeNode || !isDisplayNodeType(activeNode.nodeType)) {
         return (
@@ -215,78 +256,106 @@ export default function DisplayNodeflow() {
         editor.openNode(nodeId);
     };
 
-    // Calculate scale to fit the preview box within available space
-    // Available space is viewport minus right panel (350px) and padding (40px on each side = 80px)
-    const availableWidth = typeof window !== 'undefined' ? window.innerWidth - 350 - 80 : 1000;
-    const availableHeight = typeof window !== 'undefined' ? window.innerHeight - 80 : 800;
+    // Calculate scale to fit the preview box within available space with 40px padding on all sides
+    const PADDING = 40;
+    const controlsHeight = 40; // Approximate height of the controls div
+    const availableWidth = containerSize.width - (PADDING * 2);
+    const availableHeight = containerSize.height - (PADDING * 2) - controlsHeight;
     
     const scaleX = availableWidth / previewWidth;
     const scaleY = availableHeight / previewHeight;
     const scale = Math.min(scaleX, scaleY, 1); // Never scale up, only down
 
     return (
-        <div className="flex items-center justify-center h-full w-full p-10 bg-gray-50 dark:bg-gray-900">
-            <div className="flex flex-col gap-4 items-center">
-                {/* Preview controls */}
-                <div className="flex gap-4 items-center justify-center text-sm text-gray-600 dark:text-gray-400">
-                    <label className="flex gap-2 items-center">
-                        Width:
-                        <input
-                            type="number"
-                            value={previewWidth}
-                            onChange={(e) => setPreviewWidth(parseInt(e.target.value) || 1920)}
-                            className="w-20 px-2 py-1 border rounded dark:bg-gray-800 dark:border-gray-700"
-                        />
-                        px
-                    </label>
-                    <label className="flex gap-2 items-center">
-                        Height:
-                        <input
-                            type="number"
-                            value={previewHeight}
-                            onChange={(e) => setPreviewHeight(parseInt(e.target.value) || 1080)}
-                            className="w-20 px-2 py-1 border rounded dark:bg-gray-800 dark:border-gray-700"
-                        />
-                        px
-                    </label>
+        <div 
+            ref={containerRef}
+            className="h-screen max-h-[calc(100vh-152px)] w-full bg-gray-50 dark:bg-gray-900"
+            style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                padding: `${PADDING}px`,
+                overflow: 'hidden'
+            }}
+        >
+            {/* Preview controls - fixed position */}
+            <div className="flex gap-4 items-center justify-center text-sm text-gray-600 dark:text-gray-400 mb-4">
+                <label className="flex gap-2 items-center">
+                    Width:
+                    <input
+                        type="number"
+                        value={previewWidth}
+                        onChange={(e) => setPreviewWidth(parseInt(e.target.value) || 1280)}
+                        className="w-20 px-2 py-1 border rounded dark:bg-gray-800 dark:border-gray-700"
+                    />
+                    px
+                </label>
+                <label className="flex gap-2 items-center">
+                    Height:
+                    <input
+                        type="number"
+                        value={previewHeight}
+                        onChange={(e) => setPreviewHeight(parseInt(e.target.value) || 720)}
+                        className="w-20 px-2 py-1 border rounded dark:bg-gray-800 dark:border-gray-700"
+                    />
+                    px
+                </label>
+                <div className="flex gap-1 ml-2">
+                    {devicePresets.map((preset) => (
+                        <Button
+                            key={preset.name}
+                            variant="outline"
+                            size="sm"
+                            className="h-8 px-2 bg-white dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100 dark:hover:bg-gray-700"
+                            onClick={() => {
+                                setPreviewWidth(preset.width);
+                                setPreviewHeight(preset.height);
+                            }}
+                            title={`${preset.name} (${preset.width}x${preset.height})`}
+                        >
+                            <preset.icon className="w-4 h-4" />
+                        </Button>
+                    ))}
                 </div>
+            </div>
 
-                {/* Scaled preview window container */}
-                <div 
+            {/* Scaled preview window container */}
+            <div 
+                style={{
+                    transform: `scale(${scale})`,
+                    transformOrigin: 'top center',
+                    marginTop: 'auto',
+                    marginBottom: 'auto',
+                }}
+            >
+                {/* Resizable preview window */}
+                <div
                     style={{
-                        transform: `scale(${scale})`,
-                        transformOrigin: 'top center',
+                        width: `${previewWidth}px`,
+                        height: `${previewHeight}px`,
+                        border: '2px dashed #6366f1',
+                        position: 'relative',
+                        backgroundColor: 'white',
+                        overflow: 'hidden',
                     }}
+                    className="dark:bg-gray-800"
                 >
-                    {/* Resizable preview window */}
-                    <div
-                        style={{
-                            width: `${previewWidth}px`,
-                            height: `${previewHeight}px`,
-                            border: '2px dashed #6366f1',
-                            position: 'relative',
-                            backgroundColor: 'white',
-                            overflow: 'hidden',
-                        }}
-                        className="dark:bg-gray-800"
-                    >
-                        {rootNodes.length === 0 ? (
-                            <div className="flex items-center justify-center h-full w-full text-gray-400">
-                                No display components
-                            </div>
-                        ) : (
-                            rootNodes.map((node) => (
-                                <DisplayNodeComponent
-                                    key={node.nodeId}
-                                    node={node}
-                                    parentWidth={previewWidth}
-                                    parentHeight={previewHeight}
-                                    allNodes={childNodes}
-                                    onNodeClick={handleNodeClick}
-                                />
-                            ))
-                        )}
-                    </div>
+                    {rootNodes.length === 0 ? (
+                        <div className="flex items-center justify-center h-full w-full text-gray-400">
+                            No display components
+                        </div>
+                    ) : (
+                        rootNodes.map((node) => (
+                            <DisplayNodeComponent
+                                key={node.nodeId}
+                                node={node}
+                                parentWidth={previewWidth}
+                                parentHeight={previewHeight}
+                                allNodes={childNodes}
+                                onNodeClick={handleNodeClick}
+                            />
+                        ))
+                    )}
                 </div>
             </div>
         </div>

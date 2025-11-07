@@ -832,10 +832,11 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             // Copy all leaf properties from node to toUpdate
             function recurseUpdate(into: Record<string, any>, from: Record<string, any>) {
                 for(const key in from) {
-                    if(typeof from[key] === "object" && from[key] !== null) {
+                    if(typeof from[key] === "object" && from[key] !== null && from[key] !== undefined) {
                         if(!into[key]) into[key] = {};
                         recurseUpdate(into[key], from[key]);
-                    } else if(from[key] !== undefined) {
+                    } else if(Object.prototype.hasOwnProperty.call(from, key)) {
+                        // Update the property even if it's undefined (for deletions)
                         into[key] = from[key];
                     }
                 }
