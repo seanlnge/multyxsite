@@ -990,6 +990,42 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             };
         }
         
+        case "reorderDisplayChildren": {
+            const { displayNodeId, newOrder } = action.payload;
+            const displayNode = state.nodes[displayNodeId];
+            if (!displayNode || displayNode.nodeType !== "display") return state;
+            
+            // Update children array order
+            const updatedDisplayNode = {
+                ...displayNode,
+                node: {
+                    ...displayNode.node,
+                    children: newOrder
+                }
+            };
+            
+            // Update z-index for each child node based on new order
+            const updatedNodes = { ...state.nodes, [displayNodeId]: updatedDisplayNode as WorkspaceNode };
+            
+            newOrder.forEach((childId, index) => {
+                const childNode = updatedNodes[childId];
+                if (childNode && "position" in childNode.node) {
+                    updatedNodes[childId] = {
+                        ...childNode,
+                        node: {
+                            ...childNode.node,
+                            position: {
+                                ...(childNode.node as any).position,
+                                zIndex: index
+                            }
+                        }
+                    } as WorkspaceNode;
+                }
+            });
+            
+            return { ...state, nodes: updatedNodes };
+        }
+        
         case "setActiveTab": {
             return { ...state, activeTab: action.payload };
         }
@@ -1119,6 +1155,10 @@ export function useEditorState(
             dispatch({ type: "createCaseNode", payload: { parentNodeId, nodeType, caseData } }),
         removeCaseNode: (caseNodeId: string, parentNodeId: string) =>
             dispatch({ type: "removeCaseNode", payload: { caseNodeId, parentNodeId } }),
+        
+        // Display node management actions
+        reorderDisplayChildren: (displayNodeId: string, newOrder: string[]) =>
+            dispatch({ type: "reorderDisplayChildren", payload: { displayNodeId, newOrder } }),
         
         // Load code asynchronously
         load: async (codeUuid: string, callback?: () => void): Promise<void> => {

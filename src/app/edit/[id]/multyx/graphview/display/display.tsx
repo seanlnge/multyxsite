@@ -8,14 +8,14 @@ import { useState, useMemo, useRef, useEffect } from "react";
 import { Smartphone, Laptop, Monitor } from "lucide-react";
 import { Button } from "~/app/components/ui/button";
 
-// Helper to parse position string (e.g., "50px" or "25%") or legacy numeric value
+// Helper to parse position string (e.g., "50px", "-25px", or "25%") or legacy numeric value
 function parsePositionValue(value: string | number): { number: number; unit: 'px' | '%' } {
     // Handle legacy numeric values
     if (typeof value === 'number') {
         return { number: value, unit: 'px' };
     }
     
-    const match = value.match(/^(\d+(?:\.\d+)?)(px|%)$/);
+    const match = value.match(/^(-?\d+(?:\.\d+)?)(px|%)$/);
     if (!match) return { number: 0, unit: 'px' };
     return {
         number: parseFloat(match[1]!),
@@ -116,12 +116,76 @@ function DisplayNodeComponent({ node, parentWidth, parentHeight, allNodes, onNod
 
     const borderColor = getNodeHexColor(node.nodeType);
     const borderRadius = style.border?.radius || "0px";
+    
+    // Get background color and opacity
+    const bgColor = style.background?.color || 'transparent';
+    const bgOpacity = style.background?.opacity !== undefined ? style.background.opacity : 1;
+    const nodeOpacity = style.opacity !== undefined ? style.opacity : 1;
+    const finalOpacity = bgOpacity * nodeOpacity;
+    
+    // Convert hex color to rgba if needed
+    let backgroundColor = 'transparent';
+    if (bgColor !== 'transparent' && bgColor) {
+        if (bgColor.startsWith('#')) {
+            // Convert hex to rgba
+            const hex = bgColor.slice(1);
+            const r = parseInt(hex.slice(0, 2), 16);
+            const g = parseInt(hex.slice(2, 4), 16);
+            const b = parseInt(hex.slice(4, 6), 16);
+            backgroundColor = `rgba(${r}, ${g}, ${b}, ${finalOpacity})`;
+        } else if (bgColor.startsWith('rgb')) {
+            // Handle rgb/rgba colors
+            if (bgColor.startsWith('rgba')) {
+                backgroundColor = bgColor.replace(/[\d.]+\)$/, `${finalOpacity})`);
+            } else {
+                backgroundColor = bgColor.replace('rgb', 'rgba').replace(')', `, ${finalOpacity})`);
+            }
+        } else {
+            // Assume it's a named color or other format, use opacity on the element
+            backgroundColor = bgColor;
+        }
+    }
 
     // Find direct children of this node
     const children = allNodes.filter((n) => {
         const nPos = n.node.position as any;
         return nPos.parent === node.nodeId;
     });
+
+    // Check if this is a text node and get text content
+    const isTextNode = node.nodeType === "text";
+    const textContent = isTextNode ? (node.node as any).text : "";
+    const textStyle = isTextNode ? style.text : null;
+
+    // Build text styles for text nodes
+    const textStyles: React.CSSProperties = {};
+    if (textStyle) {
+        if (textStyle.color) textStyles.color = textStyle.color;
+        if (textStyle.size) {
+            const sizeMatch = textStyle.size.match(/^(\d+(?:\.\d+)?)(px|%)$/);
+            if (sizeMatch) {
+                textStyles.fontSize = textStyle.size;
+            }
+        }
+        if (textStyle.weight) textStyles.fontWeight = textStyle.weight;
+        if (textStyle.family) textStyles.fontFamily = textStyle.family;
+        // Note: textAlign is handled separately in the span element
+        if (textStyle.decoration && textStyle.decoration !== 'none') {
+            textStyles.textDecoration = textStyle.decoration;
+        }
+        if (textStyle.transform && textStyle.transform !== 'none') {
+            textStyles.textTransform = textStyle.transform;
+        }
+        if (textStyle.overflow === 'ellipsis') {
+            textStyles.overflow = 'hidden';
+            textStyles.textOverflow = 'ellipsis';
+            textStyles.whiteSpace = 'nowrap';
+        } else if (textStyle.wrap === 'nowrap') {
+            textStyles.whiteSpace = 'nowrap';
+        } else if (textStyle.wrap === 'wrap') {
+            textStyles.whiteSpace = 'normal';
+        }
+    }
 
     return (
         <div
@@ -137,12 +201,38 @@ function DisplayNodeComponent({ node, parentWidth, parentHeight, allNodes, onNod
                 height: `${height}px`,
                 border: `2px solid ${borderColor}`,
                 borderRadius: typeof borderRadius === 'string' ? borderRadius : `${borderRadius}px`,
-                background: 'transparent',
+                background: backgroundColor,
+                opacity: bgColor !== 'transparent' && bgColor && !bgColor.startsWith('rgba') && !bgColor.startsWith('rgb') ? nodeOpacity : 1,
                 cursor: 'pointer',
                 zIndex: position.zIndex || 0,
                 transform: `rotate(${position.rotation || 0}deg)`,
+                padding: isTextNode ? '4px' : '0',
+                overflow: textStyle?.overflow === 'clip' ? 'hidden' : textStyle?.overflow === 'ellipsis' ? 'hidden' : 'visible',
             }}
         >
+            {/* Text content for text nodes */}
+            {isTextNode && (
+                <div
+                    style={{
+                        ...textStyles,
+                        width: '100%',
+                        height: '100%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: textStyle?.align === 'center' ? 'center' : textStyle?.align === 'right' ? 'flex-end' : 'flex-start',
+                        overflowWrap: 'break-word',
+                        wordBreak: 'break-word',
+                    }}
+                >
+                    <span style={{ 
+                        textAlign: textStyle?.align || 'left',
+                        width: textStyle?.align === 'center' || textStyle?.align === 'right' ? '100%' : 'auto',
+                    }}>
+                        {textContent}
+                    </span>
+                </div>
+            )}
+
             {/* Component name in bottom right */}
             <div
                 style={{
@@ -161,7 +251,15 @@ function DisplayNodeComponent({ node, parentWidth, parentHeight, allNodes, onNod
             </div>
 
             {/* Render children recursively */}
-            {children.map((child) => (
+            {children
+                .sort((a, b) => {
+                    const aPos = (a.node as any).position;
+                    const bPos = (b.node as any).position;
+                    const aZ = aPos?.zIndex ?? 0;
+                    const bZ = bPos?.zIndex ?? 0;
+                    return aZ - bZ;
+                })
+                .map((child) => (
                 <DisplayNodeComponent
                     key={child.nodeId}
                     node={child}
@@ -246,9 +344,17 @@ export default function DisplayNodeflow() {
     }, [childNodes]);
 
     const rootNodes = useMemo(() => {
-        return childNodes.filter((node) => {
+        const roots = childNodes.filter((node) => {
             const position = node.node.position as any;
             return !position.parent || !nodeMap.has(position.parent);
+        });
+        // Sort by z-index to ensure correct rendering order
+        return roots.sort((a, b) => {
+            const aPos = (a.node as any).position;
+            const bPos = (b.node as any).position;
+            const aZ = aPos?.zIndex ?? 0;
+            const bZ = bPos?.zIndex ?? 0;
+            return aZ - bZ;
         });
     }, [childNodes, nodeMap]);
 

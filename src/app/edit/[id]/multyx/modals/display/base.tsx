@@ -148,15 +148,21 @@ export default function BaseDisplayModal({
         if (isPositionDimension || isStyleDimensionWithUnit) {
             // Parse the current value to extract number and unit
             // Handle legacy numeric values by converting to string with px
+            // For x and y, allow negative values; for width/height/size/radius, only positive
             let numValue = '0';
             let unit: 'px' | '%' = 'px';
+            const allowNegative = ['x', 'y'].includes(fieldName);
             
             if (typeof value === 'number') {
                 // Legacy numeric value - convert to px
                 numValue = value.toString();
                 unit = 'px';
             } else if (typeof value === 'string') {
-                const match = value.match(/^(\d+(?:\.\d+)?)(px|%)$/);
+                // Allow negative for x and y, positive only for others
+                const regex = allowNegative 
+                    ? /^(-?\d+(?:\.\d+)?)(px|%)$/ 
+                    : /^(\d+(?:\.\d+)?)(px|%)$/;
+                const match = value.match(regex);
                 if (match) {
                     numValue = match[1]!;
                     unit = match[2] as 'px' | '%';
@@ -394,12 +400,12 @@ export default function BaseDisplayModal({
                 <Accordion type="multiple" defaultValue={defaultOpenSections} className="w-full">
                     {extraSections}
                     {/* Position Accordion */}
-                    <AccordionItem value="position">
+                    {node.node.position && <AccordionItem value="position">
                         <AccordionTrigger className="font-semibold text-lg">Position</AccordionTrigger>
                         <AccordionContent>
                             <div className="flex flex-col gap-3">
                                 {Object.entries(node.node.position)
-                                    .filter(([fieldName]) => !['opacity', 'scale'].includes(fieldName))
+                                    .filter(([fieldName]) => !['opacity', 'scale', 'parent'].includes(fieldName))
                                     .map(([fieldName, value]) => (
                                         <div key={fieldName} className="flex items-center justify-between">
                                             <span className="text-sm font-medium capitalize">
@@ -416,12 +422,25 @@ export default function BaseDisplayModal({
                                             })}
                                         </div>
                                     ))}
+                                {/* Parent field - always show for display nodes (not main display) */}
+                                <div className="flex items-center justify-between">
+                                    <span className="text-sm font-medium">Parent</span>
+                                    {renderFieldInput('parent', (node.node.position as any).parent, (newValue) => {
+                                        editor.updateNode(node.nodeId, {
+                                            node: {
+                                                position: {
+                                                    parent: newValue
+                                                }
+                                            }
+                                        });
+                                    })}
+                                </div>
                             </div>
                         </AccordionContent>
-                    </AccordionItem>
+                    </AccordionItem>}
 
                     {/* Style Accordion */}
-                    <AccordionItem value="style">
+                    {node.node.style && <AccordionItem value="style">
                         <AccordionTrigger className="font-semibold text-lg">Style</AccordionTrigger>
                         <AccordionContent>
                             <Accordion 
@@ -471,7 +490,7 @@ export default function BaseDisplayModal({
                                 )}
                             </Accordion>
                         </AccordionContent>
-                    </AccordionItem>
+                    </AccordionItem>}
 
                     {/* Actions Accordion */}
                     <AccordionItem value="actions">

@@ -117,7 +117,16 @@ export function MainEditor() {
     // Create node dialog state
     const [isCreateNodeDialogOpen, setIsCreateNodeDialogOpen] = useState(false);
     const [newNodeName, setNewNodeName] = useState("");
-    const [newNodeType, setNewNodeType] = useState<"trigger" | "receiver" | "team" | "state" | "function" | "display" | "canvas" | "text" | "button" | "image" | "box" | "input" | "signal">("function");
+    // Determine default type based on active tab
+    const getDefaultNodeType = () => {
+        if (state.activeTab === "basis") return "function";
+        const activeNode = state.nodes[state.activeTab];
+        if (activeNode && isDisplayNodeType(activeNode.nodeType)) {
+            return "canvas";
+        }
+        return "call";
+    };
+    const [newNodeType, setNewNodeType] = useState<"trigger" | "receiver" | "team" | "state" | "function" | "display" | "canvas" | "text" | "button" | "image" | "box" | "input" | "signal" | "call" | "race" | "switch" | "loop" | "if" | "director" | "random" | "script">(getDefaultNodeType() as any);
     
     const dimensions = useWindowDimensions();
     const width = dimensions?.width ?? 100;
@@ -155,14 +164,13 @@ export function MainEditor() {
                                     .filter((node: any) => node !== undefined);
                                 
                                 // Include the root display node in the list
-                                const allNodesToShow = displayRootNode ? [displayRootNode, ...childNodes] : childNodes;
                                 
                                 return (
                                     <div className="flex flex-col w-12 h-full bg-m-primary-ultralight dark:bg-m-primary-ultradark">
                                         <ScrollArea className="w-12 h-full">
                                             <div className="flex flex-col items-center gap-2 p-1">
                                                 <div className="space-y-2">
-                                                    {allNodesToShow.map((node: WorkspaceNode) => {
+                                                    {childNodes.map((node: WorkspaceNode) => {
                                                         const nodeInfo = NODE_INFO[node.nodeType as keyof typeof NODE_INFO];
                                                         const Icon = nodeInfo?.icon;
                                                         const isRootNode = node.nodeId === state.activeTab;
@@ -192,7 +200,34 @@ export function MainEditor() {
                                             <ScrollBar orientation="vertical" className="w-1" />
                                         </ScrollArea>
                                         <div className="mt-auto flex flex-col items-center gap-2 w-12 p-2 border-t border-m-primary/50">
-                                            <Button variant="ghost" size="icon" className="text-m-black dark:text-m-white bg-m-grey/20 hover:bg-m-grey/30" onClick={() => setIsCreateNodeDialogOpen(true)}>
+                                            {displayRootNode && (() => {
+                                                const displayNodeInfo = NODE_INFO["display"];
+                                                const DisplayIcon = displayNodeInfo?.icon;
+                                                return (
+                                                    <TooltipProvider>
+                                                        <Tooltip>
+                                                            <TooltipTrigger asChild>
+                                                                <Button 
+                                                                    variant="ghost" 
+                                                                    size="icon" 
+                                                                    className="text-m-black dark:text-m-white bg-m-grey/20 hover:bg-m-grey/30"
+                                                                    onClick={() => editor.openNode(displayRootNode.nodeId)}
+                                                                >
+                                                                    {DisplayIcon && <DisplayIcon className="w-4 h-4" />}
+                                                                </Button>
+                                                            </TooltipTrigger>
+                                                            <TooltipContent side="right">
+                                                                <p className="font-semibold">{displayRootNode.nodeName}</p>
+                                                                <p className="text-xs text-gray-400">{displayNodeInfo?.shortDescription || "display"}</p>
+                                                            </TooltipContent>
+                                                        </Tooltip>
+                                                    </TooltipProvider>
+                                                );
+                                            })()}
+                                            <Button variant="ghost" size="icon" className="text-m-black dark:text-m-white bg-m-grey/20 hover:bg-m-grey/30" onClick={() => {
+                                                setNewNodeType(getDefaultNodeType() as typeof newNodeType);
+                                                setIsCreateNodeDialogOpen(true);
+                                            }}>
                                                 <Plus className="w-4 h-4" />
                                             </Button>
                                         </div>
@@ -399,21 +434,65 @@ export function MainEditor() {
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent className="dark:bg-m-black dark:text-m-white">
-                                    <SelectItem value="function">Function</SelectItem>
-                                    <SelectItem value="team">Team</SelectItem>
-                                    <SelectItem value="state">State</SelectItem>
-                                    <SelectItem value="signal">Signal</SelectItem>
-                                    <Separator />
-                                    <SelectItem value="trigger">Trigger</SelectItem>
-                                    <SelectItem value="receiver">Receiver</SelectItem>
-                                    <Separator />
-                                    <SelectItem value="display">Display</SelectItem>
-                                    <SelectItem value="canvas">Canvas</SelectItem>
-                                    <SelectItem value="text">Text</SelectItem>
-                                    <SelectItem value="button">Button</SelectItem>
-                                    <SelectItem value="image">Image</SelectItem>
-                                    <SelectItem value="box">Box</SelectItem>
-                                    <SelectItem value="input">Input</SelectItem>
+                                    {(() => {
+                                        // Determine active tab type
+                                        const getActiveTabType = () => {
+                                            if (state.activeTab === "basis") return "basis";
+                                            const activeNode = state.nodes[state.activeTab];
+                                            if (activeNode && isDisplayNodeType(activeNode.nodeType)) {
+                                                return "display";
+                                            }
+                                            return "workflow";
+                                        };
+                                        
+                                        const activeTabType = getActiveTabType();
+                                        
+                                        // Filter options based on tab type
+                                        if (activeTabType === "display") {
+                                            return (
+                                                <>
+                                                    <SelectItem value="display">Display</SelectItem>
+                                                    <SelectItem value="canvas">Canvas</SelectItem>
+                                                    <SelectItem value="text">Text</SelectItem>
+                                                    <SelectItem value="button">Button</SelectItem>
+                                                    <SelectItem value="image">Image</SelectItem>
+                                                    <SelectItem value="box">Box</SelectItem>
+                                                    <SelectItem value="input">Input</SelectItem>
+                                                </>
+                                            );
+                                        } else if (activeTabType === "workflow") {
+                                            return (
+                                                <>
+                                                    <SelectItem value="trigger">Trigger</SelectItem>
+                                                    <SelectItem value="receiver">Receiver</SelectItem>
+                                                    <Separator />
+                                                    <SelectItem value="call">Call</SelectItem>
+                                                    <SelectItem value="race">Race</SelectItem>
+                                                    <SelectItem value="switch">Switch</SelectItem>
+                                                    <SelectItem value="loop">Loop</SelectItem>
+                                                    <SelectItem value="if">If</SelectItem>
+                                                    <SelectItem value="director">Director</SelectItem>
+                                                    <SelectItem value="random">Random</SelectItem>
+                                                    <SelectItem value="script">Script</SelectItem>
+                                                </>
+                                            );
+                                        } else {
+                                            // Basis tab - show all basis nodes
+                                            return (
+                                                <>
+                                                    <SelectItem value="function">Function</SelectItem>
+                                                    <SelectItem value="team">Team</SelectItem>
+                                                    <SelectItem value="state">State</SelectItem>
+                                                    <SelectItem value="signal">Signal</SelectItem>
+                                                    <Separator />
+                                                    <SelectItem value="trigger">Trigger</SelectItem>
+                                                    <SelectItem value="receiver">Receiver</SelectItem>
+                                                    <Separator />
+                                                    <SelectItem value="display">Display</SelectItem>
+                                                </>
+                                            );
+                                        }
+                                    })()}
                                 </SelectContent>
                             </Select>
                         </div>
@@ -426,21 +505,22 @@ export function MainEditor() {
                             className="bg-m-accent hover:dark:bg-m-accent-dark text-m-black"
                             onClick={() => {
                                 if (newNodeName.trim()) {
+                                    // Determine active tab type
+                                    const getActiveTabType = () => {
+                                        if (state.activeTab === "basis") return "basis";
+                                        const activeNode = state.nodes[state.activeTab];
+                                        if (activeNode && isDisplayNodeType(activeNode.nodeType)) {
+                                            return "display";
+                                        }
+                                        return "workflow";
+                                    };
+                                    
+                                    const activeTabType = getActiveTabType();
+                                    
                                     // Check if it's a workflow initiator
                                     if (newNodeType === "trigger" || newNodeType === "receiver") {
                                         editor.createWorkflowInitiator(newNodeType, newNodeName.trim());
                                     } else if (["display", "canvas", "text", "button", "image", "box", "input"].includes(newNodeType)) {
-                                        // Determine if we're in a display tab context
-                                        const getActiveTabType = () => {
-                                            if (state.activeTab === "basis") return "basis";
-                                            const activeNode = state.nodes[state.activeTab];
-                                            if (activeNode && isDisplayNodeType(activeNode.nodeType)) {
-                                                return "display";
-                                            }
-                                            return "workflow";
-                                        };
-                                        
-                                        const activeTabType = getActiveTabType();
                                         const parentDisplayId = activeTabType === "display" && newNodeType !== "display" 
                                             ? state.activeTab 
                                             : undefined;
@@ -451,7 +531,9 @@ export function MainEditor() {
                                     }
                                     setIsCreateNodeDialogOpen(false);
                                     setNewNodeName("");
-                                    setNewNodeType("function");
+                                    // Reset to appropriate default based on tab type
+                                    const defaultType = activeTabType === "display" ? "canvas" : activeTabType === "workflow" ? "call" : "function";
+                                    setNewNodeType(defaultType as typeof newNodeType);
                                 }
                             }}
                             disabled={!newNodeName.trim()}

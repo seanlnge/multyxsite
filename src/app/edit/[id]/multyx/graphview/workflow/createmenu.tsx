@@ -214,8 +214,6 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
                 config.functionUuid = functionUuid;
                 if (contextEnabled && contextName && contextType) {
                     config.context = { name: contextName, type: contextType };
-                } else if (!contextEnabled) {
-                    config.context = null;
                 }
             } else if (nodeType === "loop") {
                 config.iterableExpression = iterableExpression;
@@ -242,8 +240,6 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
             } else if (nodeType === "script") {
                 if (contextEnabled && contextName && contextType) {
                     config.context = { name: contextName, type: contextType };
-                } else if (!contextEnabled) {
-                    config.context = null;
                 }
             } else if (nodeType === "race") {
                 if (contextName && contextType) {
@@ -287,8 +283,6 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
             const actionConfig: ActionNodeConfig = {};
             if (contextEnabled && contextName && contextType) {
                 actionConfig.context = { name: contextName, type: contextType };
-            } else if (!contextEnabled) {
-                actionConfig.context = null;
             }
 
             // Special handling for function and display
@@ -298,8 +292,6 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
                 };
                 if (contextEnabled && contextName && contextType) {
                     config.context = { name: contextName, type: contextType };
-                } else if (!contextEnabled) {
-                    config.context = null;
                 }
                 editor.createWorkflowNode("call", undefined, initiatorId, sourceNodeId, undefined, config);
             } else if (selection.basisType === "display" as BasisNodeType && selectedActionType === "Director") {

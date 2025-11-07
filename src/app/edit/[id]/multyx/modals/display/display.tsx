@@ -1,94 +1,105 @@
 "use client";
 
+import { useState } from "react";
+import { GripVertical, ExternalLink } from "lucide-react";
 import { Button } from "~/app/components/ui/button";
-import { Pencil, Trash2 } from "lucide-react";
 import type { WorkspaceNode } from "~/app/edit/[id]/multyx/reducer/types";
-import { useEffect } from "react";
-import NodeNameEditor from "~/app/components/editor/nodenameeditor";
-import {
-    AlertDialog,
-    AlertDialogAction,  
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from "~/app/components/ui/alert-dialog";
 import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
+import BaseDisplayModal from "./base";
+import { NODE_INFO } from "../../nodes/nodeInfo";
 
 export default function DisplayModal({ node }: { node: WorkspaceNode<"display"> }) {
     const { state, editor } = useEditor();
+    const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
     
     // If the current node is not the node, return null
     if(!state.currentNode || state.currentNode.nodeId != node.nodeId) return null;
     
+    // Get child nodes
+    const childNodeIds = (node.node as any).children || [];
+    const childNodes = childNodeIds
+        .map((id: string) => state.nodes[id])
+        .filter((node: any) => node !== undefined);
+    
+    // Sort child nodes by their current z-index (from position)
+    const sortedChildNodes = [...childNodes].sort((a, b) => {
+        const aPos = (a.node as any).position;
+        const bPos = (b.node as any).position;
+        const aZ = aPos?.zIndex ?? 0;
+        const bZ = bPos?.zIndex ?? 0;
+        return aZ - bZ;
+    });
+    
+    const handleDragStart = (index: number) => {
+        setDraggedIndex(index);
+    };
+    
+    const handleDragOver = (e: React.DragEvent, index: number) => {
+        e.preventDefault();
+        if (draggedIndex === null) return;
+        
+        if (draggedIndex !== index) {
+            const newOrder = [...sortedChildNodes];
+            const [removed] = newOrder.splice(draggedIndex, 1);
+            newOrder.splice(index, 0, removed);
+            
+            // Update order immediately for visual feedback
+            const newChildIds = newOrder.map(n => n.nodeId);
+            editor.reorderDisplayChildren(node.nodeId, newChildIds);
+            setDraggedIndex(index);
+        }
+    };
+    
+    const handleDragEnd = () => {
+        setDraggedIndex(null);
+    };
+    
     return (
         <div>
-            <div className="flex flex-row gap-2 p-4 items-center justify-between h-18">
-                <h1 className="flex flex-row gap-2 items-center truncate">
-                    <NodeNameEditor 
-                        nodeId={node.nodeId} 
-                        nodeName={node.nodeName} 
-                    >
-                        <span className="text-2xl font-semibold">
-                            {node.nodeName}
-                        </span>
-                    </NodeNameEditor>
-                    <span className="text-gray-500 font-medium capitalize">Display</span>
-                </h1>
-                <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                        <Button variant="ghost" size="icon" className="hover:bg-red-500/10">
-                            <Trash2 className="w-4 h-4 text-red-500" />
-                        </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                        <AlertDialogHeader>
-                            <AlertDialogTitle>Delete Node</AlertDialogTitle>
-                            <AlertDialogDescription>
-                                Are you sure you want to delete &quot;{node.nodeName}&quot;? This action cannot be undone.
-                            </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction 
-                                onClick={() => editor.delete(node.nodeId)}
-                                className="bg-red-500 hover:bg-red-600"
-                            >
-                                Delete
-                            </AlertDialogAction>
-                        </AlertDialogFooter>
-                    </AlertDialogContent>
-                </AlertDialog>
-            </div>
-            
-            <div className="p-2 h-full w-full flex flex-col gap-1">
-                <div className="p-2">
-                    <span className="font-semibold font-header text-lg">Frontend Code</span>
+            {/* Child Nodes List */}
+            {sortedChildNodes.length > 0 && (
+                <div className="p-4 border-b border-m-primary-light/50">
+                    <h3 className="text-sm font-semibold mb-3 text-gray-700 dark:text-gray-300">Child Nodes</h3>
+                    <div className="flex flex-col gap-2">
+                        {sortedChildNodes.map((childNode, index) => {
+                            const nodeInfo = NODE_INFO[childNode.nodeType as keyof typeof NODE_INFO];
+                            const Icon = nodeInfo?.icon;
+                            
+                            return (
+                                <div
+                                    key={childNode.nodeId}
+                                    draggable
+                                    onDragStart={() => handleDragStart(index)}
+                                    onDragOver={(e) => handleDragOver(e, index)}
+                                    onDragEnd={handleDragEnd}
+                                    className={`flex items-center gap-2 p-2 rounded-md border bg-m-primary-shallow/20 border-m-primary-light/50 cursor-move hover:bg-m-primary-shallow/30 transition-colors ${
+                                        draggedIndex === index ? 'opacity-50' : ''
+                                    }`}
+                                >
+                                    <GripVertical className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="w-6 h-6 hover:bg-blue-500/10 flex-shrink-0"
+                                        onClick={() => editor.openNode(childNode.nodeId)}
+                                    >
+                                        <ExternalLink className="w-3 h-3 text-blue-500" />
+                                    </Button>
+                                    {Icon && <Icon className="w-4 h-4 flex-shrink-0" />}
+                                    <span className="text-sm font-medium flex-1 truncate">{childNode.nodeName}</span>
+                                    <span className="text-xs text-gray-500 capitalize">{childNode.nodeType}</span>
+                                </div>
+                            );
+                        })}
+                    </div>
                 </div>
-                <div className="flex flex-col gap-2 p-2 rounded-sm bg-m-primary-shallow/20">
-                    <div className="flex flex-row gap-2 items-center justify-between p-1 pl-2 rounded-sm border bg-m-primary-shallow/20 border-m-primary-light/50">
-                        <span className="text-sm font-medium capitalize">HTML</span>
-                        <Button variant="ghost" size="icon" className="hover:bg-blue-500/10 ml-auto">
-                            <Pencil className="w-4 h-4 text-blue-500" />
-                        </Button>
-                    </div>
-                    <div className="flex flex-row gap-2 items-center justify-between p-1 pl-2 rounded-sm border bg-m-primary-shallow/20 border-m-primary-light/50">
-                        <span className="text-sm font-medium capitalize">CSS</span>
-                        <Button variant="ghost" size="icon" className="hover:bg-blue-500/10 ml-auto">
-                            <Pencil className="w-4 h-4 text-blue-500" />
-                        </Button>
-                    </div>
-                    <div className="flex flex-row gap-2 items-center justify-between p-1 pl-2 rounded-sm border bg-m-primary-shallow/20 border-m-primary-light/50">
-                        <span className="text-sm font-medium capitalize">JavaScript</span>
-                        <Button variant="ghost" size="icon" className="hover:bg-blue-500/10 ml-auto">
-                            <Pencil className="w-4 h-4 text-blue-500" />
-                        </Button>
-                    </div>
-                </div>  
-            </div>
+            )}
+            
+            {/* Style and Actions using BaseDisplayModal */}
+            <BaseDisplayModal
+                node={node as any}
+                defaultOpenSections={["style", "actions"]}
+            />
         </div>
     );
 }

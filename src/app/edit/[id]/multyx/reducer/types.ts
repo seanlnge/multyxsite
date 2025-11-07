@@ -154,6 +154,8 @@ export type EditorStateAPI = {
     createCaseNode: (parentNodeId: string, nodeType: "raceCase" | "switchCase", caseData?: any) => void;
     removeCaseNode: (caseNodeId: string, parentNodeId: string) => void;
     
+    // Display node management actions
+    reorderDisplayChildren: (displayNodeId: string, newOrder: string[]) => void;
 
     // Change tracking methods
     hasUnsavedChanges: () => boolean;
@@ -206,3 +208,4 @@ export type EditorAction =
     | { type: "removeNodeFromWorkflow"; payload: { initiatorId: string; nodeId: string } }
     | { type: "createCaseNode"; payload: { parentNodeId: string; nodeType: "raceCase" | "switchCase"; caseData?: any } }
     | { type: "removeCaseNode"; payload: { caseNodeId: string; parentNodeId: string } }
+    | { type: "reorderDisplayChildren"; payload: { displayNodeId: string; newOrder: string[] } }

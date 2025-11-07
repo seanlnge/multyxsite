@@ -23,8 +23,8 @@ import DirectorModal from "./workflow/director";
 import ActionModal from "./workflow/action";
 import RandomModal from "./workflow/random";
 import FunctionModal from "./basis/function";
+import ScriptModal from "./workflow/script";
 import { ScrollArea } from "~/app/components/ui/scroll-area";
-
 interface ModalContentProps {
     node: WorkspaceNode;
 }
@@ -38,6 +38,10 @@ export default function ModalContent({ node }: ModalContentProps) {
 
     if(nodeType === "state") {
         return <StateModal node={node as WorkspaceNode<"state">} />;
+    }
+
+    if(nodeType === "script") {
+        return <ScriptModal node={node as WorkspaceNode<"script">} />;
     }
     
     return (

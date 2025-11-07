@@ -12,8 +12,8 @@ import { WorkspaceCodeSchema } from "../code";
 
 const PositionSchema = z.object({
     anchor: z.enum(['center', 'left', 'right', 'top', 'bottom', 'topleft', 'topright', 'bottomleft', 'bottomright']),
-    x: z.string().regex(/^\d+(\.\d+)?(px|%)$/),
-    y: z.string().regex(/^\d+(\.\d+)?(px|%)$/),
+    x: z.string().regex(/^-?\d+(\.\d+)?(px|%)$/),
+    y: z.string().regex(/^-?\d+(\.\d+)?(px|%)$/),
     width: z.string().regex(/^\d+(\.\d+)?(px|%)$/),
     height: z.string().regex(/^\d+(\.\d+)?(px|%)$/),
     zIndex: z.number(),

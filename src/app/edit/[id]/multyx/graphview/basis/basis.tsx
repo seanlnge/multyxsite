@@ -1,6 +1,6 @@
 import { useEditor } from "../../reducer/provider";
 import { ReactFlow, Background, BackgroundVariant, NodeProps, useReactFlow } from '@xyflow/react';
-import { isBasisNodeType, isWorkflowInitiatorNodeType, isDisplayNodeType, TypeToBgColor, TypeToBorderColor, TypeToTextColor } from "../../utils";
+import { isBasisNodeType, isWorkflowInitiatorNodeType, isDisplayNodeType, TypeToBgColor, TypeToBorderColor, TypeToTextColor, isNodeType } from "../../utils";
 import type { BasisNodeType, WorkspaceNode } from "../../reducer/types";
 import { useEffect } from "react";
 import { CustomControls } from "../controls";
@@ -29,7 +29,7 @@ export default function BasisNodeflow() {
     const { state, editor } = useEditor();
     const { fitView, setViewport } = useReactFlow();
     const filteredNodes = Object.values(state.nodes).filter(x => 
-        isBasisNodeType(x.nodeType) || isWorkflowInitiatorNodeType(x.nodeType) || isDisplayNodeType(x.nodeType)
+        isBasisNodeType(x.nodeType) || isWorkflowInitiatorNodeType(x.nodeType) || isNodeType(x, "display")
     ) as WorkspaceNode[];
     
     const nodes = filteredNodes.map((x, index) => {
