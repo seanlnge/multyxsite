@@ -79,8 +79,8 @@ export default function BaseDisplayModal({
         const isColor = fieldNameLower.includes('color');
         const isNumber = typeof value === 'number';
         const isAnchor = fieldName === 'anchor';
-        const isOpacity = fieldName === 'opacity';
-        const isScale = fieldName === 'scale';
+        const isParent = fieldName === 'parent';
+        const isPositionDimension = ['x', 'y', 'width', 'height'].includes(fieldName);
 
         if (isColor) {
             return (
@@ -118,15 +118,77 @@ export default function BaseDisplayModal({
             );
         }
 
+        if (isParent) {
+            // Get all nodes in the display (siblings)
+            const { state } = useEditor();
+            const activeNode = state.nodes[state.activeTab];
+            const siblingNodeIds = activeNode && 'children' in activeNode.node ? activeNode.node.children : [];
+            const siblingNodes = siblingNodeIds
+                .map((id: string) => state.nodes[id])
+                .filter((n: any) => n && n.nodeId !== node.nodeId);
+            
+            return (
+                <Select value={value || "none"} onValueChange={(val) => onUpdate(val === "none" ? undefined : val)}>
+                    <SelectTrigger className="w-[180px]">
+                        <SelectValue placeholder="None" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="none">None</SelectItem>
+                        {siblingNodes.map((sibling: any) => (
+                            <SelectItem key={sibling.nodeId} value={sibling.nodeId}>
+                                {sibling.nodeName}
+                            </SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+            );
+        }
+
+        if (isPositionDimension) {
+            // Parse the current value to extract number and unit
+            // Handle legacy numeric values by converting to string with px
+            let numValue = '0';
+            let unit: 'px' | '%' = 'px';
+            
+            if (typeof value === 'number') {
+                // Legacy numeric value - convert to px
+                numValue = value.toString();
+                unit = 'px';
+            } else if (typeof value === 'string') {
+                const match = value.match(/^(\d+(?:\.\d+)?)(px|%)$/);
+                if (match) {
+                    numValue = match[1]!;
+                    unit = match[2] as 'px' | '%';
+                }
+            }
+
+            return (
+                <div className="flex gap-1 w-[180px]">
+                    <Input
+                        type="number"
+                        value={numValue}
+                        onChange={(e) => onUpdate(`${e.target.value}${unit}`)}
+                        className="flex-1"
+                    />
+                    <Select value={unit} onValueChange={(newUnit) => onUpdate(`${numValue}${newUnit}`)}>
+                        <SelectTrigger className="w-[60px]">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="px">px</SelectItem>
+                            <SelectItem value="%">%</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+            );
+        }
+
         if (isNumber) {
             return (
                 <Input
                     type="number"
                     value={value}
                     onChange={(e) => onUpdate(parseFloat(e.target.value) || 0)}
-                    step={isOpacity || isScale ? "0.1" : undefined}
-                    min={isOpacity ? "0" : undefined}
-                    max={isOpacity ? "1" : undefined}
                     className="w-[180px]"
                 />
             );

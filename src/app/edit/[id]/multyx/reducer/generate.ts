@@ -331,14 +331,13 @@ export function createActionNode(
 // Helper functions to create default display node structures
 const createDefaultPosition = () => ({
     anchor: 'center' as const,
-    x: 0,
-    y: 0,
-    width: 100,
-    height: 100,
+    x: "0px",
+    y: "0px",
+    width: "100px",
+    height: "100px",
     zIndex: 0,
-    opacity: 1,
     rotation: 0,
-    scale: 1,
+    parent: undefined,
 });
 
 const createDefaultStyle = () => ({

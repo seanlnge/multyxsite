@@ -12,14 +12,13 @@ import { WorkspaceCodeSchema } from "../code";
 
 const PositionSchema = z.object({
     anchor: z.enum(['center', 'left', 'right', 'top', 'bottom', 'topleft', 'topright', 'bottomleft', 'bottomright']),
-    x: z.number(),
-    y: z.number(),
-    width: z.number(),
-    height: z.number(),
+    x: z.string().regex(/^\d+(\.\d+)?(px|%)$/),
+    y: z.string().regex(/^\d+(\.\d+)?(px|%)$/),
+    width: z.string().regex(/^\d+(\.\d+)?(px|%)$/),
+    height: z.string().regex(/^\d+(\.\d+)?(px|%)$/),
     zIndex: z.number(),
-    opacity: z.number(),
     rotation: z.number(),
-    scale: z.number(),
+    parent: z.string().uuid().optional(),
 });
 
 const StyleSchema = z.object({
