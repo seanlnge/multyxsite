@@ -24,6 +24,8 @@ import {
 } from "~/app/components/ui/select";
 import { Input } from "~/app/components/ui/input";
 import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
+import SingleLineCodeEditor from "~/app/components/editor/SingleLineCodeEditor";
+import { getPreviousContextBlocks, getInitiatorForNode } from "../../graphview/workflow/workflowUtils";
 
 export default function ActionModal({ node }: { node: WorkspaceNode<"action"> }) {
     const { state, editor } = useEditor();
@@ -39,6 +41,16 @@ export default function ActionModal({ node }: { node: WorkspaceNode<"action"> })
             ["trigger", "call", "switch", "race", "action"].includes(n.nodeType)
         );
     }, [state.nodes]);
+
+    // Get previous context blocks for expression type hints
+    const contextBlocks = useMemo(() => {
+        const initiatorId = getInitiatorForNode(node.nodeId, state.nodes);
+        if (!initiatorId) return [];
+        return getPreviousContextBlocks(node.nodeId, state.nodes, initiatorId);
+    }, [node.nodeId, state.nodes]);
+
+    // Check if this action requires Client type checking
+    const requiresClientType = node.node.action.actionType === "addClient" || node.node.action.actionType === "removeClient";
 
     const addArgument = () => {
         const newArgument = {
@@ -217,11 +229,25 @@ export default function ActionModal({ node }: { node: WorkspaceNode<"action"> })
                                             
                                             <div>
                                                 <label className="text-xs text-gray-600 mb-1 block">Value</label>
-                                                <Input
-                                                    value={arg.value}
-                                                    onChange={(e) => updateArgument(index, "value", e.target.value)}
-                                                    placeholder="Argument value"
-                                                />
+                                                {requiresClientType ? (
+                                                    <div className="border border-gray-300 dark:border-gray-700 rounded-md overflow-hidden">
+                                                        <SingleLineCodeEditor
+                                                            value={arg.value}
+                                                            language="ts"
+                                                            onChange={(value) => updateArgument(index, "value", value)}
+                                                            allowedNodeIds={Object.keys(state.nodes)}
+                                                            nodesMap={state.nodes}
+                                                            contextBlocks={contextBlocks}
+                                                            expressionType="Client | Client[]"
+                                                        />
+                                                    </div>
+                                                ) : (
+                                                    <Input
+                                                        value={arg.value}
+                                                        onChange={(e) => updateArgument(index, "value", e.target.value)}
+                                                        placeholder="Argument value"
+                                                    />
+                                                )}
                                             </div>
                                         </div>
                                         <Button

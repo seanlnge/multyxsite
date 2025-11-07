@@ -1,14 +1,23 @@
 "use client";
 
+import { useMemo } from "react";
 import { Button } from "~/app/components/ui/button";
 import { Trash2 } from "lucide-react";
 import type { WorkspaceNode } from "../../reducer/types";
 import { useEditor } from "../../reducer/provider";
 import SingleLineCodeEditor from "~/app/components/editor/SingleLineCodeEditor";
+import { getPreviousContextBlocks, getInitiatorForNode } from "../../graphview/workflow/workflowUtils";
 
 export default function IfModal({ node }: { node: WorkspaceNode<"if"> }) {
     const { editor, state } = useEditor();
     const ifNode = node.node;
+
+    // Get previous context blocks for expression type hints
+    const contextBlocks = useMemo(() => {
+        const initiatorId = getInitiatorForNode(node.nodeId, state.nodes);
+        if (!initiatorId) return [];
+        return getPreviousContextBlocks(node.nodeId, state.nodes, initiatorId);
+    }, [node.nodeId, state.nodes]);
 
     const updateExpression = (expression: string) => {
         editor.updateNode<"if">(node.nodeId, { node: { expression } });
@@ -31,6 +40,7 @@ export default function IfModal({ node }: { node: WorkspaceNode<"if"> }) {
                     onChange={updateExpression}
                     allowedNodeIds={Object.keys(state.nodes)}
                     nodesMap={state.nodes}
+                    contextBlocks={contextBlocks}
                 />
                 <p className="text-xs text-gray-500">Truthy values continue the workflow through the then connection.</p>
             </div>

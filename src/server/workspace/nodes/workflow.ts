@@ -103,6 +103,7 @@ export const WorkspaceIfSchema = z.object({
 
 export const WorkspaceDirectorSchema = z.object({
     displayId: z.string(), // nodeId of display node to set
+    sendExpression: z.string().optional(), // TS expression that evaluates to Client | Client[]
     then: z.string().optional(),
 });
 

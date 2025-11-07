@@ -17,13 +17,21 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from "~/app/components/ui/alert-dialog";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import SingleLineCodeEditor from "~/app/components/editor/SingleLineCodeEditor";
 import { isWorkflowNodeType } from "../../utils";
+import { getPreviousContextBlocks, getInitiatorForNode } from "../../graphview/workflow/workflowUtils";
 
 export default function SwitchModal({ node }: { node: WorkspaceNode<"switch"> }) {
     const { editor, state } = useEditor();
     const [newCaseValue, setNewCaseValue] = useState<string>("");
+
+    // Get previous context blocks for expression type hints
+    const contextBlocks = useMemo(() => {
+        const initiatorId = getInitiatorForNode(node.nodeId, state.nodes);
+        if (!initiatorId) return [];
+        return getPreviousContextBlocks(node.nodeId, state.nodes, initiatorId);
+    }, [node.nodeId, state.nodes]);
 
     // Get case nodes for this switch
     const caseNodes = node.node.cases.map(caseId => state.nodes[caseId]).filter(Boolean) as WorkspaceNode<"switchCase">[];
@@ -98,6 +106,7 @@ export default function SwitchModal({ node }: { node: WorkspaceNode<"switch"> })
                         onChange={updateExpression}
                         allowedNodeIds={Object.keys(state.nodes)}
                         nodesMap={state.nodes}
+                        contextBlocks={contextBlocks}
                     />
                     <p className="text-xs text-gray-500">
                         Enter a TypeScript expression evaluated for matching cases (e.g., Client.self.role, Team.self.id).

@@ -7,6 +7,7 @@ import { Trash2 } from "lucide-react";
 import type { WorkspaceNode } from "../../reducer/types";
 import { useEditor } from "../../reducer/provider";
 import SingleLineCodeEditor from "~/app/components/editor/SingleLineCodeEditor";
+import { getPreviousContextBlocks, getInitiatorForNode } from "../../graphview/workflow/workflowUtils";
 
 export default function LoopModal({ node }: { node: WorkspaceNode<"loop"> }) {
     const { editor, state } = useEditor();
@@ -14,6 +15,13 @@ export default function LoopModal({ node }: { node: WorkspaceNode<"loop"> }) {
 
     const [contextName, setContextName] = useState(loop.context?.name ?? "element");
     const [contextType, setContextType] = useState(loop.context?.type ?? "any");
+
+    // Get previous context blocks for expression type hints
+    const contextBlocks = useMemo(() => {
+        const initiatorId = getInitiatorForNode(node.nodeId, state.nodes);
+        if (!initiatorId) return [];
+        return getPreviousContextBlocks(node.nodeId, state.nodes, initiatorId);
+    }, [node.nodeId, state.nodes]);
 
     const updateIterableExpression = (iterableExpression: string) => {
         editor.updateNode<"loop">(node.nodeId, {
@@ -50,6 +58,7 @@ export default function LoopModal({ node }: { node: WorkspaceNode<"loop"> }) {
                     onChange={updateIterableExpression}
                     allowedNodeIds={Object.keys(state.nodes)}
                     nodesMap={state.nodes}
+                    contextBlocks={contextBlocks}
                 />
                 <p className="text-xs text-gray-500">TypeScript expression that evaluates to an iterable (e.g., Client.self.items, Team.clients).</p>
             </div>

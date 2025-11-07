@@ -114,6 +114,8 @@ export function setupMultyxMonaco(
         isAsync?: boolean;
         allowedNodeIds?: string[];
         nodesMap?: Record<string, WorkspaceNode>;
+        contextBlocks?: Array<{ name: string; type: string }>;
+        expressionType?: string;
     }
 ) {
     // Theme setup
@@ -158,12 +160,26 @@ export function setupMultyxMonaco(
                 items.push({ name: (node as any).nodeName ? (node as any).nodeName : 'Display', typeString: 'Display', uuid: node.nodeId });
             }
         }
+        
+        // Add context blocks from previous workflow nodes
+        if (options.contextBlocks) {
+            for (const context of options.contextBlocks) {
+                items.push({ name: context.name, typeString: context.type });
+            }
+        }
+        
         return items;
     }
 
     function setExtraLibs() {
         const scopeItems = computeScopeItems();
-        const declarationString = BuildDeclarationString(scopeItems, options.nodesMap ?? {} as any);
+        let declarationString = BuildDeclarationString(scopeItems, options.nodesMap ?? {} as any);
+        
+        // Add expression type validation if provided
+        if (options.expressionType) {
+            declarationString += `\n\n// Expression type validation\nconst __expressionResult: ${options.expressionType} = (() => { return (undefined as any) as ${options.expressionType}; })();`;
+        }
+        
         const multyxFilePath = `file:///multyx${Math.random().toString(36).substring(2, 15)}.d.ts`;
         const filePath = `file:///globals${Math.random().toString(36).substring(2, 15)}.d.ts`;
         monaco.languages.typescript.typescriptDefaults.setExtraLibs([
@@ -175,7 +191,13 @@ export function setupMultyxMonaco(
     setExtraLibs();
 
     return {
-        update: (opts?: { allowedNodeIds?: string[]; nodesMap?: Record<string, WorkspaceNode>; isAsync?: boolean }) => {
+        update: (opts?: { 
+            allowedNodeIds?: string[]; 
+            nodesMap?: Record<string, WorkspaceNode>; 
+            isAsync?: boolean;
+            contextBlocks?: Array<{ name: string; type: string }>;
+            expressionType?: string;
+        }) => {
             if (opts) {
                 if (typeof opts.isAsync === 'boolean' && options.language === 'ts') {
                     const ignoreCodes = [1108];
@@ -184,6 +206,8 @@ export function setupMultyxMonaco(
                 }
                 if (opts.allowedNodeIds) options.allowedNodeIds = opts.allowedNodeIds;
                 if (opts.nodesMap) options.nodesMap = opts.nodesMap;
+                if (opts.contextBlocks !== undefined) options.contextBlocks = opts.contextBlocks;
+                if (opts.expressionType !== undefined) options.expressionType = opts.expressionType;
             }
             setExtraLibs();
         }

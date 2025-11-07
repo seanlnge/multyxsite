@@ -1,18 +1,32 @@
 "use client";
 
+import { useMemo } from "react";
 import { Button } from "~/app/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/app/components/ui/select";
 import { Trash2 } from "lucide-react";
 import type { WorkspaceNode } from "../../reducer/types";
 import { useEditor } from "../../reducer/provider";
+import SingleLineCodeEditor from "~/app/components/editor/SingleLineCodeEditor";
+import { getPreviousContextBlocks, getInitiatorForNode } from "../../graphview/workflow/workflowUtils";
 
 export default function DirectorModal({ node }: { node: WorkspaceNode<"director"> }) {
     const { editor, state } = useEditor();
 
     const displayNodes = Object.values(state.nodes).filter(n => n.nodeType === "display");
 
+    // Get previous context blocks for expression type hints
+    const contextBlocks = useMemo(() => {
+        const initiatorId = getInitiatorForNode(node.nodeId, state.nodes);
+        if (!initiatorId) return [];
+        return getPreviousContextBlocks(node.nodeId, state.nodes, initiatorId);
+    }, [node.nodeId, state.nodes]);
+
     const updateDisplay = (displayId: string) => {
         editor.updateNode<"director">(node.nodeId, { node: { displayId } });
+    };
+
+    const updateSendExpression = (sendExpression: string) => {
+        editor.updateNode<"director">(node.nodeId, { node: { sendExpression } });
     };
 
     return (
@@ -36,6 +50,25 @@ export default function DirectorModal({ node }: { node: WorkspaceNode<"director"
                         ))}
                     </SelectContent>
                 </Select>
+                <p className="text-xs text-gray-500">
+                    Select which display node to show to clients
+                </p>
+            </div>
+
+            <div className="flex flex-col gap-2">
+                <label className="text-sm font-medium">Send To (Expression)</label>
+                <SingleLineCodeEditor
+                    value={node.node.sendExpression || ""}
+                    language="ts"
+                    onChange={updateSendExpression}
+                    allowedNodeIds={Object.keys(state.nodes)}
+                    nodesMap={state.nodes}
+                    contextBlocks={contextBlocks}
+                    expressionType="Client | Client[]"
+                />
+                <p className="text-xs text-gray-500">
+                    TypeScript expression that evaluates to Client or Client[] to send the display to (e.g., Client, Team.clients)
+                </p>
             </div>
         </div>
     );
