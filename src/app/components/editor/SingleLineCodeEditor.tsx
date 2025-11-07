@@ -17,13 +17,15 @@ export interface SingleLineCodeEditorProps {
     allowedNodeIds: string[];
     nodesMap: Record<string, WorkspaceNode>;
     className?: string;
+    contextBlocks?: Array<{ name: string; type: string }>;
+    expressionType?: string;
 }
 
 export default function SingleLineCodeEditor(props: SingleLineCodeEditorProps) {
-    const { value, language, isAsync, onChange, allowedNodeIds, nodesMap, className } = props;
+    const { value, language, isAsync, onChange, allowedNodeIds, nodesMap, className, contextBlocks, expressionType } = props;
     const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
     const monacoRef = useRef<Monaco | null>(null);
-    const setupRef = useRef<{ update: (opts?: { allowedNodeIds?: string[]; nodesMap?: Record<string, WorkspaceNode>; isAsync?: boolean }) => void } | null>(null);
+    const setupRef = useRef<{ update: (opts?: { allowedNodeIds?: string[]; nodesMap?: Record<string, WorkspaceNode>; isAsync?: boolean; contextBlocks?: Array<{ name: string; type: string }>; expressionType?: string }) => void } | null>(null);
 
     const monacoLanguage = useMemo(() => {
         return language === 'ts' ? 'typescript' : language === 'js' ? 'javascript' : language;
@@ -57,15 +59,17 @@ export default function SingleLineCodeEditor(props: SingleLineCodeEditorProps) {
             language,
             isAsync,
             allowedNodeIds,
-            nodesMap
+            nodesMap,
+            contextBlocks,
+            expressionType
         });
     };
 
     // Update declarations and diagnostics when inputs change
     useEffect(() => {
         if (!setupRef.current) return;
-        setupRef.current.update({ allowedNodeIds, nodesMap, isAsync });
-    }, [allowedNodeIds, nodesMap, isAsync]);
+        setupRef.current.update({ allowedNodeIds, nodesMap, isAsync, contextBlocks, expressionType });
+    }, [allowedNodeIds, nodesMap, isAsync, contextBlocks, expressionType]);
 
     return (
         <Editor

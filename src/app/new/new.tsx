@@ -10,7 +10,7 @@ import { Button } from "~/app/components/ui/button";
 import { useToast } from "@/components/hooks/use-toast";
 import { ArrowLeftIcon, Loader2 } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/app/components/ui/select";
-import type { Template } from "~/lib/templates";
+import type { Template } from "~/server/workspace/templates";
 import { Textarea } from "~/app/components/ui/textarea";
 
 // Define the state type
@@ -111,8 +111,8 @@ function MultyxIDEStep({ dispatch }: { state: GameState; dispatch: React.Dispatc
                                 <SelectValue placeholder="Basic" />
                             </SelectTrigger>
                             <SelectContent>
+                                <SelectItem value="empty">Empty</SelectItem>
                                 <SelectItem value="basic">Basic</SelectItem>
-                                <SelectItem value="shooter">Shooter</SelectItem>
                                 <SelectItem value="blackjack">Blackjack</SelectItem>
                             </SelectContent>
                         </Select>

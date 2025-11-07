@@ -10,7 +10,7 @@ import Link from 'next/link';
 import { Textarea } from '../components/ui/textarea';
 import { useToast } from "../components/hooks/use-toast";
 import { Select, SelectContent, SelectValue, SelectTrigger, SelectItem } from '../components/ui/select';
-import type { Template } from '~/lib/templates';
+import type { Template } from '~/server/workspace/templates';
 
 export function UserSetupFlow() {
     const [step, setStep] = useState(1);

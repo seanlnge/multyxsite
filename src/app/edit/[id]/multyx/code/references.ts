@@ -1,6 +1,6 @@
-import type { BasisNode, WorkspaceNode, WorkspaceTriggerCondition } from "../reducer/types";
+import type { BasisNodeType, WorkspaceNode } from "../reducer/types";
 import type { ScopeItem } from "./scope";
-import { isBasisNode, variableName } from "../utils";
+import { isBasisNodeType, isNodeType, variableName } from "../utils";
 import { MultyxTypeToColor } from "../utils";
 
 export function TeamReferences(node: WorkspaceNode<"team">, clientUuid: string) {
@@ -92,12 +92,10 @@ export function ClientReferences(node: WorkspaceNode<"client">) {
     ];
 }
 
-function ReferenceSplitter(node: BasisNode, clientUuid: string, external = false) {
+function ReferenceSplitter(node: WorkspaceNode<BasisNodeType>, clientUuid: string, external = false) {
     if(node.nodeType === "team") return TeamReferences(node as WorkspaceNode<"team">, clientUuid);
     if(node.nodeType === "state") return StateReferences(node as WorkspaceNode<"state">, clientUuid);
     if(node.nodeType === "function") return FunctionReferences(node as WorkspaceNode<"function">, external);
-    if(node.nodeType === "display") return DisplayReferences(node as WorkspaceNode<"display">);
-    if(node.nodeType === "signal") return SignalReferences(node as WorkspaceNode<"signal">);
     if(node.nodeType === "client") return ClientReferences(node as WorkspaceNode<"client">);
     return [];
 }
@@ -106,12 +104,12 @@ export function GenerateScopeItems(codeUuid: string, nodes: Record<string, Works
     const clientUuid = Object.values(nodes).find(node => node.nodeType === "client")?.nodeId ?? "";
     const nodeId = Object.keys(nodes).find(nodeId => {
         const node = nodes[nodeId];
-        if(!node || (node.nodeType !== "function" && node.nodeType !== "state")) return false;
+        if(!node || (!isNodeType(node, "function") && !isNodeType(node, "state"))) return false;
         return node.node.code?.uuid == codeUuid;
     }) ?? "";
     const node = nodes[nodeId] as WorkspaceNode<"function" | "state">;
 
-    if(!node || !isBasisNode(node.nodeType)) return [];
+    if(!node || !isBasisNodeType(node.nodeType)) return [];
     const codeObject = node.node.code;
 
     const items: ScopeItem[] = [{
@@ -121,11 +119,11 @@ export function GenerateScopeItems(codeUuid: string, nodes: Record<string, Works
     }];
 
     // Add referenced nodes provided by the node type
-    items.push(...ReferenceSplitter(node as BasisNode, clientUuid));
+    items.push(...ReferenceSplitter(node as WorkspaceNode<BasisNodeType>, clientUuid));
 
     // Add referenced nodes provided by the code object
     codeObject.references.forEach(nodeId => {
-        const referencedNode = nodes[nodeId] as BasisNode;
+        const referencedNode = nodes[nodeId] as WorkspaceNode<BasisNodeType>;
         if (referencedNode) {
             items.push(...ReferenceSplitter(referencedNode, clientUuid));
         }

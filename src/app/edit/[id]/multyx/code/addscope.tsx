@@ -4,10 +4,10 @@ import { Input } from "~/app/components/ui/input";
 import { Badge } from "~/app/components/ui/badge";
 import { PlusIcon, Search } from "lucide-react";
 import type { ScopeItem } from "./scope";
-import { isBasisNode, MultyxTypeToColor } from "../utils";
+import { isBasisNodeType, MultyxTypeToColor } from "../utils";
 import { useEditor } from "../reducer/provider";
 import { useState } from "react";
-import type { BasisNode, WorkspaceNode } from "../reducer/types";
+import type { BasisNodeType, WorkspaceNode } from "../reducer/types";
 
 // Helper function to get all codes from a node
 function getAllCodes(node: WorkspaceNode) {
@@ -36,8 +36,8 @@ export function AddScopeItemsDialog({
 
     const availableNodes = Object.values(state.nodes)
         .filter(node => node.nodeType != "client")
-        .filter(node => isBasisNode(node.nodeType))
-        .filter(node => !scopeItems.some(item => item.uuid == node.nodeId)) as BasisNode[];
+        .filter(node => isBasisNodeType(node.nodeType))
+        .filter(node => !scopeItems.some(item => item.uuid == node.nodeId)) as WorkspaceNode<BasisNodeType>[];
 
     return (<Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogContent className="max-w-md dark:bg-m-black dark:text-white">
@@ -72,10 +72,8 @@ export function AddScopeItemsDialog({
                                         if (codes.length > 0) {
                                             const currentCode = state.codes[codes[0].uuid];
                                             if (currentCode) {
-                                                const updatedReferences = [...currentCode.references, node.nodeId];
-                                                editor.updateCode(codes[0].uuid, {
-                                                    references: updatedReferences
-                                                });
+                                                // Update code directly in state (mutable reference)
+                                                currentCode.references = [...currentCode.references, node.nodeId];
                                             }
                                         }
                                         setIsOpen(false);

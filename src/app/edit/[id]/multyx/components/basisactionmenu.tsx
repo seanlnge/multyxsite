@@ -14,7 +14,7 @@ export default function BasisActionMenu({ basisType, children }: BasisActionMenu
     const { state, editor } = useEditor();
     
     const handleActionClick = (actionType: string) => {
-        if (!state.activeWorkflow) return;
+        if (!state.activeTab) return;
 
         // Get all basis nodes of this type
         const basisNodes = Object.values(state.nodes).filter(n => n.nodeType === basisType);
@@ -26,12 +26,12 @@ export default function BasisActionMenu({ basisType, children }: BasisActionMenu
         
         // For specific actions, create appropriate workflow nodes
         if (basisType === "function" && actionType === "Call") {
-            editor.createWorkflowNode("call", undefined, state.activeWorkflow, undefined);
+            editor.createWorkflowNode("call", undefined, state.activeTab, undefined);
         } else if (basisType === "display" && actionType === "Director") {
-            editor.createWorkflowNode("director", undefined, state.activeWorkflow, undefined);
+            editor.createWorkflowNode("director", undefined, state.activeTab, undefined);
         } else {
             // Create an action node for other actions
-            editor.createActionNode(basisType, firstBasisNode.nodeId, actionType, state.activeWorkflow);
+            editor.createActionNode(basisType, firstBasisNode.nodeId, actionType, state.activeTab);
         }
     };
     

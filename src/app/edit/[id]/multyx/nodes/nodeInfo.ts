@@ -12,9 +12,15 @@ import {
     Dice5,
     DiamondMinus,
     ArrowDown01,
-    ListEnd
+    ListEnd,
+    Image,
+    CaseSensitive,
+    Wallpaper,
+    Gamepad2,
+    SquareDashed,
+    TextCursorInput
 } from "lucide-react";
-import type { BasisNodeType, WorkflowNodeType, NodeType } from "../reducer/types";
+import type { WorkflowNodeType, WorkspaceNodeType } from "../reducer/types";
 
 export interface NodeInfo {
     label: string;
@@ -25,20 +31,12 @@ export interface NodeInfo {
     bgColor: string; // Tailwind class
     textColor: string; // Tailwind class
     hexColor: string; // Hex color for edges
-    iconColor?: string; // Tailwind class for icon color (used in nodes)
-}
-
-export interface BasisNodeInfo extends NodeInfo {
+    iconColor?: string; // Tailwind class for icon color (used in nodes),
     actions?: string[];
 }
 
-export interface ActionInfo {
-    label: string;
-    description?: string;
-}
-
-export const NODE_INFO: Record<NodeType, NodeInfo | BasisNodeInfo> = {
-    // Basis Nodes
+export const NODE_INFO: { [key in WorkspaceNodeType]: NodeInfo } = {
+    /* Basis Nodes */
     team: {
         label: "Team",
         shortDescription: "Group of clients",
@@ -61,7 +59,6 @@ export const NODE_INFO: Record<NodeType, NodeInfo | BasisNodeInfo> = {
         textColor: "text-rose-500",
         hexColor: "#f43f5e",
         iconColor: "text-rose-200",
-        actions: []
     },
     function: {
         label: "Function",
@@ -73,19 +70,6 @@ export const NODE_INFO: Record<NodeType, NodeInfo | BasisNodeInfo> = {
         textColor: "text-stone-500",
         hexColor: "#78716c",
         iconColor: "text-stone-200",
-        actions: []
-    },
-    display: {
-        label: "Display",
-        shortDescription: "Display interface",
-        longDescription: "A display node represents a UI interface that can be shown to users",
-        icon: Monitor,
-        borderColor: "border-amber-500",
-        bgColor: "bg-amber-500/50",
-        textColor: "text-amber-500",
-        hexColor: "#f59e0b",
-        iconColor: "text-amber-200",
-        actions: []
     },
     client: {
         label: "Client",
@@ -97,8 +81,9 @@ export const NODE_INFO: Record<NodeType, NodeInfo | BasisNodeInfo> = {
         textColor: "text-cyan-500",
         hexColor: "#06b6d4",
         iconColor: "text-cyan-200",
-        actions: []
     },
+
+    /* Workflow Nodes */
     signal: {
         label: "Signal",
         shortDescription: "Custom communication to clients",
@@ -112,7 +97,6 @@ export const NODE_INFO: Record<NodeType, NodeInfo | BasisNodeInfo> = {
         actions: ["sendTo"]
     },
     
-    // Workflow Nodes
     trigger: {
         label: "Trigger",
         shortDescription: "Start workflow when conditions met",
@@ -255,6 +239,86 @@ export const NODE_INFO: Record<NodeType, NodeInfo | BasisNodeInfo> = {
         textColor: "text-indigo-500",
         hexColor: "#6366f1",
         iconColor: "text-indigo-200"
+    },
+
+    /* Display Nodes */
+    display: {
+        label: "Display",
+        shortDescription: "Display interface",
+        longDescription: "A display node represents a UI interface that can be shown to users",
+        icon: Monitor,
+        borderColor: "border-amber-500",
+        bgColor: "bg-amber-500/50",
+        textColor: "text-amber-500",
+        hexColor: "#f59e0b",
+        iconColor: "text-amber-200",
+    },
+
+    canvas: {
+        label: "Canvas",
+        shortDescription: "Interactive drawing surface",
+        longDescription: "A canvas element provides an HTML5 canvas for custom rendering, animations, and interactive graphics. Perfect for games, data visualizations, and creative interactive experiences.",
+        icon: Wallpaper,
+        borderColor: "border-violet-500",
+        bgColor: "bg-violet-500/50",
+        textColor: "text-violet-500",
+        iconColor: "text-violet-200",
+        hexColor: "#8b5cf6",
+    },
+    text: {
+        label: "Text",
+        shortDescription: "Display text content",
+        longDescription: "A text element displays static or dynamic text content with customizable styling. Use it for labels, headings, paragraphs, and any textual information in your interface.",
+        icon: CaseSensitive,
+        borderColor: "border-sky-500",
+        bgColor: "bg-sky-500/50",
+        textColor: "text-sky-500",
+        iconColor: "text-sky-200",
+        hexColor: "#0ea5e9",
+    },
+    button: {
+        label: "Button",
+        shortDescription: "Interactive button element",
+        longDescription: "A button element that users can click to trigger actions and events. Buttons can execute workflows, update state, or perform any custom interaction defined in their action handlers.",
+        icon: Gamepad2,
+        borderColor: "border-blue-500",
+        bgColor: "bg-blue-500/50",
+        textColor: "text-blue-500",
+        iconColor: "text-blue-200",
+        hexColor: "#3b82f6",
+    },
+    image: {
+        label: "Image",
+        shortDescription: "Display image content",
+        longDescription: "An image element displays static or dynamic images from URLs or uploaded assets. Supports various image formats and can be styled with borders, scaling, and positioning options.",
+        icon: Image,
+        borderColor: "border-pink-500",
+        bgColor: "bg-pink-500/50",
+        textColor: "text-pink-500",
+        iconColor: "text-pink-200",
+        hexColor: "#ec4899",
+    },
+    box: {
+        label: "Box",
+        shortDescription: "Container for layout",
+        longDescription: "A box element serves as a container for organizing and grouping other display elements. Use boxes to create layouts, apply backgrounds, borders, and control spacing between elements.",
+        icon: SquareDashed,
+        borderColor: "border-lime-500",
+        bgColor: "bg-lime-500/50",
+        textColor: "text-lime-500",
+        iconColor: "text-lime-200",
+        hexColor: "#84cc16",
+    },
+    input: {
+        label: "Input",
+        shortDescription: "Text input field",
+        longDescription: "An input element allows users to enter text, numbers, or other data. Input values can be captured via actions and used in workflows to create interactive forms and data collection interfaces.",
+        icon: TextCursorInput,
+        borderColor: "border-yellow-500",
+        bgColor: "bg-yellow-500/50",
+        textColor: "text-yellow-500",
+        iconColor: "text-yellow-200",
+        hexColor: "#eab308",
     }
 };
 
@@ -267,47 +331,35 @@ export const ACTION_LABELS: Record<string, string> = {
     sendTo: "Send To",
 };
 
-export const ACTIONS_BY_TYPE: Record<BasisNodeType, string[]> = {
+export const ACTIONS_BY_TYPE: { [key in WorkspaceNodeType]?: string[] } = {
     team: ["addClient", "removeClient", "addPublic", "removePublic", "getClient"],
-    display: [],
-    function: [],
     signal: ["sendTo"],
-    state: [],
-    client: [],
 };
 
 // Helper functions to get node info
-export function getNodeInfo(nodeType: NodeType): NodeInfo {
-    return NODE_INFO[nodeType] as NodeInfo;
-}
-
-export function getBasisNodeInfo(nodeType: BasisNodeType): BasisNodeInfo {
-    return NODE_INFO[nodeType] as BasisNodeInfo;
-}
-
-export function getWorkflowNodeInfo(nodeType: WorkflowNodeType): NodeInfo {
+export function getNodeInfo(nodeType: WorkspaceNodeType): NodeInfo {
     return NODE_INFO[nodeType] as NodeInfo;
 }
 
 // Get icon component
-export function getNodeIcon(nodeType: NodeType) {
+export function getNodeIcon(nodeType: WorkspaceNodeType) {
     return NODE_INFO[nodeType]?.icon;
 }
 
 // Get colors
-export function getNodeBorderColor(nodeType: NodeType): string {
+export function getNodeBorderColor(nodeType: WorkspaceNodeType): string {
     return NODE_INFO[nodeType]?.borderColor || "border-gray-500";
 }
 
-export function getNodeBgColor(nodeType: NodeType): string {
+export function getNodeBgColor(nodeType: WorkspaceNodeType): string {
     return NODE_INFO[nodeType]?.bgColor || "bg-gray-500/50";
 }
 
-export function getNodeTextColor(nodeType: NodeType): string {
+export function getNodeTextColor(nodeType: WorkspaceNodeType): string {
     return NODE_INFO[nodeType]?.textColor || "text-gray-500";
 }
 
-export function getNodeHexColor(nodeType: NodeType): string {
+export function getNodeHexColor(nodeType: WorkspaceNodeType): string {
     return NODE_INFO[nodeType]?.hexColor || "#6366f1";
 }
 

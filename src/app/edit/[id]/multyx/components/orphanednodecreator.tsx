@@ -8,17 +8,18 @@ import {
     NODE_INFO, 
     BASIS_NODE_TYPES_FOR_CREATE,
     WORKFLOW_NODE_TYPES_FOR_CREATE,
-    getBasisNodeInfo,
+    getNodeInfo,
     getNodeBgColor,
     getNodeBorderColor
 } from "../nodes/nodeInfo";
+import type { WorkflowNodeType } from "../reducer/types";
 
 export default function OrphanedNodeCreator() {
     const { state, editor } = useEditor();
     
-    const handleWorkflowNodeClick = (nodeType: string) => {
-        if (!state.activeWorkflow) return;
-        editor.createWorkflowNode(nodeType as any, undefined, state.activeWorkflow, undefined);
+    const handleWorkflowNodeClick = (nodeType: WorkflowNodeType) => {
+        if (!state.activeTab) return;
+        editor.createWorkflowNode(nodeType, undefined, state.activeTab, undefined);
     };
     
     return (
@@ -27,7 +28,7 @@ export default function OrphanedNodeCreator() {
                 {/* Basis Node Templates */}
                 <div className="space-y-2">
                     {BASIS_NODE_TYPES_FOR_CREATE.map((basisType) => {
-                        const nodeInfo = getBasisNodeInfo(basisType);
+                        const nodeInfo = getNodeInfo(basisType);
                         const Icon = nodeInfo.icon;
                         
                         return (

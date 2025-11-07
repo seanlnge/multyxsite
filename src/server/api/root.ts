@@ -2,7 +2,7 @@ import { gameRouter } from "~/server/api/routers/game";
 import { createCallerFactory, createTRPCRouter } from "~/server/api/trpc";
 import { profileRouter } from "./routers/profile";
 import { deployRouter } from "./routers/deployment";
-import { workspaceRouter } from "./routers/workspace/workspace";
+import { workspaceRouter } from "./routers/workspace";
 import { stripeRouter } from "./routers/stripe";
 import { tagsRouter } from "./routers/tags";
 

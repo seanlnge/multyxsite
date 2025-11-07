@@ -1,12 +1,11 @@
-import type { BasisNodeType, WorkflowNode, WorkflowNodeType, WorkflowTab, NodeType } from "./reducer/types";
+import type { BasisNodeType, DisplayNodeType, WorkflowNodeType, Tab, WorkspaceNode, WorkspaceNodeType } from "./reducer/types";
 import { getNodeBorderColor, getNodeBgColor, getNodeTextColor } from "./nodes/nodeInfo";
 
-export function findWorkflowFromNode(node: WorkflowNode, workflows: WorkflowTab[]) {
-    for(const workflow of workflows) {
-        if(workflow.workflowNodeIds.find(n => n == node.nodeId)) {
-            return workflow;
-        }
+export function findTabFromNode(node: WorkspaceNode, tabs: Tab[]) {
+    for(const tab of tabs) {
+        if(tab.nodes.find(n => n.nodeId === node.nodeId)) return tab;
     }
+    return null;
 }
 
 export function randomUUID(): string {
@@ -40,7 +39,7 @@ export function TypeToBorderColor(type: string) {
     const normalized = type.charAt(0).toUpperCase() + type.slice(1).toLowerCase();
     
     // Map to NodeType if possible
-    const nodeTypeMap: Record<string, NodeType> = {
+    const nodeTypeMap: Record<string, WorkspaceNodeType> = {
         "Client": "client",
         "Team": "team",
         "State": "state",
@@ -79,7 +78,7 @@ export function TypeToBgColor(type: string) {
     const normalized = type.charAt(0).toUpperCase() + type.slice(1).toLowerCase();
     
     // Map to NodeType if possible
-    const nodeTypeMap: Record<string, NodeType> = {
+    const nodeTypeMap: Record<string, WorkspaceNodeType> = {
         "Client": "client",
         "Team": "team",
         "State": "state",
@@ -118,7 +117,7 @@ export function TypeToTextColor(type: string) {
     const normalized = type.charAt(0).toUpperCase() + type.slice(1).toLowerCase();
     
     // Map to NodeType if possible
-    const nodeTypeMap: Record<string, NodeType> = {
+    const nodeTypeMap: Record<string, WorkspaceNodeType> = {
         "Client": "client",
         "Team": "team",
         "State": "state",
@@ -158,14 +157,39 @@ export function MultyxTypeToColor(type: string, styles: string[]) {
     return colors.join(" ");
 }
 
-// Helper function to identify workflow initiators
-export const isBasisNode = (nodeType: string): nodeType is BasisNodeType => {
-    return ["team", "state", "function", "display", "client", "signal"].includes(nodeType);
+// Helper function to identify node types
+export const isBasisNodeType = (nodeType: string): nodeType is BasisNodeType => {
+    return ["team", "state", "function", "client"].includes(nodeType);
 };
-export const isWorkflowNode = (nodeType: string): nodeType is WorkflowNodeType => {
-    return ["trigger", "receiver", "race", "switch", "call", "raceCase", "switchCase", "random", "loop", "if", "director", "script", "action"].includes(nodeType);
+export const isWorkflowNodeType = (nodeType: string): nodeType is WorkflowNodeType => {
+    return ["trigger", "receiver", "race", "switch", "call", "raceCase", "switchCase", "random", "loop", "if", "director", "script", "action", "signal"].includes(nodeType);
 };
-export const isWorkflowInitiator = (nodeType: string): boolean => {
+export const isDisplayNodeType = (nodeType: string): nodeType is DisplayNodeType => {
+    return ["display", "canvas", "text", "button", "image", "box", "input"].includes(nodeType);
+};
+export const isWorkflowInitiatorNodeType = (nodeType: string): boolean => {
     return ["trigger", "receiver"].includes(nodeType);
 };
+export const isNodeType = <T extends WorkspaceNodeType>(node: WorkspaceNode, nodeType: T): node is WorkspaceNode<T> => {
+    return node.nodeType === nodeType;
+}
 
+export function GetAllCodes(node: WorkspaceNode): string[] {
+    const codes: string[] = [];
+    if(isNodeType(node, "function")) {
+        codes.push(node.node.code.uuid);
+    }
+    if(isNodeType(node, "state")) {
+        codes.push(node.node.code.uuid);
+    }
+    if(isNodeType(node, "script")) {
+        codes.push(node.node.code.uuid);
+    }
+    if(isDisplayNodeType(node.nodeType)) {
+        const nodeData = (node as WorkspaceNode<DisplayNodeType>).node;
+        Object.values(nodeData.actions).forEach(action => {
+            codes.push(action.uuid);
+        });
+    }
+    return codes;
+}

@@ -146,7 +146,7 @@ export function SignedInNavigation(props: { user: Session['user'] }) {
             <Link href="/explore">
                 <Button variant="link" className="text-m-white">Explore</Button>
             </Link>
-            <Link href="/pricing">
+            <Link href="/new">
                 <Button variant="link" className="text-m-white">New Game</Button>
             </Link>
         </div>

@@ -6,22 +6,28 @@ import { Button } from "~/app/components/ui/button";
 import { ScrollArea } from "~/app/components/ui/scroll-area";
 import type { WorkspaceNode } from "../reducer/types";
 import { useEditor } from "../reducer/provider";
-import FunctionModal from "./function";
-import TeamModal from "./team";
-import StateModal from "./state";
-import TriggerModal from "./trigger";
-import DisplayModal from "./display";
-import SignalModal from "./signal";
-import ClientModal from "./client";
-import ReceiveModal from "./receive";
-import RaceModal from "./race";
-import SwitchModal from "./switch";
-import CallModal from "./call";
-import LoopModal from "./loop";
-import IfModal from "./if";
-import DirectorModal from "./director";
-import ScriptModal from "./script";
-import ActionModal from "./action";
+import FunctionModal from "./basis/function";
+import TeamModal from "./basis/team";
+import StateModal from "./basis/state";
+import TriggerModal from "./workflow/trigger";
+import DisplayModal from "./display/display";
+import CanvasModal from "./display/canvas";
+import TextModal from "./display/text";
+import ButtonModal from "./display/button";
+import ImageModal from "./display/image";
+import BoxModal from "./display/box";
+import InputModal from "./display/input";
+import SignalModal from "./workflow/signal";
+import ClientModal from "./basis/client";
+import ReceiveModal from "./workflow/receive";
+import RaceModal from "./workflow/race";
+import SwitchModal from "./workflow/switch";
+import CallModal from "./workflow/call";
+import LoopModal from "./workflow/loop";
+import IfModal from "./workflow/if";
+import DirectorModal from "./workflow/director";
+import ScriptModal from "./workflow/script";
+import ActionModal from "./workflow/action";
 import DocumentationWidget from "../widgets/documentation";
 import { MultyxTypeToColor } from "../utils";
 
@@ -61,17 +67,6 @@ export default function ModalOverlay({ node, onClose }: ModalOverlayProps) {
                 const refs = stateNode.node.code.references || [];
                 const codeRefs = state.codes[stateNode.node.code.uuid]?.references || [];
                 return [...new Set([...refs, ...codeRefs])];
-            } else if (n.nodeType === "display") {
-                const displayNode = n as WorkspaceNode<"display">;
-                const refs = displayNode.node.code.references || [];
-                const codeRefs = state.codes[displayNode.node.code.uuid]?.references || [];
-                return [...new Set([...refs, ...codeRefs])];
-            } else if (n.nodeType === "team") {
-                // Team nodes no longer have events, so no references to collect
-                return [];
-            } else if (n.nodeType === "client") {
-                // Client nodes no longer have events, so no references to collect
-                return [];
             }
             return [];
         };
@@ -197,6 +192,12 @@ export default function ModalOverlay({ node, onClose }: ModalOverlayProps) {
                                             {nodeType === "state" && <StateModal node={node as WorkspaceNode<"state">} />}
                                             {nodeType === "trigger" && <TriggerModal node={node as WorkspaceNode<"trigger">} />}
                                             {nodeType === "display" && <DisplayModal node={node as WorkspaceNode<"display">} />}
+                                            {nodeType === "canvas" && <CanvasModal node={node as WorkspaceNode<"canvas">} />}
+                                            {nodeType === "text" && <TextModal node={node as WorkspaceNode<"text">} />}
+                                            {nodeType === "button" && <ButtonModal node={node as WorkspaceNode<"button">} />}
+                                            {nodeType === "image" && <ImageModal node={node as WorkspaceNode<"image">} />}
+                                            {nodeType === "box" && <BoxModal node={node as WorkspaceNode<"box">} />}
+                                            {nodeType === "input" && <InputModal node={node as WorkspaceNode<"input">} />}
                                             {nodeType === "signal" && <SignalModal node={node as WorkspaceNode<"signal">} />}
                                             {nodeType === "client" && <ClientModal node={node as WorkspaceNode<"client">} />}
                                             {nodeType === "receiver" && <ReceiveModal node={node as WorkspaceNode<"receiver">} />}
