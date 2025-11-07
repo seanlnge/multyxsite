@@ -30,18 +30,18 @@ export function ClientEditorProvider({
         return acc;
     }, {} as Record<string, WorkspaceNode>) ?? {};
 
-    // Parse codes for function, state, and display action nodes
+    // Parse codes for function, state, script, and display action nodes
     const parsedCodes = Object.entries(codes).reduce((acc: Record<string, WorkspaceCode>, [uuid, url]) => {
-        // Try to find the code in function or state nodes first
+        // Try to find the code in function, state, or script nodes first
         let fromNode = Object.keys(parsedNodes).find(nodeId => {
             const node = parsedNodes[nodeId];
-            if (!node || (!isNodeType(node, "function") && !isNodeType(node, "state"))) return false;
+            if (!node || (!isNodeType(node, "function") && !isNodeType(node, "state") && !isNodeType(node, "script"))) return false;
             return node.node.code.uuid === uuid;
         });
 
         if (fromNode) {
             const node = parsedNodes[fromNode]!;
-            const codeObject = isNodeType(node, "function") ? node.node.code : isNodeType(node, "state") ? node.node.code : undefined;
+            const codeObject = isNodeType(node, "function") ? node.node.code : isNodeType(node, "state") ? node.node.code : isNodeType(node, "script") ? node.node.code : undefined;
             if (codeObject) {
                 acc[uuid] = {
                     code: null,

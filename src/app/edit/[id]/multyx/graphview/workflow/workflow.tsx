@@ -8,6 +8,7 @@ import { CreateMenu } from "./createmenu";
 import { extractWorkflowEdges } from './edges';
 import { CustomEdge } from './customedge';
 import { TooltipProvider } from "~/app/components/ui/tooltip";
+import { NodeContextMenu } from './nodecontextmenu';
 
 const edgeTypes = {
     custom: CustomEdge,
@@ -42,6 +43,19 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
     
     const closeCreateMenu = () => {
         setCreateMenuState({ visible: false, sourceNodeId: null, targetNodeId: null });
+    };
+    
+    // Context menu state
+    const [contextMenuState, setContextMenuState] = useState<{
+        nodeId: string | null;
+        position: { x: number; y: number } | null;
+    }>({
+        nodeId: null,
+        position: null,
+    });
+    
+    const closeContextMenu = () => {
+        setContextMenuState({ nodeId: null, position: null });
     };
     
     // Get the initiator node
@@ -85,7 +99,7 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
     // Add context block nodes for nodes that have context
     const contextBlockNodes = allWorkflowNodes.filter(node => {
         const nodeData = node.node as any;
-        return nodeData.context && nodeData.context.name;
+        return nodeData.context !== undefined && nodeData.context.name;
     });
     
     // Create context block nodes and position them to the right of their owner nodes
@@ -156,6 +170,25 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
             });
         }
     };
+    
+    // Handle node context menu
+    const onNodeContextMenu = (event: React.MouseEvent, node: any) => {
+        event.preventDefault();
+        
+        // Don't show context menu for context block nodes
+        if (node.type === 'contextBlock') {
+            return;
+        }
+        
+        // Use screen coordinates for fixed positioning
+        setContextMenuState({
+            nodeId: node.id,
+            position: {
+                x: event.clientX,
+                y: event.clientY,
+            },
+        });
+    };
 
     // Set camera position when component mounts or camera changes 
     useEffect(() => {
@@ -193,6 +226,12 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
             nodeTypes={nodeTypes}
             edgeTypes={edgeTypes}
             onConnect={onConnect}
+            onNodeContextMenu={onNodeContextMenu}
+            onPaneContextMenu={(e) => {
+                e.preventDefault();
+                closeContextMenu();
+            }}
+            onPaneClick={closeContextMenu}
             className="bg-gray-50 dark:bg-gray-900"
             proOptions={{ hideAttribution: true }}
             defaultViewport={{ x: 0, y: 0, zoom: 1 }}
@@ -215,6 +254,13 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
             targetNodeId={createMenuState.targetNodeId}
             onClose={closeCreateMenu}
             open={createMenuState.visible && !!createMenuState.sourceNodeId}
+        />
+        
+        {/* Context Menu */}
+        <NodeContextMenu
+            nodeId={contextMenuState.nodeId}
+            position={contextMenuState.position}
+            onClose={closeContextMenu}
         />
     </>
     );

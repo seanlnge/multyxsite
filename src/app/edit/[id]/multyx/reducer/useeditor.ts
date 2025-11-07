@@ -41,6 +41,64 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             const updatedNodes = { ...state.nodes };
             delete updatedNodes[nodeId];
             
+            // Initialize tracking variables early
+            const updatedCodes = { ...state.codes };
+            let updatedChangeTracker = addDeletion(
+                state.changeTracker,
+                "node",
+                nodeId
+            );
+            const updatedNodeDeletions = new Set(state.nodeDeletions);
+            updatedNodeDeletions.add(nodeId);
+            
+            // If deleting a switch or race node, delete all its cases and orphan their children
+            if (isNodeType(nodeToDelete, "switch") || isNodeType(nodeToDelete, "race")) {
+                const cases = nodeToDelete.node.cases;
+                
+                // For each case node, orphan its children and delete it
+                cases.forEach((caseNodeId: string) => {
+                    const caseNode = updatedNodes[caseNodeId];
+                    if (!caseNode) return;
+                    
+                    // Orphan children: find nodes that point to this case node via "then"
+                    if (isWorkflowNodeType(caseNode.nodeType)) {
+                        const tab = findTabFromNode(
+                            caseNode,
+                            Object.values(state.tabs)
+                        );
+                        if (tab) {
+                            tab.nodes.forEach(node => {
+                                if (node && "then" in node.node && node.node.then === caseNodeId) {
+                                    node.node.then = undefined;
+                                }
+                            });
+                        }
+                    }
+                    
+                    // Delete the case node
+                    delete updatedNodes[caseNodeId];
+                    
+                    // Track case node deletion
+                    updatedChangeTracker = addDeletion(
+                        updatedChangeTracker,
+                        "node",
+                        caseNodeId
+                    );
+                    updatedNodeDeletions.add(caseNodeId);
+                    
+                    // Get and delete codes associated with the case node
+                    const caseCodesToDelete = GetAllCodes(caseNode);
+                    caseCodesToDelete.forEach(codeUuid => {
+                        delete updatedCodes[codeUuid];
+                        updatedChangeTracker = addDeletion(
+                            updatedChangeTracker,
+                            "code",
+                            codeUuid
+                        );
+                    });
+                });
+            }
+            
             // Clear "then" field for all nodes that point to the deleted node
             if(isWorkflowNodeType(nodeToDelete.nodeType)) {
                 const tab = findTabFromNode(
@@ -58,27 +116,11 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             
             // Get all codes associated with the deleted node
             const codesToDelete = GetAllCodes(nodeToDelete);
-
-            // Remove the codes from the codes record
-            const updatedCodes = { ...state.codes };
             codesToDelete.forEach(codeUuid => {
                 delete updatedCodes[codeUuid];
             });
             
-            // Clear currentNode if it was the deleted node
-            let updatedCurrentNode = state.currentNode;
-            if (state.currentNode?.nodeId === nodeId) {
-                updatedCurrentNode = undefined;
-            }
-            
-            // Track the deletion using the new system
-            let updatedChangeTracker = addDeletion(
-                state.changeTracker,
-                "node",
-                nodeId
-            );
-            
-            // Track code deletions
+            // Track code deletions for the main deleted node
             codesToDelete.forEach(codeUuid => {
                 updatedChangeTracker = addDeletion(
                     updatedChangeTracker,
@@ -87,9 +129,11 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 );
             });
             
-            // Add to node deletions for new save system
-            const updatedNodeDeletions = new Set(state.nodeDeletions);
-            updatedNodeDeletions.add(nodeId);
+            // Clear currentNode if it was the deleted node
+            let updatedCurrentNode = state.currentNode;
+            if (state.currentNode?.nodeId === nodeId) {
+                updatedCurrentNode = undefined;
+            }
             
             // Handle workflow initiator deletion
             let updatedTabs = state.tabs;

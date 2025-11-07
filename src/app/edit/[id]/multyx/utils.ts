@@ -176,7 +176,6 @@ export const isNodeType = <T extends WorkspaceNodeType>(node: WorkspaceNode, nod
 
 export function GetAllCodes(node: WorkspaceNode): string[] {
     const codes: string[] = [];
-    const nodeType = node.nodeType;
     if(isNodeType(node, "function")) {
         codes.push(node.node.code.uuid);
     }
@@ -185,6 +184,12 @@ export function GetAllCodes(node: WorkspaceNode): string[] {
     }
     if(isNodeType(node, "script")) {
         codes.push(node.node.code.uuid);
+    }
+    if(isDisplayNodeType(node.nodeType)) {
+        const nodeData = (node as WorkspaceNode<DisplayNodeType>).node;
+        Object.values(nodeData.actions).forEach(action => {
+            codes.push(action.uuid);
+        });
     }
     return codes;
 }
