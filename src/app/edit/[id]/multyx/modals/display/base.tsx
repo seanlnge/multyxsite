@@ -81,6 +81,7 @@ export default function BaseDisplayModal({
         const isAnchor = fieldName === 'anchor';
         const isParent = fieldName === 'parent';
         const isPositionDimension = ['x', 'y', 'width', 'height'].includes(fieldName);
+        const isStyleDimensionWithUnit = ['width', 'radius', 'size'].includes(fieldName) && typeof value === 'string';
 
         if (isColor) {
             return (
@@ -144,7 +145,7 @@ export default function BaseDisplayModal({
             );
         }
 
-        if (isPositionDimension) {
+        if (isPositionDimension || isStyleDimensionWithUnit) {
             // Parse the current value to extract number and unit
             // Handle legacy numeric values by converting to string with px
             let numValue = '0';

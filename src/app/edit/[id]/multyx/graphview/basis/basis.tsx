@@ -1,13 +1,13 @@
 import { useEditor } from "../../reducer/provider";
 import { ReactFlow, Background, BackgroundVariant, NodeProps, useReactFlow } from '@xyflow/react';
-import { isBasisNodeType, isWorkflowInitiatorNodeType, TypeToBgColor, TypeToBorderColor, TypeToTextColor } from "../../utils";
+import { isBasisNodeType, isWorkflowInitiatorNodeType, isDisplayNodeType, TypeToBgColor, TypeToBorderColor, TypeToTextColor } from "../../utils";
 import type { BasisNodeType, WorkspaceNode } from "../../reducer/types";
 import { useEffect } from "react";
 import { CustomControls } from "../controls";
 import { getCircularPosition } from "./utils";
 
 function CustomNode({ data }: NodeProps) {
-    const { node, onNodeClick } = data as { node: WorkspaceNode<BasisNodeType>, onNodeClick: (nodeId: string) => void };
+    const { node, onNodeClick } = data as { node: WorkspaceNode, onNodeClick: (nodeId: string) => void };
     const nodeTypeCapitalized = node.nodeType.charAt(0).toUpperCase() + node.nodeType.slice(1);
     
     return (
@@ -29,8 +29,8 @@ export default function BasisNodeflow() {
     const { state, editor } = useEditor();
     const { fitView, setViewport } = useReactFlow();
     const filteredNodes = Object.values(state.nodes).filter(x => 
-        isBasisNodeType(x.nodeType) || isWorkflowInitiatorNodeType(x.nodeType)
-    ) as WorkspaceNode<BasisNodeType>[];
+        isBasisNodeType(x.nodeType) || isWorkflowInitiatorNodeType(x.nodeType) || isDisplayNodeType(x.nodeType)
+    ) as WorkspaceNode[];
     
     const nodes = filteredNodes.map((x, index) => {
         const position = getCircularPosition(index, filteredNodes.length);

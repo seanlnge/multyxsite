@@ -28,8 +28,8 @@ const StyleSchema = z.object({
     }),
     border: z.object({
         color: z.string(),
-        width: z.number(),
-        radius: z.number(),
+        width: z.string().regex(/^\d+(\.\d+)?(px|%)$/),
+        radius: z.string().regex(/^\d+(\.\d+)?(px|%)$/),
     }),
     opacity: z.number(),
     zIndex: z.number(),
@@ -66,7 +66,7 @@ export const WorkspaceTextSchema = z.object({
     style: StyleSchema.extend({
         text: z.object({
             color: z.string(),
-            size: z.number(),
+            size: z.string().regex(/^\d+(\.\d+)?(px|%)$/),
             weight: z.number(),
             family: z.string(),
             align: z.enum(['left', 'center', 'right']),
@@ -86,7 +86,7 @@ export const WorkspaceButtonSchema = z.object({
     style: StyleSchema.extend({
         text: z.object({
             color: z.string(),
-            size: z.number(),
+            size: z.string().regex(/^\d+(\.\d+)?(px|%)$/),
             weight: z.number(),
         }),
     }),

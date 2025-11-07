@@ -347,8 +347,8 @@ const createDefaultStyle = () => ({
     },
     border: {
         color: '#000000',
-        width: 0,
-        radius: 0,
+        width: "0px",
+        radius: "0px",
     },
     opacity: 1,
     zIndex: 0,
@@ -404,7 +404,7 @@ export function createDisplayNode<T extends DisplayNodeType>(nodeType: T, worksp
                     ...createDefaultStyle(),
                     text: {
                         color: '#000000',
-                        size: 16,
+                        size: "16px",
                         weight: 400,
                         family: 'sans-serif',
                         align: 'left' as const,
@@ -430,7 +430,7 @@ export function createDisplayNode<T extends DisplayNodeType>(nodeType: T, worksp
                     ...createDefaultStyle(),
                     text: {
                         color: '#000000',
-                        size: 16,
+                        size: "16px",
                         weight: 400,
                     }
                 },

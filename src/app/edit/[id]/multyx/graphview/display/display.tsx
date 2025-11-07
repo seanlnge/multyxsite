@@ -115,7 +115,7 @@ function DisplayNodeComponent({ node, parentWidth, parentHeight, allNodes, onNod
     );
 
     const borderColor = getNodeHexColor(node.nodeType);
-    const borderRadius = style.border?.radius || 0;
+    const borderRadius = style.border?.radius || "0px";
 
     // Find direct children of this node
     const children = allNodes.filter((n) => {
@@ -136,7 +136,7 @@ function DisplayNodeComponent({ node, parentWidth, parentHeight, allNodes, onNod
                 width: `${width}px`,
                 height: `${height}px`,
                 border: `2px solid ${borderColor}`,
-                borderRadius: borderRadius > 0 ? `${borderRadius}px` : '0',
+                borderRadius: typeof borderRadius === 'string' ? borderRadius : `${borderRadius}px`,
                 background: 'transparent',
                 cursor: 'pointer',
                 zIndex: position.zIndex || 0,

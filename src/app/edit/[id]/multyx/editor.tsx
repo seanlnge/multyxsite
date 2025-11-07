@@ -154,14 +154,18 @@ export function MainEditor() {
                                     .map((id: string) => state.nodes[id])
                                     .filter((node: any) => node !== undefined);
                                 
+                                // Include the root display node in the list
+                                const allNodesToShow = displayRootNode ? [displayRootNode, ...childNodes] : childNodes;
+                                
                                 return (
                                     <div className="flex flex-col w-12 h-full bg-m-primary-ultralight dark:bg-m-primary-ultradark">
                                         <ScrollArea className="w-12 h-full">
                                             <div className="flex flex-col items-center gap-2 p-1">
                                                 <div className="space-y-2">
-                                                    {childNodes.map((node: WorkspaceNode) => {
+                                                    {allNodesToShow.map((node: WorkspaceNode) => {
                                                         const nodeInfo = NODE_INFO[node.nodeType as keyof typeof NODE_INFO];
                                                         const Icon = nodeInfo?.icon;
+                                                        const isRootNode = node.nodeId === state.activeTab;
                                                         
                                                         return (
                                                             <TooltipProvider key={node.nodeId}>
@@ -169,7 +173,7 @@ export function MainEditor() {
                                                                     <TooltipTrigger asChild>
                                                                         <Button
                                                                             size="icon"
-                                                                            className={`w-10 h-10 text-m-black dark:text-m-white flex flex-col justify-center items-center gap-0 rounded-sm relative border ${nodeInfo?.bgColor} ${nodeInfo?.borderColor} hover:scale-105 transition-transform`}
+                                                                            className={`w-10 h-10 text-m-black dark:text-m-white flex flex-col justify-center items-center gap-0 rounded-sm relative border ${nodeInfo?.bgColor} ${nodeInfo?.borderColor} hover:scale-105 transition-transform ${isRootNode ? 'ring-2 ring-purple-500 ring-offset-1' : ''}`}
                                                                             onClick={() => editor.openNode(node.nodeId)}
                                                                         >
                                                                             {Icon && <Icon className="w-5 h-5" />}
