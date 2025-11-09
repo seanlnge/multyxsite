@@ -492,8 +492,8 @@ export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> 
                                     <label htmlFor="context-name" className="text-sm font-medium">Context Name</label>
                                     <Input
                                         id="context-name"
-                                        value={node.node.context.name}
-                                        onChange={(e) => editor.updateNode<"trigger">(node.nodeId, {
+                                        defaultValue={node.node.context.name}
+                                        onBlur={(e) => editor.updateNode<"trigger">(node.nodeId, {
                                             node: {
                                                 ...node.node,
                                                 context: {
@@ -509,8 +509,8 @@ export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> 
                                     <label htmlFor="context-type" className="text-sm font-medium">Context Type</label>
                                     <Input
                                         id="context-type"
-                                        value={node.node.context.type}
-                                        onChange={(e) => editor.updateNode<"trigger">(node.nodeId, {
+                                        defaultValue={node.node.context.type}
+                                        onBlur={(e) => editor.updateNode<"trigger">(node.nodeId, {
                                             node: {
                                                 ...node.node,
                                                 context: {

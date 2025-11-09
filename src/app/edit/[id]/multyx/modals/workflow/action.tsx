@@ -271,8 +271,8 @@ export default function ActionModal({ node }: { node: WorkspaceNode<"action"> })
                                 <div>
                                     <label className="text-xs text-gray-600 mb-1 block">Context Name</label>
                                     <Input
-                                        value={node.node.context.name}
-                                        onChange={(e) => editor.updateNode<"action">(node.nodeId, {
+                                        defaultValue={node.node.context.name}
+                                        onBlur={(e) => editor.updateNode<"action">(node.nodeId, {
                                             node: {
                                                 ...node.node,
                                                 context: {

@@ -496,7 +496,20 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             const code = state.codes[codeUuid];
             if (!code) return { ...state, error: "Code not found" };
 
-            return { ...state, activeComponentId: codeUuid };
+            // Find the node that owns this code
+            const ownerNode = Object.values(state.nodes).find(node => {
+                if ('node' in node && node.node && typeof node.node === 'object' && 'code' in node.node) {
+                    const nodeCode = (node.node as any).code;
+                    return nodeCode && nodeCode.uuid === codeUuid;
+                }
+                return false;
+            });
+
+            return { 
+                ...state, 
+                activeComponentId: codeUuid,
+                currentNode: ownerNode || state.currentNode
+            };
         }
         
         case "closeNode": {

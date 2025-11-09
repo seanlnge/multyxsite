@@ -192,8 +192,8 @@ export default function CallModal({ node }: { node: WorkspaceNode<"call"> }) {
                             <div>
                                 <label className="text-xs text-gray-600 mb-1 block">Context Name</label>
                                 <Input
-                                    value={node.node.context?.name ?? "Result"}
-                                    onChange={(e) => editor.updateNode<"call">(node.nodeId, {
+                                    defaultValue={node.node.context?.name ?? "Result"}
+                                    onBlur={(e) => editor.updateNode<"call">(node.nodeId, {
                                         node: {
                                             ...node.node,
                                             context: {
@@ -208,8 +208,8 @@ export default function CallModal({ node }: { node: WorkspaceNode<"call"> }) {
                             <div>
                                 <label className="text-xs text-gray-600 mb-1 block">Context Type</label>
                                 <Input
-                                    value={node.node.context?.type ?? "any"}
-                                    onChange={(e) => editor.updateNode<"call">(node.nodeId, {
+                                    defaultValue={node.node.context?.type ?? "any"}
+                                    onBlur={(e) => editor.updateNode<"call">(node.nodeId, {
                                         node: {
                                             ...node.node,
                                             context: {
