@@ -21,7 +21,8 @@ import { useEditor } from "../reducer/provider";
 import { ScopeItem, BuildDeclarationString } from "./scope";
 import { AddScopeItemsDialog } from "./addscope";
 import { GenerateScopeItems } from "./references";
-import { MultyxTypeDeclaration } from "../../multyx";
+import { MultyxTypeDeclaration } from "../../declarations/multyx";
+import { MultyxClientTypeDeclaration } from "../../declarations/multyx-client";
 import type { DisplayNodeType, WorkspaceCode, WorkspaceNode } from "../reducer/types";
 import { isDisplayNodeType } from "../utils";
 
@@ -116,6 +117,7 @@ export function setupMultyxMonaco(
         nodesMap?: Record<string, WorkspaceNode>;
         contextBlocks?: Array<{ name: string; type: string }>;
         expressionType?: string;
+        frontend?: boolean;
     }
 ) {
     // Theme setup
@@ -180,12 +182,16 @@ export function setupMultyxMonaco(
             declarationString += `\n\n// Expression type validation\nconst __expressionResult: ${options.expressionType} = (() => { return (undefined as any) as ${options.expressionType}; })();`;
         }
         
+        // Select the appropriate Multyx type declaration based on frontend flag
+        const multyxTypeDecl = options.frontend ? MultyxClientTypeDeclaration : MultyxTypeDeclaration;
+        
         const multyxFilePath = `file:///multyx${Math.random().toString(36).substring(2, 15)}.d.ts`;
         const filePath = `file:///globals${Math.random().toString(36).substring(2, 15)}.d.ts`;
-        monaco.languages.typescript.typescriptDefaults.setExtraLibs([
-            { content: MultyxTypeDeclaration, filePath: multyxFilePath },
+        const extraLibs = [
+            { content: multyxTypeDecl, filePath: multyxFilePath },
             { content: declarationString, filePath: filePath }
-        ]);
+        ];
+        monaco.languages.typescript.typescriptDefaults.setExtraLibs(extraLibs);
     }
 
     setExtraLibs();
@@ -197,6 +203,7 @@ export function setupMultyxMonaco(
             isAsync?: boolean;
             contextBlocks?: Array<{ name: string; type: string }>;
             expressionType?: string;
+            frontend?: boolean;
         }) => {
             if (opts) {
                 if (typeof opts.isAsync === 'boolean' && options.language === 'ts') {
@@ -208,13 +215,14 @@ export function setupMultyxMonaco(
                 if (opts.nodesMap) options.nodesMap = opts.nodesMap;
                 if (opts.contextBlocks !== undefined) options.contextBlocks = opts.contextBlocks;
                 if (opts.expressionType !== undefined) options.expressionType = opts.expressionType;
+                if (opts.frontend !== undefined) options.frontend = opts.frontend;
             }
             setExtraLibs();
         }
     };
 }
 
-export default function CodeEditor({ selectedCodeUuid }: { selectedCodeUuid: string }) {
+export default function CodeEditor({ selectedCodeUuid, frontend = false }: { selectedCodeUuid: string; frontend?: boolean }) {
     const { state, editor } = useEditor();
     const darkModeRef = useRef(false); // Theme of the editor
     const isDarkMode = useDarkMode();
@@ -222,6 +230,9 @@ export default function CodeEditor({ selectedCodeUuid }: { selectedCodeUuid: str
     const monacoRef = useRef<Monaco | null>(null);
     const [scopeItems, setScopeItems] = useState<ScopeItem[]>([]);
     const [addNodesDialogOpen, setAddNodesDialogOpen] = useState(false);
+    
+    // Select the appropriate Multyx type declaration based on frontend flag
+    const multyxDeclaration = frontend ? MultyxClientTypeDeclaration : MultyxTypeDeclaration;
 
     // Helper function to get the current code, handling both direct lookup and currentNode lookup
     const getCurrentCode = (): WorkspaceCode | null => {
@@ -329,10 +340,10 @@ export default function CodeEditor({ selectedCodeUuid }: { selectedCodeUuid: str
         
         // Remove previous library
         monacoRef.current?.languages.typescript.typescriptDefaults.setExtraLibs([
-            { content: MultyxTypeDeclaration, filePath: multyxFilePath },
+            { content: multyxDeclaration, filePath: multyxFilePath },
             { content: declarationString, filePath: filePath }
         ]);
-    }, [scopeItems, scopedNodeSchemas, state.nodes]);
+    }, [scopeItems, scopedNodeSchemas, state.nodes, multyxDeclaration]);
 
     // Update TypeScript diagnostics when async setting changes
     useEffect(() => {
