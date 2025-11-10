@@ -24,6 +24,7 @@ import {
 } from "~/app/components/ui/select";
 import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
 import { isWorkflowNodeType } from "../../utils";
+import NodeNameEditor from "~/app/components/editor/nodenameeditor";
 
 export default function SequentialModal({ node }: { node: WorkspaceNode<"sequential"> }) {
     const { state, editor } = useEditor();
@@ -80,8 +81,15 @@ export default function SequentialModal({ node }: { node: WorkspaceNode<"sequent
         <div className="flex flex-col gap-4 p-4 h-full w-full">
             <div className="flex flex-row gap-2 items-center justify-between h-18">
                 <div className="flex flex-row gap-2 items-center">
-                    <span className="text-2xl font-semibold">Sequential</span>
-                    <span className="text-gray-500 font-medium">Workflow Node</span>
+                    <NodeNameEditor 
+                        nodeId={node.nodeId} 
+                        nodeName={node.nodeName ?? ""} 
+                    >
+                        <span className="text-2xl font-semibold">
+                            {node.nodeName}
+                        </span>
+                    </NodeNameEditor>
+                    <span className="px-2 py-1 rounded-md text-xs font-medium bg-purple-500/20 text-purple-700 dark:text-purple-300">Sequential</span>
                 </div>
                 <AlertDialog>
                     <AlertDialogTrigger asChild>

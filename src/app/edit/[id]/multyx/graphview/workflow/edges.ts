@@ -21,7 +21,8 @@ export function extractWorkflowEdges(
         color: string = defaultEdgeColor,
         sourceHandleType: string,
         targetHandleType: string,
-        openCreateMenu?: (sourceNodeId: string, targetNodeId?: string) => void
+        openCreateMenu?: (sourceNodeId: string, targetNodeId?: string) => void,
+        order?: number
     ) => {
         const edgeId = `${source}-${target}`;
         if (edgeIds.has(edgeId)) return;
@@ -49,7 +50,8 @@ export function extractWorkflowEdges(
             data: {
                 sourceNodeId: source,
                 targetNodeId: target,
-                openCreateMenu
+                openCreateMenu,
+                order
             }
         });
     };
@@ -92,8 +94,8 @@ export function extractWorkflowEdges(
                 break;
             case 'sequential':
                 const sequentialNode = node as WorkspaceNode<"sequential">;
-                sequentialNode.node.then.forEach((targetId: string) => {
-                    createEdge(node.nodeId, targetId, '#a855f7', 'case', 'then', openCreateMenu); // purple-500
+                sequentialNode.node.then.forEach((targetId: string, index: number) => {
+                    createEdge(node.nodeId, targetId, '#a855f7', 'case', 'then', openCreateMenu, index + 1); // purple-500
                 });
                 break;
             case 'loop':

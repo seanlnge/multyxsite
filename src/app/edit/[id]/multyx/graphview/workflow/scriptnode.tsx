@@ -43,8 +43,8 @@ function ScriptNode({ data }: { data: ScriptNodeData }) {
                         </div>
                         {/* Right transparent content */}
                         <div className="flex items-center px-2 bg-rose-400/10 flex-1 gap-2">
-                            <span className="text-[10px] px-1.5 py-0.5 rounded-sm border border-rose-400/40 bg-rose-400/10 text-black/80 dark:text-white/90 truncate">
-                                {scriptNode.context?.name ?? "Result"}: {scriptNode.context?.type ?? "any"}
+                            <span className="text-[10px] px-1.5 py-0.5 rounded-sm border border-rose-400/40 bg-rose-400/10 text-black/80 dark:text-white/90 truncate max-w-[100px]">
+                                {node.nodeName}
                             </span>
                         </div>
                     </div>

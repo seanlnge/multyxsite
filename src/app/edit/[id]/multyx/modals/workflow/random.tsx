@@ -26,6 +26,7 @@ import {
 import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
 import Link from "next/link";
 import { isWorkflowNodeType } from "../../utils";
+import NodeNameEditor from "~/app/components/editor/nodenameeditor";
 
 export default function RandomModal({ node }: { node: WorkspaceNode<"random"> }) {
     const { state, editor } = useEditor();
@@ -73,8 +74,15 @@ export default function RandomModal({ node }: { node: WorkspaceNode<"random"> })
         <div className="flex flex-col gap-4 p-4 h-full w-full">
             <div className="flex flex-row gap-2 items-center justify-between h-18">
                 <div className="flex flex-row gap-2 items-center">
-                    <span className="text-2xl font-semibold">Random</span>
-                    <span className="text-gray-500 font-medium">Workflow Node</span>
+                    <NodeNameEditor 
+                        nodeId={node.nodeId} 
+                        nodeName={node.nodeName ?? ""} 
+                    >
+                        <span className="text-2xl font-semibold">
+                            {node.nodeName}
+                        </span>
+                    </NodeNameEditor>
+                    <span className="px-2 py-1 rounded-md text-xs font-medium bg-teal-500/20 text-teal-700 dark:text-teal-300">Random</span>
                 </div>
                 <AlertDialog>
                     <AlertDialogTrigger asChild>

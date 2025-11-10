@@ -41,6 +41,10 @@ export const WorkspaceTriggerSchema = z.object({
 });
 
 export const WorkspaceReceiverSchema = z.object({
+    clientContext: z.object({
+        name: z.string().default("Client"),
+        type: z.literal("Client"), // Client type is fixed
+    }).default({ name: "Client", type: "Client" }),
     context: z.object({
         name: z.string(),
         type: z.string(),
@@ -129,7 +133,7 @@ export const WorkspaceScriptSchema = z.object({
     context: z.object({
         name: z.string(),
         type: z.string(),
-    }),
+    }).optional(),
 });
 
 export const WorkspaceActionSchema = z.object({

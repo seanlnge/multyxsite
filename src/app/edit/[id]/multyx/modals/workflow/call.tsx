@@ -1,9 +1,10 @@
 "use client";
 
 import { Button } from "~/app/components/ui/button";
-import { Trash2, Plus } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import type { WorkspaceNode } from "~/app/edit/[id]/multyx/reducer/types";
 import { useState, useMemo } from "react";
+import SingleLineCodeEditor from "~/app/components/editor/SingleLineCodeEditor";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -24,6 +25,8 @@ import {
 } from "~/app/components/ui/select";
 import { Input } from "~/app/components/ui/input";
 import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
+import NodeNameEditor from "~/app/components/editor/nodenameeditor";
+import { getPreviousContextBlocks, getInitiatorForNode } from "../../graphview/workflow/workflowUtils";
 
 export default function CallModal({ node }: { node: WorkspaceNode<"call"> }) {
     const { state, editor } = useEditor();
@@ -33,22 +36,23 @@ export default function CallModal({ node }: { node: WorkspaceNode<"call"> }) {
         return Object.values(state.nodes).filter(n => n.nodeType === "function");
     }, [state.nodes]);
 
-    const addArgument = () => {
-        const newArgument = {
-            name: "",
-            value: ""
-        };
-        
-        editor.updateNode<"call">(node.nodeId, {
-            node: {
-                arguments: [...node.node.arguments, newArgument]
-            }
-        });
-    };
+    // Get previous context blocks for expression type hints
+    const contextBlocks = useMemo(() => {
+        const initiatorId = getInitiatorForNode(node.nodeId, state.nodes);
+        if (!initiatorId) return [];
+        return getPreviousContextBlocks(node.nodeId, state.nodes, initiatorId);
+    }, [node.nodeId, state.nodes]);
 
-    const updateArgument = (index: number, value: string) => {
+    const updateArgument = (paramName: string, value: string) => {
         const newArguments = [...node.node.arguments];
-        newArguments[index] = { name: newArguments[index]?.name ?? "", value: value };
+        const existingIndex = newArguments.findIndex(arg => arg.name === paramName);
+        
+        if (existingIndex >= 0) {
+            newArguments[existingIndex] = { name: paramName, value };
+        } else {
+            newArguments.push({ name: paramName, value });
+        }
+        
         editor.updateNode<"call">(node.nodeId, { node: { arguments: newArguments } });
     };
 
@@ -82,8 +86,15 @@ export default function CallModal({ node }: { node: WorkspaceNode<"call"> }) {
         <div className="flex flex-col gap-4 p-4 h-full w-full">
             <div className="flex flex-row gap-2 items-center justify-between h-18">
                 <div className="flex flex-row gap-2 items-center">
-                    <span className="text-2xl font-semibold">Call</span>
-                    <span className="text-gray-500 font-medium">Workflow Node</span>
+                    <NodeNameEditor 
+                        nodeId={node.nodeId} 
+                        nodeName={node.nodeName ?? ""} 
+                    >
+                        <span className="text-2xl font-semibold">
+                            {node.nodeName}
+                        </span>
+                    </NodeNameEditor>
+                    <span className="px-2 py-1 rounded-md text-xs font-medium bg-green-500/20 text-green-700 dark:text-green-300">Call</span>
                 </div>
                 <AlertDialog>
                     <AlertDialogTrigger asChild>
@@ -142,13 +153,7 @@ export default function CallModal({ node }: { node: WorkspaceNode<"call"> }) {
                     </div>
 
                     <div>
-                        <div className="flex items-center justify-between mb-3">
-                            <h3 className="text-lg font-semibold">Arguments</h3>
-                            <Button onClick={addArgument} size="sm">
-                                <Plus className="w-4 h-4 mr-2" />
-                                Add Argument
-                            </Button>
-                        </div>
+                        <h3 className="text-lg font-semibold mb-3">Arguments</h3>
 
                         {parameterList.length === 0 ? (
                             <div className="p-4 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg text-center">
@@ -162,23 +167,23 @@ export default function CallModal({ node }: { node: WorkspaceNode<"call"> }) {
                                 {parameterList.map((param, index) => (
                                     <div key={index} className="p-3 border rounded-lg bg-gray-50 dark:bg-gray-800">
                                         <div className="flex items-center justify-between mb-3">
-                                            <span className="text-sm font-medium">Argument {index + 1}</span>
+                                            <div>
+                                                <span className="text-sm font-medium">{param.name}</span>
+                                                <span className="text-xs bg-slate-500/10 font-mono ml-2 px-2 py-1 rounded">{param.typeString}</span>
+                                            </div>
                                         </div>
                                         
-                                        <div className="grid grid-cols-2 gap-3">
-                                            <div>
-                                                <label className="text-xs text-gray-600 mb-1 block">Name</label>
-                                                <p>{param.name} <span className="bg-slate-500/10 font-mono">{param.typeString}</span></p>
-                                            </div>
-                                            
-                                            <div>
-                                                <label className="text-xs text-gray-600 mb-1 block">Value</label>
-                                                <Input
-                                                    value={argumentMap[param.name]?.value ?? "undefined"}
-                                                    onChange={(e) => updateArgument(index, e.target.value)}
-                                                    placeholder="Parameter value"
-                                                />
-                                            </div>
+                                        <div>
+                                            <label className="text-xs text-gray-600 mb-1 block">Value</label>
+                                            <SingleLineCodeEditor
+                                                value={argumentMap[param.name]?.value ?? ""}
+                                                language="ts"
+                                                onChange={(value) => updateArgument(param.name, value)}
+                                                allowedNodeIds={Object.keys(state.nodes)}
+                                                nodesMap={state.nodes}
+                                                contextBlocks={contextBlocks}
+                                                className="border border-gray-300 dark:border-gray-600 rounded"
+                                            />
                                         </div>
                                     </div>
                                 ))}

@@ -6,6 +6,7 @@ import { Input } from "~/app/components/ui/input";
 import { Trash2 } from "lucide-react";
 import type { WorkspaceNode } from "../../reducer/types";
 import { useEditor } from "../../reducer/provider";
+import NodeNameEditor from "~/app/components/editor/nodenameeditor";
 import SingleLineCodeEditor from "~/app/components/editor/SingleLineCodeEditor";
 import { getPreviousContextBlocks, getInitiatorForNode } from "../../graphview/workflow/workflowUtils";
 
@@ -47,7 +48,17 @@ export default function LoopModal({ node }: { node: WorkspaceNode<"loop"> }) {
     return (
         <div className="flex flex-col h-full w-full gap-4 p-4">
             <div className="flex items-center justify-between">
-                <h1 className="text-2xl font-semibold">Loop</h1>
+                <div className="flex items-center gap-2">
+                    <NodeNameEditor 
+                        nodeId={node.nodeId} 
+                        nodeName={node.nodeName ?? ""} 
+                    >
+                        <h1 className="text-2xl font-semibold">
+                            {node.nodeName}
+                        </h1>
+                    </NodeNameEditor>
+                    <span className="px-2 py-1 rounded-md text-xs font-medium bg-purple-500/20 text-purple-700 dark:text-purple-300">Loop</span>
+                </div>
                 <Button variant="ghost" size="icon" className="hover:bg-red-500/10" onClick={() => editor.delete(node.nodeId)}>
                     <Trash2 className="w-4 h-4 text-red-500" />
                 </Button>

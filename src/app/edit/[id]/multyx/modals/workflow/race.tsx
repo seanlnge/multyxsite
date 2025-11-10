@@ -24,6 +24,7 @@ import {
     SelectValue,
 } from "~/app/components/ui/select";
 import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
+import NodeNameEditor from "~/app/components/editor/nodenameeditor";
 
 export default function RaceModal({ node }: { node: WorkspaceNode<"race"> }) {
     const { state, editor } = useEditor();
@@ -68,8 +69,15 @@ export default function RaceModal({ node }: { node: WorkspaceNode<"race"> }) {
         <div className="flex flex-col gap-4 p-4 h-full w-full">
             <div className="flex flex-row gap-2 items-center justify-between h-18">
                 <div className="flex flex-row gap-2 items-center">
-                    <span className="text-2xl font-semibold">Race</span>
-                    <span className="text-gray-500 font-medium">Workflow Node</span>
+                    <NodeNameEditor 
+                        nodeId={node.nodeId} 
+                        nodeName={node.nodeName ?? ""} 
+                    >
+                        <span className="text-2xl font-semibold">
+                            {node.nodeName}
+                        </span>
+                    </NodeNameEditor>
+                    <span className="px-2 py-1 rounded-md text-xs font-medium bg-orange-500/20 text-orange-700 dark:text-orange-300">Race</span>
                 </div>
                 <AlertDialog>
                     <AlertDialogTrigger asChild>

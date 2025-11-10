@@ -9,6 +9,7 @@ interface CustomEdgeData {
     openCreateMenu?: (sourceNodeId: string, targetNodeId?: string) => void;
     sourceNodeId?: string;
     targetNodeId?: string;
+    order?: number;
 }
 
 export function CustomEdge({
@@ -36,7 +37,7 @@ export function CustomEdge({
     });
     
     const edgeData = data as CustomEdgeData;
-    const { openCreateMenu, sourceNodeId, targetNodeId } = edgeData || {};
+    const { openCreateMenu, sourceNodeId, targetNodeId, order } = edgeData || {};
     
     const handlePlusClick = useCallback((e: React.MouseEvent) => {
         e.stopPropagation();
@@ -81,6 +82,11 @@ export function CustomEdge({
                     onMouseEnter={() => setHovered(true)}
                     onMouseLeave={() => setHovered(false)}
                 >
+                    {order !== undefined && (
+                        <div className="bg-purple-500 text-white px-2 py-1 rounded-full text-xs font-semibold shadow-lg flex items-center justify-center">
+                            {order}
+                        </div>
+                    )}
                     {hovered && !isTargetCase && (
                         <button
                             onClick={handlePlusClick}

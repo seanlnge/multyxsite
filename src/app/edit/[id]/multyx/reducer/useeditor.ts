@@ -174,10 +174,17 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             const { node, codes } = createBasisNode(nodeType, nodeName, state.gameId);
             if(!node) return state;
             
+            // Initialize code hashes as empty strings for new codes so they get marked as changed
+            const newCodeHashes = new Map(state.codeHashes);
+            codes.forEach(code => {
+                newCodeHashes.set(code.uuid, "");
+            });
+            
             return { 
                 ...state, 
                 nodes: { ...state.nodes, [node.nodeId]: node as WorkspaceNode }, 
                 codes: { ...state.codes, ...Object.fromEntries(codes.map(code => [code.uuid, code])) },
+                codeHashes: newCodeHashes,
                 currentNode: node as WorkspaceNode,
             };
         }
@@ -247,6 +254,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             const updatedNodes = { ...state.nodes, [node.nodeId]: node as WorkspaceNode };
             // If the new node contains an inline code object (e.g., script), create a WorkspaceCode entry
             let updatedCodes = { ...state.codes } as Record<string, WorkspaceCode>;
+            const newCodeHashes = new Map(state.codeHashes);
             const anyNode: any = node.node as any;
             if (anyNode && typeof anyNode === 'object' && 'code' in anyNode && anyNode.code?.uuid) {
                 const codeUuid: string = anyNode.code.uuid;
@@ -263,6 +271,8 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                         language: "ts",
                         async: false,
                     };
+                    // Initialize code hash as empty string for new code so it gets marked as changed
+                    newCodeHashes.set(codeUuid, "");
                 }
             }
 
@@ -312,13 +322,14 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                                     ? updatedTab.nodes 
                                     : [...updatedTab.nodes, node]
                             };
-                            return {
-                                ...state,
-                                nodes: updatedNodes,
-                                codes: updatedCodes,
-                                tabs: { ...state.tabs, [initiatorId]: updatedTab2 },
-                                currentNode: updatedNewNode as WorkspaceNode
-                            };
+                        return {
+                            ...state,
+                            nodes: updatedNodes,
+                            codes: updatedCodes,
+                            codeHashes: newCodeHashes,
+                            tabs: { ...state.tabs, [initiatorId]: updatedTab2 },
+                            currentNode: updatedNewNode as WorkspaceNode
+                        };
                         }
                     }
                 }
@@ -327,6 +338,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                     ...state,
                     nodes: updatedNodes,
                     codes: updatedCodes,
+                    codeHashes: newCodeHashes,
                     currentNode: updatedNewNode as WorkspaceNode
                 };
             }
@@ -376,6 +388,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                             ...state,
                             nodes: updatedNodes,
                             codes: updatedCodes,
+                            codeHashes: newCodeHashes,
                             tabs: { ...state.tabs, [initiatorId]: updatedTab2 }
                         };
                     }
@@ -386,6 +399,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 ...state,
                 nodes: updatedNodes,
                 codes: updatedCodes,
+                codeHashes: newCodeHashes,
             };
         }
 
@@ -403,8 +417,11 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             // Start building the updated nodes object
             const updatedNodes = { ...state.nodes, [node.nodeId]: node as WorkspaceNode };
             const updatedCodes = { ...state.codes };
+            const newCodeHashes = new Map(state.codeHashes);
             newCodes.forEach(code => {
                 updatedCodes[code.uuid] = code;
+                // Initialize code hash as empty string for new code so it gets marked as changed
+                newCodeHashes.set(code.uuid, "");
             });
             
             // If "from" is specified, update that node's "then" field to point to the new node
@@ -454,6 +471,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                             ...state,
                             nodes: updatedNodes,
                             codes: updatedCodes,
+                            codeHashes: newCodeHashes,
                             tabs: { ...state.tabs, [initiatorId]: updatedTab2 },
                             currentNode: node
                         };
@@ -465,6 +483,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 ...state,
                 nodes: updatedNodes,
                 codes: updatedCodes,
+                codeHashes: newCodeHashes,
                 currentNode: node
             };
         }
@@ -986,11 +1005,16 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             // Add the code to the codes state
             const updatedCodes = { ...state.codes, [codeUuid]: codeEntry };
             
+            // Initialize code hash as empty string for new code so it gets marked as changed
+            const newCodeHashes = new Map(state.codeHashes);
+            newCodeHashes.set(codeUuid, "");
+            
             // If openEditor is true, set activeComponentId to open the code editor
             const newState = {
                 ...state,
                 nodes: updatedNodes,
                 codes: updatedCodes,
+                codeHashes: newCodeHashes,
                 ...(openEditor ? { activeComponentId: codeUuid } : {})
             };
             

@@ -127,9 +127,36 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
             }
         };
     }).filter(Boolean);
+
+    // Add additional context block nodes for receiver nodes (clientContext)
+    const receiverNodes = allWorkflowNodes.filter(node => node.nodeType === 'receiver');
+    const receiverContextBlocks: any[] = receiverNodes.map(ownerNode => {
+        const ownerPosition = nodes.find(n => n.id === ownerNode.nodeId)?.position;
+        if (!ownerPosition) return null;
+        
+        const clientContextId = `${ownerNode.nodeId}-clientContext`;
+        const ownerWidth = 200; // Standard workflow node width
+        const contextBlockWidth = 56; // Context block width
+        
+        return {
+            id: clientContextId,
+            type: 'contextBlock',
+            position: { 
+                x: ownerPosition.x + ownerWidth + contextBlockWidth, // Position to the right of signal context block
+                y: ownerPosition.y 
+            },
+            draggable: false,
+            selectable: false,
+            data: {
+                name: (ownerNode.node as any).clientContext?.name ?? "Client",
+                type: (ownerNode.node as any).clientContext?.type ?? "Client",
+                ownerNodeId: ownerNode.nodeId
+            }
+        };
+    }).filter(Boolean);
     
     // Add context block nodes to the nodes array
-    nodes = [...nodes, ...contextBlocks];
+    nodes = [...nodes, ...contextBlocks, ...receiverContextBlocks];
     
     // Generate edges for workflow
     const edges = extractWorkflowEdges(allWorkflowNodes, openCreateMenu);
