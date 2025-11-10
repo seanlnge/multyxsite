@@ -22,6 +22,7 @@ import IfModal from "./workflow/if";
 import DirectorModal from "./workflow/director";
 import ActionModal from "./workflow/action";
 import RandomModal from "./workflow/random";
+import SequentialModal from "./workflow/sequential";
 import FunctionModal from "./basis/function";
 import ScriptModal from "./workflow/script";
 import { ScrollArea } from "~/app/components/ui/scroll-area";
@@ -56,6 +57,7 @@ export default function ModalContent({ node }: ModalContentProps) {
                     {nodeType === "director" && <DirectorModal node={node as WorkspaceNode<"director">} />}
                     {nodeType === "action" && <ActionModal node={node as WorkspaceNode<"action">} />}
                     {nodeType === "random" && <RandomModal node={node as WorkspaceNode<"random">} />}
+                    {nodeType === "sequential" && <SequentialModal node={node as WorkspaceNode<"sequential">} />}
                     {nodeType === "script" && <ScriptModal node={node as WorkspaceNode<"script">} />}
                     {nodeType === "function" && <FunctionModal node={node as WorkspaceNode<"function">} />}
                     {nodeType === "state" && <StateModal node={node as WorkspaceNode<"state">} />}

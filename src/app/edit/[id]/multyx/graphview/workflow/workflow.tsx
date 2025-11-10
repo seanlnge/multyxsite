@@ -9,6 +9,7 @@ import { extractWorkflowEdges } from './edges';
 import { CustomEdge } from './customedge';
 import { TooltipProvider } from "~/app/components/ui/tooltip";
 import { NodeContextMenu } from './nodecontextmenu';
+import { isNodeType } from '../../utils';
 
 const edgeTypes = {
     custom: CustomEdge,
@@ -162,12 +163,16 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
         }
         
         // Handle regular connections
-        if (sourceNode && "then" in sourceNode.node) {
-            editor.updateNode(source, {
-                node: {
-                    then: target
-                } as any
-            });
+        if (sourceNode) {
+            // For sequential and random nodes, push to the array
+            if (isNodeType(sourceNode, "sequential")) {
+                editor.updateNode(source, { node: { then: [...sourceNode.node.then, target] } });
+            } else if (isNodeType(sourceNode, "random")) {
+                editor.updateNode(source, { node: { cases: [...sourceNode.node.cases, target], weight: [...sourceNode.node.weight, 1] } });
+            } else {
+                // For regular nodes, set then as a string
+                editor.updateNode(source, { node: { then: target } });
+            }
         }
     };
     

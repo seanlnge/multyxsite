@@ -96,8 +96,7 @@ type TemplateScript = Omit<WorkspaceScript, 'code'> & {
     code: TemplateCode;
 };
 
-type TemplateLoop = Omit<WorkspaceLoop, 'body' | 'then'> & {
-    body?: symbol | string;
+type TemplateLoop = Omit<WorkspaceLoop, 'then'> & {
     then?: symbol | string;
 };
 

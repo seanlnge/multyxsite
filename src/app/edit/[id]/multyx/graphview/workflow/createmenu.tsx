@@ -150,9 +150,10 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
         if (!selection) return false;
         if (selection.type === "workflow") {
             const nodeType = selection.nodeType;
-            // Skip context for: director, if, trigger, receiver
+            // Skip context for: director, if, trigger, receiver, sequential, random, switch, race
             // trigger and receiver are not in this list since they're created differently
-            return !["director", "if", "switch", "race", "random"].includes(nodeType);
+            // sequential nodes don't have context
+            return !["director", "if", "switch", "race", "random", "sequential"].includes(nodeType);
         }
         // Action nodes can have context
         return true;
@@ -268,6 +269,9 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
                 } else if (nodeType === "random") {
                     // For random nodes, create with one action connected to target
                     editor.createWorkflowNode(nodeType, targetNodeId, initiatorId, sourceNodeId, undefined, config);
+                } else if (nodeType === "sequential") {
+                    // For sequential nodes, pass targetNodeId as the then parameter to add it to the array
+                    editor.createWorkflowNode(nodeType, targetNodeId, initiatorId, sourceNodeId, undefined, config);
                 } else {
                     // For other nodes, insert between source and target
                     editor.createWorkflowNode(nodeType, undefined, initiatorId, undefined, { 
@@ -299,7 +303,7 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
                     displayId: selectedBasisNode
                 });
             } else {
-                editor.createActionNode(selection.basisType as "function" | "team" | "display" | "signal", selectedBasisNode, selectedActionType, initiatorId, actionConfig);
+                editor.createActionNode(selection.basisType as "function" | "team" | "display" | "signal", selectedBasisNode, selectedActionType, initiatorId, actionConfig, sourceNodeId);
             }
         }
 

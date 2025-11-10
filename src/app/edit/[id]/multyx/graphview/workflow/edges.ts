@@ -66,15 +66,13 @@ export function extractWorkflowEdges(
             case 'script':
             case 'action':
                 const simpleNode = node as WorkspaceNode<"action">;
-                if (simpleNode.node.then) {
-                    createEdge(node.nodeId, simpleNode.node.then, defaultEdgeColor, 'then', 'then', openCreateMenu);
-                }
+                if(simpleNode.node.then) createEdge(node.nodeId, simpleNode.node.then, defaultEdgeColor, 'then', 'then', openCreateMenu);
                 break;
                 
             case 'race':
                 const raceNode = node as WorkspaceNode<"race">;
                 // Create edges from main race node to each case node (orange) - no plus button
-                raceNode.node.cases?.forEach((caseNodeId: string) => {
+                raceNode.node.cases.forEach((caseNodeId: string) => {
                     createEdge(node.nodeId, caseNodeId, '#f97316', 'case', 'case', undefined); // orange-500
                 });
                 break;
@@ -82,25 +80,26 @@ export function extractWorkflowEdges(
             case 'switch':
                 const switchNode = node as WorkspaceNode<"switch">;
                 // Create edges from main switch node to each case node (indigo) - no plus button
-                switchNode.node.cases?.forEach((caseNodeId: string) => {
+                switchNode.node.cases.forEach((caseNodeId: string) => {
                     createEdge(node.nodeId, caseNodeId, '#6366f1', 'case', 'case', undefined);
                 });
                 break;
             case 'random':
                 const randomNode = node as WorkspaceNode<"random">;
-                (randomNode.node.cases || []).forEach((targetId: string) => {
-                    if (targetId) {
-                        createEdge(node.nodeId, targetId, '#14b8a6', 'case', 'then', openCreateMenu); // teal-500
-                    }
+                randomNode.node.cases.forEach((targetId: string) => {
+                    createEdge(node.nodeId, targetId, '#14b8a6', 'case', 'then', openCreateMenu); // teal-500
+                });
+                break;
+            case 'sequential':
+                const sequentialNode = node as WorkspaceNode<"sequential">;
+                sequentialNode.node.then.forEach((targetId: string) => {
+                    createEdge(node.nodeId, targetId, '#a855f7', 'case', 'then', openCreateMenu); // purple-500
                 });
                 break;
             case 'loop':
                 const loopNode = node as WorkspaceNode<"loop">;
-                if (loopNode.node.body) {
-                    createEdge(node.nodeId, loopNode.node.body, '#f97316', 'body', 'then', openCreateMenu);
-                }
                 if (loopNode.node.then) {
-                    createEdge(node.nodeId, loopNode.node.then, defaultEdgeColor, 'after', 'then', openCreateMenu);
+                    createEdge(node.nodeId, loopNode.node.then, defaultEdgeColor, 'then', 'then', openCreateMenu);
                 }
                 break;
         }

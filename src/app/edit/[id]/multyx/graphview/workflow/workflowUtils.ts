@@ -46,13 +46,11 @@ export function getPreviousContextBlocks(
         Object.values(nodes).forEach(node => {
             const nodeData = node.node as any;
             
-            // Check 'then' field
+            // Check 'then' field (can be string or array)
             if (nodeData.then === targetNodeId) {
                 predecessors.push(node.nodeId);
             }
-            
-            // Check 'body' field (for loop nodes)
-            if (nodeData.body === targetNodeId) {
+            if (Array.isArray(nodeData.then) && nodeData.then.includes(targetNodeId)) {
                 predecessors.push(node.nodeId);
             }
             

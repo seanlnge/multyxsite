@@ -223,8 +223,18 @@ export function createWorkflowNode<T extends WorkflowNodeType>(nodeType: T, work
             nodeName: nodeName ?? "Random",
             workspaceId,
             node: {
-                weight: [],
-                cases: []
+                weight: then ? [1] : [],
+                cases: then ? [then] : []
+            }
+        } as WorkspaceNode<T>;
+
+        case "sequential": return {
+            nodeId,
+            nodeType,
+            nodeName: nodeName ?? "Sequential",
+            workspaceId,
+            node: {
+                then: then ? [then] : []
             }
         } as WorkspaceNode<T>;
 
@@ -236,8 +246,7 @@ export function createWorkflowNode<T extends WorkflowNodeType>(nodeType: T, work
             node: {
                 iterableExpression: config?.iterableExpression ?? "",
                 context: config?.context ?? { name: "element", type: "any" },
-                body: undefined,
-                then: undefined,
+                then: then,
             }
         } as WorkspaceNode<T>;
 
@@ -248,7 +257,7 @@ export function createWorkflowNode<T extends WorkflowNodeType>(nodeType: T, work
             workspaceId,
             node: {
                 expression: config?.expression ?? "",
-                then: undefined,
+                then: then,
             }
         } as WorkspaceNode<T>;
 
@@ -259,7 +268,7 @@ export function createWorkflowNode<T extends WorkflowNodeType>(nodeType: T, work
             workspaceId,
             node: {
                 displayId: config?.displayId ?? "",
-                then: undefined,
+                then: then,
             }
         } as WorkspaceNode<T>;
 
@@ -289,7 +298,8 @@ export function createActionNode(
     actionType: string,
     workspaceId: number,
     nodeName?: string,
-    config?: any
+    config?: any,
+    then?: string
 ): { node: WorkspaceNode<"action"> | undefined, codes: WorkspaceCode[] } {
     const nodeId = randomUUID();
     
@@ -320,7 +330,7 @@ export function createActionNode(
                     actionType,
                     arguments: [],
                 },
-                then: undefined,
+                then: then,
                 context,
             }
         },

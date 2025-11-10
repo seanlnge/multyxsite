@@ -58,7 +58,8 @@ export function TypeToBorderColor(type: string) {
         "If": "if",
         "Director": "director",
         "Script": "script",
-        "Action": "action"
+        "Action": "action",
+        "Sequential": "sequential"
     };
     
     const nodeType = nodeTypeMap[normalized];
@@ -97,7 +98,8 @@ export function TypeToBgColor(type: string) {
         "If": "if",
         "Director": "director",
         "Script": "script",
-        "Action": "action"
+        "Action": "action",
+        "Sequential": "sequential"
     };
     
     const nodeType = nodeTypeMap[normalized];
@@ -136,7 +138,8 @@ export function TypeToTextColor(type: string) {
         "If": "if",
         "Director": "director",
         "Script": "script",
-        "Action": "action"
+        "Action": "action",
+        "Sequential": "sequential"
     };
     
     const nodeType = nodeTypeMap[normalized];

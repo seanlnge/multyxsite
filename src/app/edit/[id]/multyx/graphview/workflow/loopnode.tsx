@@ -46,15 +46,13 @@ function LoopNode({ data }: { data: LoopNodeData }) {
                             </div>
                         </div>
 
-                        {/* Body output (colored, left bottom) */}
-                        <Handle type="source" position={Position.Bottom} id="body" className="w-3 h-3 bg-orange-500 absolute left-1/4 translate-x-1/2" />
-                        {/* After output (white, right bottom) */}
-                        <Handle type="source" position={Position.Bottom} id="after" className="w-3 h-3 bg-white absolute right-1/4 translate-x-1/2" />
+                        {/* Then output */}
+                        <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-red-500" />
 
-                        {/* Plus button logic: if no body, show on left; if no then, show on right; if both exist, no plus button */}
-                        {(!loop.body || !loop.then) && (
+                        {/* Plus button when then is missing */}
+                        {!loop.then && (
                             <div 
-                                className={`absolute bottom-0 left-1/4 translate-x-1/2 translate-y-1/2 transition-opacity ${isNodeHovered || isPlusButtonHovered ? 'opacity-100' : 'opacity-0'}`}
+                                className={`absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 transition-opacity ${isNodeHovered || isPlusButtonHovered ? 'opacity-100' : 'opacity-0'}`}
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     openCreateMenu?.(node.nodeId);

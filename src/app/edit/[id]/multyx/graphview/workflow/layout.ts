@@ -40,6 +40,9 @@ function getNodeDimensions(node: WorkspaceNode): { width: number; height: number
         case 'random':
             baseWidth = 120;
             break;
+        case 'sequential':
+            baseWidth = 120;
+            break;
         case 'loop':
             baseWidth = 200;
             break;
@@ -93,12 +96,16 @@ function getTargetNodeIds(node: WorkspaceNode): string[] {
         
         case 'random':
             const randomNode = (node as WorkspaceNode<"random">).node;
-            targetIds.push(...(randomNode.cases || []));
+            targetIds.push(...randomNode.cases);
+            break;
+        
+        case 'sequential':
+            const sequentialNode = (node as WorkspaceNode<"sequential">).node;
+            targetIds.push(...sequentialNode.then);
             break;
             
         case 'loop':
             const loopNode = (node as WorkspaceNode<"loop">).node;
-            if (loopNode.body) targetIds.push(loopNode.body);
             if (loopNode.then) targetIds.push(loopNode.then);
             break;
             
@@ -387,6 +394,8 @@ function getNodeType(nodeType: string): string {
             return 'scriptNode';
         case 'action':
             return 'actionNode';
+        case 'sequential':
+            return 'sequentialNode';
         default:
             return 'custom';
     }
