@@ -20,6 +20,7 @@ import {
     WORKFLOW_NODE_TYPES_FOR_CREATE,
     getNodeInfo
 } from "../../nodes/nodeInfo";
+import { getPreviousContextBlocks } from "./workflowUtils";
 
 interface CreateMenuProps {
     sourceNodeId: string;
@@ -150,9 +151,10 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
         if (!selection) return false;
         if (selection.type === "workflow") {
             const nodeType = selection.nodeType;
-            // Skip context for: director, if, trigger, receiver
+            // Skip context for: director, if, trigger, receiver, sequential, random, switch, race
             // trigger and receiver are not in this list since they're created differently
-            return !["director", "if", "switch", "race", "random"].includes(nodeType);
+            // sequential nodes don't have context
+            return !["director", "if", "switch", "race", "random", "sequential"].includes(nodeType);
         }
         // Action nodes can have context
         return true;
@@ -268,6 +270,9 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
                 } else if (nodeType === "random") {
                     // For random nodes, create with one action connected to target
                     editor.createWorkflowNode(nodeType, targetNodeId, initiatorId, sourceNodeId, undefined, config);
+                } else if (nodeType === "sequential") {
+                    // For sequential nodes, pass targetNodeId as the then parameter to add it to the array
+                    editor.createWorkflowNode(nodeType, targetNodeId, initiatorId, sourceNodeId, undefined, config);
                 } else {
                     // For other nodes, insert between source and target
                     editor.createWorkflowNode(nodeType, undefined, initiatorId, undefined, { 
@@ -280,6 +285,9 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
             }
         } else {
             // Basis node - create action
+            // Use selectedBasisNode if set, otherwise fall back to selection.basisNodeId from step 1
+            const basisNodeId = selectedBasisNode || (selection.type === "basis" ? selection.basisNodeId : "");
+            
             const actionConfig: ActionNodeConfig = {};
             if (contextEnabled && contextName && contextType) {
                 actionConfig.context = { name: contextName, type: contextType };
@@ -288,7 +296,7 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
             // Special handling for function and display
             if (selection.basisType === "function" && selectedActionType === "Call") {
                 const config: WorkflowNodeConfig = {
-                    functionUuid: selectedBasisNode
+                    functionUuid: basisNodeId
                 };
                 if (contextEnabled && contextName && contextType) {
                     config.context = { name: contextName, type: contextType };
@@ -296,10 +304,10 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
                 editor.createWorkflowNode("call", undefined, initiatorId, sourceNodeId, undefined, config);
             } else if (selection.basisType === "display" as BasisNodeType && selectedActionType === "Director") {
                 editor.createWorkflowNode("director", undefined, initiatorId, sourceNodeId, undefined, {
-                    displayId: selectedBasisNode
+                    displayId: basisNodeId
                 });
             } else {
-                editor.createActionNode(selection.basisType as "function" | "team" | "display" | "signal", selectedBasisNode, selectedActionType, initiatorId, actionConfig);
+                editor.createActionNode(selection.basisType as "function" | "team" | "display" | "signal", basisNodeId, selectedActionType, initiatorId, actionConfig, sourceNodeId);
             }
         }
 
@@ -517,6 +525,7 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
                                                 language="ts"
                                                 allowedNodeIds={Object.keys(state.nodes)}
                                                 nodesMap={state.nodes}
+                                                contextBlocks={getPreviousContextBlocks(sourceNodeId, state.nodes, initiatorId).map(cb => ({ name: cb.name, type: cb.type }))}
                                             />
                                         </div>
                                     </div>
@@ -578,6 +587,7 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
                                                 language="ts"
                                                 allowedNodeIds={Object.keys(state.nodes)}
                                                 nodesMap={state.nodes}
+                                                contextBlocks={getPreviousContextBlocks(sourceNodeId, state.nodes, initiatorId).map(cb => ({ name: cb.name, type: cb.type }))}
                                             />
                                         </div>
                                     </div>
@@ -645,7 +655,7 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
                                 <div className="space-y-2">
                                     <Label className="text-gray-900 dark:text-gray-100">Basis Node</Label>
                                     <select
-                                        value={selectedBasisNode}
+                                        value={selectedBasisNode || selection.basisNodeId || ""}
                                         onChange={(e) => setSelectedBasisNode(e.target.value)}
                                         className="flex h-9 w-full rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-m-primary dark:focus-visible:ring-m-primary"
                                     >

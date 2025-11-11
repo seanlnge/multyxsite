@@ -38,14 +38,14 @@ export default function ReceiveModal({ node }: { node: WorkspaceNode<"receiver">
             <div className="flex flex-row gap-2 items-center justify-between h-18">
                 <h1 className="flex flex-row gap-2 items-center truncate">
                     <NodeNameEditor 
-                        nodeId={state.currentNode.nodeId} 
-                        nodeName={("nodeName" in state.currentNode ? state.currentNode.nodeName : (state.currentNode as any).nodeId) ?? ""} 
+                        nodeId={node.nodeId} 
+                        nodeName={node.nodeName ?? ""} 
                     >
                         <span className="text-2xl font-semibold">
-                            {"nodeName" in state.currentNode ? state.currentNode.nodeName : (state.currentNode as any).nodeId}
+                            {node.nodeName}
                         </span>
                     </NodeNameEditor>
-                    <span className="text-gray-500 font-medium">Receiver</span>
+                    <span className="px-2 py-1 rounded-md text-xs font-medium bg-red-500/20 text-red-700 dark:text-red-300">Receiver</span>
                 </h1>
                 <AlertDialog>
                     <AlertDialogTrigger asChild>
@@ -73,40 +73,82 @@ export default function ReceiveModal({ node }: { node: WorkspaceNode<"receiver">
                 </AlertDialog>
             </div>
 
-            {/* Context Block */}
+            {/* Context Blocks */}
             <div className="flex flex-col gap-4">
-                <h2 className="text-lg font-semibold">Context Block</h2>
-                <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                        <label htmlFor="context-name" className="text-sm font-medium">Context Name</label>
-                        <Input
-                            id="context-name"
-                            value={node.node.context?.name ?? "Message"}
-                            onChange={(e) => editor.updateNode<"receiver">(node.nodeId, {
-                                node: {
-                                    context: {
-                                        name: e.target.value
+                <h2 className="text-lg font-semibold">Context Blocks</h2>
+                
+                {/* Client Context Block */}
+                <div className="space-y-3">
+                    <h3 className="text-sm font-medium text-gray-600">Client</h3>
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <label htmlFor="client-context-name" className="text-xs text-gray-500">Context Name</label>
+                            <Input
+                                id="client-context-name"
+                                defaultValue={node.node.clientContext?.name ?? "Client"}
+                                onBlur={(e) => editor.updateNode<"receiver">(node.nodeId, {
+                                    node: {
+                                        clientContext: {
+                                            name: e.target.value,
+                                            type: node.node.clientContext?.type ?? "Client"
+                                        }
                                     }
-                                }
-                            })}
-                            placeholder="Message"
-                        />
+                                })}
+                                placeholder="Client"
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <label htmlFor="client-context-type" className="text-xs text-gray-500">Context Type</label>
+                            <Input
+                                id="client-context-type"
+                                defaultValue={node.node.clientContext?.type ?? "Client"}
+                                disabled
+                                className="bg-gray-100 dark:bg-gray-700 cursor-not-allowed"
+                                title="Client context type is fixed to 'Client'"
+                            />
+                        </div>
                     </div>
-                    <div className="space-y-2">
-                        <label htmlFor="context-type" className="text-sm font-medium">Context Type</label>
-                        <Input
-                            id="context-type"
-                            value={node.node.context?.type ?? "any"}
-                            onChange={(e) => editor.updateNode(node.nodeId, {
-                                node: {
-                                    context: {
-                                        name: node.node.context?.name ?? "Message"
+                    <p className="text-xs text-gray-500">The client that sent the signal (type is fixed to 'Client')</p>
+                </div>
+
+                {/* Signal Context Block */}
+                <div className="space-y-3">
+                    <h3 className="text-sm font-medium text-gray-600">Signal</h3>
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                            <label htmlFor="context-name" className="text-xs text-gray-500">Context Name</label>
+                            <Input
+                                id="context-name"
+                                defaultValue={node.node.context?.name ?? "Signal"}
+                                onBlur={(e) => editor.updateNode<"receiver">(node.nodeId, {
+                                    node: {
+                                        context: {
+                                            name: e.target.value,
+                                            type: node.node.context?.type ?? "any"
+                                        }
                                     }
-                                }
-                            })}
-                            placeholder="any"
-                        />
+                                })}
+                                placeholder="Signal"
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <label htmlFor="context-type" className="text-xs text-gray-500">Context Type</label>
+                            <Input
+                                id="context-type"
+                                defaultValue={node.node.context?.type ?? "any"}
+                                onBlur={(e) => editor.updateNode<"receiver">(node.nodeId, {
+                                    node: {
+                                        context: {
+                                            name: node.node.context?.name ?? "Signal",
+                                            type: e.target.value
+                                        }
+                                    }
+                                })}
+                                placeholder="any"
+                            />
+                        </div>
                     </div>
+                    <p className="text-xs text-gray-500">The signal data actually sent</p>
                 </div>
             </div>
 

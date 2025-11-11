@@ -6,13 +6,13 @@ import GraphView from "./graphview/graphview";
 import { ResizablePanel, ResizablePanelGroup, ResizableHandle } from "~/app/components/ui/resizable";
 import CodeEditor from "./code/code";
 import { Button } from "~/app/components/ui/button";
-import { ChevronDown, ChevronRight, Check, Plus, X, List, Table, Network, EllipsisVertical, BookOpenText } from "lucide-react";
+import { ChevronDown, ChevronRight, Check, Plus, X, List, Table, Network, EllipsisVertical, BookOpenText, Code, Settings } from "lucide-react";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "~/app/components/ui/dialog";
 import { Input } from "~/app/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/app/components/ui/select";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "~/app/components/ui/tooltip";
-import { MultyxTypeToColor } from "./utils";
+import { isNodeType, MultyxTypeToColor } from "./utils";
 import { useEditor } from "./reducer/provider";
 import ModalOverlay from "./modals/modaloverlay";
 import ModalContent from "./modals/modalcontent";
@@ -264,50 +264,93 @@ export function MainEditor() {
                                     <span className={`text-xs px-2 py-0.5 rounded-full capitalize ${MultyxTypeToColor(state.currentNode.nodeType.charAt(0).toUpperCase() + state.currentNode.nodeType.slice(1), ["bg", "text"])}`}>
                                         {state.currentNode.nodeType}
                                     </span>
-                                    {state.currentNode.nodeType === "function" && (
+                                    {isNodeType(state.currentNode, "function") && (
                                         <span className="text-xs text-slate-600 dark:text-slate-400">
-                                            {(state.currentNode as any).node.parameters?.length || 0} params
+                                            {state.currentNode.node.parameters?.length || 0} params
                                         </span>
                                     )}
-                                    {state.currentNode.nodeType === "state" && (
+                                    {isNodeType(state.currentNode, "state") && (
                                         <span className="text-xs text-slate-600 dark:text-slate-400">
-                                            {(state.currentNode as any).node.perClient ? "Per Client" : "Global"}
+                                            {state.currentNode.node.perClient ? "Per Client" : "Global"}
                                         </span>
                                     )}
-                                    {state.currentNode.nodeType === "trigger" && (
+                                    {isNodeType(state.currentNode, "trigger") && (
                                         <span className="text-xs text-slate-600 dark:text-slate-400">
-                                            {formatTriggerCondition((state.currentNode as any).node.condition, state.nodes)}
+                                            {formatTriggerCondition(state.currentNode.node.condition, state.nodes)}
                                         </span>
                                     )}
                                 </div>
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="text-xs text-purple-600 dark:text-purple-400 hover:bg-purple-100 dark:hover:bg-purple-900/50"
-                                    onClick={() => editor.toggleModal(true)}
-                                >
-                                    <BookOpenText className="w-4 h-4" />
-                                </Button>
+                                <div className="flex items-center gap-2">
+                                    {/* Toggle buttons for function, state, and script nodes */}
+                                    {(isNodeType(state.currentNode, "function") || isNodeType(state.currentNode, "state") || isNodeType(state.currentNode, "script")) && (
+                                        <div className="flex items-center border border-purple-300 dark:border-purple-700 rounded-md overflow-hidden">
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                className={`rounded-none px-3 py-1 h-7 ${state.activeComponentId === state.currentNode.node.code.uuid ? "bg-purple-500 text-white hover:bg-purple-600" : "text-purple-600 dark:text-purple-400 hover:bg-purple-100 dark:hover:bg-purple-900/50"}`}
+                                                onClick={() => editor.openCode((state.currentNode as WorkspaceNode<"script" | "state" | "function">)?.node.code.uuid)}
+                                            >
+                                                <Code className="w-3 h-3 mr-1" />
+                                                Code
+                                            </Button>
+                                            <div className="w-px h-4 bg-purple-300 dark:bg-purple-700" />
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                className={`rounded-none px-3 py-1 h-7 ${state.activeComponentId === state.currentNode.nodeId ? "bg-purple-500 text-white hover:bg-purple-600" : "text-purple-600 dark:text-purple-400 hover:bg-purple-100 dark:hover:bg-purple-900/50"}`}
+                                                onClick={() => editor.openNode(state.currentNode?.nodeId)}
+                                            >
+                                                <Settings className="w-3 h-3 mr-1" />
+                                                Settings
+                                            </Button>
+                                        </div>
+                                    )}
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="text-xs text-purple-600 dark:text-purple-400 hover:bg-purple-100 dark:hover:bg-purple-900/50"
+                                        onClick={() => editor.toggleModal(true)}
+                                    >
+                                        <BookOpenText className="w-4 h-4" />
+                                    </Button>
+                                </div>
                             </div>
                         )}
                         
                         <div className="flex-1 min-h-0 bg-m-white dark:bg-slate-900 overflow-hidden">
-                            {state.activeComponentId && state.codes[state.activeComponentId] ? (
-                                <CodeEditor selectedCodeUuid={state.activeComponentId} />
-                            ) : state.currentNode ? (
-                                <ModalContent node={state.currentNode} />
-                            ) : (
-                                <div className="flex-1 flex items-center h-full justify-center bg-gradient-to-br from-purple-50/30 to-white dark:from-purple-950/10 dark:to-slate-800">
-                                    <div className="text-center p-8">
-                                        <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-4">
-                                            Welcome to Multyx Editor
-                                        </h2>
-                                        <p className="text-slate-600 dark:text-slate-400 mb-6">
-                                            Select a node from the left panel to start editing, or create a new node to get started.
-                                        </p>
+                            {(() => {
+                                // Check if activeComponentId is a code uuid
+                                if (state.activeComponentId && state.codes[state.activeComponentId]) {
+                                    const code = state.codes[state.activeComponentId];
+                                    const fromNode = code ? state.nodes[code.fromNode] : undefined;
+                                    const isFrontend = fromNode ? isDisplayNodeType(fromNode.nodeType) : false;
+                                    return <CodeEditor selectedCodeUuid={state.activeComponentId} frontend={isFrontend} />;
+                                }
+                                // Check if currentNode is a function, state, or script and activeComponentId matches the code uuid
+                                if (state.currentNode && (state.currentNode.nodeType === "function" || state.currentNode.nodeType === "state" || state.currentNode.nodeType === "script")) {
+                                    const codeUuid = (state.currentNode as any).node.code.uuid;
+                                    if (state.activeComponentId === codeUuid) {
+                                        return <CodeEditor selectedCodeUuid={codeUuid} frontend={false} />;
+                                    }
+                                }
+                                // Otherwise show the modal content if there's a current node
+                                if (state.currentNode) {
+                                    return <ModalContent node={state.currentNode} />;
+                                }
+                                // Default welcome screen
+                                return (
+                                    <div className="flex-1 flex items-center h-full justify-center bg-gradient-to-br from-purple-50/30 to-white dark:from-purple-950/10 dark:to-slate-800">
+                                        <div className="text-center p-8">
+                                            <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-4">
+                                                Welcome to Multyx Editor
+                                            </h2>
+                                            <p className="text-slate-600 dark:text-slate-400 mb-6">
+                                                Select a node from the left panel to start editing, or create a new node to get started.
+                                            </p>
+                                        </div>
                                     </div>
-                                </div>
-                            )}
+                                );
+                            })()}
                         </div>
 
                         {/* Bottom Viewer - Display Actions or Basis Nodes */}
@@ -332,6 +375,15 @@ export function MainEditor() {
                                         const actions = displayNode.node?.actions || {};
                                         const actionNames = Object.keys(actions).filter(key => actions[key]);
                                         
+                                        const openOrCreateLifecycle = (lifecycle: "initialize" | "update") => {
+                                            const lifecycleCode = displayNode.node?.[lifecycle];
+                                            if (lifecycleCode?.uuid) {
+                                                editor.openCode(lifecycleCode.uuid);
+                                            } else {
+                                                editor.addDisplayLifecycle(displayNode.nodeId, lifecycle, true);
+                                            }
+                                        };
+                                        
                                         return (
                                             <TooltipProvider>
                                                 {/* Modal button on the left */}
@@ -346,6 +398,35 @@ export function MainEditor() {
                                                 
                                                 <ScrollArea className="flex-1">
                                                     <div className="flex gap-1">
+                                                        {/* Lifecycle chips */}
+                                                        <Tooltip>
+                                                            <TooltipTrigger asChild>
+                                                                <div
+                                                                    className="flex items-center gap-1 px-3 py-1 rounded-sm text-sm border cursor-pointer hover:opacity-80 transition-opacity bg-green-500/20 border-green-500/50 text-green-700 dark:text-green-300"
+                                                                    onClick={() => openOrCreateLifecycle("initialize")}
+                                                                >
+                                                                    <span>Initialize</span>
+                                                                </div>
+                                                            </TooltipTrigger>
+                                                            <TooltipContent>
+                                                                <p>Click to edit initialize lifecycle</p>
+                                                            </TooltipContent>
+                                                        </Tooltip>
+                                                        <Tooltip>
+                                                            <TooltipTrigger asChild>
+                                                                <div
+                                                                    className="flex items-center gap-1 px-3 py-1 rounded-sm text-sm border cursor-pointer hover:opacity-80 transition-opacity bg-amber-500/20 border-amber-500/50 text-amber-700 dark:text-amber-300"
+                                                                    onClick={() => openOrCreateLifecycle("update")}
+                                                                >
+                                                                    <span>Update</span>
+                                                                </div>
+                                                            </TooltipTrigger>
+                                                            <TooltipContent>
+                                                                <p>Click to edit update lifecycle</p>
+                                                            </TooltipContent>
+                                                        </Tooltip>
+                                                        
+                                                        {/* Action chips */}
                                                         {actionNames.map((actionName) => {
                                                             return (
                                                                 <Tooltip key={actionName}>

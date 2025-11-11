@@ -24,6 +24,7 @@ import {
 } from "~/app/components/ui/select";
 import { Input } from "~/app/components/ui/input";
 import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
+import NodeNameEditor from "~/app/components/editor/nodenameeditor";
 import SingleLineCodeEditor from "~/app/components/editor/SingleLineCodeEditor";
 import { getPreviousContextBlocks, getInitiatorForNode } from "../../graphview/workflow/workflowUtils";
 
@@ -116,8 +117,15 @@ export default function ActionModal({ node }: { node: WorkspaceNode<"action"> })
         <div className="flex flex-col gap-4 p-4 h-full w-full">
             <div className="flex flex-row gap-2 items-center justify-between h-18">
                 <div className="flex flex-row gap-2 items-center">
-                    <span className="text-2xl font-semibold">Action</span>
-                    <span className="text-gray-500 font-medium">Workflow Node</span>
+                    <NodeNameEditor 
+                        nodeId={node.nodeId} 
+                        nodeName={node.nodeName ?? ""} 
+                    >
+                        <span className="text-2xl font-semibold">
+                            {node.nodeName}
+                        </span>
+                    </NodeNameEditor>
+                    <span className="px-2 py-1 rounded-md text-xs font-medium bg-cyan-500/20 text-cyan-700 dark:text-cyan-300">Action</span>
                 </div>
                 <AlertDialog>
                     <AlertDialogTrigger asChild>
@@ -271,8 +279,8 @@ export default function ActionModal({ node }: { node: WorkspaceNode<"action"> })
                                 <div>
                                     <label className="text-xs text-gray-600 mb-1 block">Context Name</label>
                                     <Input
-                                        value={node.node.context.name}
-                                        onChange={(e) => editor.updateNode<"action">(node.nodeId, {
+                                        defaultValue={node.node.context.name}
+                                        onBlur={(e) => editor.updateNode<"action">(node.nodeId, {
                                             node: {
                                                 ...node.node,
                                                 context: {

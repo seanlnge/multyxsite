@@ -174,10 +174,17 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             const { node, codes } = createBasisNode(nodeType, nodeName, state.gameId);
             if(!node) return state;
             
+            // Initialize code hashes as empty strings for new codes so they get marked as changed
+            const newCodeHashes = new Map(state.codeHashes);
+            codes.forEach(code => {
+                newCodeHashes.set(code.uuid, "");
+            });
+            
             return { 
                 ...state, 
                 nodes: { ...state.nodes, [node.nodeId]: node as WorkspaceNode }, 
                 codes: { ...state.codes, ...Object.fromEntries(codes.map(code => [code.uuid, code])) },
+                codeHashes: newCodeHashes,
                 currentNode: node as WorkspaceNode,
             };
         }
@@ -247,6 +254,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             const updatedNodes = { ...state.nodes, [node.nodeId]: node as WorkspaceNode };
             // If the new node contains an inline code object (e.g., script), create a WorkspaceCode entry
             let updatedCodes = { ...state.codes } as Record<string, WorkspaceCode>;
+            const newCodeHashes = new Map(state.codeHashes);
             const anyNode: any = node.node as any;
             if (anyNode && typeof anyNode === 'object' && 'code' in anyNode && anyNode.code?.uuid) {
                 const codeUuid: string = anyNode.code.uuid;
@@ -263,6 +271,8 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                         language: "ts",
                         async: false,
                     };
+                    // Initialize code hash as empty string for new code so it gets marked as changed
+                    newCodeHashes.set(codeUuid, "");
                 }
             }
 
@@ -270,14 +280,27 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             if(insertBetween) {
                 const { sourceId, targetId } = insertBetween;
                 const sourceNode = state.nodes[sourceId];
-                if(sourceNode && "then" in sourceNode.node) {
+                if(sourceNode) {
                     const updatedSourceNode = { ...sourceNode } as typeof sourceNode;
-                    (updatedSourceNode.node as Object & { then: string }).then = node.nodeId;
+                    // For sequential/random nodes, push to array; for others, set as string
+                    if (isNodeType(updatedSourceNode, "sequential")) {
+                        updatedSourceNode.node = { ...updatedSourceNode.node, then: [...updatedSourceNode.node.then, node.nodeId] };
+                    } else if (isNodeType(updatedSourceNode, "random")) {
+                        updatedSourceNode.node = { ...updatedSourceNode.node, cases: [...updatedSourceNode.node.cases, node.nodeId], weight: [...updatedSourceNode.node.weight, 1] };
+                    } else if("then" in updatedSourceNode.node) {
+                        updatedSourceNode.node = { ...updatedSourceNode.node };
+                        updatedSourceNode.node.then = node.nodeId;
+                    }
                     updatedNodes[sourceId] = updatedSourceNode;
                 }
                 // The new node points to the target
                 const updatedNewNode = { ...node };
-                (updatedNewNode.node as Object & { then: string }).then = targetId;
+                // For sequential nodes, add to the then array; for others, set as a string
+                if (isNodeType(updatedNewNode, "sequential")) {
+                    (updatedNewNode.node as any).then = [targetId];
+                } else {
+                    (updatedNewNode.node as Object & { then: string }).then = targetId;
+                }
                 updatedNodes[node.nodeId] = updatedNewNode as WorkspaceNode;
                 
                 // Register the node with the workflow if initiatorId is provided
@@ -299,13 +322,14 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                                     ? updatedTab.nodes 
                                     : [...updatedTab.nodes, node]
                             };
-                            return {
-                                ...state,
-                                nodes: updatedNodes,
-                                codes: updatedCodes,
-                                tabs: { ...state.tabs, [initiatorId]: updatedTab2 },
-                                currentNode: updatedNewNode as WorkspaceNode
-                            };
+                        return {
+                            ...state,
+                            nodes: updatedNodes,
+                            codes: updatedCodes,
+                            codeHashes: newCodeHashes,
+                            tabs: { ...state.tabs, [initiatorId]: updatedTab2 },
+                            currentNode: updatedNewNode as WorkspaceNode
+                        };
                         }
                     }
                 }
@@ -314,6 +338,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                     ...state,
                     nodes: updatedNodes,
                     codes: updatedCodes,
+                    codeHashes: newCodeHashes,
                     currentNode: updatedNewNode as WorkspaceNode
                 };
             }
@@ -322,7 +347,21 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 const fromNode = state.nodes[from];
                 if(fromNode) {
                     const updatedFromNode = { ...fromNode };
-                    (updatedFromNode.node as any).then = node.nodeId;
+                    // For sequential/random nodes, push to array; for others, set as string
+                    if (isNodeType(updatedFromNode, "sequential")) {
+                        updatedFromNode.node = { ...updatedFromNode.node, then: [...updatedFromNode.node.then, node.nodeId] };
+                    } else if (isNodeType(updatedFromNode, "random")) {
+                        updatedFromNode.node = {
+                            ...updatedFromNode.node,
+                            cases: [...updatedFromNode.node.cases, node.nodeId],
+                            weight: [...updatedFromNode.node.weight, 1]
+                        };
+                    } else {
+                        updatedFromNode.node = { ...updatedFromNode.node };
+                        // @ts-ignore @ts-expect-error
+                        updatedFromNode.node.then = node.nodeId;
+                        
+                    }
                     updatedNodes[from] = updatedFromNode;
                 }
             }
@@ -349,6 +388,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                             ...state,
                             nodes: updatedNodes,
                             codes: updatedCodes,
+                            codeHashes: newCodeHashes,
                             tabs: { ...state.tabs, [initiatorId]: updatedTab2 }
                         };
                     }
@@ -359,11 +399,12 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 ...state,
                 nodes: updatedNodes,
                 codes: updatedCodes,
+                codeHashes: newCodeHashes,
             };
         }
 
         case "createActionNode": {
-            const { basisType, basisNode, actionType, initiatorId, config } = action.payload;
+            const { basisType, basisNode, actionType, initiatorId, config, from } = action.payload;
             
             // Get the basis node to determine its name
             const basisNodeObj = state.nodes[basisNode];
@@ -376,9 +417,36 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             // Start building the updated nodes object
             const updatedNodes = { ...state.nodes, [node.nodeId]: node as WorkspaceNode };
             const updatedCodes = { ...state.codes };
+            const newCodeHashes = new Map(state.codeHashes);
             newCodes.forEach(code => {
                 updatedCodes[code.uuid] = code;
+                // Initialize code hash as empty string for new code so it gets marked as changed
+                newCodeHashes.set(code.uuid, "");
             });
+            
+            // If "from" is specified, update that node's "then" field to point to the new node
+            if (from) {
+                const fromNode = state.nodes[from];
+                if (fromNode) {
+                    const updatedFromNode = { ...fromNode };
+                    // For sequential/random nodes, push to array; for others, set as string
+                    if (isNodeType(updatedFromNode, "sequential")) {
+                        updatedFromNode.node = { ...updatedFromNode.node, then: [...updatedFromNode.node.then, node.nodeId] };
+                    } else if (isNodeType(updatedFromNode, "random")) {
+                        updatedFromNode.node = {
+                            ...updatedFromNode.node,
+                            cases: [...updatedFromNode.node.cases, node.nodeId],
+                            weight: [...updatedFromNode.node.weight, 1]
+                        };
+                    } else {
+                        updatedFromNode.node = { ...updatedFromNode.node };
+                        // @ts-ignore @ts-expect-error
+                        updatedFromNode.node.then = node.nodeId;
+                        
+                    }
+                    updatedNodes[from] = updatedFromNode;
+                }
+            }
             
             // Register the node with the workflow if initiatorId is provided
             if (initiatorId) {
@@ -403,6 +471,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                             ...state,
                             nodes: updatedNodes,
                             codes: updatedCodes,
+                            codeHashes: newCodeHashes,
                             tabs: { ...state.tabs, [initiatorId]: updatedTab2 },
                             currentNode: node
                         };
@@ -414,6 +483,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 ...state,
                 nodes: updatedNodes,
                 codes: updatedCodes,
+                codeHashes: newCodeHashes,
                 currentNode: node
             };
         }
@@ -496,7 +566,20 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             const code = state.codes[codeUuid];
             if (!code) return { ...state, error: "Code not found" };
 
-            return { ...state, activeComponentId: codeUuid };
+            // Find the node that owns this code
+            const ownerNode = Object.values(state.nodes).find(node => {
+                if ('node' in node && node.node && typeof node.node === 'object' && 'code' in node.node) {
+                    const nodeCode = (node.node as any).code;
+                    return nodeCode && nodeCode.uuid === codeUuid;
+                }
+                return false;
+            });
+
+            return { 
+                ...state, 
+                activeComponentId: codeUuid,
+                currentNode: ownerNode || state.currentNode
+            };
         }
         
         case "closeNode": {
@@ -912,7 +995,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             updatedNodeData.actions[actionName as keyof typeof updatedNodeData.actions] = {
                 uuid: codeUuid,
                 references: [],
-                language: "ts",
+                language: "js",
                 async: false
             };
             
@@ -922,11 +1005,73 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             // Add the code to the codes state
             const updatedCodes = { ...state.codes, [codeUuid]: codeEntry };
             
+            // Initialize code hash as empty string for new code so it gets marked as changed
+            const newCodeHashes = new Map(state.codeHashes);
+            newCodeHashes.set(codeUuid, "");
+            
             // If openEditor is true, set activeComponentId to open the code editor
             const newState = {
                 ...state,
                 nodes: updatedNodes,
                 codes: updatedCodes,
+                codeHashes: newCodeHashes,
+                ...(openEditor ? { activeComponentId: codeUuid } : {})
+            };
+            
+            return newState;
+        }
+        
+        case "addDisplayLifecycle": {
+            const { nodeId, lifecycle, openEditor = true } = action.payload;
+            const node = state.nodes[nodeId];
+            if (!node || !isDisplayNodeType(node.nodeType)) return state;
+            
+            // Generate UUID for the code
+            const codeUuid = randomUUID();
+            
+            // Create the code entry
+            const defaultCode = `// ${node.nodeName}.${lifecycle}\n// Add your ${lifecycle} logic here\n\n`;
+            const codeEntry: WorkspaceCode = {
+                code: defaultCode,
+                initialCode: defaultCode,
+                url: "",
+                uuid: codeUuid,
+                fromNode: nodeId,
+                persistent: false,
+                codeName: `${node.nodeName}.${lifecycle}`,
+                references: [],
+                language: "js",
+                async: false
+            };
+            
+            // Update the node to add the lifecycle code
+            const updatedNodes = { ...state.nodes };
+            const updatedNode = { ...node };
+            const updatedNodeData = (updatedNode as WorkspaceNode<DisplayNodeType>).node;
+            
+            updatedNodeData[lifecycle] = {
+                uuid: codeUuid,
+                references: [],
+                language: "js",
+                async: false
+            };
+            
+            updatedNode.node = updatedNodeData;
+            updatedNodes[nodeId] = updatedNode;
+            
+            // Add the code to the codes state
+            const updatedCodes = { ...state.codes, [codeUuid]: codeEntry };
+            
+            // Initialize code hash as empty string for new code so it gets marked as changed
+            const newCodeHashes = new Map(state.codeHashes);
+            newCodeHashes.set(codeUuid, "");
+            
+            // If openEditor is true, set activeComponentId to open the code editor
+            const newState = {
+                ...state,
+                nodes: updatedNodes,
+                codes: updatedCodes,
+                codeHashes: newCodeHashes,
                 ...(openEditor ? { activeComponentId: codeUuid } : {})
             };
             
@@ -1181,8 +1326,8 @@ export function useEditorState(
             dispatch({ type: "createWorkflowNode", payload: { nodeType, then, initiatorId, from, insertBetween, config } }),
         createWorkflowInitiator: (nodeType: "trigger" | "receiver", nodeName: string) => 
             dispatch({ type: "createWorkflowInitiator", payload: { nodeType, nodeName } }),
-        createActionNode: (basisType: "team" | "display" | "function" | "signal", basisNode: string, actionType: string, initiatorId: string, config?: ActionNodeConfig) => 
-            dispatch({ type: "createActionNode", payload: { basisType, basisNode, actionType, initiatorId, config } }),
+        createActionNode: (basisType: "team" | "display" | "function" | "signal", basisNode: string, actionType: string, initiatorId: string, config?: ActionNodeConfig, from?: string) => 
+            dispatch({ type: "createActionNode", payload: { basisType, basisNode, actionType, initiatorId, config, from } }),
         createDisplayNode: (nodeType: DisplayNodeType, nodeName: string, parentDisplayId?: string) => 
             dispatch({ type: "createDisplayNode", payload: { nodeType, nodeName, parentDisplayId } }),
         updateNode: <T extends WorkspaceNodeType>(nodeId: string, node: RecursivePartial<WorkspaceNode<T>>) => 
@@ -1236,6 +1381,8 @@ export function useEditorState(
         openCode: (codeUuid: string) => dispatch({ type: "openCode", payload: codeUuid }),
         addDisplayAction: (nodeId: string, actionName: string, openEditor?: boolean) =>
             dispatch({ type: "addDisplayAction", payload: { nodeId, actionName, openEditor } }),
+        addDisplayLifecycle: (nodeId: string, lifecycle: "initialize" | "update", openEditor?: boolean) =>
+            dispatch({ type: "addDisplayLifecycle", payload: { nodeId, lifecycle, openEditor } }),
 
         updateNodeName: (nodeId: string, nodeName: string) => 
             dispatch({ type: "updateNodeName", payload: { nodeId, nodeName } }),

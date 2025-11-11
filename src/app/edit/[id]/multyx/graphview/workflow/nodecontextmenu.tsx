@@ -57,48 +57,34 @@ export function NodeContextMenu({ nodeId, position, onClose }: NodeContextMenuPr
             parentNodes.push(n);
         }
         
-        // Check loop body connections
-        if (n.nodeType === "loop" && (n.node as any).body === nodeId) {
-            parentNodes.push(n);
+        // Check random case connections
+        if (isNodeType(n, "random")) {
+            if (n.node.cases.includes(nodeId)) parentNodes.push(n);
         }
         
-        // Check random case connections
-        if (n.nodeType === "random") {
-            const cases = (n.node as any).cases || [];
-            if (cases.includes(nodeId)) {
-                parentNodes.push(n);
-            }
+        // Check sequential then array connections
+        if (isNodeType(n, "sequential")) {
+            if (n.node.then.includes(nodeId)) parentNodes.push(n);
         }
     });
 
     // Find child nodes (nodes this node points to)
     const childNodes: WorkspaceNode[] = [];
-    if ("then" in node.node && node.node.then) {
+    if ("then" in node.node && typeof node.node.then === "string") {
         const childNode = state.nodes[node.node.then];
         if (childNode) {
             childNodes.push(childNode);
         }
     }
-    
-    // Check loop body
-    if (node.nodeType === "loop" && (node.node as any).body) {
-        const bodyNode = state.nodes[(node.node as any).body];
-        if (bodyNode) {
-            childNodes.push(bodyNode);
-        }
+
+    // Check random cases
+    if (isNodeType(node, "random")) {
+        childNodes.push(...node.node.cases.map(id => state.nodes[id]).filter(x => x !== undefined));
     }
     
-    // Check random cases
-    if (node.nodeType === "random") {
-        const cases = (node.node as any).cases || [];
-        cases.forEach((caseId: string) => {
-            if (caseId) {
-                const caseNode = state.nodes[caseId];
-                if (caseNode) {
-                    childNodes.push(caseNode);
-                }
-            }
-        });
+    // Check sequential then array
+    if (isNodeType(node, "sequential")) {
+        childNodes.push(...node.node.then.map(id => state.nodes[id]).filter(x => x !== undefined));
     }
 
     const hasParent = parentNodes.length > 0;
@@ -115,21 +101,20 @@ export function NodeContextMenu({ nodeId, position, onClose }: NodeContextMenuPr
     const handleDisconnectFromParent = () => {
         parentNodes.forEach(parent => {
             if ("then" in parent.node && parent.node.then === nodeId) {
-                editor.updateNode(parent.nodeId, {
-                    node: { then: undefined } as any
-                });
-            } else if (parent.nodeType === "loop" && (parent.node as any).body === nodeId) {
-                editor.updateNode(parent.nodeId, {
-                    node: { body: undefined } as any
-                });
-            } else if (parent.nodeType === "random") {
-                const cases = [...((parent.node as any).cases || [])];
+                editor.updateNode(parent.nodeId, { node: { then: undefined } });
+            } else if (isNodeType(parent, "random")) {
+                const cases = [...parent.node.cases];
                 const index = cases.indexOf(nodeId);
                 if (index !== -1) {
-                    cases[index] = "";
-                    editor.updateNode(parent.nodeId, {
-                        node: { cases } as any
-                    });
+                    cases.splice(index, 1);
+                    editor.updateNode(parent.nodeId, { node: { cases } });
+                }
+            } else if (isNodeType(parent, "sequential")) {
+                const thenArray = [...parent.node.then];
+                const index = thenArray.indexOf(nodeId);
+                if (index !== -1) {
+                    thenArray.splice(index, 1);
+                    editor.updateNode(parent.nodeId, { node: { then: thenArray } });
                 }
             }
         });
@@ -137,20 +122,14 @@ export function NodeContextMenu({ nodeId, position, onClose }: NodeContextMenuPr
     };
 
     const handleDisconnectFromChild = () => {
-        if ("then" in node.node && node.node.then) {
-            editor.updateNode(nodeId, {
-                node: { then: undefined } as any
-            });
+        if ("then" in node.node && typeof node.node.then === "string") {
+            editor.updateNode(nodeId, { node: { then: undefined } });
         }
-        if (node.nodeType === "loop" && (node.node as any).body) {
-            editor.updateNode(nodeId, {
-                node: { body: undefined } as any
-            });
+        if (isNodeType(node, "random")) {
+            editor.updateNode(nodeId, { node: { cases: [] } });
         }
-        if (node.nodeType === "random") {
-            editor.updateNode(nodeId, {
-                node: { cases: [] } as any
-            });
+        if (isNodeType(node, "sequential")) {
+            editor.updateNode(nodeId, { node: { then: [] } });
         }
         onClose();
     };
@@ -169,23 +148,22 @@ export function NodeContextMenu({ nodeId, position, onClose }: NodeContextMenuPr
                 parentNodes.forEach(parent => {
                     // Connect parent to child
                     if ("then" in parent.node && parent.node.then === nodeId) {
-                        editor.updateNode(parent.nodeId, {
-                            node: { then: child.nodeId }
-                        })
-                    } else if (isNodeType(parent, "loop") && parent.node.body === nodeId) {
-                        // If this node is the loop body, connect the loop's body to the child
-                        editor.updateNode(parent.nodeId, {
-                            node: { body: child.nodeId }
-                        });
+                        editor.updateNode(parent.nodeId, { node: { then: child.nodeId } });
                     } else if (isNodeType(parent, "random")) {
                         // If parent is random, replace this node with child in cases array
-                        const cases = [...(parent.node.cases || [])];
+                        const cases = [...parent.node.cases];
                         const index = cases.indexOf(nodeId);
                         if (index !== -1) {
-                            cases[index] = child.nodeId;
-                            editor.updateNode(parent.nodeId, {
-                                node: { cases } as any
-                            });
+                            cases.splice(index, 1);
+                            editor.updateNode(parent.nodeId, { node: { cases } });
+                        }
+                    } else if (isNodeType(parent, "sequential")) {
+                        // If parent is sequential, replace this node with child in then array
+                        const thenArray = [...parent.node.then];
+                        const index = thenArray.indexOf(nodeId);
+                        if (index !== -1) {
+                            thenArray.splice(index, 1);
+                            editor.updateNode(parent.nodeId, { node: { then: thenArray } });
                         }
                     }
                 });

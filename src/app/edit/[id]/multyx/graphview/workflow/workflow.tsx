@@ -9,6 +9,7 @@ import { extractWorkflowEdges } from './edges';
 import { CustomEdge } from './customedge';
 import { TooltipProvider } from "~/app/components/ui/tooltip";
 import { NodeContextMenu } from './nodecontextmenu';
+import { isNodeType } from '../../utils';
 
 const edgeTypes = {
     custom: CustomEdge,
@@ -126,9 +127,36 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
             }
         };
     }).filter(Boolean);
+
+    // Add additional context block nodes for receiver nodes (clientContext)
+    const receiverNodes = allWorkflowNodes.filter(node => node.nodeType === 'receiver');
+    const receiverContextBlocks: any[] = receiverNodes.map(ownerNode => {
+        const ownerPosition = nodes.find(n => n.id === ownerNode.nodeId)?.position;
+        if (!ownerPosition) return null;
+        
+        const clientContextId = `${ownerNode.nodeId}-clientContext`;
+        const ownerWidth = 200; // Standard workflow node width
+        const contextBlockWidth = 56; // Context block width
+        
+        return {
+            id: clientContextId,
+            type: 'contextBlock',
+            position: { 
+                x: ownerPosition.x + ownerWidth + contextBlockWidth, // Position to the right of signal context block
+                y: ownerPosition.y 
+            },
+            draggable: false,
+            selectable: false,
+            data: {
+                name: (ownerNode.node as any).clientContext?.name ?? "Client",
+                type: (ownerNode.node as any).clientContext?.type ?? "Client",
+                ownerNodeId: ownerNode.nodeId
+            }
+        };
+    }).filter(Boolean);
     
     // Add context block nodes to the nodes array
-    nodes = [...nodes, ...contextBlocks];
+    nodes = [...nodes, ...contextBlocks, ...receiverContextBlocks];
     
     // Generate edges for workflow
     const edges = extractWorkflowEdges(allWorkflowNodes, openCreateMenu);
@@ -162,12 +190,16 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
         }
         
         // Handle regular connections
-        if (sourceNode && "then" in sourceNode.node) {
-            editor.updateNode(source, {
-                node: {
-                    then: target
-                } as any
-            });
+        if (sourceNode) {
+            // For sequential and random nodes, push to the array
+            if (isNodeType(sourceNode, "sequential")) {
+                editor.updateNode(source, { node: { then: [...sourceNode.node.then, target] } });
+            } else if (isNodeType(sourceNode, "random")) {
+                editor.updateNode(source, { node: { cases: [...sourceNode.node.cases, target], weight: [...sourceNode.node.weight, 1] } });
+            } else {
+                // For regular nodes, set then as a string
+                editor.updateNode(source, { node: { then: target } });
+            }
         }
     };
     

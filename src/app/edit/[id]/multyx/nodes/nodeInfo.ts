@@ -18,7 +18,8 @@ import {
     Wallpaper,
     Gamepad2,
     SquareDashed,
-    TextCursorInput
+    TextCursorInput,
+    ClipboardList
 } from "lucide-react";
 import type { WorkflowNodeType, WorkspaceNodeType } from "../reducer/types";
 
@@ -196,6 +197,17 @@ export const NODE_INFO: { [key in WorkspaceNodeType]: NodeInfo } = {
         hexColor: "#14b8a6",
         iconColor: "text-teal-200"
     },
+    sequential: {
+        label: "Sequential",
+        shortDescription: "Run nodes in sequence",
+        longDescription: "A sequential node executes multiple workflow nodes in a specific order",
+        icon: ClipboardList,
+        borderColor: "border-purple-500",
+        bgColor: "bg-purple-500/50",
+        textColor: "text-purple-500",
+        hexColor: "#a855f7",
+        iconColor: "text-purple-200"
+    },
     script: {
         label: "Script",
         shortDescription: "Inline script code",
@@ -372,6 +384,7 @@ export const WORKFLOW_NODE_TYPES_FOR_CREATE: WorkflowNodeType[] = [
     "if",
     "director",
     "random",
+    "sequential",
     "script"
 ];
 

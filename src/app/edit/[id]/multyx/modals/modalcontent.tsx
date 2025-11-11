@@ -22,6 +22,7 @@ import IfModal from "./workflow/if";
 import DirectorModal from "./workflow/director";
 import ActionModal from "./workflow/action";
 import RandomModal from "./workflow/random";
+import SequentialModal from "./workflow/sequential";
 import FunctionModal from "./basis/function";
 import ScriptModal from "./workflow/script";
 import { ScrollArea } from "~/app/components/ui/scroll-area";
@@ -32,18 +33,6 @@ interface ModalContentProps {
 export default function ModalContent({ node }: ModalContentProps) {
     const nodeType = node.nodeType;
 
-    if(nodeType === "function") {
-        return <FunctionModal node={node as WorkspaceNode<"function">} />;
-    }
-
-    if(nodeType === "state") {
-        return <StateModal node={node as WorkspaceNode<"state">} />;
-    }
-
-    if(nodeType === "script") {
-        return <ScriptModal node={node as WorkspaceNode<"script">} />;
-    }
-    
     return (
         <ScrollArea className="h-full w-full">
             <div className="flex-1 flex flex-col bg-m-white dark:bg-slate-900 overflow-hidden h-full">
@@ -68,6 +57,10 @@ export default function ModalContent({ node }: ModalContentProps) {
                     {nodeType === "director" && <DirectorModal node={node as WorkspaceNode<"director">} />}
                     {nodeType === "action" && <ActionModal node={node as WorkspaceNode<"action">} />}
                     {nodeType === "random" && <RandomModal node={node as WorkspaceNode<"random">} />}
+                    {nodeType === "sequential" && <SequentialModal node={node as WorkspaceNode<"sequential">} />}
+                    {nodeType === "script" && <ScriptModal node={node as WorkspaceNode<"script">} />}
+                    {nodeType === "function" && <FunctionModal node={node as WorkspaceNode<"function">} />}
+                    {nodeType === "state" && <StateModal node={node as WorkspaceNode<"state">} />}
                 </div>
             </div>
         </ScrollArea>

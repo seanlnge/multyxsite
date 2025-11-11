@@ -352,6 +352,15 @@ export default function BaseDisplayModal({
         );
     };
     
+    const openOrCreateLifecycle = (lifecycle: "initialize" | "update") => {
+        const lifecycleCode = node.node[lifecycle];
+        if (lifecycleCode?.uuid) {
+            editor.openCode(lifecycleCode.uuid);
+        } else {
+            editor.addDisplayLifecycle(node.nodeId, lifecycle, true);
+        }
+    };
+
     return (
         <div>
             <div className="flex flex-row gap-2 p-4 items-center justify-between h-18">
@@ -390,6 +399,28 @@ export default function BaseDisplayModal({
                         </AlertDialogFooter>
                     </AlertDialogContent>
                 </AlertDialog>
+            </div>
+            
+            {/* Lifecycle chips */}
+            <div className="px-4 pb-2 flex gap-2">
+                <Button
+                    variant="outline"
+                    size="sm"
+                    className="bg-green-50 border-green-200 hover:bg-green-100 dark:bg-green-950/30 dark:border-green-800/50 dark:hover:bg-green-900/40"
+                    onClick={() => openOrCreateLifecycle("initialize")}
+                >
+                    <Pencil className="w-3 h-3 mr-1 text-green-600 dark:text-green-400" />
+                    Initialize
+                </Button>
+                <Button
+                    variant="outline"
+                    size="sm"
+                    className="bg-amber-50 border-amber-200 hover:bg-amber-100 dark:bg-amber-950/30 dark:border-amber-800/50 dark:hover:bg-amber-900/40"
+                    onClick={() => openOrCreateLifecycle("update")}
+                >
+                    <Pencil className="w-3 h-3 mr-1 text-amber-600 dark:text-amber-400" />
+                    Update
+                </Button>
             </div>
             
             <div className="p-4 h-full w-full flex flex-col gap-1">

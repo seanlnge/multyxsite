@@ -52,12 +52,16 @@ export const WorkspaceDisplaySchema = z.object({
     children: z.array(z.string()).default([]),
     style: StyleSchema,
     actions: ActionSchema,
+    initialize: WorkspaceCodeSchema.optional(),
+    update: WorkspaceCodeSchema.optional(),
 });
 
 export const WorkspaceCanvasSchema = z.object({
     position: PositionSchema,
     style: StyleSchema,
     actions: ActionSchema,
+    initialize: WorkspaceCodeSchema.optional(),
+    update: WorkspaceCodeSchema.optional(),
 });
 
 export const WorkspaceTextSchema = z.object({
@@ -77,6 +81,8 @@ export const WorkspaceTextSchema = z.object({
         }),
     }),
     actions: ActionSchema,
+    initialize: WorkspaceCodeSchema.optional(),
+    update: WorkspaceCodeSchema.optional(),
 });
 
 export const WorkspaceButtonSchema = z.object({
@@ -91,6 +97,8 @@ export const WorkspaceButtonSchema = z.object({
         }),
     }),
     actions: ActionSchema,
+    initialize: WorkspaceCodeSchema.optional(),
+    update: WorkspaceCodeSchema.optional(),
 });
 
 export const WorkspaceImageSchema = z.object({
@@ -103,6 +111,8 @@ export const WorkspaceImageSchema = z.object({
         }),
     }),
     actions: ActionSchema,
+    initialize: WorkspaceCodeSchema.optional(),
+    update: WorkspaceCodeSchema.optional(),
 });
 
 export const WorkspaceBoxSchema = z.object({
@@ -110,6 +120,8 @@ export const WorkspaceBoxSchema = z.object({
     position: PositionSchema,
     style: StyleSchema,
     actions: ActionSchema,
+    initialize: WorkspaceCodeSchema.optional(),
+    update: WorkspaceCodeSchema.optional(),
 });
 
 export const WorkspaceInputSchema = z.object({
@@ -121,6 +133,8 @@ export const WorkspaceInputSchema = z.object({
     type: z.enum(['text', 'number', 'email', 'password', 'tel', 'url', 'search', 'date', 'time', 'datetime-local', 'month', 'week']),
     style: StyleSchema,
     actions: ActionSchema,
+    initialize: WorkspaceCodeSchema.optional(),
+    update: WorkspaceCodeSchema.optional(),
 });
 
 export type WorkspaceDisplay = z.infer<typeof WorkspaceDisplaySchema>;

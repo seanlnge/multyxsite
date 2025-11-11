@@ -119,7 +119,7 @@ export type EditorStateAPI = {
     createBasisNode: (nodeType: BasisNodeType, nodeName: string) => void;
     createWorkflowNode: (nodeType: WorkflowNodeType, then: string | undefined, initiatorId: string, from?: string, insertBetween?: { sourceId: string, targetId: string }, config?: WorkflowNodeConfig) => void;
     createWorkflowInitiator: (nodeType: "trigger" | "receiver", nodeName: string) => void;
-    createActionNode: (basisType: "team" | "display" | "function" | "signal", basisNode: string, actionType: string, initiatorId: string, config?: ActionNodeConfig) => void;
+    createActionNode: (basisType: "team" | "display" | "function" | "signal", basisNode: string, actionType: string, initiatorId: string, config?: ActionNodeConfig, from?: string) => void;
     createDisplayNode: (nodeType: DisplayNodeType, nodeName: string, parentDisplayId?: string) => void;
     updateNode<T extends WorkspaceNodeType>(nodeId: string, node: RecursivePartial<WorkspaceNode<T>>): void;
     updateNodeName: (nodeId: string, nodeName: string) => void;
@@ -128,6 +128,7 @@ export type EditorStateAPI = {
     openCode: (codeUuid: string) => void;
     load: (codeUuid: string, callback?: () => void) => Promise<void>;
     addDisplayAction: (nodeId: string, actionName: string, openEditor?: boolean) => void;
+    addDisplayLifecycle: (nodeId: string, lifecycle: "initialize" | "update", openEditor?: boolean) => void;
     
     // Camera actions
     setCamera: (x: number, y: number, zoom: number) => void;
@@ -174,7 +175,7 @@ export type EditorAction =
     | { type: "createBasisNode"; payload: { nodeType: BasisNodeType; nodeName: string } }
     | { type: "createWorkflowNode"; payload: { nodeType: WorkflowNodeType; then: string | undefined; initiatorId: string; from?: string; insertBetween?: { sourceId: string; targetId: string }; config?: WorkflowNodeConfig } }
     | { type: "createWorkflowInitiator"; payload: { nodeType: "trigger" | "receiver"; nodeName: string } }
-    | { type: "createActionNode"; payload: { basisType: "team" | "display" | "function" | "signal"; basisNode: string; actionType: string; initiatorId: string; config?: ActionNodeConfig } }
+    | { type: "createActionNode"; payload: { basisType: "team" | "display" | "function" | "signal"; basisNode: string; actionType: string; initiatorId: string; config?: ActionNodeConfig; from?: string } }
     | { type: "createDisplayNode"; payload: { nodeType: DisplayNodeType; nodeName: string; parentDisplayId?: string } }
     | { type: "openNode"; payload?: string }
     | { type: "closeNode"; payload: string }
@@ -198,6 +199,7 @@ export type EditorAction =
     | { type: "updateNodeName"; payload: { nodeId: string; nodeName: string } }
     | { type: "updateNode"; payload: { nodeId: string; node: RecursivePartial<WorkspaceNode> } }
     | { type: "addDisplayAction"; payload: { nodeId: string; actionName: string; openEditor?: boolean } }
+    | { type: "addDisplayLifecycle"; payload: { nodeId: string; lifecycle: "initialize" | "update"; openEditor?: boolean } }
 
     | { type: "updateTriggerCondition"; payload: { nodeId: string; conditionPath: string[]; uuid: string; state: string; positive?: boolean } }
     | { type: "toggleTriggerConditionOperator"; payload: { nodeId: string; conditionPath: string[] } }

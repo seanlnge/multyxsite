@@ -51,7 +51,7 @@ export default function SignalModal({ node }: { node: WorkspaceNode<"signal"> })
                             {node.nodeName}
                         </span>
                     </NodeNameEditor>
-                    <span className="text-gray-500 font-medium capitalize">Signal</span>
+                    <span className="px-2 py-1 rounded-md text-xs font-medium bg-slate-500/20 text-slate-700 dark:text-slate-300">Signal</span>
                 </h1>
                 <AlertDialog>
                     <AlertDialogTrigger asChild>

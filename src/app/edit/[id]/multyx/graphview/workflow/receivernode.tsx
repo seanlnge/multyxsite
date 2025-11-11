@@ -45,9 +45,19 @@ function ReceiverNode({ data }: NodeProps) {
                                 return <Icon className={`w-5 h-5 ${NODE_INFO.receiver.iconColor || ""}`} />;
                             })()}
                         </div>
+                        
+                        {/* Part 2: Node name display */}
+                        <div className="flex items-center px-2 bg-blue-500/10 flex-1 gap-2">
+                            <span className={`text-[10px] px-1.5 py-0.5 rounded-sm border ${TypeToBorderColor("Receiver")} ${TypeToBgColor("Receiver")} text-black/80 dark:text-white/90 truncate max-w-[100px]`}>
+                                {node.nodeName}
+                            </span>
+                        </div>
                     </div>
                     
-                    {/* Context handle (hidden, non-interactive) */}
+                    {/* Client context handle (hidden, non-interactive) */}
+                    <Handle type="source" position={Position.Right} id="clientContext" className="invisible pointer-events-none" />
+                    
+                    {/* Signal context handle (hidden, non-interactive) */}
                     <Handle type="source" position={Position.Right} id="context" className="invisible pointer-events-none" />
                     
                     <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white" />

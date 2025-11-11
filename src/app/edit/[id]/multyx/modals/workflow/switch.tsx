@@ -4,6 +4,7 @@ import { Button } from "~/app/components/ui/button";
 import { Trash2, Plus, X } from "lucide-react";
 import type { WorkspaceNode } from "~/app/edit/[id]/multyx/reducer/types";
 import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
+import NodeNameEditor from "~/app/components/editor/nodenameeditor";
 import { Input } from "~/app/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/app/components/ui/select";
 import {
@@ -68,8 +69,15 @@ export default function SwitchModal({ node }: { node: WorkspaceNode<"switch"> })
         <div className="flex flex-col h-full w-full gap-4 p-4">
             <div className="flex flex-row gap-2 items-center justify-between h-18">
                 <h1 className="flex flex-row gap-2 items-center truncate">
-                    <span className="text-2xl font-semibold">Switch</span>
-                    <span className="text-gray-500 font-medium">Workflow Node</span>
+                    <NodeNameEditor 
+                        nodeId={node.nodeId} 
+                        nodeName={node.nodeName ?? ""} 
+                    >
+                        <span className="text-2xl font-semibold">
+                            {node.nodeName}
+                        </span>
+                    </NodeNameEditor>
+                    <span className="px-2 py-1 rounded-md text-xs font-medium bg-indigo-500/20 text-indigo-700 dark:text-indigo-300">Switch</span>
                 </h1>
                 <AlertDialog>
                     <AlertDialogTrigger asChild>

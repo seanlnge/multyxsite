@@ -2,6 +2,7 @@ import type { BasisNodeType, WorkspaceNode } from "../reducer/types";
 import type { ScopeItem } from "./scope";
 import { isBasisNodeType, isNodeType, variableName } from "../utils";
 import { MultyxTypeToColor } from "../utils";
+import { getPreviousContextBlocks, getInitiatorForNode } from "../graphview/workflow/workflowUtils";
 
 export function TeamReferences(node: WorkspaceNode<"team">, clientUuid: string) {
     const varb = variableName(node.nodeName, true);
@@ -102,6 +103,49 @@ function ReferenceSplitter(node: WorkspaceNode<BasisNodeType>, clientUuid: strin
 
 export function GenerateScopeItems(codeUuid: string, nodes: Record<string, WorkspaceNode>) {
     const clientUuid = Object.values(nodes).find(node => node.nodeType === "client")?.nodeId ?? "";
+    
+    // First check if this is a script node
+    const scriptNodeId = Object.keys(nodes).find(nodeId => {
+        const node = nodes[nodeId];
+        if(!node || !isNodeType(node, "script")) return false;
+        return node.node.code?.uuid == codeUuid;
+    });
+    
+    if (scriptNodeId) {
+        const scriptNode = nodes[scriptNodeId] as WorkspaceNode<"script">;
+        const codeObject = scriptNode.node.code;
+        
+        const items: ScopeItem[] = [{
+            name: "multyx",
+            typeString: "Multyx",
+            colorString: MultyxTypeToColor("Multyx", ["text"])
+        }];
+        
+        // Add referenced nodes provided by the code object
+        codeObject.references.forEach(nodeId => {
+            const referencedNode = nodes[nodeId] as WorkspaceNode<BasisNodeType>;
+            if (referencedNode && isBasisNodeType(referencedNode.nodeType)) {
+                items.push(...ReferenceSplitter(referencedNode, clientUuid));
+            }
+        });
+        
+        // Add context blocks from previous workflow nodes
+        const initiatorId = getInitiatorForNode(scriptNodeId, nodes);
+        if (initiatorId) {
+            const contextBlocks = getPreviousContextBlocks(scriptNodeId, nodes, initiatorId);
+            for (const context of contextBlocks) {
+                items.push({
+                    name: context.name,
+                    typeString: context.type,
+                    colorString: MultyxTypeToColor("Context", ["text"])
+                });
+            }
+        }
+        
+        return items;
+    }
+    
+    // Otherwise, check for function or state nodes
     const nodeId = Object.keys(nodes).find(nodeId => {
         const node = nodes[nodeId];
         if(!node || (!isNodeType(node, "function") && !isNodeType(node, "state"))) return false;

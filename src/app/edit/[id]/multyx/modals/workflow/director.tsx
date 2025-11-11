@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~
 import { Trash2 } from "lucide-react";
 import type { WorkspaceNode } from "../../reducer/types";
 import { useEditor } from "../../reducer/provider";
+import NodeNameEditor from "~/app/components/editor/nodenameeditor";
 import SingleLineCodeEditor from "~/app/components/editor/SingleLineCodeEditor";
 import { getPreviousContextBlocks, getInitiatorForNode } from "../../graphview/workflow/workflowUtils";
 
@@ -32,7 +33,17 @@ export default function DirectorModal({ node }: { node: WorkspaceNode<"director"
     return (
         <div className="flex flex-col h-full w-full gap-4 p-4">
             <div className="flex items-center justify-between">
-                <h1 className="text-2xl font-semibold">Director</h1>
+                <div className="flex items-center gap-2">
+                    <NodeNameEditor 
+                        nodeId={node.nodeId} 
+                        nodeName={node.nodeName ?? ""} 
+                    >
+                        <h1 className="text-2xl font-semibold">
+                            {node.nodeName}
+                        </h1>
+                    </NodeNameEditor>
+                    <span className="px-2 py-1 rounded-md text-xs font-medium bg-indigo-500/20 text-indigo-700 dark:text-indigo-300">Director</span>
+                </div>
                 <Button variant="ghost" size="icon" className="hover:bg-red-500/10" onClick={() => editor.delete(node.nodeId)}>
                     <Trash2 className="w-4 h-4 text-red-500" />
                 </Button>

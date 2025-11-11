@@ -75,9 +75,9 @@ function ActionNode({ data }: { data: ActionNodeData }) {
                         </div>
                         
                         {/* Part 2: Action display */}
-                        <div className="flex items-center px-2 flex-1 gap-2">
-                            <span className="text-[10px] text-gray-700 dark:text-gray-300 truncate">
-                                {node.nodeName}
+                        <div className="flex items-center px-2 bg-cyan-500/10 flex-1 gap-2">
+                            <span className={`text-[10px] px-1.5 py-0.5 rounded-sm border ${getBorderColor()} ${getBgColor()} text-black/80 dark:text-white/90 truncate`}>
+                                {actionNode.action.actionType}
                             </span>
                         </div>
                     </div>
