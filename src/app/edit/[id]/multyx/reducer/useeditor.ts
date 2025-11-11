@@ -995,7 +995,64 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             updatedNodeData.actions[actionName as keyof typeof updatedNodeData.actions] = {
                 uuid: codeUuid,
                 references: [],
-                language: "ts",
+                language: "js",
+                async: false
+            };
+            
+            updatedNode.node = updatedNodeData;
+            updatedNodes[nodeId] = updatedNode;
+            
+            // Add the code to the codes state
+            const updatedCodes = { ...state.codes, [codeUuid]: codeEntry };
+            
+            // Initialize code hash as empty string for new code so it gets marked as changed
+            const newCodeHashes = new Map(state.codeHashes);
+            newCodeHashes.set(codeUuid, "");
+            
+            // If openEditor is true, set activeComponentId to open the code editor
+            const newState = {
+                ...state,
+                nodes: updatedNodes,
+                codes: updatedCodes,
+                codeHashes: newCodeHashes,
+                ...(openEditor ? { activeComponentId: codeUuid } : {})
+            };
+            
+            return newState;
+        }
+        
+        case "addDisplayLifecycle": {
+            const { nodeId, lifecycle, openEditor = true } = action.payload;
+            const node = state.nodes[nodeId];
+            if (!node || !isDisplayNodeType(node.nodeType)) return state;
+            
+            // Generate UUID for the code
+            const codeUuid = randomUUID();
+            
+            // Create the code entry
+            const defaultCode = `// ${node.nodeName}.${lifecycle}\n// Add your ${lifecycle} logic here\n\n`;
+            const codeEntry: WorkspaceCode = {
+                code: defaultCode,
+                initialCode: defaultCode,
+                url: "",
+                uuid: codeUuid,
+                fromNode: nodeId,
+                persistent: false,
+                codeName: `${node.nodeName}.${lifecycle}`,
+                references: [],
+                language: "js",
+                async: false
+            };
+            
+            // Update the node to add the lifecycle code
+            const updatedNodes = { ...state.nodes };
+            const updatedNode = { ...node };
+            const updatedNodeData = (updatedNode as WorkspaceNode<DisplayNodeType>).node;
+            
+            updatedNodeData[lifecycle] = {
+                uuid: codeUuid,
+                references: [],
+                language: "js",
                 async: false
             };
             
@@ -1324,6 +1381,8 @@ export function useEditorState(
         openCode: (codeUuid: string) => dispatch({ type: "openCode", payload: codeUuid }),
         addDisplayAction: (nodeId: string, actionName: string, openEditor?: boolean) =>
             dispatch({ type: "addDisplayAction", payload: { nodeId, actionName, openEditor } }),
+        addDisplayLifecycle: (nodeId: string, lifecycle: "initialize" | "update", openEditor?: boolean) =>
+            dispatch({ type: "addDisplayLifecycle", payload: { nodeId, lifecycle, openEditor } }),
 
         updateNodeName: (nodeId: string, nodeName: string) => 
             dispatch({ type: "updateNodeName", payload: { nodeId, nodeName } }),

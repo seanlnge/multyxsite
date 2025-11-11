@@ -25,6 +25,8 @@ import { MultyxTypeDeclaration } from "../../declarations/multyx";
 import { MultyxClientTypeDeclaration } from "../../declarations/multyx-client";
 import type { DisplayNodeType, WorkspaceCode, WorkspaceNode } from "../reducer/types";
 import { isDisplayNodeType } from "../utils";
+import { FrontendScopeItem, BuildFrontendDeclarationString } from "./frontend/scope";
+import { AddFrontendScopeItemsDialog } from "./frontend/addscope";
 
 // Helper function to get all codes from a node
 function getAllCodes(node: WorkspaceNode) {
@@ -37,10 +39,22 @@ function getAllCodes(node: WorkspaceNode) {
     } else if (node.nodeType === "script" && "code" in node.node) {
         codes.push(node.node.code);
     } else if (isDisplayNodeType(node.nodeType)) {
-        // Handle display nodes with actions
-        const actions = (node as WorkspaceNode<DisplayNodeType>).node.actions;
+        // Handle display nodes with actions, initialize, and update
+        const displayNode = node as WorkspaceNode<DisplayNodeType>;
+        const nodeData = displayNode.node;
+        
+        // Add initialize and update codes
+        if (nodeData.initialize?.uuid) {
+            codes.push(nodeData.initialize);
+        }
+        if (nodeData.update?.uuid) {
+            codes.push(nodeData.update);
+        }
+        
+        // Add action codes
+        const actions = nodeData.actions;
         if (actions) {
-            Object.values(actions).forEach((action) => {
+            Object.values(actions).forEach(action => {
                 if (action && action.uuid) {
                     codes.push(action);
                 }
@@ -229,6 +243,10 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
     const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
     const monacoRef = useRef<Monaco | null>(null);
     const [scopeItems, setScopeItems] = useState<ScopeItem[]>([]);
+    const [frontendScopeItems, setFrontendScopeItems] = useState<FrontendScopeItem[]>([
+        { name: "document", typeString: "Document", removable: false },
+        { name: "multyx", typeString: "Multyx", removable: false }
+    ]);
     const [addNodesDialogOpen, setAddNodesDialogOpen] = useState(false);
     
     // Select the appropriate Multyx type declaration based on frontend flag
@@ -297,7 +315,7 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
     useEffect(() => {
         const currentCode = getCurrentCode();
         
-        if (!currentCode) {
+        if (!currentCode || frontend) {
             setScopeItems([]);
             return;
         }
@@ -307,7 +325,7 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
             state.nodes
         ));
 
-    }, [state.nodes, state.currentNode, params, selectedCodeUuid, state.codes]);
+    }, [state.nodes, state.currentNode, params, selectedCodeUuid, state.codes, frontend]);
 
     // Create a dependency that captures schema content of all scoped nodes
     const scopedNodeSchemas = useMemo(() => {
@@ -332,18 +350,31 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
     useEffect(() => {
         if(!monacoRef.current) return;
 
-        const declarationString = BuildDeclarationString(scopeItems, state.nodes);
-        console.log(declarationString);
-
         const multyxFilePath = `file:///multyx${Math.random().toString(36).substring(2, 15)}.d.ts`;
-        const filePath = `file:///globals${Math.random().toString(36).substring(2, 15)}.d.ts`;
         
-        // Remove previous library
-        monacoRef.current?.languages.typescript.typescriptDefaults.setExtraLibs([
-            { content: multyxDeclaration, filePath: multyxFilePath },
-            { content: declarationString, filePath: filePath }
-        ]);
-    }, [scopeItems, scopedNodeSchemas, state.nodes, multyxDeclaration]);
+        if (frontend) {
+            // For frontend code, inject Multyx client declaration and frontend scope items
+            const frontendDeclarationString = BuildFrontendDeclarationString(frontendScopeItems);
+            const filePath = `file:///globals${Math.random().toString(36).substring(2, 15)}.d.ts`;
+            
+            monacoRef.current?.languages.typescript.javascriptDefaults.setExtraLibs([
+                { content: multyxDeclaration, filePath: multyxFilePath },
+                { content: frontendDeclarationString, filePath: filePath }
+            ]);
+        } else {
+            // For backend code, inject both Multyx and scope declarations
+            const declarationString = BuildDeclarationString(scopeItems, state.nodes);
+            console.log(declarationString);
+
+            const filePath = `file:///globals${Math.random().toString(36).substring(2, 15)}.d.ts`;
+            
+            // Remove previous library
+            monacoRef.current?.languages.typescript.typescriptDefaults.setExtraLibs([
+                { content: multyxDeclaration, filePath: multyxFilePath },
+                { content: declarationString, filePath: filePath }
+            ]);
+        }
+    }, [scopeItems, scopedNodeSchemas, state.nodes, multyxDeclaration, frontend, frontendScopeItems]);
 
     // Update TypeScript diagnostics when async setting changes
     useEffect(() => {
@@ -386,11 +417,14 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
             setupMultyxMarkerFilter(editor, monaco);
         }
         
+        // Only generate scope items for non-frontend code
         const codeForScope = getCurrentCode();
-        if(codeForScope) setScopeItems(GenerateScopeItems(
-            codeForScope.uuid,
-            state.nodes
-        ));
+        if(codeForScope && !frontend) {
+            setScopeItems(GenerateScopeItems(
+                codeForScope.uuid,
+                state.nodes
+            ));
+        }
     }
 
     // Render the sidebar
@@ -398,77 +432,103 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
         {/* Display the variables in scope */}
         <div className="w-full h-10 bg-m-primary-light/20 border-b border-m-primary-light/50 overflow-hidden">
             <div className="flex flex-row items-center h-full">
-                {/* Settings Button - Fixed on the left */}
-                <div className="flex-shrink-0 px-2">
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button 
-                                variant="ghost" 
-                                size="sm" 
-                                className="aspect-square hover:bg-m-primary-light/20"
-                            >
-                                <SettingsIcon className="w-3 h-3" />
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="start">
-                            <DropdownMenuItem 
-                                className="flex items-center justify-between cursor-pointer"
-                                onClick={(e) => {
-                                    e.preventDefault();
-                                    const currentCode = getCurrentCode();
-                                    if (currentCode) {
-                                        // Update code directly in state (mutable reference)
-                                        currentCode.async = !currentCode.async;
-                                    }
-                                }}
-                            >
-                                <span>Async</span>
-                                <Checkbox 
-                                    checked={getCurrentCode()?.async ?? false}
-                                />
-                            </DropdownMenuItem>
-                        </DropdownMenuContent>
-                    </DropdownMenu>
-                </div>
+                {/* Settings Button - Fixed on the left (only for backend) */}
+                {!frontend && (
+                    <div className="flex-shrink-0 px-2">
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button 
+                                    variant="ghost" 
+                                    size="sm" 
+                                    className="aspect-square hover:bg-m-primary-light/20"
+                                >
+                                    <SettingsIcon className="w-3 h-3" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="start">
+                                <DropdownMenuItem 
+                                    className="flex items-center justify-between cursor-pointer"
+                                    onClick={(e) => {
+                                        e.preventDefault();
+                                        const currentCode = getCurrentCode();
+                                        if (currentCode) {
+                                            // Update code directly in state (mutable reference)
+                                            currentCode.async = !currentCode.async;
+                                        }
+                                    }}
+                                >
+                                    <span>Async</span>
+                                    <Checkbox 
+                                        checked={getCurrentCode()?.async ?? false}
+                                    />
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </div>
+                )}
                 
                 {/* Scrollable references area */}
                 <ScrollArea className="flex-1 min-w-0">
                     <div className="flex flex-row items-center gap-2 px-2">
-                        {
-                            scopeItems.map((scopeItem, index) => {
-                                // Get current code to check references
-                                const currentCode = getCurrentCode();
-                                
-                                // Check if this item is removable (has uuid and is in references)
-                                const isRemovable = Boolean(scopeItem.uuid && currentCode?.references?.includes(scopeItem.uuid));
-                                
-                                return (
-                                    <ScopeItem 
+                        {frontend ? (
+                            // Frontend scope items
+                            <>
+                                {frontendScopeItems.map((scopeItem, index) => (
+                                    <FrontendScopeItem 
                                         key={index} 
-                                        item={scopeItem} 
-                                        isRemovable={isRemovable}
-                                        onRemove={isRemovable ? () => {
-                                            // Remove from scope items
-                                            setScopeItems(prev => prev.filter((_, i) => i !== index));
-                                            
-                                            // Remove from code references
-                                            if (currentCode && scopeItem.uuid) {
-                                                // Update code directly in state (mutable reference)
-                                                currentCode.references = currentCode.references.filter(ref => ref !== scopeItem.uuid);
-                                            }
+                                        item={scopeItem}
+                                        onRemove={scopeItem.removable ? () => {
+                                            setFrontendScopeItems(prev => prev.filter((_, i) => i !== index));
                                         } : undefined}
                                     />
-                                );
-                            })
-                        }
-                        <Button 
-                            variant="ghost" 
-                            size="sm" 
-                            className="hover:bg-m-primary-light/20"
-                            onClick={() => setAddNodesDialogOpen(true)}
-                        >
-                            <PlusIcon className="w-3 h-3" />
-                        </Button>
+                                ))}
+                                <Button 
+                                    variant="ghost" 
+                                    size="sm" 
+                                    className="hover:bg-m-primary-light/20"
+                                    onClick={() => setAddNodesDialogOpen(true)}
+                                >
+                                    <PlusIcon className="w-3 h-3" />
+                                </Button>
+                            </>
+                        ) : (
+                            // Backend scope items
+                            <>
+                                {scopeItems.map((scopeItem, index) => {
+                                    // Get current code to check references
+                                    const currentCode = getCurrentCode();
+                                    
+                                    // Check if this item is removable (has uuid and is in references)
+                                    const isRemovable = Boolean(scopeItem.uuid && currentCode?.references?.includes(scopeItem.uuid));
+                                    
+                                    return (
+                                        <ScopeItem 
+                                            key={index} 
+                                            item={scopeItem} 
+                                            isRemovable={isRemovable}
+                                            onRemove={isRemovable ? () => {
+                                                // Remove from scope items
+                                                setScopeItems(prev => prev.filter((_, i) => i !== index));
+                                                
+                                                // Remove from code references
+                                                if (currentCode && scopeItem.uuid) {
+                                                    // Update code directly in state (mutable reference)
+                                                    currentCode.references = currentCode.references.filter(ref => ref !== scopeItem.uuid);
+                                                }
+                                            } : undefined}
+                                        />
+                                    );
+                                })}
+                                <Button 
+                                    variant="ghost" 
+                                    size="sm" 
+                                    className="hover:bg-m-primary-light/20"
+                                    onClick={() => setAddNodesDialogOpen(true)}
+                                >
+                                    <PlusIcon className="w-3 h-3" />
+                                </Button>
+                            </>
+                        )}
                     </div>
                     <ScrollBar orientation="horizontal" />
                 </ScrollArea>
@@ -517,10 +577,21 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
         })()}
 
         {/* Add Nodes to Scope Dialog */}
-        <AddScopeItemsDialog
-            isOpen={addNodesDialogOpen}
-            setIsOpen={setAddNodesDialogOpen}
-            scopeItems={scopeItems}
-        />
+        {frontend ? (
+            <AddFrontendScopeItemsDialog
+                isOpen={addNodesDialogOpen}
+                setIsOpen={setAddNodesDialogOpen}
+                scopeItems={frontendScopeItems}
+                onAddItem={(item) => {
+                    setFrontendScopeItems(prev => [...prev, item]);
+                }}
+            />
+        ) : (
+            <AddScopeItemsDialog
+                isOpen={addNodesDialogOpen}
+                setIsOpen={setAddNodesDialogOpen}
+                scopeItems={scopeItems}
+            />
+        )}
     </div>);
 }

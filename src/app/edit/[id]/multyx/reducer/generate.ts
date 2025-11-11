@@ -30,7 +30,7 @@ export function createDisplayActionCode(
         persistent: false,
         codeName: `${nodeName}.${actionName}`,
         references: [],
-        language: "ts",
+        language: "js",
         async: false
     };
 }

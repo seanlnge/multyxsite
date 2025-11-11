@@ -321,13 +321,16 @@ export function MainEditor() {
                             {(() => {
                                 // Check if activeComponentId is a code uuid
                                 if (state.activeComponentId && state.codes[state.activeComponentId]) {
-                                    return <CodeEditor selectedCodeUuid={state.activeComponentId} />;
+                                    const code = state.codes[state.activeComponentId];
+                                    const fromNode = code ? state.nodes[code.fromNode] : undefined;
+                                    const isFrontend = fromNode ? isDisplayNodeType(fromNode.nodeType) : false;
+                                    return <CodeEditor selectedCodeUuid={state.activeComponentId} frontend={isFrontend} />;
                                 }
                                 // Check if currentNode is a function, state, or script and activeComponentId matches the code uuid
                                 if (state.currentNode && (state.currentNode.nodeType === "function" || state.currentNode.nodeType === "state" || state.currentNode.nodeType === "script")) {
                                     const codeUuid = (state.currentNode as any).node.code.uuid;
                                     if (state.activeComponentId === codeUuid) {
-                                        return <CodeEditor selectedCodeUuid={codeUuid} />;
+                                        return <CodeEditor selectedCodeUuid={codeUuid} frontend={false} />;
                                     }
                                 }
                                 // Otherwise show the modal content if there's a current node
@@ -372,6 +375,15 @@ export function MainEditor() {
                                         const actions = displayNode.node?.actions || {};
                                         const actionNames = Object.keys(actions).filter(key => actions[key]);
                                         
+                                        const openOrCreateLifecycle = (lifecycle: "initialize" | "update") => {
+                                            const lifecycleCode = displayNode.node?.[lifecycle];
+                                            if (lifecycleCode?.uuid) {
+                                                editor.openCode(lifecycleCode.uuid);
+                                            } else {
+                                                editor.addDisplayLifecycle(displayNode.nodeId, lifecycle, true);
+                                            }
+                                        };
+                                        
                                         return (
                                             <TooltipProvider>
                                                 {/* Modal button on the left */}
@@ -386,6 +398,35 @@ export function MainEditor() {
                                                 
                                                 <ScrollArea className="flex-1">
                                                     <div className="flex gap-1">
+                                                        {/* Lifecycle chips */}
+                                                        <Tooltip>
+                                                            <TooltipTrigger asChild>
+                                                                <div
+                                                                    className="flex items-center gap-1 px-3 py-1 rounded-sm text-sm border cursor-pointer hover:opacity-80 transition-opacity bg-green-500/20 border-green-500/50 text-green-700 dark:text-green-300"
+                                                                    onClick={() => openOrCreateLifecycle("initialize")}
+                                                                >
+                                                                    <span>Initialize</span>
+                                                                </div>
+                                                            </TooltipTrigger>
+                                                            <TooltipContent>
+                                                                <p>Click to edit initialize lifecycle</p>
+                                                            </TooltipContent>
+                                                        </Tooltip>
+                                                        <Tooltip>
+                                                            <TooltipTrigger asChild>
+                                                                <div
+                                                                    className="flex items-center gap-1 px-3 py-1 rounded-sm text-sm border cursor-pointer hover:opacity-80 transition-opacity bg-amber-500/20 border-amber-500/50 text-amber-700 dark:text-amber-300"
+                                                                    onClick={() => openOrCreateLifecycle("update")}
+                                                                >
+                                                                    <span>Update</span>
+                                                                </div>
+                                                            </TooltipTrigger>
+                                                            <TooltipContent>
+                                                                <p>Click to edit update lifecycle</p>
+                                                            </TooltipContent>
+                                                        </Tooltip>
+                                                        
+                                                        {/* Action chips */}
                                                         {actionNames.map((actionName) => {
                                                             return (
                                                                 <Tooltip key={actionName}>

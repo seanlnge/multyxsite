@@ -128,6 +128,7 @@ export type EditorStateAPI = {
     openCode: (codeUuid: string) => void;
     load: (codeUuid: string, callback?: () => void) => Promise<void>;
     addDisplayAction: (nodeId: string, actionName: string, openEditor?: boolean) => void;
+    addDisplayLifecycle: (nodeId: string, lifecycle: "initialize" | "update", openEditor?: boolean) => void;
     
     // Camera actions
     setCamera: (x: number, y: number, zoom: number) => void;
@@ -198,6 +199,7 @@ export type EditorAction =
     | { type: "updateNodeName"; payload: { nodeId: string; nodeName: string } }
     | { type: "updateNode"; payload: { nodeId: string; node: RecursivePartial<WorkspaceNode> } }
     | { type: "addDisplayAction"; payload: { nodeId: string; actionName: string; openEditor?: boolean } }
+    | { type: "addDisplayLifecycle"; payload: { nodeId: string; lifecycle: "initialize" | "update"; openEditor?: boolean } }
 
     | { type: "updateTriggerCondition"; payload: { nodeId: string; conditionPath: string[]; uuid: string; state: string; positive?: boolean } }
     | { type: "toggleTriggerConditionOperator"; payload: { nodeId: string; conditionPath: string[] } }
