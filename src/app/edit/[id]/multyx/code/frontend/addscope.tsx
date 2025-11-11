@@ -4,6 +4,7 @@ import { Input } from "~/app/components/ui/input";
 import { Badge } from "~/app/components/ui/badge";
 import { PlusIcon, Search } from "lucide-react";
 import type { FrontendScopeItem } from "./scope";
+import { getHTMLElementType } from "./scope";
 import { useEditor } from "../../reducer/provider";
 import { useState } from "react";
 import type { DisplayNodeType, WorkspaceNode } from "../../reducer/types";
@@ -79,7 +80,7 @@ export function AddFrontendScopeItemsDialog({
                                             onClick={() => {
                                                 onAddItem({
                                                     name: node.nodeName,
-                                                    typeString: "HTMLElement",
+                                                    typeString: getHTMLElementType(node.nodeType),
                                                     uuid: node.nodeId,
                                                     removable: true
                                                 });

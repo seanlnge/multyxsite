@@ -45,11 +45,40 @@ export function BuildFrontendDeclarationString(scopeItems: FrontendScopeItem[]):
             // document is a global DOM type
             continue;
         } else {
-            // Display nodes are HTML elements
-            declaration += `declare const ${item.name}: ${item.typeString};\n`;
+            // Display nodes are HTML elements with specific types
+            declaration += `const ${item.name}: ${item.typeString};\n`;
         }
     }
     
-    return declaration;
+    return [
+        `import Multyx from 'index';`,
+        `export {};`,
+        `declare global {`,
+        `   const multyx: Multyx;`,
+        `   ${declaration}`,
+        `}`
+    ].join("\n");
+}
+
+// Map display node types to their corresponding HTML element types
+export function getHTMLElementType(nodeType: string): string {
+    switch (nodeType) {
+        case "text":
+            return "HTMLSpanElement";
+        case "input":
+            return "HTMLInputElement";
+        case "button":
+            return "HTMLButtonElement";
+        case "image":
+            return "HTMLImageElement";
+        case "box":
+            return "HTMLDivElement";
+        case "canvas":
+            return "HTMLCanvasElement";
+        case "display":
+            return "HTMLBodyElement";
+        default:
+            return "HTMLElement";
+    }
 }
 

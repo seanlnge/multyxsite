@@ -249,9 +249,6 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
     ]);
     const [addNodesDialogOpen, setAddNodesDialogOpen] = useState(false);
     
-    // Select the appropriate Multyx type declaration based on frontend flag
-    const multyxDeclaration = frontend ? MultyxClientTypeDeclaration : MultyxTypeDeclaration;
-
     // Helper function to get the current code, handling both direct lookup and currentNode lookup
     const getCurrentCode = (): WorkspaceCode | null => {
         // If selectedCodeUuid is provided, try to get it directly from state.codes first
@@ -350,31 +347,31 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
     useEffect(() => {
         if(!monacoRef.current) return;
 
-        const multyxFilePath = `file:///multyx${Math.random().toString(36).substring(2, 15)}.d.ts`;
-        
         if (frontend) {
             // For frontend code, inject Multyx client declaration and frontend scope items
             const frontendDeclarationString = BuildFrontendDeclarationString(frontendScopeItems);
-            const filePath = `file:///globals${Math.random().toString(36).substring(2, 15)}.d.ts`;
+            const multyxFilePath = `ts:multyx${Math.random().toString(36).substring(2, 15)}.d.ts`;
+            const globalsFilePath = `ts:globals${Math.random().toString(36).substring(2, 15)}.d.ts`;
+            console.log(frontendDeclarationString);
             
             monacoRef.current?.languages.typescript.javascriptDefaults.setExtraLibs([
-                { content: multyxDeclaration, filePath: multyxFilePath },
-                { content: frontendDeclarationString, filePath: filePath }
+                { content: MultyxClientTypeDeclaration, filePath: multyxFilePath },
+                { content: frontendDeclarationString, filePath: globalsFilePath }
             ]);
         } else {
             // For backend code, inject both Multyx and scope declarations
             const declarationString = BuildDeclarationString(scopeItems, state.nodes);
+            const multyxFilePath = `file:///multyx${Math.random().toString(36).substring(2, 15)}.d.ts`;
+            const globalsFilePath = `file:///globals${Math.random().toString(36).substring(2, 15)}.d.ts`;
             console.log(declarationString);
 
-            const filePath = `file:///globals${Math.random().toString(36).substring(2, 15)}.d.ts`;
-            
             // Remove previous library
             monacoRef.current?.languages.typescript.typescriptDefaults.setExtraLibs([
-                { content: multyxDeclaration, filePath: multyxFilePath },
-                { content: declarationString, filePath: filePath }
+                { content: MultyxTypeDeclaration, filePath: multyxFilePath },
+                { content: declarationString, filePath: globalsFilePath }
             ]);
         }
-    }, [scopeItems, scopedNodeSchemas, state.nodes, multyxDeclaration, frontend, frontendScopeItems]);
+    }, [scopeItems, scopedNodeSchemas, state.nodes, frontend, frontendScopeItems]);
 
     // Update TypeScript diagnostics when async setting changes
     useEffect(() => {
@@ -426,6 +423,19 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
             ));
         }
     }
+
+    // Add browser compatibility for JavaScript
+    useEffect(() => {
+        if(!monacoRef.current) return;
+
+        monacoRef.current.languages.typescript.javascriptDefaults.setCompilerOptions({
+            allowJs: true,
+            checkJs: true,
+            allowNonTsExtensions: true, 
+            target: monacoRef.current.languages.typescript.ScriptTarget.ES2020,
+            module: monacoRef.current.languages.typescript.ModuleKind.ESNext,
+        });
+    }, [monacoRef.current]);
 
     // Render the sidebar
     return (<div className="h-full w-full flex flex-col gap-0">
