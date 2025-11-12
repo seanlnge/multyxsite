@@ -35,36 +35,9 @@ export function TypeToBorderColor(type: string) {
     if(type === "Client[]") return "border-cyan-500";
     if(type === "Multyx") return "border-purple-500";
     
-    // Normalize type (capitalize first letter, lowercase rest)
-    const normalized = type.charAt(0).toUpperCase() + type.slice(1).toLowerCase();
-    
-    // Map to NodeType if possible
-    const nodeTypeMap: Record<string, WorkspaceNodeType> = {
-        "Client": "client",
-        "Team": "team",
-        "State": "state",
-        "Function": "function",
-        "Trigger": "trigger",
-        "Display": "display",
-        "Signal": "signal",
-        "Race": "race",
-        "Switch": "switch",
-        "Call": "call",
-        "Receiver": "receiver",
-        "Racecase": "raceCase",
-        "Switchcase": "switchCase",
-        "Random": "random",
-        "Loop": "loop",
-        "If": "if",
-        "Director": "director",
-        "Script": "script",
-        "Action": "action",
-        "Sequential": "sequential"
-    };
-    
-    const nodeType = nodeTypeMap[normalized];
-    if (nodeType) {
-        return getNodeBorderColor(nodeType);
+    const nodeType = type.toLowerCase();
+    if (isBasisNodeType(nodeType) || isWorkflowNodeType(nodeType) || isDisplayNodeType(nodeType)) {
+        return getNodeBorderColor(nodeType as WorkspaceNodeType);
     }
     
     return "border-m-black dark:border-m-white";
@@ -75,36 +48,10 @@ export function TypeToBgColor(type: string) {
     if(type === "Client[]") return "bg-cyan-500/50";
     if(type === "Multyx") return "bg-purple-500/50";
     
-    // Normalize type (capitalize first letter, lowercase rest)
-    const normalized = type.charAt(0).toUpperCase() + type.slice(1).toLowerCase();
-    
     // Map to NodeType if possible
-    const nodeTypeMap: Record<string, WorkspaceNodeType> = {
-        "Client": "client",
-        "Team": "team",
-        "State": "state",
-        "Function": "function",
-        "Trigger": "trigger",
-        "Display": "display",
-        "Signal": "signal",
-        "Race": "race",
-        "Switch": "switch",
-        "Call": "call",
-        "Receiver": "receiver",
-        "Racecase": "raceCase",
-        "Switchcase": "switchCase",
-        "Random": "random",
-        "Loop": "loop",
-        "If": "if",
-        "Director": "director",
-        "Script": "script",
-        "Action": "action",
-        "Sequential": "sequential"
-    };
-    
-    const nodeType = nodeTypeMap[normalized];
-    if (nodeType) {
-        return getNodeBgColor(nodeType);
+    const nodeType = type.toLowerCase();
+    if (isBasisNodeType(nodeType) || isWorkflowNodeType(nodeType) || isDisplayNodeType(nodeType)) {
+        return getNodeBgColor(nodeType as WorkspaceNodeType);
     }
     
     return "bg-m-black dark:bg-m-white";
@@ -115,36 +62,9 @@ export function TypeToTextColor(type: string) {
     if(type === "Client[]") return "text-cyan-500";
     if(type === "Multyx") return "text-purple-500";
     
-    // Normalize type (capitalize first letter, lowercase rest)
-    const normalized = type.charAt(0).toUpperCase() + type.slice(1).toLowerCase();
-    
-    // Map to NodeType if possible
-    const nodeTypeMap: Record<string, WorkspaceNodeType> = {
-        "Client": "client",
-        "Team": "team",
-        "State": "state",
-        "Function": "function",
-        "Trigger": "trigger",
-        "Display": "display",
-        "Signal": "signal",
-        "Race": "race",
-        "Switch": "switch",
-        "Call": "call",
-        "Receiver": "receiver",
-        "Racecase": "raceCase",
-        "Switchcase": "switchCase",
-        "Random": "random",
-        "Loop": "loop",
-        "If": "if",
-        "Director": "director",
-        "Script": "script",
-        "Action": "action",
-        "Sequential": "sequential"
-    };
-    
-    const nodeType = nodeTypeMap[normalized];
-    if (nodeType) {
-        return getNodeTextColor(nodeType);
+    const nodeType = type.toLowerCase();
+    if (isBasisNodeType(nodeType) || isWorkflowNodeType(nodeType) || isDisplayNodeType(nodeType)) {
+        return getNodeTextColor(nodeType as WorkspaceNodeType);
     }
     
     return "text-m-black dark:text-m-white";
@@ -165,7 +85,7 @@ export const isBasisNodeType = (nodeType: string): nodeType is BasisNodeType => 
     return ["team", "state", "function", "client"].includes(nodeType);
 };
 export const isWorkflowNodeType = (nodeType: string): nodeType is WorkflowNodeType => {
-    return ["trigger", "receiver", "race", "switch", "call", "raceCase", "switchCase", "random", "loop", "if", "director", "script", "action", "signal"].includes(nodeType);
+    return ["trigger", "receiver", "race", "switch", "call", "raceCase", "switchCase", "random", "loop", "if", "director", "script", "action", "signal", "sequential"].includes(nodeType);
 };
 export const isDisplayNodeType = (nodeType: string): nodeType is DisplayNodeType => {
     return ["display", "canvas", "text", "button", "image", "box", "input"].includes(nodeType);

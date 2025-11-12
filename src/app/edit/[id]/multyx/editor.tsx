@@ -261,7 +261,7 @@ export function MainEditor() {
                                             {"nodeName" in state.currentNode ? state.currentNode.nodeName : "Untitled"}
                                         </h3>
                                     </div>
-                                    <span className={`text-xs px-2 py-0.5 rounded-full capitalize ${MultyxTypeToColor(state.currentNode.nodeType.charAt(0).toUpperCase() + state.currentNode.nodeType.slice(1), ["bg", "text"])}`}>
+                                    <span className={`text-xs px-2 py-0.5 rounded-full capitalize ${MultyxTypeToColor(state.currentNode.nodeType, ["bg", "text"])}`}>
                                         {state.currentNode.nodeType}
                                     </span>
                                     {isNodeType(state.currentNode, "function") && (

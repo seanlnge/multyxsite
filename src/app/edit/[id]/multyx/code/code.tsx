@@ -27,6 +27,7 @@ import type { DisplayNodeType, WorkspaceCode, WorkspaceNode } from "../reducer/t
 import { isDisplayNodeType } from "../utils";
 import { FrontendScopeItem, BuildFrontendDeclarationString } from "./frontend/scope";
 import { AddFrontendScopeItemsDialog } from "./frontend/addscope";
+import { GenerateFrontendScopeItems } from "./frontend/references";
 
 // Helper function to get all codes from a node
 function getAllCodes(node: WorkspaceNode) {
@@ -243,10 +244,7 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
     const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
     const monacoRef = useRef<Monaco | null>(null);
     const [scopeItems, setScopeItems] = useState<ScopeItem[]>([]);
-    const [frontendScopeItems, setFrontendScopeItems] = useState<FrontendScopeItem[]>([
-        { name: "document", typeString: "Document", removable: false },
-        { name: "multyx", typeString: "Multyx", removable: false }
-    ]);
+    const [frontendScopeItems, setFrontendScopeItems] = useState<FrontendScopeItem[]>([]);
     const [addNodesDialogOpen, setAddNodesDialogOpen] = useState(false);
     
     // Helper function to get the current code, handling both direct lookup and currentNode lookup
@@ -312,15 +310,28 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
     useEffect(() => {
         const currentCode = getCurrentCode();
         
-        if (!currentCode || frontend) {
+        if (!currentCode) {
             setScopeItems([]);
+            setFrontendScopeItems([]);
             return;
         }
 
-        setScopeItems(GenerateScopeItems(
-            currentCode.uuid,
-            state.nodes
-        ));
+        if (frontend) {
+            // Generate frontend scope items from code references
+            setFrontendScopeItems(GenerateFrontendScopeItems(
+                currentCode.uuid,
+                state.nodes,
+                state.codes
+            ));
+            setScopeItems([]);
+        } else {
+            // Generate backend scope items
+            setScopeItems(GenerateScopeItems(
+                currentCode.uuid,
+                state.nodes
+            ));
+            setFrontendScopeItems([]);
+        }
 
     }, [state.nodes, state.currentNode, params, selectedCodeUuid, state.codes, frontend]);
 
@@ -350,23 +361,25 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
         if (frontend) {
             // For frontend code, inject Multyx client declaration and frontend scope items
             const frontendDeclarationString = BuildFrontendDeclarationString(frontendScopeItems);
-            const multyxFilePath = `ts:multyx${Math.random().toString(36).substring(2, 15)}.d.ts`;
-            const globalsFilePath = `ts:globals${Math.random().toString(36).substring(2, 15)}.d.ts`;
-            console.log(frontendDeclarationString);
+            const multyxFilePath = `file:///multyx${Math.random().toString(36).substring(2, 15)}.d.ts`;
+            const globalsFilePath = `file:///globals${Math.random().toString(36).substring(2, 15)}.d.ts`;
             
-            monacoRef.current?.languages.typescript.javascriptDefaults.setExtraLibs([
+            const extraLibs = [
                 { content: MultyxClientTypeDeclaration, filePath: multyxFilePath },
                 { content: frontendDeclarationString, filePath: globalsFilePath }
-            ]);
+            ];
+            
+            // Set for both JavaScript and TypeScript since frontend code can be either
+            monacoRef.current.languages.typescript.javascriptDefaults.setExtraLibs(extraLibs);
+            monacoRef.current.languages.typescript.typescriptDefaults.setExtraLibs(extraLibs);
         } else {
             // For backend code, inject both Multyx and scope declarations
             const declarationString = BuildDeclarationString(scopeItems, state.nodes);
             const multyxFilePath = `file:///multyx${Math.random().toString(36).substring(2, 15)}.d.ts`;
             const globalsFilePath = `file:///globals${Math.random().toString(36).substring(2, 15)}.d.ts`;
-            console.log(declarationString);
-
+            
             // Remove previous library
-            monacoRef.current?.languages.typescript.typescriptDefaults.setExtraLibs([
+            monacoRef.current.languages.typescript.typescriptDefaults.setExtraLibs([
                 { content: MultyxTypeDeclaration, filePath: multyxFilePath },
                 { content: declarationString, filePath: globalsFilePath }
             ]);
@@ -414,13 +427,21 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
             setupMultyxMarkerFilter(editor, monaco);
         }
         
-        // Only generate scope items for non-frontend code
+        // Generate scope items on mount
         const codeForScope = getCurrentCode();
-        if(codeForScope && !frontend) {
+        if(codeForScope) {
+            if (frontend) {
+                setFrontendScopeItems(GenerateFrontendScopeItems(
+                    codeForScope.uuid,
+                    state.nodes,
+                    state.codes
+                ));
+            } else {
             setScopeItems(GenerateScopeItems(
                 codeForScope.uuid,
                 state.nodes
             ));
+            }
         }
     }
 
@@ -488,7 +509,15 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
                                         key={index} 
                                         item={scopeItem}
                                         onRemove={scopeItem.removable ? () => {
+                                            // Remove from scope items
                                             setFrontendScopeItems(prev => prev.filter((_, i) => i !== index));
+                                            
+                                            // Remove from code references
+                                            const currentCode = getCurrentCode();
+                                            if (currentCode && scopeItem.uuid) {
+                                                const newReferences = currentCode.references.filter(ref => ref !== scopeItem.uuid);
+                                                editor.updateCodeReferences(currentCode.uuid, newReferences);
+                                            }
                                         } : undefined}
                                     />
                                 ))}
@@ -522,8 +551,8 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
                                                 
                                                 // Remove from code references
                                                 if (currentCode && scopeItem.uuid) {
-                                                    // Update code directly in state (mutable reference)
-                                                    currentCode.references = currentCode.references.filter(ref => ref !== scopeItem.uuid);
+                                                    const newReferences = currentCode.references.filter(ref => ref !== scopeItem.uuid);
+                                                    editor.updateCodeReferences(currentCode.uuid, newReferences);
                                                 }
                                             } : undefined}
                                         />
@@ -593,7 +622,16 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
                 setIsOpen={setAddNodesDialogOpen}
                 scopeItems={frontendScopeItems}
                 onAddItem={(item) => {
+                    // Add to scope items
                     setFrontendScopeItems(prev => [...prev, item]);
+                    
+                    // Add to code references if the item has a uuid
+                    if (item.uuid) {
+                    const currentCode = getCurrentCode();
+                        if (currentCode) {
+                            editor.updateCodeReferences(currentCode.uuid, [...currentCode.references, item.uuid]);
+                        }
+                    }
                 }}
             />
         ) : (
@@ -601,6 +639,18 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
                 isOpen={addNodesDialogOpen}
                 setIsOpen={setAddNodesDialogOpen}
                 scopeItems={scopeItems}
+                onAddItem={(item) => {
+                    // Add to scope items
+                    setScopeItems(prev => [...prev, item]);
+                    
+                    // Add to code references if the item has a uuid
+                    if (item.uuid) {
+                        const currentCode = getCurrentCode();
+                        if (currentCode) {
+                            editor.updateCodeReferences(currentCode.uuid, [...currentCode.references, item.uuid]);
+                        }
+                    }
+                }}
             />
         )}
     </div>);

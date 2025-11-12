@@ -127,6 +127,7 @@ export type EditorStateAPI = {
     // Code actions
     openCode: (codeUuid: string) => void;
     load: (codeUuid: string, callback?: () => void) => Promise<void>;
+    updateCodeReferences: (codeUuid: string, references: string[]) => void;
     addDisplayAction: (nodeId: string, actionName: string, openEditor?: boolean) => void;
     addDisplayLifecycle: (nodeId: string, lifecycle: "initialize" | "update", openEditor?: boolean) => void;
     
@@ -195,6 +196,7 @@ export type EditorAction =
     | { type: "initializeCodeHashes" }
     
     | { type: "openCode"; payload: string }
+    | { type: "updateCodeReferences"; payload: { codeUuid: string; references: string[] } }
 
     | { type: "updateNodeName"; payload: { nodeId: string; nodeName: string } }
     | { type: "updateNode"; payload: { nodeId: string; node: RecursivePartial<WorkspaceNode> } }

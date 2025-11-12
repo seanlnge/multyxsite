@@ -582,6 +582,58 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             };
         }
         
+        case "updateCodeReferences": {
+            const { codeUuid, references } = action.payload;
+            
+            // Update the code object in state
+            const stateCode = state.codes[codeUuid];
+            if (stateCode) {
+                stateCode.references = references;
+            }
+            
+            // Find the node that owns this code and update its code object's references
+            for (const node of Object.values(state.nodes)) {
+                // Check function, state, and script nodes
+                if (isNodeType(node, "function") || isNodeType(node, "state") || isNodeType(node, "script")) {
+                    if (node.node.code.uuid === codeUuid) {
+                        node.node.code.references = references;
+                        break;
+                    }
+                }
+                
+                // Check display node actions (initialize, update, and custom actions)
+                if (isDisplayNodeType(node.nodeType)) {
+                    const displayNode = node as WorkspaceNode<DisplayNodeType>;
+                    const nodeData = displayNode.node;
+                    
+                    // Check initialize
+                    if (nodeData.initialize?.uuid === codeUuid) {
+                        nodeData.initialize.references = references;
+                        break;
+                    }
+                    
+                    // Check update
+                    if (nodeData.update?.uuid === codeUuid) {
+                        nodeData.update.references = references;
+                        break;
+                    }
+                    
+                    // Check actions
+                    const actions = nodeData.actions;
+                    if (actions) {
+                        for (const action of Object.values(actions)) {
+                            if (action && action.uuid === codeUuid) {
+                                action.references = references;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            
+            return state;
+        }
+        
         case "closeNode": {
             const nodeId = action.payload;
             if (!state.nodes[nodeId]) return state;
@@ -1379,6 +1431,8 @@ export function useEditorState(
             }
         },
         openCode: (codeUuid: string) => dispatch({ type: "openCode", payload: codeUuid }),
+        updateCodeReferences: (codeUuid: string, references: string[]) =>
+            dispatch({ type: "updateCodeReferences", payload: { codeUuid, references } }),
         addDisplayAction: (nodeId: string, actionName: string, openEditor?: boolean) =>
             dispatch({ type: "addDisplayAction", payload: { nodeId, actionName, openEditor } }),
         addDisplayLifecycle: (nodeId: string, lifecycle: "initialize" | "update", openEditor?: boolean) =>

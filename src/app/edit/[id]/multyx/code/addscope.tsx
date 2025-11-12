@@ -4,7 +4,7 @@ import { Input } from "~/app/components/ui/input";
 import { Badge } from "~/app/components/ui/badge";
 import { PlusIcon, Search } from "lucide-react";
 import type { ScopeItem } from "./scope";
-import { isBasisNodeType, MultyxTypeToColor } from "../utils";
+import { isBasisNodeType, MultyxTypeToColor, variableName } from "../utils";
 import { useEditor } from "../reducer/provider";
 import { useState } from "react";
 import type { BasisNodeType, WorkspaceNode } from "../reducer/types";
@@ -25,13 +25,15 @@ function getAllCodes(node: WorkspaceNode) {
 export function AddScopeItemsDialog({
     scopeItems,
     isOpen,
-    setIsOpen
+    setIsOpen,
+    onAddItem
 }: {
     scopeItems: ScopeItem[];
     isOpen: boolean;
     setIsOpen: (isOpen: boolean) => void;
+    onAddItem: (item: ScopeItem) => void;
 }) {
-    const { state, editor } = useEditor();
+    const { state } = useEditor();
     const [searchQuery, setSearchQuery] = useState("");
 
     const availableNodes = Object.values(state.nodes)
@@ -67,15 +69,62 @@ export function AddScopeItemsDialog({
                                     key={node.nodeId}
                                     className="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer"
                                     onClick={() => {
-                                        // Get the current code from the current node
-                                        const codes = state.currentNode ? getAllCodes(state.currentNode) : [];
-                                        if (codes.length > 0) {
-                                            const currentCode = state.codes[codes[0].uuid];
-                                            if (currentCode) {
-                                                // Update code directly in state (mutable reference)
-                                                currentCode.references = [...currentCode.references, node.nodeId];
-                                            }
+                                        // Create appropriate scope items based on node type
+                                        const items: ScopeItem[] = [];
+                                        
+                                        if (node.nodeType === "team") {
+                                            const clientUuid = Object.values(state.nodes).find(n => n?.nodeType === 'client')?.nodeId ?? '';
+                                            items.push({
+                                                name: variableName(node.nodeName, true),
+                                                typeString: "Team",
+                                                colorString: MultyxTypeToColor("Team", ["text"]),
+                                                uuid: node.nodeId
+                                            });
+                                            items.push({
+                                                name: variableName(node.nodeName, true) + "Clients",
+                                                typeString: "Client[]",
+                                                colorString: MultyxTypeToColor("Client", ["text"]),
+                                                uuid: clientUuid
+                                            });
+                                        } else if (node.nodeType === "client") {
+                                            items.push({
+                                                name: variableName(node.nodeName, true),
+                                                typeString: "Client",
+                                                colorString: MultyxTypeToColor("Client", ["text"]),
+                                                uuid: node.nodeId
+                                            });
+                                        } else if (node.nodeType === "state") {
+                                            items.push({
+                                                name: variableName(node.nodeName, true),
+                                                typeString: "State",
+                                                colorString: MultyxTypeToColor("State", ["text"]),
+                                                uuid: node.nodeId
+                                            });
+                                        } else if (node.nodeType === "function") {
+                                            items.push({
+                                                name: variableName(node.nodeName, true),
+                                                typeString: "Function",
+                                                colorString: MultyxTypeToColor("Function", ["text"]),
+                                                uuid: node.nodeId
+                                            });
+                                        } else if (node.nodeType === "signal") {
+                                            items.push({
+                                                name: variableName(node.nodeName, true),
+                                                typeString: "Signal",
+                                                colorString: MultyxTypeToColor("Signal", ["text"]),
+                                                uuid: node.nodeId
+                                            });
+                                        } else if (node.nodeType === "display") {
+                                            items.push({
+                                                name: variableName(node.nodeName, true),
+                                                typeString: "Display",
+                                                colorString: MultyxTypeToColor("Display", ["text"]),
+                                                uuid: node.nodeId
+                                            });
                                         }
+                                        
+                                        // Call onAddItem for each item
+                                        items.forEach(item => onAddItem(item));
                                         setIsOpen(false);
                                     }}
                                 >
