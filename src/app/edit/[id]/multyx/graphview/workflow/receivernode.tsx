@@ -51,6 +51,11 @@ function ReceiverNode({ data }: NodeProps) {
                             <span className={`text-[10px] px-1.5 py-0.5 rounded-sm border ${TypeToBorderColor("Receiver")} ${TypeToBgColor("Receiver")} text-black/80 dark:text-white/90 truncate max-w-[100px]`}>
                                 {node.nodeName}
                             </span>
+                            {receiverNode.signalName && (
+                                <span className="text-[9px] px-1 py-0.5 rounded-sm bg-slate-500/20 text-slate-700 dark:text-slate-300 truncate max-w-[80px]">
+                                    {receiverNode.signalName}
+                                </span>
+                            )}
                         </div>
                     </div>
                     

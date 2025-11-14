@@ -422,6 +422,7 @@ const BasicTemplate: TemplateNode[] = [
     {
         nodeType: "receiver",
         nodeName: "Receive Signal",
+        signalName: "player_moved",
         context: {
             name: "signalData",
             type: "string"
@@ -437,8 +438,7 @@ const BasicTemplate: TemplateNode[] = [
             name: "client",
             type: "any"
         },
-        body: NODE_21,
-        then: NODE_22,
+        then: NODE_21,
         localId: NODE_20
     },
     {
@@ -791,8 +791,7 @@ const BlackjackTemplate: TemplateNode[] = [
             name: "client",
             type: "any"
         },
-        body: NODE_21,
-        then: NODE_22,
+        then: NODE_21,
         localId: NODE_20
     },
     {

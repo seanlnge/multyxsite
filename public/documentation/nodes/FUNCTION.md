@@ -1,36 +1,124 @@
 # Function Node
 
-Functions are reusable blocks of code that can be called from other nodes in your Multyx workspace.
+Functions are reusable code blocks that encapsulate logic.
 
 ## Overview
 
-Function nodes allow you to write TypeScript code that can be invoked from triggers, states, or other functions. They support parameters and return values, making your code modular and maintainable.
+Function nodes define executable code that can be called from workflow nodes (Call, Race Case nodes). They accept parameters and return values, making them perfect for shared logic, calculations, and reusable operations throughout your workspace.
 
-## Parameters
+## Fields
 
-You can define parameters for your function with specific types. Parameters are passed to your function when it's called.
+### Code (Required)
+The function's executable code. Contains the main logic that runs when the function is called.
 
-### Adding Parameters
+**Type:** `WorkspaceCode`
+- **Language:** TypeScript
+- **Return Value:** Determined by returnType field
+- **Async:** Can be synchronous or asynchronous
+- **Access:** Can access parameters, game state, clients, teams, and global context
 
-1. Click the **Edit Parameters** button
-2. Add parameter name and type
-3. Click **Update Parameters**
+### Parameters (Required)
+Define the input parameters your function accepts.
 
-## Return Types
+**Type:** `Array<{ name: string, typeString: string }>`
 
-Functions can return values of any TypeScript type. The return type is specified in the function settings.
+Each parameter has:
+- **name**: Parameter identifier (used in the function code)
+- **typeString**: TypeScript type annotation (string, number, boolean, any[], custom types, etc.)
 
-## Example
-
+**Example:**
 ```typescript
-// A simple function that adds two numbers
-return a + b;
+[
+  { name: "playerId", typeString: "string" },
+  { name: "amount", typeString: "number" },
+  { name: "items", typeString: "any[]" }
+]
 ```
+
+### Return Type (Required)
+Specify what your function returns.
+
+**Type:** `string` (TypeScript type annotation)
+
+Can be:
+- Primitive types: `string`, `number`, `boolean`
+- Complex types: `any[]`, `object`, custom interfaces
+- `void` if the function doesn't return a value
+- `Promise<T>` for async functions
+
+## Usage in Workflows
+
+Functions are called via:
+- **Call nodes**: Execute a function and store its return value
+- **Race Case nodes**: Execute a function as part of a race condition
+
+## Accessing Function Parameters
+
+Within the function code, parameters are directly accessible by their names:
+```typescript
+// If parameters are: playerId, amount
+return `Player ${playerId} earned ${amount} points`;
+```
+
+## Example Functions
+
+### Simple Calculation
+```typescript
+// Function: calculateDistance
+// Parameters: 
+//   - x1: number
+//   - y1: number
+//   - x2: number
+//   - y2: number
+// Return Type: number
+
+const dx = x2 - x1;
+const dy = y2 - y1;
+return Math.sqrt(dx * dx + dy * dy);
+```
+
+### Data Processing
+```typescript
+// Function: filterActivePlayers
+// Parameters:
+//   - players: any[]
+// Return Type: any[]
+
+return players.filter(player => 
+  player.active && player.score > 0
+);
+```
+
+### Async Operation
+```typescript
+// Function: fetchPlayerData
+// Parameters:
+//   - playerId: string
+// Return Type: Promise<any>
+
+const response = await fetch(`/api/player/${playerId}`);
+return await response.json();
+```
+
+## Use Cases
+
+- **Calculations**: Mathematical operations, physics, scoring
+- **Data Transformation**: Filtering, mapping, sorting data
+- **Validation**: Check conditions and return boolean results
+- **API Calls**: Fetch external data (async functions)
+- **Game Logic**: Reusable game mechanics
+- **Utility Functions**: Helper functions used across workflows
 
 ## Best Practices
 
-- Keep functions focused on a single task
-- Use descriptive parameter names
+- Keep functions focused on a single, well-defined task
+- Use clear, descriptive parameter names
+- Specify accurate return types for type safety
+- Handle edge cases and invalid inputs
 - Document complex logic with comments
-- Return meaningful values
+- Return early when possible to reduce nesting
+- Use async/await for asynchronous operations
+- Test functions with various input combinations
+- Keep functions pure when possible (no side effects)
+- Consider performance for frequently-called functions
 

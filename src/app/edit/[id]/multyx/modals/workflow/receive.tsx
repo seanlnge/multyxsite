@@ -73,6 +73,25 @@ export default function ReceiveModal({ node }: { node: WorkspaceNode<"receiver">
                 </AlertDialog>
             </div>
 
+            {/* Signal Name */}
+            <div className="flex flex-col gap-4">
+                <h2 className="text-lg font-semibold">Signal Name</h2>
+                <div className="space-y-2">
+                    <label htmlFor="signal-name" className="text-xs text-gray-500">The name of the signal this receiver listens for</label>
+                    <Input
+                        id="signal-name"
+                        defaultValue={node.node.signalName ?? ""}
+                        onBlur={(e) => editor.updateNode<"receiver">(node.nodeId, {
+                            node: {
+                                signalName: e.target.value
+                            }
+                        })}
+                        placeholder="Enter signal name"
+                    />
+                    <p className="text-xs text-gray-500">Specify which signal this receiver should listen for (should match a Signal node name)</p>
+                </div>
+            </div>
+
             {/* Context Blocks */}
             <div className="flex flex-col gap-4">
                 <h2 className="text-lg font-semibold">Context Blocks</h2>

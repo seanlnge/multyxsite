@@ -27,16 +27,23 @@ export function getPreviousContextBlocks(
     const visited = new Set<string>();
     
     // Helper function to extract context from a node
-    const extractContext = (node: WorkspaceNode): ContextBlock | null => {
-        const nodeData = node.node as any;
-        if (nodeData.context && nodeData.context.name && nodeData.context.type) {
-            return {
-                name: nodeData.context.name,
-                type: nodeData.context.type,
+    const extractContext = (node: WorkspaceNode): ContextBlock[] => {
+        const contexts: ContextBlock[] = [];
+        if ("context" in node.node && node.node.context && node.node.context.name && node.node.context.type) {
+            contexts.push({
+                name: node.node.context.name,
+                type: node.node.context.type,
                 nodeId: node.nodeId
-            };
+            });
         }
-        return null;
+        if ("clientContext" in node.node && node.node.clientContext && node.node.clientContext.name && node.node.clientContext.type) {
+            contexts.push({
+                name: node.node.clientContext.name,
+                type: node.node.clientContext.type,
+                nodeId: node.nodeId
+            });
+        }
+        return contexts;
     };
     
     // Helper function to find nodes that point to the target node
@@ -85,9 +92,9 @@ export function getPreviousContextBlocks(
             
             // Add context block if this node has one
             const context = extractContext(predNode);
-            if (context) {
+            if (context.length) {
                 // Add at the beginning to maintain order (earlier nodes first)
-                contextBlocks.unshift(context);
+                contextBlocks.unshift(...context);
             }
             
             // Continue traversing backwards (unless we've reached the initiator)
@@ -101,8 +108,8 @@ export function getPreviousContextBlocks(
     const initiatorNode = nodes[initiatorId];
     if (initiatorNode && !visited.has(initiatorId)) {
         const context = extractContext(initiatorNode);
-        if (context) {
-            contextBlocks.unshift(context);
+        if (context.length) {
+            contextBlocks.unshift(...context);
         }
     }
     

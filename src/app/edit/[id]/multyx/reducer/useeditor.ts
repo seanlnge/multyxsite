@@ -568,10 +568,37 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
 
             // Find the node that owns this code
             const ownerNode = Object.values(state.nodes).find(node => {
-                if ('node' in node && node.node && typeof node.node === 'object' && 'code' in node.node) {
-                    const nodeCode = (node.node as any).code;
-                    return nodeCode && nodeCode.uuid === codeUuid;
+                // Check function, state, and script nodes
+                if (isNodeType(node, "function") || isNodeType(node, "state") || isNodeType(node, "script")) {
+                    return node.node.code.uuid === codeUuid;
                 }
+                
+                // Check display node actions (initialize, update, and custom actions)
+                if (isDisplayNodeType(node.nodeType)) {
+                    const displayNode = node as WorkspaceNode<DisplayNodeType>;
+                    const nodeData = displayNode.node;
+                    
+                    // Check initialize
+                    if (nodeData.initialize?.uuid === codeUuid) {
+                        return true;
+                    }
+                    
+                    // Check update
+                    if (nodeData.update?.uuid === codeUuid) {
+                        return true;
+                    }
+                    
+                    // Check actions
+                    const actions = nodeData.actions;
+                    if (actions) {
+                        for (const action of Object.values(actions)) {
+                            if (action && action.uuid === codeUuid) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+                
                 return false;
             });
 
@@ -1085,7 +1112,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             const defaultCode = `// ${node.nodeName}.${lifecycle}\n// Add your ${lifecycle} logic here\n\n`;
             const codeEntry: WorkspaceCode = {
                 code: defaultCode,
-                initialCode: defaultCode,
+                initialCode: "",
                 url: "",
                 uuid: codeUuid,
                 fromNode: nodeId,

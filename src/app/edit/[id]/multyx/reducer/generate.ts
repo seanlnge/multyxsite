@@ -211,6 +211,7 @@ export function createWorkflowNode<T extends WorkflowNodeType>(nodeType: T, work
             nodeName: nodeName ?? "Receiver",
             workspaceId,
             node: {
+                signalName: config?.signalName ?? "",
                 clientContext: { name: config?.clientContext?.name ?? "Client", type: "Client" },
                 context: { type: config?.context?.type ?? "any", name: config?.context?.name ?? "Signal" },
                 then: then,

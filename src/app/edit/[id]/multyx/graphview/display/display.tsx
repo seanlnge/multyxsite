@@ -375,7 +375,7 @@ export default function DisplayNodeflow() {
     return (
         <div 
             ref={containerRef}
-            className="h-screen max-h-[calc(100vh-152px)] w-full bg-gray-50 dark:bg-gray-900"
+            className="h-full w-full bg-gray-50 dark:bg-gray-900"
             style={{
                 display: 'flex',
                 flexDirection: 'column',
