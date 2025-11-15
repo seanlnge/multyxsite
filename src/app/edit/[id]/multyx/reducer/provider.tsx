@@ -131,12 +131,19 @@ export function ClientEditorProvider({
     const tabs: Record<string, Tab> = {};
     Object.values(parsedNodes).forEach(node => {
         if (isNodeType(node, "trigger") || isNodeType(node, "receiver")) {
-            const workflowNodes = node.node.workflowNodes || [];
             tabs[node.nodeId] = {
                 id: node.nodeId,
                 label: node.nodeName,
                 type: "workflow",
-                nodes: workflowNodes.map(id => parsedNodes[id]).filter(node => node !== undefined)
+                nodes: node.node.workflowNodes.map(id => parsedNodes[id]).filter(node => node !== undefined)
+            };
+        }
+        if(isNodeType(node, "display")) {
+            tabs[node.nodeId] = {
+                id: node.nodeId,
+                label: node.nodeName,
+                type: "display",
+                nodes: node.node.children.map(id => parsedNodes[id]).filter(node => node !== undefined)
             };
         }
     });

@@ -169,10 +169,10 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
         }
         
         case "createBasisNode": {
-            const { nodeType, nodeName } = action.payload;
+            const { nodeType, nodeName, nodeId } = action.payload;
             
             // Create the new node based on type
-            const { node, codes } = createBasisNode(nodeType, nodeName, state.gameId);
+            const { node, codes } = createBasisNode(nodeType, nodeName, state.gameId, nodeId);
             if(!node) return state;
             
             // Initialize code hashes as empty strings for new codes so they get marked as changed
@@ -490,18 +490,18 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
         }
 
         case "createDisplayNode": {
-            const { nodeType, nodeName, parentDisplayId } = action.payload;
-            const node = createDisplayNode(nodeType, state.gameId, nodeName);
+            const { nodeType, nodeName, parentDisplayId, nodeId } = action.payload;
+            const node = createDisplayNode(nodeType, state.gameId, nodeName, nodeId);
             if(!node) return state;
             
             // If nodeType is "display", create a new tab (like workflow initiators)
             if (nodeType === "display") {
-                const updatedNodes = { ...state.nodes, [node.nodeId]: node as WorkspaceNode };
+                const updatedNodes = { ...state.nodes, [node.nodeId]: node };
                 const updatedTabs = { ...state.tabs, [node.nodeId]: {
                     id: node.nodeId,
                     label: node.nodeName,
                     type: "display",
-                    nodes: [] // Children will be added later
+                    nodes: []
                 } as Tab };
                 return { ...state, nodes: updatedNodes, tabs: updatedTabs, activeTab: node.nodeId };
             }
@@ -517,7 +517,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             }
             
             // Add to nodes
-            const updatedNodes = { ...state.nodes, [node.nodeId]: node as WorkspaceNode };
+            const updatedNodes = { ...state.nodes, [node.nodeId]: node };
             
             // Add to parent's children array
             const updatedParentNode = {
@@ -527,7 +527,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                     children: [...parentNode.node.children, node.nodeId]
                 }
             };
-            updatedNodes[parentDisplayId] = updatedParentNode as WorkspaceNode;
+            updatedNodes[parentDisplayId] = updatedParentNode;
             
             // Add to tab's nodes array
             const updatedTab = state.tabs[parentDisplayId];
@@ -548,18 +548,26 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
         }
         
         case "openNode": {
-            const nodeId = action.payload;
+            const { nodeId, autoOpenCodeIfApplicable } = action.payload;
             const node = nodeId 
                 ? state.nodes[nodeId]
                 : state.nodes[Object.keys(state.nodes)[0] ?? ""];
 
             if (!node) return { ...state, error: "No nodes found" };
             
-            return { 
-                ...state, 
-                currentNode: node,
-                activeComponentId: nodeId,
-            };
+            if(autoOpenCodeIfApplicable && (isNodeType(node, "function") || isNodeType(node, "state") || isNodeType(node, "script"))) {
+                return { 
+                    ...state, 
+                    currentNode: node,
+                    activeComponentId: node.node.code.uuid,
+                };
+            } else {
+                return { 
+                    ...state, 
+                    currentNode: node,
+                    activeComponentId: nodeId,
+                };
+            }
         }
 
         case "openCode": {
@@ -694,7 +702,15 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
         
         case "setActiveTab": {
             const tabId = action.payload;
-            // If switching to a workflow tab (not "basis"), also update activeWorkflow
+            const tab = state.tabs[tabId];
+
+            if(tab?.type === "workflow") {
+                state.currentNode = state.nodes[tab.id];
+                state.activeComponentId = tab.id;
+            } else if(tab?.type === "display") {
+                state.currentNode = state.nodes[tab.id];
+                state.activeComponentId = tab.id;
+            }
             return { ...state, activeTab: tabId };
         }
         case "pinTab": {
@@ -1399,21 +1415,21 @@ export function useEditorState(
         toggleModal: (value?: boolean) => dispatch({ type: "toggleModal", payload: value }),
         
         // Node actions
-        openNode: (nodeId?: string) => dispatch({ type: "openNode", payload: nodeId }),
+        openNode: (nodeId?: string, autoOpenCodeIfApplicable = true) => dispatch({ type: "openNode", payload: { nodeId, autoOpenCodeIfApplicable } }),
         delete: (nodeId: string) => dispatch({ type: "delete", payload: nodeId }),
         closeNode: (nodeId: string) => {
             dispatch({ type: "closeNode", payload: nodeId });
         },
-        createBasisNode: (nodeType: BasisNodeType, nodeName: string) => 
-            dispatch({ type: "createBasisNode", payload: { nodeType, nodeName } }),
+        createBasisNode: (nodeType: BasisNodeType, nodeName: string, nodeId?: string) => 
+            dispatch({ type: "createBasisNode", payload: { nodeType, nodeName, nodeId } }),
         createWorkflowNode: (nodeType: WorkflowNodeType, then: string | undefined, initiatorId: string, from?: string, insertBetween?: { sourceId: string, targetId: string }, config?: WorkflowNodeConfig) => 
             dispatch({ type: "createWorkflowNode", payload: { nodeType, then, initiatorId, from, insertBetween, config } }),
         createWorkflowInitiator: (nodeType: "trigger" | "receiver", nodeName: string) => 
             dispatch({ type: "createWorkflowInitiator", payload: { nodeType, nodeName } }),
         createActionNode: (basisType: "team" | "display" | "function" | "signal", basisNode: string, actionType: string, initiatorId: string, config?: ActionNodeConfig, from?: string) => 
             dispatch({ type: "createActionNode", payload: { basisType, basisNode, actionType, initiatorId, config, from } }),
-        createDisplayNode: (nodeType: DisplayNodeType, nodeName: string, parentDisplayId?: string) => 
-            dispatch({ type: "createDisplayNode", payload: { nodeType, nodeName, parentDisplayId } }),
+        createDisplayNode: (nodeType: DisplayNodeType, nodeName: string, parentDisplayId?: string, nodeId?: string) => 
+            dispatch({ type: "createDisplayNode", payload: { nodeType, nodeName, parentDisplayId, nodeId } }),
         updateNode: <T extends WorkspaceNodeType>(nodeId: string, node: RecursivePartial<WorkspaceNode<T>>) => 
             dispatch({ type: "updateNode", payload: { nodeId, node } }),
         

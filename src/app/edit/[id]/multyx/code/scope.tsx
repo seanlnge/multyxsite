@@ -2,6 +2,7 @@ import type { WorkspaceNode } from "../reducer/types";
 import { Badge } from "~/app/components/ui/badge";
 import { Button } from "~/app/components/ui/button";
 import { X } from "lucide-react";
+import { isNodeType } from "../utils";
 
 export type ScopeItem = {
     name: string;
@@ -43,8 +44,11 @@ export function ScopeItem({
 export function BuildDeclarationString(scopeItems: ScopeItem[], nodes: Record<string, WorkspaceNode>) {
     const interfaceSet: Set<string> = new Set<string>();
     const interfaceNames: Record<string, string> = {};
+
+    const clientUuid = Object.values(nodes).find(node => isNodeType(node, "client"))?.nodeId;
     
     scopeItems.forEach(scopeItem => {
+        if(scopeItem.typeString == "Client" || scopeItem.typeString == "Client[]") scopeItem.uuid = clientUuid;
         if(!scopeItem.uuid) return;
         const node = nodes[scopeItem.uuid];
         if(!node || !("schema" in node.node)) return;
@@ -65,6 +69,7 @@ export function BuildDeclarationString(scopeItems: ScopeItem[], nodes: Record<st
         Array.from(interfaceSet).join("\n\t"),
         `\n\t`,
         scopeItems.map(scopeItem => {
+            console.log(scopeItem);
             const typeString = scopeItem.typeString;
 
             if(typeString == "Trigger") return `\tconst ${scopeItem.name}: (() => void) => void;`;

@@ -79,7 +79,7 @@ export default function CallModal({ node }: { node: WorkspaceNode<"call"> }) {
     }, [node.node.functionUuid, state.nodes]);
 
     const argumentMap = useMemo(() => {
-        return Object.fromEntries(node.node.arguments.entries());
+        return Object.fromEntries(node.node.arguments.map(arg => [arg.name, arg.value]));
     }, [node.node.arguments]);
 
     return (
@@ -176,7 +176,7 @@ export default function CallModal({ node }: { node: WorkspaceNode<"call"> }) {
                                         <div>
                                             <label className="text-xs text-gray-600 mb-1 block">Value</label>
                                             <SingleLineCodeEditor
-                                                value={argumentMap[param.name]?.value ?? ""}
+                                                value={argumentMap[param.name] ?? ""}
                                                 language="ts"
                                                 onChange={(value) => updateArgument(param.name, value)}
                                                 allowedNodeIds={Object.keys(state.nodes)}

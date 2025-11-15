@@ -23,7 +23,7 @@ import { GenerateScopeItems } from "./references";
 import { MultyxTypeDeclaration } from "../../declarations/multyx";
 import { MultyxClientTypeDeclaration } from "../../declarations/multyx-client";
 import type { DisplayNodeType, WorkspaceCode, WorkspaceCodeBase, WorkspaceNode } from "../reducer/types";
-import { isDisplayNodeType } from "../utils";
+import { isDisplayNodeType, isNodeType } from "../utils";
 import { FrontendScopeItem, BuildFrontendDeclarationString } from "./frontend/scope";
 import { AddFrontendScopeItemsDialog } from "./frontend/addscope";
 import { GenerateFrontendScopeItems } from "./frontend/references";
@@ -153,27 +153,20 @@ export function setupMultyxMonaco(
             { name: 'multyx', typeString: 'Multyx' }
         ];
         const nodes = options.nodesMap ?? {};
-        const clientUuid = Object.values(nodes).find(n => n?.nodeType === 'client')?.nodeId ?? '';
+        
         for (const id of options.allowedNodeIds ?? []) {
             const node = nodes[id];
             if (!node) continue;
-            if (node.nodeType === 'team') {
+            if (isNodeType(node, 'team')) {
                 const nodeName = node.nodeName ?? 'Team';
                 items.push({ name: nodeName, typeString: 'Team', uuid: node.nodeId });
-                items.push({ name: nodeName + 'Clients', typeString: 'Client[]', uuid: clientUuid });
-            } else if (node.nodeType === 'client') {
-                items.push({ name: node.nodeName ?? 'Client', typeString: 'Client', uuid: node.nodeId });
-            } else if (node.nodeType === 'state') {
+            } else if (isNodeType(node, 'state') && !node.node.perClient) {
                 items.push({ name: node.nodeName ?? 'State', typeString: 'State', uuid: node.nodeId });
-                if ('perClient' in node.node && node.node.perClient) {
-                    items.push({ name: 'Client', typeString: 'Client', uuid: clientUuid });
-                }
-            } else if (node.nodeType === 'function') {
+            } else if (isNodeType(node, 'function')) {
                 items.push({ name: node.nodeName ?? 'Function', typeString: 'Function', uuid: node.nodeId });
-                // Parameters of function are resolved by BuildDeclarationString using nodes map
-            } else if (node.nodeType === 'signal') {
+            } else if (isNodeType(node, 'signal')) {
                 items.push({ name: node.nodeName ?? 'Signal', typeString: 'Signal', uuid: node.nodeId });
-            } else if (node.nodeType === 'display') {
+            } else if (isNodeType(node, 'display')) {
                 items.push({ name: node.nodeName ?? 'Display', typeString: 'Display', uuid: node.nodeId });
             }
         }

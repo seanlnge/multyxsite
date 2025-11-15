@@ -82,7 +82,7 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
         }, 0);
         
         return () => clearTimeout(timer);
-    }, [fitView]);
+    }, [fitView, state.activeTab]);
     
     // Reload viewport when nodes/edges are added or removed
     useEffect(() => {
