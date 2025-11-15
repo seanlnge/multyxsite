@@ -39,12 +39,6 @@ export default function LoopModal({ node }: { node: WorkspaceNode<"loop"> }) {
         });
     };
 
-    const removeAfter = () => {
-        editor.updateNode<"loop">(node.nodeId, {
-            node: { then: undefined }
-        });
-    };
-
     return (
         <div className="flex flex-col h-full w-full gap-4 p-4">
             <div className="flex items-center justify-between">
@@ -91,18 +85,7 @@ export default function LoopModal({ node }: { node: WorkspaceNode<"loop"> }) {
                         onBlur={(e) => updateContextType(e.target.value)} 
                     />
                 </div>
-                <p className="text-xs text-gray-500">Used for the loop's context block (default: element: any).</p>
-            </div>
-
-            <div className="flex flex-col gap-2 p-3 border rounded-lg bg-gray-50 dark:bg-gray-800">
-                <div className="text-sm font-medium">After Connection</div>
-                <p className="text-xs text-gray-500">Optional white edge that runs after the loop completes.</p>
-                {loop.then && (
-                    <Button variant="secondary" size="sm" onClick={removeAfter}>Remove After</Button>
-                )}
-                {!loop.then && (
-                    <p className="text-xs text-gray-500">Connect from the right output to set.</p>
-                )}
+                <p className="text-xs text-gray-500">Used for the loop&apos;s context block (default: element: any).</p>
             </div>
         </div>
     );

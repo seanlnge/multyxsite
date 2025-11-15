@@ -179,7 +179,6 @@ const CLIENT_NODE = nodeId("client");
 const NODE_1 = nodeId("1");
 const NODE_2 = nodeId("2");
 const NODE_2A = nodeId("2a");
-const NODE_2B = nodeId("2b");
 const NODE_2C = nodeId("2c");
 const NODE_3 = nodeId("3");
 const NODE_4 = nodeId("4");
@@ -422,6 +421,7 @@ const BasicTemplate: TemplateNode[] = [
     {
         nodeType: "receiver",
         nodeName: "Receive Signal",
+        signalName: "player_moved",
         context: {
             name: "signalData",
             type: "string"
@@ -437,8 +437,7 @@ const BasicTemplate: TemplateNode[] = [
             name: "client",
             type: "any"
         },
-        body: NODE_21,
-        then: NODE_22,
+        then: NODE_21,
         localId: NODE_20
     },
     {
@@ -791,8 +790,7 @@ const BlackjackTemplate: TemplateNode[] = [
             name: "client",
             type: "any"
         },
-        body: NODE_21,
-        then: NODE_22,
+        then: NODE_21,
         localId: NODE_20
     },
     {
@@ -1098,7 +1096,7 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
     const templateNodes = Templates[template];
     
     const nodes: WorkspaceNode[] = [];
-    const symbolToUuid: Map<symbol, string> = new Map();
+    const symbolToUuid = new Map<symbol, string>();
     const uuidToCode: Record<string, string> = {};
 
     // First pass: create nodes and map symbols to UUIDs

@@ -1,12 +1,10 @@
 "use client";
 
 import { memo } from "react";
-import { Handle, Position } from '@xyflow/react';
 
 interface ContextBlockNodeData {
     name: string;
     type: string;
-    ownerNodeId: string; // The workflow node this context block belongs to
 }
 
 function ContextBlockNode({ data }: { data: ContextBlockNodeData }) {

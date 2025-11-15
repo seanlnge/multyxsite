@@ -16,6 +16,7 @@ import {
 } from "~/app/components/ui/alert-dialog";
 import { Switch } from "~/app/components/ui/switch";
 import { Label } from "~/app/components/ui/label";
+import NodeNameEditor from "~/app/components/editor/nodenameeditor";
 import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
 
 export default function StateModal({ node }: { node: WorkspaceNode<"state"> }) {
@@ -33,7 +34,11 @@ export default function StateModal({ node }: { node: WorkspaceNode<"state"> }) {
         <div className="flex flex-col gap-4 p-4 h-full w-full overflow-y-auto">
             <div className="flex flex-row gap-2 items-center justify-between h-18">
                 <div className="flex flex-row gap-2 items-center">
-                    <span className="text-2xl font-semibold">State</span>
+                    <NodeNameEditor nodeId={node.nodeId} nodeName={node.nodeName}>
+                        <span className="text-2xl font-semibold">
+                            {node.nodeName}
+                        </span>
+                    </NodeNameEditor>
                     <span className="text-gray-500 font-medium">Basis Node</span>
                 </div>
                 <AlertDialog>
@@ -68,7 +73,7 @@ export default function StateModal({ node }: { node: WorkspaceNode<"state"> }) {
                 </div>
 
                 <div className="flex flex-col gap-4">
-                    <div className="flex items-center space-x-4 p-4 border rounded-lg bg-gray-50 dark:bg-gray-800">
+                    <div className="flex items-center space-x-4 p-4 bg-white/10 dark:bg-black/10 rounded-lg">
                         <div className="flex-1">
                             <Label htmlFor="per-client" className="text-sm font-medium">
                                 Per Client State
@@ -86,17 +91,6 @@ export default function StateModal({ node }: { node: WorkspaceNode<"state"> }) {
                         />
                     </div>
 
-                    <div className="p-4 border rounded-lg bg-blue-50 dark:bg-blue-950/20">
-                        <h4 className="text-sm font-semibold mb-2 text-blue-900 dark:text-blue-100">
-                            About State Nodes
-                        </h4>
-                        <ul className="text-xs text-blue-800 dark:text-blue-200 space-y-1 list-disc list-inside">
-                            <li>State nodes store data that persists across function calls</li>
-                            <li>Use the code editor to define the initial state value</li>
-                            <li>Access state in functions using <code className="bg-blue-200 dark:bg-blue-900 px-1 rounded">state.get()</code></li>
-                            <li>Update state using <code className="bg-blue-200 dark:bg-blue-900 px-1 rounded">state.set()</code></li>
-                        </ul>
-                    </div>
                 </div>
             </div>
         </div>

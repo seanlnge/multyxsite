@@ -16,13 +16,6 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from "~/app/components/ui/alert-dialog";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "~/app/components/ui/select";
 import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
 
 export default function ReceiveModal({ node }: { node: WorkspaceNode<"receiver"> }) {
@@ -73,6 +66,25 @@ export default function ReceiveModal({ node }: { node: WorkspaceNode<"receiver">
                 </AlertDialog>
             </div>
 
+            {/* Signal Name */}
+            <div className="flex flex-col gap-4">
+                <h2 className="text-lg font-semibold">Signal Name</h2>
+                <div className="space-y-2">
+                    <label htmlFor="signal-name" className="text-xs text-gray-500">The name of the signal this receiver listens for</label>
+                    <Input
+                        id="signal-name"
+                        defaultValue={node.node.signalName ?? ""}
+                        onBlur={(e) => editor.updateNode<"receiver">(node.nodeId, {
+                            node: {
+                                signalName: e.target.value
+                            }
+                        })}
+                        placeholder="Enter signal name"
+                    />
+                    <p className="text-xs text-gray-500">Specify which signal this receiver should listen for (should match a Signal node name)</p>
+                </div>
+            </div>
+
             {/* Context Blocks */}
             <div className="flex flex-col gap-4">
                 <h2 className="text-lg font-semibold">Context Blocks</h2>
@@ -108,7 +120,7 @@ export default function ReceiveModal({ node }: { node: WorkspaceNode<"receiver">
                             />
                         </div>
                     </div>
-                    <p className="text-xs text-gray-500">The client that sent the signal (type is fixed to 'Client')</p>
+                    <p className="text-xs text-gray-500">The client that sent the signal (type is fixed to &apos;Client&apos;)</p>
                 </div>
 
                 {/* Signal Context Block */}
@@ -150,37 +162,6 @@ export default function ReceiveModal({ node }: { node: WorkspaceNode<"receiver">
                     </div>
                     <p className="text-xs text-gray-500">The signal data actually sent</p>
                 </div>
-            </div>
-
-            {/* Then */}
-            <div className="flex flex-col gap-4">
-                <h2 className="text-lg font-semibold">Then</h2>
-                <div className="text-sm text-gray-600 mb-2">
-                    Choose the next workflow step when this receiver receives a message
-                </div>
-                <Select 
-                    value={node.node.then ?? "none"}
-                    onValueChange={(value) => editor.updateNode(node.nodeId, {
-                        node: {
-                            ...node.node,
-                            then: value === "none" ? undefined : value
-                        }
-                    })}
-                >
-                    <SelectTrigger>
-                        <SelectValue placeholder="No next step (finish workflow)" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="none">No next step (finish workflow)</SelectItem>
-                        {Object.values(state.nodes)
-                            .filter(n => ["trigger", "call", "switch", "race"].includes(n.nodeType))
-                            .map((workflowNode) => (
-                                <SelectItem key={workflowNode.nodeId} value={workflowNode.nodeId}>
-                                    {workflowNode.nodeType.charAt(0).toUpperCase() + workflowNode.nodeType.slice(1)}
-                                </SelectItem>
-                            ))}
-                    </SelectContent>
-                </Select>
             </div>
         </div>
     );

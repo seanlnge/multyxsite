@@ -157,6 +157,9 @@ export const DisplayNodeSchemaUnion = z.discriminatedUnion("nodeType", [
 
 export const DisplayNodeTypes = ["display", "canvas", "text", "button", "image", "box", "input"] as const;
 export type DisplayNodeType = z.infer<typeof DisplayNodeSchemaUnion>["nodeType"];
+export type StyleSchema = z.infer<typeof StyleSchema>;
+export type ActionSchema = z.infer<typeof ActionSchema>;
+export type PositionSchema = z.infer<typeof PositionSchema>;
 
 /**
  * Type guard function that checks if a string is a valid DisplayNodeType.

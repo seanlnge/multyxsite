@@ -6,7 +6,7 @@ import type { Session } from "next-auth";
 import { api } from "~/trpc/server";
 import { ClientEditorProvider } from "./reducer/provider";
 
-export async function MultyxEditor({ session, workspace, game }: { session: Session, workspace: Workspace, game: Game }) {
+export default async function MultyxEditorPage({ session, workspace, game }: { session: Session, workspace: Workspace, game: Game }) {
     const codes = await api.workspace.getPresignedCodes({ gameId: workspace.gameId });
     if(!workspace.nodes) return <div>Loading...</div>;
     const nodes = workspace.nodes;

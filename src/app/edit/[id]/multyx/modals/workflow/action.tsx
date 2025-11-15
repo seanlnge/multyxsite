@@ -36,12 +36,6 @@ export default function ActionModal({ node }: { node: WorkspaceNode<"action"> })
         return Object.values(state.nodes).filter(n => n.nodeType === node.node.action.basisType);
     }, [state.nodes, node.node.action.basisType]);
     
-    // Get all workflow nodes for then selection
-    const workflowNodes = useMemo(() => {
-        return Object.values(state.nodes).filter(n => 
-            ["trigger", "call", "switch", "race", "action"].includes(n.nodeType)
-        );
-    }, [state.nodes]);
 
     // Get previous context blocks for expression type hints
     const contextBlocks = useMemo(() => {
@@ -82,10 +76,13 @@ export default function ActionModal({ node }: { node: WorkspaceNode<"action"> })
 
     const updateArgument = (index: number, field: "name" | "value", value: string) => {
         const newArguments = [...node.node.action.arguments];
-        newArguments[index] = { 
-            ...newArguments[index],
-            [field]: value 
-        } as any;
+        const arg = newArguments[index];
+        if (arg) {
+            newArguments[index] = { 
+                ...arg,
+                [field]: value 
+            };
+        }
         editor.updateNode<"action">(node.nodeId, { 
             node: { 
                 action: { 
@@ -101,14 +98,6 @@ export default function ActionModal({ node }: { node: WorkspaceNode<"action"> })
                 action: {
                     basisNode: value
                 }
-            }
-        });
-    };
-
-    const updateThen = (value: string) => {
-        editor.updateNode<"action">(node.nodeId, {
-            node: {
-                then: value === "" ? undefined : value
             }
         });
     };

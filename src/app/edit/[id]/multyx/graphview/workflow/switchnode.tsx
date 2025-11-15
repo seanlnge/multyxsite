@@ -2,10 +2,8 @@
 
 import { memo, useMemo } from "react";
 import { Handle, Position } from '@xyflow/react';
-import type { NodeProps } from '@xyflow/react';
 import type { WorkspaceNode } from "../../reducer/types";
-import { TypeToBgColor, TypeToBorderColor, capitalize } from "../../utils";
-import { useEditor } from "../../reducer/provider";
+import { TypeToBgColor, TypeToBorderColor } from "../../utils";
 import { NODE_INFO } from "../../nodes/nodeInfo";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/app/components/ui/tooltip";
 
@@ -41,7 +39,7 @@ function SwitchNode({ data }: { data: SwitchNodeData }) {
                     <div className={`min-w-14 flex items-center justify-center cursor-pointer transition-all hover:shadow-xl ${TypeToBgColor("Switch")} ${TypeToBorderColor("Switch")}`}>
                         {(() => {
                             const Icon = NODE_INFO.switch.icon;
-                            return <Icon className={`w-5 h-5 ${NODE_INFO.switch.iconColor || ""}`} />;
+                            return <Icon className={`w-5 h-5 ${NODE_INFO.switch.iconColor ?? ""}`} />;
                         })()}
                     </div>
                     

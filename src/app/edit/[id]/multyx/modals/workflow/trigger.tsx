@@ -12,13 +12,6 @@ import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import { Accordion, AccordionTrigger, AccordionContent, AccordionItem } from "~/app/components/ui/accordion";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "~/app/components/ui/tabs";
 import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "~/app/components/ui/select";
-import {
     AlertDialog,
     AlertDialogAction,
     AlertDialogCancel,
@@ -37,12 +30,12 @@ const NodeName = (nodes: Record<string, WorkspaceNode>, uuid: string) => {
     if(uuid == "multyx") return "Multyx";
     const node = nodes[uuid];
     if(!node) return uuid;
-    return ("nodeName" in node ? node.nodeName : (node as any).nodeId) ?? uuid;
+    return node.nodeName;
 }
 
 const getAvailableEvents = (nodes: Record<string, WorkspaceNode>, uuid: string) => {
     // Support special globals
-    if (uuid === "multyx") return ["join", "leave", "update"];
+    if (uuid === "multyx") return ["initialize", "join", "leave", "update"];
 
     const node = nodes[uuid];
     if(!node) return [];
@@ -80,11 +73,15 @@ function ConditionBlock({ condition, nodes, nodeId, conditionPath }: {
         
         const availableEvents = getAvailableEvents(nodes, nodeUuid);
         
+        // Basis node types that can be used in trigger conditions
+        const basisNodeTypes = ["client", "team", "state", "function"];
+        
         // Order nodes: team first, then client/multyx, then others
         const allNodeNames = [
-            // Team nodes first
+            // Only include basis nodes
             ...Object.entries(nodes)
-                .map(([uuid, node]) => ({ uuid, name: ("nodeName" in node ? node.nodeName : (node as any).nodeId) ?? uuid, type: node.nodeType })),
+                .filter(([_, node]) => basisNodeTypes.includes(node.nodeType))
+                .map(([uuid, node]) => ({ uuid, name: node.nodeName, type: node.nodeType })),
             // Client and Multyx
             { uuid: "multyx", name: "Multyx", type: "multyx" },
         ];

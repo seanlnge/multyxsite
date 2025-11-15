@@ -1,18 +1,16 @@
 import type { Edge } from '@xyflow/react';
-import type { WorkspaceNode, WorkspaceNodeType } from '../../reducer/types';
+import type { WorkspaceNode } from '../../reducer/types';
 import { MarkerType } from '@xyflow/react';
-import { getNodeHexColor } from '../../nodes/nodeInfo';
-import { useDarkMode } from '~/app/components/hooks/use-darkmode';
 
 export function extractWorkflowEdges(
     nodes: WorkspaceNode[],
-    openCreateMenu?: (sourceNodeId: string, targetNodeId?: string) => void
+    openCreateMenu?: (sourceNodeId: string, targetNodeId?: string) => void,
+    isDarkMode = false
 ): Edge[] {
     const edges: Edge[] = [];
     const edgeIds = new Set<string>();
     
-    // Check if dark mode is active
-    const isDarkMode = useDarkMode();
+    // Use passed in dark mode value
     const defaultEdgeColor = isDarkMode ? '#ffffff' : '#000000';
     
     const createEdge = (

@@ -2,7 +2,7 @@
 
 import { createContext, useContext } from "react";
 import type { ReactNode } from "react";
-import type { EditorState, EditorStateAPI, WorkspaceCode, WorkspaceNode, Tab } from "./types";
+import type { EditorState, EditorStateAPI, WorkspaceCode, WorkspaceNode, Tab, DisplayNodeType } from "./types";
 import { useEditorState } from "./useeditor";
 import { isNodeType, isDisplayNodeType } from "../utils";
 
@@ -31,63 +31,99 @@ export function ClientEditorProvider({
     }, {} as Record<string, WorkspaceNode>) ?? {};
 
     // Parse codes for function, state, script, and display action nodes
-    const parsedCodes = Object.entries(codes).reduce((acc: Record<string, WorkspaceCode>, [uuid, url]) => {
-        // Try to find the code in function, state, or script nodes first
-        let fromNode = Object.keys(parsedNodes).find(nodeId => {
-            const node = parsedNodes[nodeId];
-            if (!node || (!isNodeType(node, "function") && !isNodeType(node, "state") && !isNodeType(node, "script"))) return false;
-            return node.node.code.uuid === uuid;
-        });
-
-        if (fromNode) {
-            const node = parsedNodes[fromNode]!;
-            const codeObject = isNodeType(node, "function") ? node.node.code : isNodeType(node, "state") ? node.node.code : isNodeType(node, "script") ? node.node.code : undefined;
-            if (codeObject) {
-                acc[uuid] = {
+    const parsedCodes = Object.values(parsedNodes).reduce((acc: Record<string, WorkspaceCode>, node) => {
+        if (!node) return acc;
+        
+        // Handle function, state, and script nodes
+        if (isNodeType(node, "function") || isNodeType(node, "state") || isNodeType(node, "script")) {
+            const codeUuid = node.node.code.uuid;
+            const url = codes[codeUuid];
+            if (url) {
+                acc[codeUuid] = {
                     code: null,
                     initialCode: null,
                     url: url,
-                    uuid: uuid,
-                    fromNode: fromNode,
-                    language: codeObject?.language ?? "ts",
+                    uuid: codeUuid,
+                    fromNode: node.nodeId,
+                    language: node.node.code.language ?? "ts",
                     persistent: false,
                     codeName: node.nodeName,
-                    references: codeObject?.references ?? [],
-                    async: codeObject?.async ?? false
+                    references: node.node.code.references ?? [],
+                    async: node.node.code.async ?? false
                 };
-                return acc;
             }
         }
-
-        // Try to find the code in display action nodes
-        for (const nodeId of Object.keys(parsedNodes)) {
-            const node = parsedNodes[nodeId];
-            if (!node || !isDisplayNodeType(node.nodeType)) continue;
+        
+        // Handle display nodes (initialize, update, and actions)
+        if (isDisplayNodeType(node.nodeType)) {
+            const nodeData = (node as WorkspaceNode<DisplayNodeType>).node;
             
-            const actions = (node.node as any).actions;
-            if (!actions) continue;
-
-            // Check each action to see if it matches the uuid
-            for (const [actionName, action] of Object.entries(actions)) {
-                if (action && typeof action === 'object' && 'uuid' in action && (action as { uuid: string }).uuid === uuid) {
-                    const actionCode = action as { uuid: string; references?: string[]; language?: "ts" | "js" | "html" | "css"; async?: boolean };
-                    acc[uuid] = {
+            // Check initialize lifecycle
+            if (nodeData.initialize?.uuid) {
+                const codeUuid = nodeData.initialize.uuid;
+                const url = codes[codeUuid];
+                if (url) {
+                    acc[codeUuid] = {
                         code: null,
                         initialCode: null,
                         url: url,
-                        uuid: uuid,
-                        fromNode: nodeId,
-                        language: (actionCode?.language ?? "ts") as "ts" | "js" | "html" | "css",
+                        uuid: codeUuid,
+                        fromNode: node.nodeId,
+                        language: nodeData.initialize.language ?? "js",
                         persistent: false,
-                        codeName: `${node.nodeName}.${actionName}`,
-                        references: actionCode?.references ?? [],
-                        async: actionCode?.async ?? false
+                        codeName: `${node.nodeName}.initialize`,
+                        references: nodeData.initialize.references ?? [],
+                        async: nodeData.initialize.async ?? false
                     };
-                    return acc;
+                }
+            }
+            
+            // Check update lifecycle
+            if (nodeData.update?.uuid) {
+                const codeUuid = nodeData.update.uuid;
+                const url = codes[codeUuid];
+                if (url) {
+                    acc[codeUuid] = {
+                        code: null,
+                        initialCode: null,
+                        url: url,
+                        uuid: codeUuid,
+                        fromNode: node.nodeId,
+                        language: nodeData.update.language ?? "js",
+                        persistent: false,
+                        codeName: `${node.nodeName}.update`,
+                        references: nodeData.update.references ?? [],
+                        async: nodeData.update.async ?? false
+                    };
+                }
+            }
+            
+            // Check custom actions
+            if (nodeData.actions) {
+                for (const [actionName, action] of Object.entries(nodeData.actions)) {
+                    if (action && typeof action === 'object' && 'uuid' in action) {
+                        const actionData = action as { uuid: string; language?: string; references?: string[]; async?: boolean };
+                        const codeUuid = actionData.uuid;
+                        const url = codes[codeUuid];
+                        if (url) {
+                            acc[codeUuid] = {
+                                code: null,
+                                initialCode: null,
+                                url: url,
+                                uuid: codeUuid,
+                                fromNode: node.nodeId,
+                                language: (actionData.language ?? "js") as "ts" | "js" | "html" | "css",
+                                persistent: false,
+                                codeName: `${node.nodeName}.${actionName}`,
+                                references: actionData.references ?? [],
+                                async: actionData.async ?? false
+                            };
+                        }
+                    }
                 }
             }
         }
-
+        
         return acc;
     }, {} as Record<string, WorkspaceCode>);
 

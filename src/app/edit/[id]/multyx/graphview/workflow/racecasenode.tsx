@@ -14,20 +14,16 @@ interface RaceCaseNodeData {
     allNodes: Record<string, WorkspaceNode>;
     onNodeClick?: (nodeId: string) => void;
     openCreateMenu?: (sourceNodeId: string) => void;
-    edges?: any[];
 }
 
 function RaceCaseNode({ data }: { data: RaceCaseNodeData } & NodeProps) {
-    const { node, allNodes, onNodeClick, openCreateMenu, edges = [] } = data;
+    const { node, allNodes, openCreateMenu } = data;
     const [isNodeHovered, setIsNodeHovered] = useState(false);
     const [isPlusButtonHovered, setIsPlusButtonHovered] = useState(false);
     
     const functionNode = allNodes[node.node.functionUuid];
-    const functionName = (functionNode as WorkspaceNode<"function">)?.nodeName || "No Function";
+    const functionName = (functionNode as WorkspaceNode<"function">)?.nodeName ?? "No Function";
     const isCaseOrphaned = !node.node.then;
-    
-    // Check if this node has incoming connections
-    const hasIncomingConnections = edges.some((edge: any) => edge.target === node.nodeId);
     
     return (
         <Tooltip>
@@ -41,7 +37,7 @@ function RaceCaseNode({ data }: { data: RaceCaseNodeData } & NodeProps) {
                         <div className={`w-14 flex items-center justify-center ${TypeToBgColor("RaceCase")}`}>
                             {(() => {
                                 const Icon = NODE_INFO.raceCase.icon;
-                                return <Icon className={`w-5 h-5 ${NODE_INFO.raceCase.iconColor || ""}`} />;
+                                return <Icon className={`w-5 h-5 ${NODE_INFO.raceCase.iconColor ?? ""}`} />;
                             })()}
                         </div>
                         <div className="flex items-center px-2 bg-slate-700/50 flex-1">

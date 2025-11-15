@@ -2,7 +2,8 @@ import { auth } from "~/server/auth";
 import { api } from '~/trpc/server';
 import Error404 from '~/app/pages/404';
 import { redirect } from "next/navigation";
-import { MultyxEditor } from "./multyx/page";
+import MultyxEditorPage from "./multyx/fullpage";
+import type { Workspace } from "~/server/db/schema";
 
 export default async function EditPage({ params }: { params: Promise<{ id: string }> }) {
     const session = await auth();
@@ -14,7 +15,7 @@ export default async function EditPage({ params }: { params: Promise<{ id: strin
         redirect: '/profile/games'
     });
 
-    const workspace = await api.workspace.get({ gameId: id });
+    const workspace = await api.workspace.get({ gameId: id }) as Workspace;
     if(!workspace) return Error404({
         message: "Unfortunately, your game was not found",
         redirect: '/profile/games'
@@ -26,5 +27,5 @@ export default async function EditPage({ params }: { params: Promise<{ id: strin
         redirect: '/profile/games'
     });
 
-    return <MultyxEditor session={session} workspace={workspace} game={game} />;
+    return <MultyxEditorPage session={session} workspace={workspace} game={game} />;
 }

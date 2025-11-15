@@ -45,7 +45,7 @@ export function BuildFrontendDeclarationString(scopeItems: FrontendScopeItem[]):
             // document is a global DOM type
             continue;
         } else {
-            // Display nodes are HTML elements with specific types
+            // Display nodes and other variables (including element and context with custom names)
             declaration += `const ${item.name}: ${item.typeString};\n`;
         }
     }

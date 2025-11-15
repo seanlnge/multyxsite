@@ -6,7 +6,7 @@ import { Button } from "~/app/components/ui/button";
 import type { WorkspaceNode } from "~/app/edit/[id]/multyx/reducer/types";
 import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
 import BaseDisplayModal from "./base";
-import { NODE_INFO } from "../../nodes/nodeInfo";
+import { getNodeInfo } from "../../nodes/nodeInfo";
 
 export default function DisplayModal({ node }: { node: WorkspaceNode<"display"> }) {
     const { state, editor } = useEditor();
@@ -16,17 +16,17 @@ export default function DisplayModal({ node }: { node: WorkspaceNode<"display"> 
     if(!state.currentNode || state.currentNode.nodeId != node.nodeId) return null;
     
     // Get child nodes
-    const childNodeIds = (node.node as any).children || [];
+    const childNodeIds = node.node.children ?? [];
     const childNodes = childNodeIds
         .map((id: string) => state.nodes[id])
-        .filter((node: any) => node !== undefined);
+        .filter(node => node !== undefined);
     
     // Sort child nodes by their current z-index (from position)
     const sortedChildNodes = [...childNodes].sort((a, b) => {
-        const aPos = (a.node as any).position;
-        const bPos = (b.node as any).position;
-        const aZ = aPos?.zIndex ?? 0;
-        const bZ = bPos?.zIndex ?? 0;
+        const aPos = "position" in a.node ? a.node.position : { zIndex: 0 };
+        const bPos = "position" in b.node ? b.node.position : { zIndex: 0 };
+        const aZ = aPos.zIndex;
+        const bZ = bPos.zIndex;
         return aZ - bZ;
     });
     
@@ -41,7 +41,7 @@ export default function DisplayModal({ node }: { node: WorkspaceNode<"display"> 
         if (draggedIndex !== index) {
             const newOrder = [...sortedChildNodes];
             const [removed] = newOrder.splice(draggedIndex, 1);
-            newOrder.splice(index, 0, removed);
+            if (removed) newOrder.splice(index, 0, removed);
             
             // Update order immediately for visual feedback
             const newChildIds = newOrder.map(n => n.nodeId);
@@ -62,7 +62,7 @@ export default function DisplayModal({ node }: { node: WorkspaceNode<"display"> 
                     <h3 className="text-sm font-semibold mb-3 text-gray-700 dark:text-gray-300">Child Nodes</h3>
                     <div className="flex flex-col gap-2">
                         {sortedChildNodes.map((childNode, index) => {
-                            const nodeInfo = NODE_INFO[childNode.nodeType as keyof typeof NODE_INFO];
+                            const nodeInfo = getNodeInfo(childNode.nodeType);
                             const Icon = nodeInfo?.icon;
                             
                             return (
@@ -97,7 +97,7 @@ export default function DisplayModal({ node }: { node: WorkspaceNode<"display"> 
             
             {/* Style and Actions using BaseDisplayModal */}
             <BaseDisplayModal
-                node={node as any}
+                node={node}
                 defaultOpenSections={["style", "actions"]}
             />
         </div>

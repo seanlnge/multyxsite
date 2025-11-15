@@ -36,7 +36,7 @@ export interface NodeInfo {
     actions?: string[];
 }
 
-export const NODE_INFO: { [key in WorkspaceNodeType]: NodeInfo } = {
+export const NODE_INFO: Record<WorkspaceNodeType, NodeInfo> = {
     /* Basis Nodes */
     team: {
         label: "Team",
@@ -343,14 +343,14 @@ export const ACTION_LABELS: Record<string, string> = {
     sendTo: "Send To",
 };
 
-export const ACTIONS_BY_TYPE: { [key in WorkspaceNodeType]?: string[] } = {
+export const ACTIONS_BY_TYPE: Partial<Record<WorkspaceNodeType, string[]>> = {
     team: ["addClient", "removeClient", "addPublic", "removePublic", "getClient"],
     signal: ["sendTo"],
 };
 
 // Helper functions to get node info
 export function getNodeInfo(nodeType: WorkspaceNodeType): NodeInfo {
-    return NODE_INFO[nodeType] as NodeInfo;
+    return NODE_INFO[nodeType];
 }
 
 // Get icon component

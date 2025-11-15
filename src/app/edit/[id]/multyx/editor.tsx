@@ -6,7 +6,7 @@ import GraphView from "./graphview/graphview";
 import { ResizablePanel, ResizablePanelGroup, ResizableHandle } from "~/app/components/ui/resizable";
 import CodeEditor from "./code/code";
 import { Button } from "~/app/components/ui/button";
-import { ChevronDown, ChevronRight, Check, Plus, X, List, Table, Network, EllipsisVertical, BookOpenText, Code, Settings } from "lucide-react";
+import { Plus, BookOpenText, Code, Settings } from "lucide-react";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "~/app/components/ui/dialog";
 import { Input } from "~/app/components/ui/input";
@@ -17,8 +17,8 @@ import { useEditor } from "./reducer/provider";
 import ModalOverlay from "./modals/modaloverlay";
 import ModalContent from "./modals/modalcontent";
 import useWindowDimensions from "~/app/components/hooks/use-window";
-import type { WorkspaceTriggerCondition, WorkspaceNode, BasisNodeType, DisplayNodeType } from "./reducer/types";
-import { isBasisNodeType, isWorkflowNodeType, isDisplayNodeType } from "./utils";
+import type { WorkspaceTriggerCondition, WorkspaceNode, WorkspaceNodeType, BasisNodeType, DisplayNodeType } from "./reducer/types";
+import { isBasisNodeType, isDisplayNodeType } from "./utils";
 import OrphanedNodeCreator from "./components/orphanednodecreator";
 import { NODE_INFO } from "./nodes/nodeInfo";
 import { Separator } from "~/app/components/ui/separator";
@@ -126,7 +126,8 @@ export function MainEditor() {
         }
         return "call";
     };
-    const [newNodeType, setNewNodeType] = useState<"trigger" | "receiver" | "team" | "state" | "function" | "display" | "canvas" | "text" | "button" | "image" | "box" | "input" | "signal" | "call" | "race" | "switch" | "loop" | "if" | "director" | "random" | "script">(getDefaultNodeType() as any);
+    type NodeTypes = Exclude<WorkspaceNodeType, "raceCase" | "switchCase">;
+    const [newNodeType, setNewNodeType] = useState<NodeTypes>(getDefaultNodeType() as NodeTypes);
     
     const dimensions = useWindowDimensions();
     const width = dimensions?.width ?? 100;
@@ -158,10 +159,13 @@ export function MainEditor() {
                             // For display tabs, show nodes in the tab
                             if (activeTabType === "display") {
                                 const displayRootNode = state.nodes[state.activeTab];
-                                const childNodeIds = displayRootNode ? (displayRootNode.node as any).children || [] : [];
-                                const childNodes = childNodeIds
+                                const displayNode = displayRootNode && isDisplayNodeType(displayRootNode.nodeType) 
+                                    ? displayRootNode as WorkspaceNode<DisplayNodeType>
+                                    : null;
+                                const childNodeIds = displayNode && "children" in displayNode.node ? displayNode.node.children : [];
+                                const childNodes: WorkspaceNode[] = childNodeIds
                                     .map((id: string) => state.nodes[id])
-                                    .filter((node: any) => node !== undefined);
+                                    .filter((node: WorkspaceNode | undefined): node is WorkspaceNode => node !== undefined);
                                 
                                 // Include the root display node in the list
                                 
@@ -170,9 +174,9 @@ export function MainEditor() {
                                         <ScrollArea className="w-12 h-full">
                                             <div className="flex flex-col items-center gap-2 p-1">
                                                 <div className="space-y-2">
-                                                    {childNodes.map((node: WorkspaceNode) => {
-                                                        const nodeInfo = NODE_INFO[node.nodeType as keyof typeof NODE_INFO];
-                                                        const Icon = nodeInfo?.icon;
+                                                    {childNodes.map((node) => {
+                                                        const nodeInfo = NODE_INFO[node.nodeType];
+                                                        const Icon = nodeInfo.icon;
                                                         const isRootNode = node.nodeId === state.activeTab;
                                                         
                                                         return (
@@ -181,7 +185,7 @@ export function MainEditor() {
                                                                     <TooltipTrigger asChild>
                                                                         <Button
                                                                             size="icon"
-                                                                            className={`w-10 h-10 text-m-black dark:text-m-white flex flex-col justify-center items-center gap-0 rounded-sm relative border ${nodeInfo?.bgColor} ${nodeInfo?.borderColor} hover:scale-105 transition-transform ${isRootNode ? 'ring-2 ring-purple-500 ring-offset-1' : ''}`}
+                                                                            className={`w-10 h-10 text-m-black dark:text-m-white flex flex-col justify-center items-center gap-0 rounded-sm relative border ${nodeInfo?.bgColor ?? ''} ${nodeInfo?.borderColor ?? ''} hover:scale-105 transition-transform ${isRootNode ? 'ring-2 ring-purple-500 ring-offset-1' : ''}`}
                                                                             onClick={() => editor.openNode(node.nodeId)}
                                                                         >
                                                                             {Icon && <Icon className="w-5 h-5" />}
@@ -189,7 +193,7 @@ export function MainEditor() {
                                                                     </TooltipTrigger>
                                                                     <TooltipContent side="right">
                                                                         <p className="font-semibold">{node.nodeName}</p>
-                                                                        <p className="text-xs text-gray-400">{nodeInfo?.shortDescription || node.nodeType}</p>
+                                                                        <p className="text-xs text-gray-400">{nodeInfo?.shortDescription ?? node.nodeType}</p>
                                                                     </TooltipContent>
                                                                 </Tooltip>
                                                             </TooltipProvider>
@@ -201,7 +205,7 @@ export function MainEditor() {
                                         </ScrollArea>
                                         <div className="mt-auto flex flex-col items-center gap-2 w-12 p-2 border-t border-m-primary/50">
                                             {displayRootNode && (() => {
-                                                const displayNodeInfo = NODE_INFO["display"];
+                                                const displayNodeInfo = NODE_INFO.display;
                                                 const DisplayIcon = displayNodeInfo?.icon;
                                                 return (
                                                     <TooltipProvider>
@@ -225,7 +229,7 @@ export function MainEditor() {
                                                 );
                                             })()}
                                             <Button variant="ghost" size="icon" className="text-m-black dark:text-m-white bg-m-grey/20 hover:bg-m-grey/30" onClick={() => {
-                                                setNewNodeType(getDefaultNodeType() as typeof newNodeType);
+                                                setNewNodeType(getDefaultNodeType() as NodeTypes);
                                                 setIsCreateNodeDialogOpen(true);
                                             }}>
                                                 <Plus className="w-4 h-4" />
@@ -261,7 +265,7 @@ export function MainEditor() {
                                             {"nodeName" in state.currentNode ? state.currentNode.nodeName : "Untitled"}
                                         </h3>
                                     </div>
-                                    <span className={`text-xs px-2 py-0.5 rounded-full capitalize ${MultyxTypeToColor(state.currentNode.nodeType.charAt(0).toUpperCase() + state.currentNode.nodeType.slice(1), ["bg", "text"])}`}>
+                                    <span className={`text-xs px-2 py-0.5 rounded-full capitalize ${MultyxTypeToColor(state.currentNode.nodeType, ["bg", "text"])}`}>
                                         {state.currentNode.nodeType}
                                     </span>
                                     {isNodeType(state.currentNode, "function") && (
@@ -327,8 +331,8 @@ export function MainEditor() {
                                     return <CodeEditor selectedCodeUuid={state.activeComponentId} frontend={isFrontend} />;
                                 }
                                 // Check if currentNode is a function, state, or script and activeComponentId matches the code uuid
-                                if (state.currentNode && (state.currentNode.nodeType === "function" || state.currentNode.nodeType === "state" || state.currentNode.nodeType === "script")) {
-                                    const codeUuid = (state.currentNode as any).node.code.uuid;
+                                if (state.currentNode && (isNodeType(state.currentNode, "function") || isNodeType(state.currentNode, "state") || isNodeType(state.currentNode, "script"))) {
+                                    const codeUuid = state.currentNode.node.code.uuid;
                                     if (state.activeComponentId === codeUuid) {
                                         return <CodeEditor selectedCodeUuid={codeUuid} frontend={false} />;
                                     }
@@ -371,16 +375,16 @@ export function MainEditor() {
                                     
                                     // For display tabs, show actions
                                     if (activeTabType === "display" && state.currentNode && isDisplayNodeType(state.currentNode.nodeType)) {
-                                        const displayNode = state.currentNode as any;
-                                        const actions = displayNode.node?.actions || {};
-                                        const actionNames = Object.keys(actions).filter(key => actions[key]);
+                                        const displayNode = state.currentNode as WorkspaceNode<DisplayNodeType>;
+                                        const actions = displayNode.node.actions ?? {};
+                                        const actionNames = Object.keys(actions).filter(key => actions[key as keyof typeof actions]);
                                         
                                         const openOrCreateLifecycle = (lifecycle: "initialize" | "update") => {
-                                            const lifecycleCode = displayNode.node?.[lifecycle];
+                                            const lifecycleCode = displayNode.node[lifecycle];
                                             if (lifecycleCode?.uuid) {
                                                 editor.openCode(lifecycleCode.uuid);
                                             } else {
-                                                editor.addDisplayLifecycle(displayNode.nodeId, lifecycle, true);
+                                                void editor.addDisplayLifecycle(displayNode.nodeId, lifecycle, true);
                                             }
                                         };
                                         
@@ -427,15 +431,17 @@ export function MainEditor() {
                                                         </Tooltip>
                                                         
                                                         {/* Action chips */}
-                                                        {actionNames.map((actionName) => {
+                                                        {actionNames.map(actionName => {
+                                                            const actionCode = actions[actionName as keyof typeof actions];
                                                             return (
                                                                 <Tooltip key={actionName}>
                                                                     <TooltipTrigger asChild>
                                                                         <div
                                                                             className="flex items-center gap-1 px-3 py-1 rounded-sm text-sm border cursor-pointer hover:opacity-80 transition-opacity bg-purple-500/20 border-purple-500/50 text-purple-700 dark:text-purple-300"
                                                                             onClick={() => {
-                                                                                const actionCode = actions[actionName];
-                                                                                if (actionCode?.uuid) editor.openCode(actionCode.uuid);
+                                                                                if (actionCode && 'uuid' in actionCode && actionCode.uuid) {
+                                                                                    editor.openCode(String(actionCode.uuid));
+                                                                                }
                                                                             }}
                                                                         >
                                                                             <span>{actionName}</span>

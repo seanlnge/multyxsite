@@ -3,7 +3,7 @@
 import { Button } from "~/app/components/ui/button";
 import { Trash2, Plus, X, ExternalLink } from "lucide-react";
 import type { WorkspaceNode } from "~/app/edit/[id]/multyx/reducer/types";
-import { useState, useMemo } from "react";
+import { useMemo } from "react";
 import { Input } from "~/app/components/ui/input";
 import {
     AlertDialog,
@@ -32,13 +32,6 @@ export default function RaceModal({ node }: { node: WorkspaceNode<"race"> }) {
     // Get all function nodes for selection
     const functionNodes = useMemo(() => {
         return Object.values(state.nodes).filter(n => n.nodeType === "function");
-    }, [state.nodes]);
-    
-    // Get all workflow nodes for action selection
-    const workflowNodes = useMemo(() => {
-        return Object.values(state.nodes).filter(n => 
-            ["trigger", "call", "switch", "race", "raceCase", "switchCase"].includes(n.nodeType)
-        );
     }, [state.nodes]);
 
     // Get case nodes for this race

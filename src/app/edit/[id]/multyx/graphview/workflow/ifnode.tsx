@@ -33,7 +33,7 @@ function IfNode({ data }: { data: IfNodeData }) {
                     <div className={`min-w-14 flex items-center justify-center ${TypeToBgColor("If")} ${TypeToBorderColor("If")}`}>
                         {(() => {
                             const Icon = NODE_INFO.if.icon;
-                            return <Icon className={`w-5 h-5 ${NODE_INFO.if.iconColor || ""}`} />;
+                            return <Icon className={`w-5 h-5 ${NODE_INFO.if.iconColor ?? ""}`} />;
                         })()}
                     </div>
                     <div className="flex items-center px-2 bg-indigo-500/10 flex-1 gap-2 overflow-hidden">

@@ -32,7 +32,7 @@ export default function OrphanedNodeCreator() {
                         const Icon = nodeInfo.icon;
                         
                         return (
-                            <BasisActionMenu key={basisType} basisType={basisType as "team" | "display" | "function" | "signal"}>
+                            <BasisActionMenu key={basisType} basisType={basisType}>
                                 <Button
                                     size="icon"
                                     className={`w-10 h-10 text-m-black dark:text-m-white flex flex-col justify-center items-center gap-0 rounded-sm relative border ${getNodeBgColor(basisType)} ${getNodeBorderColor(basisType)} hover:scale-105 transition-transform`}

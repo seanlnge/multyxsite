@@ -1,10 +1,9 @@
 "use client";
 
 import { Button } from "~/app/components/ui/button";
-import { Pencil, Trash2, Settings, } from "lucide-react";
+import { Trash2, Settings } from "lucide-react";
 import type { WorkspaceNode } from "~/app/edit/[id]/multyx/reducer/types";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "~/app/components/ui/accordion";
-import { ScrollArea } from "~/app/components/ui/scroll-area";
 import {
     Dialog,
     DialogContent,

@@ -50,7 +50,7 @@ export default function GraphView() {
                 />
                 
                 {/* Graph View */}
-                <div className="flex-1 relative">
+                <div className="flex-1 relative overflow-hidden">
                     {activeTabType === "basis" ? (
                         <BasisNodeflow />
                     ) : activeTabType === "display" ? (

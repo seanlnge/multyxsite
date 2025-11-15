@@ -2,7 +2,6 @@
 
 import { memo } from "react";
 import { Handle, Position } from '@xyflow/react';
-import type { NodeProps } from '@xyflow/react';
 import type { WorkspaceNode } from "../../reducer/types";
 import { TypeToBgColor, TypeToBorderColor } from "../../utils";
 import { NODE_INFO } from "../../nodes/nodeInfo";
@@ -32,7 +31,7 @@ function RaceNode({ data }: { data: RaceNodeData }) {
                             <div className={`w-14 flex items-center justify-center cursor-pointer transition-all hover:shadow-xl ${TypeToBgColor("Race")} ${TypeToBorderColor("Race")}`}>
                                 {(() => {
                                     const Icon = NODE_INFO.race.icon;
-                                    return <Icon className={`w-5 h-5 ${NODE_INFO.race.iconColor || ""}`} />;
+                                    return <Icon className={`w-5 h-5 ${NODE_INFO.race.iconColor ?? ""}`} />;
                                 })()}
                             </div>
                         </div>

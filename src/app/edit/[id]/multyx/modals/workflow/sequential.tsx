@@ -66,7 +66,7 @@ export default function SequentialModal({ node }: { node: WorkspaceNode<"sequent
         if (draggedIndex !== index) {
             const newNodeIds = [...nodeIds];
             const [removed] = newNodeIds.splice(draggedIndex, 1);
-            newNodeIds.splice(index, 0, removed);
+            newNodeIds.splice(index, 0, removed ?? "");
             
             editor.updateNode<"sequential">(node.nodeId, { node: { then: newNodeIds } });
             setDraggedIndex(index);

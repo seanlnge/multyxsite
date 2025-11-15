@@ -4,58 +4,112 @@ The Client node represents individual players connected to your game.
 
 ## Overview
 
-The Client node is a special built-in node that manages player connections, input, and client-specific data. There is only one Client node per workspace.
+The Client node is a special built-in node that manages player connections, input, and client-specific data. There is only one Client node per workspace, and it defines the structure and behavior of all connected players.
 
-## Schema
+## Fields
 
+### Schema (Optional)
 Define the TypeScript interface for client data. This specifies what properties are available on `client.self`.
 
-### Example Schema
+**Type:** `string` (TypeScript interface definition)
 
+**Example:**
 ```typescript
 interface ClientSchema {
   self: {
     username: string;
     health: number;
+    score: number;
     position: { x: number; y: number };
+    ready: boolean;
   };
 }
 ```
 
-## Events
+### Controller (Required)
+Define which input events the client can listen to and respond to.
 
-### Join
-Runs when a client connects to the game. Initialize client data here.
+**Type:** `string[]` (array of controller event names)
 
-### Leave
-Runs when a client disconnects. Clean up resources and notify other players.
+**Available Controller Events:**
 
-### Update
-Runs every frame for each connected client. Handle client-specific logic here.
-
-## Controller
-
-Define which input events the client can trigger. Options include:
-
-### Mouse Events
-- `mousemove` - Mouse position changes
+**Mouse Events:**
+- `mousemove` - Track mouse position changes
 - `mousedown` - Mouse button pressed
 - `mouseup` - Mouse button released
+- `click` - Mouse click events
 
-### Key Events
+**Keyboard Events:**
 - `keydown` - Key pressed
 - `keyup` - Key released
-- `keyhold` - Key held down
-- `keypress` - Key pressed (with repeat)
+- Specific keys: `w`, `a`, `s`, `d`, `space`, `shift`, etc.
 
-### Custom Keys
-Add specific keys like `w`, `a`, `s`, `d` for game controls.
+**Example:**
+```typescript
+["mousemove", "keydown", "w", "a", "s", "d"]
+```
+
+## Accessing Client Data
+
+Within code blocks, you can access client data using:
+```typescript
+client.self.propertyName  // Access client's self properties
+client.controller.mouse   // Access mouse input data
+client.controller.keys    // Access keyboard input data
+client.id                 // Unique client identifier
+```
+
+## Use Cases
+
+- **Player Management**: Track connected players and their state
+- **Input Handling**: Process player input for game controls
+- **Per-Player Data**: Store individual player progress and statistics
+- **User Authentication**: Track player identity and credentials
+- **Session Management**: Manage player connections and disconnections
+
+## Example
+
+```typescript
+// Client schema definition
+interface PlayerSchema {
+  self: {
+    username: string;
+    health: number;
+    score: number;
+    x: number;
+    y: number;
+    ready: boolean;
+  };
+}
+
+// Controller setup
+["mousemove", "w", "a", "s", "d", "space"]
+
+// Accessing client data in triggers/scripts:
+client.self.x += client.controller.keys.d ? 5 : 0;
+client.self.x -= client.controller.keys.a ? 5 : 0;
+client.self.health = Math.max(0, client.self.health - damage);
+```
+
+## Lifecycle
+
+Clients go through the following lifecycle:
+1. **Connection**: Client connects to the workspace
+2. **Initialization**: Client data is initialized based on schema
+3. **Active**: Client can interact, send input, receive updates
+4. **Disconnection**: Client leaves the workspace
+5. **Cleanup**: Client data is removed from active sessions
 
 ## Best Practices
 
-- Initialize all client properties in Join
-- Clean up in Leave to prevent memory leaks
-- Use controller for game input
-- Keep client data minimal
-- Validate client input on the server
+- Define comprehensive schemas for all client data needs
+- Initialize all client properties with default values
+- Use controller to specify only the inputs your game needs
+- Keep client data minimal for network efficiency
+- Validate client input on the server side
+- Handle client disconnections gracefully
+- Use clear, descriptive property names in schemas
+- Document the purpose of each client property
+- Consider security when exposing client data
+- Use per-client states for computed client values
 

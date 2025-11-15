@@ -41,6 +41,7 @@ export const WorkspaceTriggerSchema = z.object({
 });
 
 export const WorkspaceReceiverSchema = z.object({
+    signalName: z.string().default(""),
     clientContext: z.object({
         name: z.string().default("Client"),
         type: z.literal("Client"), // Client type is fixed

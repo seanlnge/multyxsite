@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "~/app/components/ui/button";
-import { Pencil, Plus, Trash2, Settings } from "lucide-react";
+import { Plus, Trash2, Settings } from "lucide-react";
 import type { WorkspaceNode } from "~/app/edit/[id]/multyx/reducer/types";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "~/app/components/ui/accordion";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "~/app/components/ui/tabs";
@@ -15,6 +15,7 @@ import {
     DialogTrigger,
 } from "~/app/components/ui/dialog";
 // AlertDialog components are imported but not used
+import NodeNameEditor from "~/app/components/editor/nodenameeditor";
 import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
 import { useState, useEffect, useRef } from "react";
 import Editor, { type Monaco } from "@monaco-editor/react";
@@ -67,11 +68,6 @@ const INPUT_EVENTS = {
 
 export default function ClientModal({ node }: { node: WorkspaceNode<"client"> }) {
     const { state, editor } = useEditor();
-
-    // If the current node is not the node, return null
-    if(!state.currentNode || state.currentNode.nodeId != node.nodeId) return null;
-    
-    if (!node) return null;
     
     // Local state for adding new inputs
     const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -83,6 +79,9 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
     const [schemaCode, setSchemaCode] = useState<string>("");
     const monacoEditorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
     const modelRef = useRef<editor.ITextModel | null>(null);
+
+    // Update the theme when the user toggles dark mode
+    const darkMode = useDarkMode();
 
     // Initialize schema code when dialog opens and cleanup when it closes
     useEffect(() => {
@@ -101,8 +100,6 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
         }
     }, [isSchemaDialogOpen, node.node.schema]);
     
-    // Update the theme when the user toggles dark mode
-    const darkMode = useDarkMode();
     useEffect(() => {
         monacoEditorRef.current?.updateOptions({
             theme: darkMode ? "nightowl" : "vs"
@@ -119,6 +116,11 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
             monacoEditorRef.current = null;
         };
     }, []);
+
+    // If the current node is not the node, return null
+    if(!state.currentNode || state.currentNode.nodeId != node.nodeId) return null;
+    
+    if (!node) return null;
     
     const toggleInput = (input: string) => {
         setSelectedInputs(prev => 
@@ -193,9 +195,11 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
         <div className="flex flex-col h-full w-full gap-2 p-4">
             <div className="flex flex-row gap-2 items-center justify-between h-18">
                 <div className="flex flex-row gap-2 items-center">
-                    <span className="text-2xl font-semibold font-header">
-                        Client
-                    </span>
+                    <NodeNameEditor nodeId={node.nodeId} nodeName={node.nodeName}>
+                        <span className="text-2xl font-semibold font-header">
+                            {node.nodeName}
+                        </span>
+                    </NodeNameEditor>
                     <span className="text-gray-500 font-medium capitalize">Client</span>
                 </div>
             </div>

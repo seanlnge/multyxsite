@@ -2,10 +2,10 @@
 
 import { useState, useEffect } from "react";
 import Markdown from "~/app/documentation/markdown";
-import type { NodeType } from "../reducer/types";
+import type { WorkspaceNodeType } from "../reducer/types";
 
 interface DocumentationWidgetProps {
-    nodeType: NodeType;
+    nodeType: WorkspaceNodeType;
     onClose?: () => void;
 }
 

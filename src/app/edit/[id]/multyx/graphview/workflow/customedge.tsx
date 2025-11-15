@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useMemo, useState } from 'react';
-import { BaseEdge, EdgeProps, getBezierPath, EdgeLabelRenderer } from '@xyflow/react';
+import type { EdgeProps } from '@xyflow/react';
+import { BaseEdge, getBezierPath, EdgeLabelRenderer } from '@xyflow/react';
 import { Plus } from 'lucide-react';
 import { useEditor } from '../../reducer/provider';
 
@@ -58,7 +59,7 @@ export function CustomEdge({
                 id={id} 
                 path={edgePath} 
                 style={style}
-                markerEnd={markerEnd as any}
+                markerEnd={markerEnd}
             />
             {/* Invisible wider path for better hover detection */}
             <path

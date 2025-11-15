@@ -3,7 +3,7 @@
 import { Button } from "~/app/components/ui/button";
 import { Trash2 } from "lucide-react";
 import type { WorkspaceNode } from "~/app/edit/[id]/multyx/reducer/types";
-import { useState, useMemo } from "react";
+import { useMemo } from "react";
 import SingleLineCodeEditor from "~/app/components/editor/SingleLineCodeEditor";
 import {
     AlertDialog,

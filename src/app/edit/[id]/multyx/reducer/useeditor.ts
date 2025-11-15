@@ -1,5 +1,5 @@
 import { useReducer, useRef, useMemo, useEffect } from "react";
-import type { WorkspaceTrigger, WorkspaceReceiver } from "./types";
+import type { WorkspaceTrigger, WorkspaceReceiver, WorkspaceTriggerCondition } from "./types";
 
 import type {
     EditorAction, EditorState, EditorStateAPI,
@@ -143,6 +143,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             if (isWorkflowInitiatorNodeType(nodeToDelete.nodeType)) {
                 // Remove workflow from workflows
                 const { [nodeId]: _removed, ...remainingTabs } = state.tabs;
+                void _removed; // Mark as intentionally unused
                 updatedTabs = remainingTabs;
                 
                 // Remove from pinned workflows
@@ -244,7 +245,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 (node as WorkspaceNode<"switch">).node.cases.push(caseNode.nodeId);
             } else if(nodeType == "race") {
                 // Create race case with the initial function if provided
-                const initialFunction = config?.initialRaceFunction || "";
+                const initialFunction = config?.initialRaceFunction ?? "";
                 const caseNode = createRaceCaseNode(node.nodeId, initialFunction, false, state.gameId, "Race Case");
                 state.nodes[caseNode.nodeId] = caseNode;
                 (node as WorkspaceNode<"race">).node.cases.push(caseNode.nodeId);
@@ -253,11 +254,11 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             // Start building the updated nodes object
             const updatedNodes = { ...state.nodes, [node.nodeId]: node as WorkspaceNode };
             // If the new node contains an inline code object (e.g., script), create a WorkspaceCode entry
-            let updatedCodes = { ...state.codes } as Record<string, WorkspaceCode>;
+            const updatedCodes = { ...state.codes } as Record<string, WorkspaceCode>;
             const newCodeHashes = new Map(state.codeHashes);
-            const anyNode: any = node.node as any;
-            if (anyNode && typeof anyNode === 'object' && 'code' in anyNode && anyNode.code?.uuid) {
-                const codeUuid: string = anyNode.code.uuid;
+
+            const codes = GetAllCodes(node);
+            codes.forEach(codeUuid => {
                 if (!updatedCodes[codeUuid]) {
                     updatedCodes[codeUuid] = {
                         code: "// Script: " + node.nodeName + "\n\n",
@@ -274,7 +275,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                     // Initialize code hash as empty string for new code so it gets marked as changed
                     newCodeHashes.set(codeUuid, "");
                 }
-            }
+            });
 
             // If insertBetween is specified, insert the node between source and target
             if(insertBetween) {
@@ -297,9 +298,9 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 const updatedNewNode = { ...node };
                 // For sequential nodes, add to the then array; for others, set as a string
                 if (isNodeType(updatedNewNode, "sequential")) {
-                    (updatedNewNode.node as any).then = [targetId];
+                    updatedNewNode.node.then = [targetId];
                 } else {
-                    (updatedNewNode.node as Object & { then: string }).then = targetId;
+                    (updatedNewNode.node as object & { then: string }).then = targetId;
                 }
                 updatedNodes[node.nodeId] = updatedNewNode as WorkspaceNode;
                 
@@ -358,7 +359,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                         };
                     } else {
                         updatedFromNode.node = { ...updatedFromNode.node };
-                        // @ts-ignore @ts-expect-error
+                        // @ts-expect-error - Dynamic node type handling
                         updatedFromNode.node.then = node.nodeId;
                         
                     }
@@ -440,7 +441,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                         };
                     } else {
                         updatedFromNode.node = { ...updatedFromNode.node };
-                        // @ts-ignore @ts-expect-error
+                        // @ts-expect-error - Dynamic node type handling
                         updatedFromNode.node.then = node.nodeId;
                         
                     }
@@ -511,7 +512,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             }
             
             const parentNode = state.nodes[parentDisplayId];
-            if (!parentNode || parentNode.nodeType !== "display") {
+            if (!parentNode || !isNodeType(parentNode, "display")) {
                 return { ...state, error: "Invalid parent display node" };
             }
             
@@ -523,7 +524,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 ...parentNode,
                 node: {
                     ...parentNode.node,
-                    children: [...(parentNode.node as any).children, node.nodeId]
+                    children: [...parentNode.node.children, node.nodeId]
                 }
             };
             updatedNodes[parentDisplayId] = updatedParentNode as WorkspaceNode;
@@ -568,18 +569,97 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
 
             // Find the node that owns this code
             const ownerNode = Object.values(state.nodes).find(node => {
-                if ('node' in node && node.node && typeof node.node === 'object' && 'code' in node.node) {
-                    const nodeCode = (node.node as any).code;
-                    return nodeCode && nodeCode.uuid === codeUuid;
+                // Check function, state, and script nodes
+                if (isNodeType(node, "function") || isNodeType(node, "state") || isNodeType(node, "script")) {
+                    return node.node.code.uuid === codeUuid;
                 }
+                
+                // Check display node actions (initialize, update, and custom actions)
+                if (isDisplayNodeType(node.nodeType)) {
+                    const displayNode = node as WorkspaceNode<DisplayNodeType>;
+                    const nodeData = displayNode.node;
+                    
+                    // Check initialize
+                    if (nodeData.initialize?.uuid === codeUuid) {
+                        return true;
+                    }
+                    
+                    // Check update
+                    if (nodeData.update?.uuid === codeUuid) {
+                        return true;
+                    }
+                    
+                    // Check actions
+                    const actions = nodeData.actions;
+                    if (actions) {
+                        for (const action of Object.values(actions)) {
+                            if (action && action.uuid === codeUuid) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+                
                 return false;
             });
 
             return { 
                 ...state, 
                 activeComponentId: codeUuid,
-                currentNode: ownerNode || state.currentNode
+                currentNode: ownerNode ?? state.currentNode
             };
+        }
+        
+        case "updateCodeReferences": {
+            const { codeUuid, references } = action.payload;
+            
+            // Update the code object in state
+            const stateCode = state.codes[codeUuid];
+            if (stateCode) {
+                stateCode.references = references;
+            }
+            
+            // Find the node that owns this code and update its code object's references
+            for (const node of Object.values(state.nodes)) {
+                // Check function, state, and script nodes
+                if (isNodeType(node, "function") || isNodeType(node, "state") || isNodeType(node, "script")) {
+                    if (node.node.code.uuid === codeUuid) {
+                        node.node.code.references = references;
+                        break;
+                    }
+                }
+                
+                // Check display node actions (initialize, update, and custom actions)
+                if (isDisplayNodeType(node.nodeType)) {
+                    const displayNode = node as WorkspaceNode<DisplayNodeType>;
+                    const nodeData = displayNode.node;
+                    
+                    // Check initialize
+                    if (nodeData.initialize?.uuid === codeUuid) {
+                        nodeData.initialize.references = references;
+                        break;
+                    }
+                    
+                    // Check update
+                    if (nodeData.update?.uuid === codeUuid) {
+                        nodeData.update.references = references;
+                        break;
+                    }
+                    
+                    // Check actions
+                    const actions = nodeData.actions;
+                    if (actions) {
+                        for (const action of Object.values(actions)) {
+                            if (action && action.uuid === codeUuid) {
+                                action.references = references;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            
+            return state;
         }
         
         case "closeNode": {
@@ -700,7 +780,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             }
             
             // Check if the condition tree now references a client node
-            const hasClientReference = (cond: any): boolean => {
+            const hasClientReference = (cond: WorkspaceTriggerCondition | null): boolean => {
                 if (!cond) return false;
                 if (cond.uuid === "client") return true;
                 return hasClientReference(cond.and) || hasClientReference(cond.or);
@@ -957,18 +1037,19 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             if (!toUpdate) return state;
 
             // Copy all leaf properties from node to toUpdate
-            function recurseUpdate(into: Record<string, any>, from: Record<string, any>) {
+            type RecursiveRecord = { [key: string]: RecursiveRecord | string | number | boolean | undefined };
+            function recurseUpdate(into: RecursiveRecord, from: RecursiveRecord) {
                 for(const key in from) {
                     if(typeof from[key] === "object" && from[key] !== null && from[key] !== undefined) {
-                        if(!into[key]) into[key] = {};
-                        recurseUpdate(into[key], from[key]);
+                        into[key] ??= {};
+                        recurseUpdate(into[key] as RecursiveRecord, from[key]);
                     } else if(Object.prototype.hasOwnProperty.call(from, key)) {
                         // Update the property even if it's undefined (for deletions)
                         into[key] = from[key];
                     }
                 }
             }
-            recurseUpdate(toUpdate, node);
+            recurseUpdate(toUpdate as RecursiveRecord, node as RecursiveRecord);
             
             return { ...state };
         }
@@ -1033,7 +1114,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             const defaultCode = `// ${node.nodeName}.${lifecycle}\n// Add your ${lifecycle} logic here\n\n`;
             const codeEntry: WorkspaceCode = {
                 code: defaultCode,
-                initialCode: defaultCode,
+                initialCode: "",
                 url: "",
                 uuid: codeUuid,
                 fromNode: nodeId,
@@ -1113,11 +1194,13 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
         
         case "createCaseNode": {
             const { parentNodeId, nodeType, caseData } = action.payload;
+            if(!caseData?.functionUuid && !caseData?.caseValue) return state;
+
             const parentNode = state.nodes[parentNodeId];
-            if (!parentNode) return state;
+            if (!parentNode || !isNodeType(parentNode, "race") && !isNodeType(parentNode, "switch")) return state;
             
             // Auto-generate node name based on type and existing count
-            const existingCases = (parentNode.node as any).cases || [];
+            const existingCases = parentNode.node.cases || [];
             const existingCount = existingCases.length;
             const nodeName = nodeType === "raceCase" 
                 ? `RaceCase${existingCount + 1}`
@@ -1125,15 +1208,15 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             
             // Create the case node
             const caseNode = nodeType === "raceCase" 
-                ? createRaceCaseNode(parentNodeId, caseData?.functionUuid || "", caseData?.isDefault ?? false, state.gameId, nodeName)
-                : createSwitchCaseNode(parentNodeId, caseData?.caseValue, caseData?.isDefault ?? false, state.gameId, nodeName);
+                ? createRaceCaseNode(parentNodeId, caseData?.functionUuid ?? "", caseData?.isDefault ?? false, state.gameId, nodeName)
+                : createSwitchCaseNode(parentNodeId, caseData?.caseValue ?? undefined, caseData?.isDefault ?? false, state.gameId, nodeName);
             
             // Update parent's cases array
             const updatedParentNode = {
                 ...parentNode,
                 node: {
                     ...parentNode.node,
-                    cases: [...(parentNode.node as any).cases, caseNode.nodeId]
+                    cases: [...parentNode.node.cases, caseNode.nodeId]
                 }
             };
             
@@ -1150,10 +1233,10 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
         case "removeCaseNode": {
             const { caseNodeId, parentNodeId } = action.payload;
             const parentNode = state.nodes[parentNodeId];
-            if (!parentNode) return state;
+            if (!parentNode || !isNodeType(parentNode, "race") && !isNodeType(parentNode, "switch")) return state;
             
             // Remove case from parent's cases array
-            const updatedCases = (parentNode.node as any).cases.filter((id: string) => id !== caseNodeId);
+            const updatedCases = parentNode.node.cases.filter((id: string) => id !== caseNodeId);
             const updatedParentNode = {
                 ...parentNode,
                 node: {
@@ -1163,7 +1246,8 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             };
             
             // Remove case node from nodes
-            const { [caseNodeId]: removed, ...remainingNodes } = state.nodes;
+            const { [caseNodeId]: _removed, ...remainingNodes } = state.nodes;
+            void _removed; // Mark as intentionally unused
             
             // Track deletion
             const nodeDeletions = new Set(state.nodeDeletions);
@@ -1204,7 +1288,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                         node: {
                             ...childNode.node,
                             position: {
-                                ...(childNode.node as any).position,
+                                ...childNode.node.position,
                                 zIndex: index
                             }
                         }
@@ -1340,7 +1424,7 @@ export function useEditorState(
             dispatch({ type: "removeNodeFromWorkflow", payload: { initiatorId, nodeId } }),
         
         // Case node management actions
-        createCaseNode: (parentNodeId: string, nodeType: "raceCase" | "switchCase", caseData?: any) =>
+        createCaseNode: (parentNodeId: string, nodeType: "raceCase" | "switchCase", caseData?: { functionUuid?: string; caseValue?: string; isDefault?: boolean }) =>
             dispatch({ type: "createCaseNode", payload: { parentNodeId, nodeType, caseData } }),
         removeCaseNode: (caseNodeId: string, parentNodeId: string) =>
             dispatch({ type: "removeCaseNode", payload: { caseNodeId, parentNodeId } }),
@@ -1379,6 +1463,8 @@ export function useEditorState(
             }
         },
         openCode: (codeUuid: string) => dispatch({ type: "openCode", payload: codeUuid }),
+        updateCodeReferences: (codeUuid: string, references: string[]) =>
+            dispatch({ type: "updateCodeReferences", payload: { codeUuid, references } }),
         addDisplayAction: (nodeId: string, actionName: string, openEditor?: boolean) =>
             dispatch({ type: "addDisplayAction", payload: { nodeId, actionName, openEditor } }),
         addDisplayLifecycle: (nodeId: string, lifecycle: "initialize" | "update", openEditor?: boolean) =>

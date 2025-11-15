@@ -1,12 +1,10 @@
 "use client";
 
-import { memo, useMemo, useState } from 'react';
+import { memo, useMemo, useState, useCallback } from 'react';
 import { Handle, Position } from '@xyflow/react';
-import { Plus } from "lucide-react";
 import type { WorkspaceNode } from "../../reducer/types";
-import { TypeToBgColor, TypeToBorderColor } from "../../utils";
+import { TypeToBgColor, TypeToBorderColor, capitalize } from "../../utils";
 import { useEditor } from '../../reducer/provider';
-import { capitalize } from '../../utils';
 import { NODE_INFO } from "../../nodes/nodeInfo";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/app/components/ui/tooltip";
 
@@ -25,6 +23,13 @@ interface ParsedCondition {
     connector: 'and' | 'or' | null;
 }
 
+interface ConditionNode {
+    uuid: string;
+    state?: string;
+    and?: ConditionNode;
+    or?: ConditionNode;
+}
+
 function TriggerNode({ data }: { data: TriggerNodeData }) {
     const { node, onNodeClick, openCreateMenu } = data;
     const { state } = useEditor();
@@ -36,25 +41,32 @@ function TriggerNode({ data }: { data: TriggerNodeData }) {
     const isOrphaned = !triggerNode.then;
     
     // Parse condition tree recursively
-    const parseConditionTree = (condition: any): ParsedCondition[] => {
+    const parseConditionTree = useCallback((condition: ConditionNode | null | undefined): ParsedCondition[] => {
         if (!condition) return [];
         
         const result: ParsedCondition[] = [];
         
-        const parseCondition = (cond: any, connector: 'and' | 'or' | null = null) => {
+        const parseCondition = (cond: ConditionNode | null | undefined, connector: 'and' | 'or' | null = null) => {
             if (!cond) return;
             
             // Get node name
             let nodeName = "Unknown";
             let nodeType = "Unknown";
-            const node = state.nodes[cond.uuid];
-            if(node) {
-                nodeName = node.nodeName;
-                nodeType = node.nodeType;
+            
+            // Handle special "multyx" case
+            if (cond.uuid === "multyx") {
+                nodeName = "Multyx";
+                nodeType = "multyx";
+            } else {
+                const node = state.nodes[cond.uuid];
+                if(node) {
+                    nodeName = node.nodeName;
+                    nodeType = node.nodeType;
+                }
             }
             
             // Get event name
-            const event = cond.state || "Unknown";
+            const event = cond.state ?? "Unknown";
             
             result.push({ nodeName, nodeType, event, connector });
             
@@ -71,9 +83,9 @@ function TriggerNode({ data }: { data: TriggerNodeData }) {
         
         parseCondition(condition);
         return result;
-    };
+    }, [state.nodes]);
     
-    const conditions = useMemo(() => parseConditionTree(triggerNode.condition), [triggerNode.condition]);
+    const conditions = useMemo(() => parseConditionTree(triggerNode.condition as ConditionNode | null | undefined), [triggerNode.condition, parseConditionTree]);
 
     const firstCondition = conditions[0] ?? { nodeName: "Unknown", nodeType: "Unknown", event: "Unknown", connector: null };
     
@@ -91,7 +103,7 @@ function TriggerNode({ data }: { data: TriggerNodeData }) {
                 <div className={`min-w-14 flex items-center justify-center cursor-pointer transition-all hover:shadow-xl ${TypeToBgColor("Trigger")} ${TypeToBorderColor("Trigger")}`}>
                     {(() => {
                         const Icon = NODE_INFO.trigger.icon;
-                        return <Icon className={`w-5 h-5 ${NODE_INFO.trigger.iconColor || ""}`} />;
+                        return <Icon className={`w-5 h-5 ${NODE_INFO.trigger.iconColor ?? ""}`} />;
                     })()}
                 </div>
                 
@@ -99,7 +111,11 @@ function TriggerNode({ data }: { data: TriggerNodeData }) {
                 {conditions.length > 0 && (
                     <div className="flex items-center px-2 bg-fuchsia-500/10 flex-1 gap-2 overflow-hidden">
                         <div className="flex items-center gap-1">
-                            <span className={`text-[10px] px-1.5 py-0.5 rounded-sm border ${TypeToBorderColor(capitalize(firstCondition.nodeType))} ${TypeToBgColor(capitalize(firstCondition.nodeType))} text-black/80 dark:text-white/90 truncate`}>
+                            <span className={`text-[10px] px-1.5 py-0.5 rounded-sm border ${
+                                firstCondition.nodeType === "multyx" 
+                                    ? "border-purple-500 bg-purple-500/50" 
+                                    : `${TypeToBorderColor(capitalize(firstCondition.nodeType))} ${TypeToBgColor(capitalize(firstCondition.nodeType))}`
+                            } text-black/80 dark:text-white/90 truncate`}>
                                 {firstCondition.nodeName} → {firstCondition.event}
                             </span>
                             {conditions.length > 1 && (

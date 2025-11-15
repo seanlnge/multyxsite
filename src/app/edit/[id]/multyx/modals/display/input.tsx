@@ -11,7 +11,7 @@ import { Checkbox } from "~/app/components/ui/checkbox";
 export default function InputModal({ node }: { node: WorkspaceNode<"input"> }) {
     const { editor } = useEditor();
 
-    const updateInputProperty = (field: string, value: any) => {
+    const updateInputProperty = (field: string, value: string | number | boolean | undefined) => {
         editor.updateNode(node.nodeId, {
             node: {
                 [field]: value
@@ -53,7 +53,7 @@ export default function InputModal({ node }: { node: WorkspaceNode<"input"> }) {
                         <span className="text-sm font-medium">Placeholder</span>
                         <Input
                             type="text"
-                            value={node.node.placeholder ?? ''}
+                            value={String(node.node.placeholder ?? '')}
                             onChange={(e) => updateInputProperty('placeholder', e.target.value)}
                             className="w-[180px]"
                         />
@@ -62,7 +62,7 @@ export default function InputModal({ node }: { node: WorkspaceNode<"input"> }) {
                         <span className="text-sm font-medium">Value</span>
                         <Input
                             type="text"
-                            value={node.node.value ?? ''}
+                            value={String(node.node.value ?? '')}
                             onChange={(e) => updateInputProperty('value', e.target.value)}
                             className="w-[180px]"
                         />
