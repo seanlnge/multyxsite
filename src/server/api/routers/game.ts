@@ -13,7 +13,7 @@ import { TRPCError } from "@trpc/server";
 import { aws } from "~/server/aws";
 import { TRPCClientError } from "@trpc/client";
 import { getTableColumns } from "drizzle-orm";
-import { Templates, GenerateTemplate } from "~/server/workspace/templates";
+import { GenerateTemplate, TemplateNames } from "~/server/workspace/templates";
 import { CheckDeployFlowStatus } from "~/server/aws/sfn";
 
 export const gameRouter = createTRPCRouter({
@@ -200,7 +200,7 @@ export const gameRouter = createTRPCRouter({
             name: z.string().max(64),
             tagline: z.string().max(256).optional(),
             description: z.string().max(4096).optional(),
-            template: z.enum(Object.keys(Templates) as [keyof typeof Templates]).default("basic")
+            template: z.enum(TemplateNames).default("shooter")
         }))
         .mutation(async ({ ctx, input }) => {
             const user = ctx.session.user;
@@ -233,11 +233,11 @@ export const gameRouter = createTRPCRouter({
                 gameId,
                 createdById: user.id,
                 ide: "multyx",
-                codes: Object.keys(template.codes)
+                codes: Array.from(template.codes.values())
             });
 
-            // Store template code into to s3
-            await aws.s3.StoreTemplateCode(gameId, template.codes);
+            // Copy template code into new game
+            await aws.s3.CopyTemplateCode(template.templateGameId, gameId, template.codes);
 
             // Store nodes to db
             await ctx.db.insert(workspaceNodes).values(template.nodes);

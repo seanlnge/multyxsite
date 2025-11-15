@@ -81,21 +81,22 @@ export async function DeleteClientFiles(gameId: number, version: string) {
 }
 
 /**
- * Store a template in an S3 bucket
- * @param gameId Game ID
- * @param code Code object
+ * Copy template code from one game to another
+ * @param copyGameId Game ID to copy from
+ * @param newGameId Game ID to copy to
+ * @param codes Map of old code IDs to new code IDs
  */
-export async function StoreTemplateCode(gameId: number, code: Record<string, string>) {
-    const workspacePrefix = `workspace/${gameId}/0/backend/`;
+export async function CopyTemplateCode(copyGameId: number, newGameId: number, codes: Map<string, string>) {
+    const oldPrefix = `workspace/${copyGameId}/0/backend/`;
+    const newPrefix = `workspace/${newGameId}/0/backend/`;
 
-    await Promise.all(Object.entries(code).map(async ([key, value]) => {
-        if(!value) return Promise.resolve();
+    await Promise.all(Array.from(codes.entries()).map(async ([oldId, newId]) => {
+        if(!oldId || !newId) return Promise.resolve();
 
-        return await s3Client.send(new PutObjectCommand({
+        return await s3Client.send(new CopyObjectCommand({
             Bucket: env.S3_BUCKET,
-            Key: workspacePrefix + key,
-            Body: value,
-            ContentType: "application/x-typescript"
+            CopySource: `${env.S3_BUCKET}/${oldPrefix}${oldId}`,
+            Key: newPrefix + newId,
         }));
     }));
 }

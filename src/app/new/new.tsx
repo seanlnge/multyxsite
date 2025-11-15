@@ -19,7 +19,7 @@ interface GameState {
     tagline: string;
     description: string;
     ideChoice: 'multyx';
-    template: string;
+    template: Template;
 }
 
 // Define action types
@@ -27,7 +27,7 @@ type GameAction =
     | { type: 'SET_NAME'; payload: string }
     | { type: 'SET_TAGLINE'; payload: string }
     | { type: 'SET_DESCRIPTION'; payload: string }
-    | { type: 'SET_TEMPLATE'; payload: string };
+    | { type: 'SET_TEMPLATE'; payload: Template };
 
 // Initial state
 const initialState: GameState = {
@@ -35,7 +35,7 @@ const initialState: GameState = {
     tagline: "",
     description: "",
     ideChoice: 'multyx',
-    template: "basic"
+    template: "shooter" as Template
 };
 
 // Reducer function
@@ -106,14 +106,13 @@ function MultyxIDEStep({ dispatch }: { state: GameState; dispatch: React.Dispatc
                 <div className="space-y-6">
                     <div>
                         <p className="mb-2">What template would you like to use?</p>
-                        <Select onValueChange={(value) => dispatch({ type: 'SET_TEMPLATE', payload: value })}>
-                            <SelectTrigger defaultValue="basic">
-                                <SelectValue placeholder="Basic" />
+                        <Select onValueChange={(value) => dispatch({ type: 'SET_TEMPLATE', payload: value as Template })}>
+                            <SelectTrigger defaultValue="shooter">
+                                <SelectValue placeholder="Shooter" />
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="empty">Empty</SelectItem>
-                                <SelectItem value="basic">Basic</SelectItem>
-                                <SelectItem value="blackjack">Blackjack</SelectItem>
+                                <SelectItem value="shooter">Shooter</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
@@ -197,7 +196,7 @@ function NewGamePage() {
                     name: state.name,
                     tagline: state.tagline,
                     description: state.description,
-                    template: state.template as Template
+                    template: state.template
                 });
             }
         }
