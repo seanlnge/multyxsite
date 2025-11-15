@@ -42,7 +42,7 @@ function ReceiverNode({ data }: NodeProps) {
                         <div className={`min-w-14 flex items-center justify-center cursor-pointer transition-all hover:shadow-xl ${TypeToBgColor("Receiver")} ${TypeToBorderColor("Receiver")}`}>
                             {(() => {
                                 const Icon = NODE_INFO.receiver.icon;
-                                return <Icon className={`w-5 h-5 ${NODE_INFO.receiver.iconColor || ""}`} />;
+                                return <Icon className={`w-5 h-5 ${NODE_INFO.receiver.iconColor ?? ""}`} />;
                             })()}
                         </div>
                         

@@ -138,14 +138,6 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
         setStep(2);
     };
 
-    const needsConfigStep = () => {
-        if (!selection) return false;
-        if (selection.type === "workflow") {
-            const nodeType = selection.nodeType;
-            return nodeType === "call" || nodeType === "loop" || nodeType === "if" || nodeType === "director";
-        }
-        return true; // Basis nodes always need action selection
-    };
 
     const needsContextStep = () => {
         if (!selection) return false;
@@ -190,7 +182,7 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
         if (step === 2 && needsContextStep()) {
             setStep(3);
         } else {
-            handleCreate();
+            void handleCreate();
         }
     };
 
@@ -216,6 +208,8 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
                 config.functionUuid = functionUuid;
                 if (contextEnabled && contextName && contextType) {
                     config.context = { name: contextName, type: contextType };
+                } else if (!contextEnabled) {
+                    config.context = undefined;
                 }
             } else if (nodeType === "loop") {
                 config.iterableExpression = iterableExpression;
@@ -242,6 +236,8 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
             } else if (nodeType === "script") {
                 if (contextEnabled && contextName && contextType) {
                     config.context = { name: contextName, type: contextType };
+                } else if (!contextEnabled) {
+                    config.context = undefined;
                 }
             } else if (nodeType === "race") {
                 if (contextName && contextType) {
@@ -291,6 +287,8 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
             const actionConfig: ActionNodeConfig = {};
             if (contextEnabled && contextName && contextType) {
                 actionConfig.context = { name: contextName, type: contextType };
+            } else if (!contextEnabled) {
+                actionConfig.context = undefined;
             }
 
             // Special handling for function and display
@@ -300,6 +298,8 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
                 };
                 if (contextEnabled && contextName && contextType) {
                     config.context = { name: contextName, type: contextType };
+                } else if (!contextEnabled) {
+                    config.context = undefined;
                 }
                 editor.createWorkflowNode("call", undefined, initiatorId, sourceNodeId, undefined, config);
             } else if (selection.basisType === "display" as BasisNodeType && selectedActionType === "Director") {
@@ -695,7 +695,7 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
                                                     : "border-gray-300 dark:border-gray-700 hover:border-m-primary/50 dark:hover:border-m-primary/50 bg-white dark:bg-gray-800"
                                             }`}
                                         >
-                                            <div className="font-medium text-gray-900 dark:text-gray-100">{ACTION_LABELS[action] || action}</div>
+                                            <div className="font-medium text-gray-900 dark:text-gray-100">{ACTION_LABELS[action] ?? action}</div>
                                         </button>
                                     ))}
                                 </div>

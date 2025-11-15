@@ -37,7 +37,7 @@ export function TypeToBorderColor(type: string) {
     
     const nodeType = type.toLowerCase();
     if (isBasisNodeType(nodeType) || isWorkflowNodeType(nodeType) || isDisplayNodeType(nodeType)) {
-        return getNodeBorderColor(nodeType as WorkspaceNodeType);
+        return getNodeBorderColor(nodeType);
     }
     
     return "border-m-black dark:border-m-white";
@@ -51,7 +51,7 @@ export function TypeToBgColor(type: string) {
     // Map to NodeType if possible
     const nodeType = type.toLowerCase();
     if (isBasisNodeType(nodeType) || isWorkflowNodeType(nodeType) || isDisplayNodeType(nodeType)) {
-        return getNodeBgColor(nodeType as WorkspaceNodeType);
+        return getNodeBgColor(nodeType);
     }
     
     return "bg-m-black dark:bg-m-white";
@@ -64,7 +64,7 @@ export function TypeToTextColor(type: string) {
     
     const nodeType = type.toLowerCase();
     if (isBasisNodeType(nodeType) || isWorkflowNodeType(nodeType) || isDisplayNodeType(nodeType)) {
-        return getNodeTextColor(nodeType as WorkspaceNodeType);
+        return getNodeTextColor(nodeType);
     }
     
     return "text-m-black dark:text-m-white";

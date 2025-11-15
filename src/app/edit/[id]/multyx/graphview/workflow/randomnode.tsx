@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Handle, Position } from "@xyflow/react";
-import { WorkspaceNode } from "../../reducer/types";
+import type { WorkspaceNode } from "../../reducer/types";
 import { TypeToBgColor, TypeToBorderColor } from "../../utils";
 import { NODE_INFO } from "../../nodes/nodeInfo";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/app/components/ui/tooltip";
@@ -37,7 +37,7 @@ export default function RandomNode({ data }: { data: RandomNodeData }) {
                             <div className={`w-14 flex items-center justify-center cursor-pointer transition-all hover:shadow-xl ${TypeToBgColor("Random")} ${TypeToBorderColor("Random")}`}>
                                 {(() => {
                                     const Icon = NODE_INFO.random.icon;
-                                    return <Icon className={`w-5 h-5 ${NODE_INFO.random.iconColor || ""}`} />;
+                                    return <Icon className={`w-5 h-5 ${NODE_INFO.random.iconColor ?? ""}`} />;
                                 })()}
                             </div>
                             

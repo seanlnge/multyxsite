@@ -17,7 +17,6 @@ function LoopNode({ data }: { data: LoopNodeData }) {
     const { node, onNodeClick, openCreateMenu } = data;
     const loop = node.node;
     const expr = useMemo(() => loop.iterableExpression || "", [loop.iterableExpression]);
-    const ctx = useMemo(() => loop.context, [loop.context]);
     const [isNodeHovered, setIsNodeHovered] = useState(false);
     const [isPlusButtonHovered, setIsPlusButtonHovered] = useState(false);
 
@@ -34,7 +33,7 @@ function LoopNode({ data }: { data: LoopNodeData }) {
                             <div className={`min-w-14 flex items-center justify-center ${TypeToBgColor("Loop")} ${TypeToBorderColor("Loop")}`}>
                                 {(() => {
                                     const Icon = NODE_INFO.loop.icon;
-                                    return <Icon className={`w-5 h-5 ${NODE_INFO.loop.iconColor || ""}`} />;
+                                    return <Icon className={`w-5 h-5 ${NODE_INFO.loop.iconColor ?? ""}`} />;
                                 })()}
                             </div>
                             <div className="flex items-center px-2 bg-orange-500/10 flex-1 gap-2 overflow-hidden">

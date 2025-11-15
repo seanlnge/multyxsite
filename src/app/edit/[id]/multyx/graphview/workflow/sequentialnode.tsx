@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Handle, Position } from "@xyflow/react";
-import { WorkspaceNode } from "../../reducer/types";
+import type { WorkspaceNode } from "../../reducer/types";
 import { TypeToBgColor, TypeToBorderColor } from "../../utils";
 import { NODE_INFO } from "../../nodes/nodeInfo";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/app/components/ui/tooltip";
@@ -15,7 +15,6 @@ interface SequentialNodeData {
 
 export default function SequentialNode({ data }: { data: SequentialNodeData }) {
     const { node, onNodeClick, openCreateMenu } = data;
-    const sequentialNode = node.node;
     const [isNodeHovered, setIsNodeHovered] = useState(false);
     const [isPlusButtonHovered, setIsPlusButtonHovered] = useState(false);
 
@@ -37,7 +36,7 @@ export default function SequentialNode({ data }: { data: SequentialNodeData }) {
                             <div className={`w-14 flex items-center justify-center cursor-pointer transition-all hover:shadow-xl rounded-l-md ${TypeToBgColor("Sequential")} ${TypeToBorderColor("Sequential")}`}>
                                 {(() => {
                                     const Icon = NODE_INFO.sequential.icon;
-                                    return <Icon className={`w-5 h-5 ${NODE_INFO.sequential.iconColor || ""}`} />;
+                                    return <Icon className={`w-5 h-5 ${NODE_INFO.sequential.iconColor ?? ""}`} />;
                                 })()}
                             </div>
                             

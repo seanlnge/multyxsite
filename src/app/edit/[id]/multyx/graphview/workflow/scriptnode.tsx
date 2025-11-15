@@ -2,7 +2,6 @@
 
 import { memo, useState } from "react";
 import { Handle, Position } from '@xyflow/react';
-import type { NodeProps } from '@xyflow/react';
 import type { WorkspaceNode } from "../../reducer/types";
 import { TypeToBgColor, TypeToBorderColor } from "../../utils";
 import { NODE_INFO } from "../../nodes/nodeInfo";
@@ -38,7 +37,7 @@ function ScriptNode({ data }: { data: ScriptNodeData }) {
                         <div className={`min-w-14 flex items-center justify-center ${TypeToBgColor("Script")} ${TypeToBorderColor("Script")}`}>
                             {(() => {
                                 const Icon = NODE_INFO.script.icon;
-                                return <Icon className={`w-5 h-5 ${NODE_INFO.script.iconColor || ""}`} />;
+                                return <Icon className={`w-5 h-5 ${NODE_INFO.script.iconColor ?? ""}`} />;
                             })()}
                         </div>
                         {/* Right transparent content */}

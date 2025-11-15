@@ -1,7 +1,7 @@
 "use client";
 
 import { useEditor } from "../../reducer/provider";
-import { isDisplayNodeType } from "../../utils";
+import { isDisplayNodeType, isNodeType } from "../../utils";
 import { getNodeHexColor } from "../../nodes/nodeInfo";
 import type { WorkspaceNode, DisplayNodeType } from "../../reducer/types";
 import { useState, useMemo, useRef, useEffect } from "react";
@@ -15,7 +15,8 @@ function parsePositionValue(value: string | number): { number: number; unit: 'px
         return { number: value, unit: 'px' };
     }
     
-    const match = value.match(/^(-?\d+(?:\.\d+)?)(px|%)$/);
+    const regex = /^(-?\d+(?:\.\d+)?)(px|%)$/;
+    const match = regex.exec(value);
     if (!match) return { number: 0, unit: 'px' };
     return {
         number: parseFloat(match[1]!),
@@ -101,8 +102,8 @@ interface DisplayNodeProps {
 }
 
 function DisplayNodeComponent({ node, parentWidth, parentHeight, allNodes, onNodeClick }: DisplayNodeProps) {
-    const position = node.node.position as any;
-    const style = node.node.style as any;
+    const position = node.node.position;
+    const style = node.node.style;
     
     const { left, top, width, height } = calculatePosition(
         position.anchor,
@@ -115,12 +116,12 @@ function DisplayNodeComponent({ node, parentWidth, parentHeight, allNodes, onNod
     );
 
     const borderColor = getNodeHexColor(node.nodeType);
-    const borderRadius = style.border?.radius || "0px";
+    const borderRadius = style?.border?.radius ?? "0px";
     
     // Get background color and opacity
-    const bgColor = style.background?.color || 'transparent';
-    const bgOpacity = style.background?.opacity !== undefined ? style.background.opacity : 1;
-    const nodeOpacity = style.opacity !== undefined ? style.opacity : 1;
+    const bgColor = style?.background?.color ?? 'transparent';
+    const bgOpacity = style?.background?.opacity ?? 1;
+    const nodeOpacity = style?.opacity ?? 1;
     const finalOpacity = bgOpacity * nodeOpacity;
     
     // Convert hex color to rgba if needed
@@ -148,41 +149,50 @@ function DisplayNodeComponent({ node, parentWidth, parentHeight, allNodes, onNod
 
     // Find direct children of this node
     const children = allNodes.filter((n) => {
-        const nPos = n.node.position as any;
-        return nPos.parent === node.nodeId;
+        const nPos = n.node.position;
+        return nPos?.parent === node.nodeId;
     });
 
     // Check if this is a text node and get text content
-    const isTextNode = node.nodeType === "text";
-    const textContent = isTextNode ? (node.node as any).text : "";
-    const textStyle = isTextNode ? style.text : null;
+    const isTextNode = isNodeType(node, "text");
+    const textContent = isTextNode ? node.node.text : "";
+    
+    // Get text style safely
+    const textStyleRaw = style && 'text' in style ? style.text : undefined;
 
     // Build text styles for text nodes
     const textStyles: React.CSSProperties = {};
-    if (textStyle) {
-        if (textStyle.color) textStyles.color = textStyle.color;
-        if (textStyle.size) {
-            const sizeMatch = textStyle.size.match(/^(\d+(?:\.\d+)?)(px|%)$/);
+    if (textStyleRaw) {
+        if ('color' in textStyleRaw && textStyleRaw.color) textStyles.color = textStyleRaw.color;
+        if ('size' in textStyleRaw && textStyleRaw.size) {
+            const sizeRegex = /^(\d+(?:\.\d+)?)(px|%)$/;
+            const sizeMatch = sizeRegex.exec(String(textStyleRaw.size));
             if (sizeMatch) {
-                textStyles.fontSize = textStyle.size;
+                textStyles.fontSize = String(textStyleRaw.size);
             }
         }
-        if (textStyle.weight) textStyles.fontWeight = textStyle.weight;
-        if (textStyle.family) textStyles.fontFamily = textStyle.family;
+        if ('weight' in textStyleRaw && textStyleRaw.weight && typeof textStyleRaw.weight === 'string') {
+            textStyles.fontWeight = textStyleRaw.weight;
+        } else if ('weight' in textStyleRaw && textStyleRaw.weight && typeof textStyleRaw.weight === 'number') {
+            textStyles.fontWeight = textStyleRaw.weight;
+        }
+        if ('family' in textStyleRaw && textStyleRaw.family && typeof textStyleRaw.family === 'string') {
+            textStyles.fontFamily = textStyleRaw.family;
+        }
         // Note: textAlign is handled separately in the span element
-        if (textStyle.decoration && textStyle.decoration !== 'none') {
-            textStyles.textDecoration = textStyle.decoration;
+        if ('decoration' in textStyleRaw && textStyleRaw.decoration && typeof textStyleRaw.decoration === 'string' && textStyleRaw.decoration !== 'none') {
+            textStyles.textDecoration = textStyleRaw.decoration;
         }
-        if (textStyle.transform && textStyle.transform !== 'none') {
-            textStyles.textTransform = textStyle.transform;
+        if ('transform' in textStyleRaw && textStyleRaw.transform && typeof textStyleRaw.transform === 'string' && textStyleRaw.transform !== 'none') {
+            textStyles.textTransform = textStyleRaw.transform as React.CSSProperties['textTransform'];
         }
-        if (textStyle.overflow === 'ellipsis') {
+        if ('overflow' in textStyleRaw && textStyleRaw.overflow === 'ellipsis') {
             textStyles.overflow = 'hidden';
             textStyles.textOverflow = 'ellipsis';
             textStyles.whiteSpace = 'nowrap';
-        } else if (textStyle.wrap === 'nowrap') {
+        } else if ('wrap' in textStyleRaw && textStyleRaw.wrap === 'nowrap') {
             textStyles.whiteSpace = 'nowrap';
-        } else if (textStyle.wrap === 'wrap') {
+        } else if ('wrap' in textStyleRaw && textStyleRaw.wrap === 'wrap') {
             textStyles.whiteSpace = 'normal';
         }
     }
@@ -200,14 +210,15 @@ function DisplayNodeComponent({ node, parentWidth, parentHeight, allNodes, onNod
                 width: `${width}px`,
                 height: `${height}px`,
                 border: `2px solid ${borderColor}`,
-                borderRadius: typeof borderRadius === 'string' ? borderRadius : `${borderRadius}px`,
+                borderRadius: typeof borderRadius === 'string' ? borderRadius : `${String(borderRadius)}px`,
                 background: backgroundColor,
                 opacity: bgColor !== 'transparent' && bgColor && !bgColor.startsWith('rgba') && !bgColor.startsWith('rgb') ? nodeOpacity : 1,
                 cursor: 'pointer',
-                zIndex: position.zIndex || 0,
-                transform: `rotate(${position.rotation || 0}deg)`,
+                zIndex: position?.zIndex ?? 0,
+                transform: `rotate(${position?.rotation ?? 0}deg)`,
                 padding: isTextNode ? '4px' : '0',
-                overflow: textStyle?.overflow === 'clip' ? 'hidden' : textStyle?.overflow === 'ellipsis' ? 'hidden' : 'visible',
+                overflow: textStyleRaw && 'overflow' in textStyleRaw && textStyleRaw.overflow === 'clip' ? 'hidden' : 
+                         textStyleRaw && 'overflow' in textStyleRaw && textStyleRaw.overflow === 'ellipsis' ? 'hidden' : 'visible',
             }}
         >
             {/* Text content for text nodes */}
@@ -219,14 +230,15 @@ function DisplayNodeComponent({ node, parentWidth, parentHeight, allNodes, onNod
                         height: '100%',
                         display: 'flex',
                         alignItems: 'center',
-                        justifyContent: textStyle?.align === 'center' ? 'center' : textStyle?.align === 'right' ? 'flex-end' : 'flex-start',
+                        justifyContent: textStyleRaw && 'align' in textStyleRaw && textStyleRaw.align === 'center' ? 'center' : 
+                                      textStyleRaw && 'align' in textStyleRaw && textStyleRaw.align === 'right' ? 'flex-end' : 'flex-start',
                         overflowWrap: 'break-word',
                         wordBreak: 'break-word',
                     }}
                 >
                     <span style={{ 
-                        textAlign: textStyle?.align || 'left',
-                        width: textStyle?.align === 'center' || textStyle?.align === 'right' ? '100%' : 'auto',
+                        textAlign: (textStyleRaw && 'align' in textStyleRaw && textStyleRaw.align && typeof textStyleRaw.align === 'string' ? textStyleRaw.align : 'left') as React.CSSProperties['textAlign'],
+                        width: textStyleRaw && 'align' in textStyleRaw && (textStyleRaw.align === 'center' || textStyleRaw.align === 'right') ? '100%' : 'auto',
                     }}>
                         {textContent}
                     </span>
@@ -253,8 +265,8 @@ function DisplayNodeComponent({ node, parentWidth, parentHeight, allNodes, onNod
             {/* Render children recursively */}
             {children
                 .sort((a, b) => {
-                    const aPos = (a.node as any).position;
-                    const bPos = (b.node as any).position;
+                    const aPos = a.node.position;
+                    const bPos = b.node.position;
                     const aZ = aPos?.zIndex ?? 0;
                     const bZ = bPos?.zIndex ?? 0;
                     return aZ - bZ;
@@ -320,19 +332,19 @@ export default function DisplayNodeflow() {
         };
     }, []);
     
-    if (!activeNode || !isDisplayNodeType(activeNode.nodeType)) {
-        return (
-            <div className="flex items-center justify-center h-full w-full">
-                <p className="text-gray-500">No display nodes found</p>
-            </div>
-        );
-    }
-    
-    // Get child nodes from the display node
-    const childNodeIds = (activeNode.node as any).children || [];
-    const childNodes = childNodeIds
-        .map((id: string) => state.nodes[id])
-        .filter((node: any) => node !== undefined) as WorkspaceNode<Exclude<DisplayNodeType, "display">>[];
+    // Get child nodes from the display node - memoized (always call hooks before early return)
+    const childNodes = useMemo(() => {
+        if (!activeNode || !isDisplayNodeType(activeNode.nodeType)) {
+            return [];
+        }
+        const displayNode = activeNode as WorkspaceNode<DisplayNodeType>;
+        const childNodeIds = displayNode && "children" in displayNode.node ? displayNode.node.children : [];
+        return childNodeIds
+            .map((id: string) => state.nodes[id])
+            .filter((node): node is WorkspaceNode<Exclude<DisplayNodeType, "display">> => 
+                node !== undefined && isDisplayNodeType(node.nodeType) && node.nodeType !== "display"
+            );
+    }, [activeNode, state.nodes]);
     
     // Build hierarchy - find root nodes (nodes with undefined parent or parent not in display)
     const nodeMap = useMemo(() => {
@@ -345,18 +357,27 @@ export default function DisplayNodeflow() {
 
     const rootNodes = useMemo(() => {
         const roots = childNodes.filter((node) => {
-            const position = node.node.position as any;
-            return !position.parent || !nodeMap.has(position.parent);
+            const position = node.node.position;
+            return !position?.parent || !nodeMap.has(position.parent);
         });
         // Sort by z-index to ensure correct rendering order
         return roots.sort((a, b) => {
-            const aPos = (a.node as any).position;
-            const bPos = (b.node as any).position;
+            const aPos = a.node.position;
+            const bPos = b.node.position;
             const aZ = aPos?.zIndex ?? 0;
             const bZ = bPos?.zIndex ?? 0;
             return aZ - bZ;
         });
     }, [childNodes, nodeMap]);
+    
+    // Now check if we have a valid display node
+    if (!activeNode || !isDisplayNodeType(activeNode.nodeType)) {
+        return (
+            <div className="flex items-center justify-center h-full w-full">
+                <p className="text-gray-500">No display nodes found</p>
+            </div>
+        );
+    }
 
     const handleNodeClick = (nodeId: string) => {
         editor.openNode(nodeId);

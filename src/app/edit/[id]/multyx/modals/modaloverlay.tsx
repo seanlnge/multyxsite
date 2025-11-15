@@ -61,8 +61,8 @@ export default function ModalOverlay({ node, onClose }: ModalOverlayProps) {
                                 {sysType}
                             </div>
                             <div>
-                                <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">{"nodeName" in node ? node.nodeName : (node as any).nodeId}</h2>
-                                <p className="text-sm text-slate-500 dark:text-slate-400">Node ID: {(node as any).nodeId.slice(0, 8)}...</p>
+                                <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">{node.nodeName}</h2>
+                                <p className="text-sm text-slate-500 dark:text-slate-400">Node ID: {node.nodeId.slice(0, 8)}...</p>
                             </div>
                         </div>
                         <Button 
@@ -137,7 +137,6 @@ export default function ModalOverlay({ node, onClose }: ModalOverlayProps) {
                                     <div className="prose prose-sm dark:prose-invert max-w-none prose-headings:text-slate-900 dark:prose-headings:text-slate-100 prose-p:text-slate-700 dark:prose-p:text-slate-300 prose-a:text-purple-600 dark:prose-a:text-purple-400 prose-code:text-purple-700 dark:prose-code:text-purple-300">
                                         <DocumentationWidget 
                                             nodeType={nodeType} 
-                                            onClose={() => {}} 
                                         />
                                     </div>
                                 </ScrollArea>

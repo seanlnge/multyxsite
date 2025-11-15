@@ -3,27 +3,18 @@
 import { memo, useState } from "react";
 import { Handle, Position } from '@xyflow/react';
 import { Plus } from "lucide-react";
-import type { NodeProps } from '@xyflow/react';
-import type { BasisNodeType, WorkspaceNode } from "../../reducer/types";
-import { TypeToBgColor, TypeToBorderColor } from "../../utils";
-import { useEditor } from "../../reducer/provider";
+import type { WorkspaceNode } from "../../reducer/types";
 import { NODE_INFO, getNodeInfo } from "../../nodes/nodeInfo";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/app/components/ui/tooltip";
 
 interface ActionNodeData {
     node: WorkspaceNode<"action">;
     onNodeClick?: (nodeId: string) => void;
-    onHoverCondition?: (nodeId: string | null) => void;
-    allNodes?: Record<string, WorkspaceNode>;
-    edges?: any[];
-    onConnect?: (params: any) => void;
     openCreateMenu?: (sourceNodeId: string) => void;
-    initiatorId?: string;
 }
 
 function ActionNode({ data }: { data: ActionNodeData }) {
-    const { node, onNodeClick, allNodes = {}, openCreateMenu } = data;
-    const { editor } = useEditor();
+    const { node, onNodeClick, openCreateMenu } = data;
     const actionNode = node.node;
     const [isNodeHovered, setIsNodeHovered] = useState(false);
     const [isPlusButtonHovered, setIsPlusButtonHovered] = useState(false);
@@ -34,16 +25,12 @@ function ActionNode({ data }: { data: ActionNodeData }) {
     // Get basis node name
     const basisNodeId = actionNode.action.basisNode;
     const basisType = actionNode.action.basisType;
-    let basisNodeName = "Unknown";
-    if (basisNodeId && allNodes[basisNodeId]) {
-        basisNodeName = (allNodes[basisNodeId] as WorkspaceNode<BasisNodeType>).nodeName || basisNodeId;
-    }
     
     // Get icon and color based on basis type
     const getIcon = () => {
         const nodeInfo = getNodeInfo(basisType);
         const Icon = nodeInfo.icon;
-        return <Icon className={`w-5 h-5 ${nodeInfo.iconColor || ""}`} />;
+        return <Icon className={`w-5 h-5 ${nodeInfo.iconColor ?? ""}`} />;
     };
     
     const getBorderColor = () => {

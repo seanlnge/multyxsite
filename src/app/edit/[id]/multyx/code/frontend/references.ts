@@ -27,7 +27,7 @@ export function GenerateFrontendScopeItems(
     const ownerNode = nodes[codeObject.fromNode];
     if (ownerNode && isDisplayNodeType(ownerNode.nodeType)) {
         const displayNode = ownerNode as WorkspaceNode<DisplayNodeType>;
-        const elementVarName = variableName(displayNode.nodeName);
+        const elementVarName = variableName(displayNode.nodeName, true);
         
         // Add the display node's HTML element as a scope item
         items.push({

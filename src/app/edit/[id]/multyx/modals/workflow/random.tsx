@@ -1,9 +1,9 @@
 "use client";
 
 import { Button } from "~/app/components/ui/button";
-import { Trash2, Plus, X, Pencil } from "lucide-react";
+import { Trash2, Plus } from "lucide-react";
 import type { WorkspaceNode } from "~/app/edit/[id]/multyx/reducer/types";
-import { useState, useMemo } from "react";
+import { useMemo } from "react";
 import { Input } from "~/app/components/ui/input";
 import {
     AlertDialog,
@@ -24,7 +24,6 @@ import {
     SelectValue,
 } from "~/app/components/ui/select";
 import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
-import Link from "next/link";
 import { isWorkflowNodeType } from "../../utils";
 import NodeNameEditor from "~/app/components/editor/nodenameeditor";
 

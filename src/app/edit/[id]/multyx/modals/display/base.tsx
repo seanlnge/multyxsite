@@ -1,10 +1,11 @@
-import type { WorkspaceNode, DisplayNodeType } from "../../reducer/types";
+import type { WorkspaceNode, DisplayNodeType, StyleSchema, ActionSchema } from "../../reducer/types";
 import { useEditor } from "../../reducer/provider";
 import { useState, type ReactNode } from "react";
 
 import { Button } from "~/app/components/ui/button";
 import { Pencil, Trash2, Plus } from "lucide-react";
 import NodeNameEditor from "~/app/components/editor/nodenameeditor";
+
 import {
     Accordion,
     AccordionContent,
@@ -46,15 +47,15 @@ export default function BaseDisplayModal({
     extraSections,
     defaultOpenSections = ["position", "style", "actions"]
 }: { 
-    node: WorkspaceNode<Exclude<DisplayNodeType, "display">>;
+    node: WorkspaceNode<DisplayNodeType>;
     extraSections?: ReactNode[];
     defaultOpenSections?: string[];
 }) {
-    const { editor } = useEditor();
+    const { state, editor } = useEditor();
     const [isAddActionDialogOpen, setIsAddActionDialogOpen] = useState(false);
 
     const openActionCode = (actionName: string) => {
-        const actionCode = (node.node.actions as any)[actionName];
+        const actionCode = node.node.actions[actionName as keyof typeof node.node.actions];
         if (actionCode?.uuid) editor.openCode(actionCode.uuid);
     };
 
@@ -74,7 +75,7 @@ export default function BaseDisplayModal({
     };
 
     // Helper function to render field input based on type
-    const renderFieldInput = (fieldName: string, value: any, onUpdate: (value: any) => void) => {
+    const renderFieldInput = (fieldName: string, value: string | number | undefined, onUpdate: (value: string | number | undefined) => void) => {
         const fieldNameLower = fieldName.toLowerCase();
         const isColor = fieldNameLower.includes('color');
         const isNumber = typeof value === 'number';
@@ -104,7 +105,7 @@ export default function BaseDisplayModal({
                 return option.charAt(0).toUpperCase() + option.slice(1);
             };
             return (
-                <Select value={value} onValueChange={onUpdate}>
+                <Select value={value as string} onValueChange={(val) => onUpdate(val)}>
                     <SelectTrigger className="w-[180px]">
                         <SelectValue />
                     </SelectTrigger>
@@ -121,21 +122,20 @@ export default function BaseDisplayModal({
 
         if (isParent) {
             // Get all nodes in the display (siblings)
-            const { state } = useEditor();
             const activeNode = state.nodes[state.activeTab];
             const siblingNodeIds = activeNode && 'children' in activeNode.node ? activeNode.node.children : [];
             const siblingNodes = siblingNodeIds
                 .map((id: string) => state.nodes[id])
-                .filter((n: any) => n && n.nodeId !== node.nodeId);
+                .filter(n => n && n.nodeId !== node.nodeId);
             
             return (
-                <Select value={value || "none"} onValueChange={(val) => onUpdate(val === "none" ? undefined : val)}>
+                <Select value={String(value ?? "none")} onValueChange={(val) => onUpdate(val === "none" ? undefined : val)}>
                     <SelectTrigger className="w-[180px]">
                         <SelectValue placeholder="None" />
                     </SelectTrigger>
                     <SelectContent>
                         <SelectItem value="none">None</SelectItem>
-                        {siblingNodes.map((sibling: any) => (
+                        {siblingNodes.filter(s => s !== undefined).map(sibling => (
                             <SelectItem key={sibling.nodeId} value={sibling.nodeId}>
                                 {sibling.nodeName}
                             </SelectItem>
@@ -209,7 +209,7 @@ export default function BaseDisplayModal({
         return (
             <Input
                 type="text"
-                defaultValue={value || ''}
+                defaultValue={value ?? ''}
                 onBlur={(e) => onUpdate(e.target.value)}
                 className="w-[180px]"
                 key={`${value}-text`}
@@ -217,12 +217,12 @@ export default function BaseDisplayModal({
         );
     };
 
-    const actions = node.node.actions as any;
+    const actions: ActionSchema = node.node.actions;
     const actionFields = ['onClick', 'onHover', 'onFocus', 'onBlur', 'onMouseEnter', 'onMouseLeave', 'onMouseMove', 'onMouseDown', 'onMouseUp'];
-    const availableActions = actionFields.filter(field => !actions[field]);
+    const availableActions = actionFields.filter(field => !actions[field as keyof ActionSchema]);
 
     // Separate style into nested objects and top-level fields
-    const style = node.node.style as any;
+    const style = node.node.style;
     const nestedStyleKeys: string[] = [];
     const topLevelStyleKeys: string[] = [];
     
@@ -235,16 +235,16 @@ export default function BaseDisplayModal({
     });
 
     // Helper to render simplified style sections
-    const renderStyleSection = (sectionKey: string, sectionData: any) => {
+    const renderStyleSection = (sectionKey: string, sectionData: Record<string, string | number | undefined>) => {
         if (sectionKey === 'border') {
             return (
                 <div className="space-y-3">
                     {sectionData.color && (
                         <div className="flex items-center justify-between">
                             <span className="text-sm font-medium">Color</span>
-                            {renderFieldInput('color', sectionData.color, (newValue) => {
+                            {renderFieldInput('color', sectionData.color as string, (newValue) => {
                                 editor.updateNode(node.nodeId, {
-                                    node: { style: { border: { color: newValue } } }
+                                    node: { style: { border: { color: newValue as string } } }
                                 });
                             })}
                         </div>
@@ -254,7 +254,7 @@ export default function BaseDisplayModal({
                             <span className="text-sm font-medium">Width</span>
                             {renderFieldInput('width', sectionData.width, (newValue) => {
                                 editor.updateNode(node.nodeId, {
-                                    node: { style: { border: { width: newValue } } }
+                                    node: { style: { border: { width: newValue as string } } }
                                 });
                             })}
                         </div>
@@ -264,7 +264,7 @@ export default function BaseDisplayModal({
                             <span className="text-sm font-medium">Radius</span>
                             {renderFieldInput('radius', sectionData.radius, (newValue) => {
                                 editor.updateNode(node.nodeId, {
-                                    node: { style: { border: { radius: newValue } } }
+                                    node: { style: { border: { radius: newValue as string } } }
                                 });
                             })}
                         </div>
@@ -279,9 +279,9 @@ export default function BaseDisplayModal({
                     {sectionData.color && (
                         <div className="flex items-center justify-between">
                             <span className="text-sm font-medium">Color</span>
-                            {renderFieldInput('color', sectionData.color, (newValue) => {
+                            {renderFieldInput('color', sectionData.color as string, (newValue) => {
                                 editor.updateNode(node.nodeId, {
-                                    node: { style: { background: { color: newValue } } }
+                                    node: { style: { background: { color: newValue as string } } }
                                 });
                             })}
                         </div>
@@ -296,9 +296,9 @@ export default function BaseDisplayModal({
                     {sectionData.color && (
                         <div className="flex items-center justify-between">
                             <span className="text-sm font-medium">Color</span>
-                            {renderFieldInput('color', sectionData.color, (newValue) => {
+                            {renderFieldInput('color', sectionData.color as string, (newValue) => {
                                 editor.updateNode(node.nodeId, {
-                                    node: { style: { text: { color: newValue } } }
+                                    node: { style: { text: { color: newValue as string } } as Partial<StyleSchema> }
                                 });
                             })}
                         </div>
@@ -308,7 +308,7 @@ export default function BaseDisplayModal({
                             <span className="text-sm font-medium">Size</span>
                             {renderFieldInput('size', sectionData.size, (newValue) => {
                                 editor.updateNode(node.nodeId, {
-                                    node: { style: { text: { size: newValue } } }
+                                    node: { style: { text: { size: newValue as string } } as Partial<StyleSchema> }
                                 });
                             })}
                         </div>
@@ -316,9 +316,9 @@ export default function BaseDisplayModal({
                     {sectionData.align && (
                         <div className="flex items-center justify-between">
                             <span className="text-sm font-medium">Align</span>
-                            {renderFieldInput('align', sectionData.align, (newValue) => {
+                            {renderFieldInput('align', sectionData.align as string, (newValue) => {
                                 editor.updateNode(node.nodeId, {
-                                    node: { style: { text: { align: newValue } } }
+                                    node: { style: { text: { align: newValue as string } } as Partial<StyleSchema> }
                                 });
                             })}
                         </div>
@@ -431,7 +431,7 @@ export default function BaseDisplayModal({
                 <Accordion type="multiple" defaultValue={defaultOpenSections} className="w-full">
                     {extraSections}
                     {/* Position Accordion */}
-                    {node.node.position && <AccordionItem value="position">
+                    {"position" in node.node && <AccordionItem value="position">
                         <AccordionTrigger className="font-semibold text-lg">Position</AccordionTrigger>
                         <AccordionContent>
                             <div className="flex flex-col gap-3">
@@ -456,11 +456,11 @@ export default function BaseDisplayModal({
                                 {/* Parent field - always show for display nodes (not main display) */}
                                 <div className="flex items-center justify-between">
                                     <span className="text-sm font-medium">Parent</span>
-                                    {renderFieldInput('parent', (node.node.position as any).parent, (newValue) => {
+                                    {renderFieldInput('parent', node.node.position.parent, (newValue) => {
                                         editor.updateNode(node.nodeId, {
                                             node: {
                                                 position: {
-                                                    parent: newValue
+                                                    parent: newValue as string | undefined
                                                 }
                                             }
                                         });
@@ -488,7 +488,7 @@ export default function BaseDisplayModal({
                                             <span className="font-medium">{nestedKey}</span>
                                         </AccordionTrigger>
                                         <AccordionContent className="pt-2">
-                                            {renderStyleSection(nestedKey, style[nestedKey])}
+                                            {renderStyleSection(nestedKey, style[nestedKey as keyof typeof style] as Record<string, string | number | undefined>)}
                                         </AccordionContent>
                                     </AccordionItem>
                                 ))}
@@ -504,7 +504,7 @@ export default function BaseDisplayModal({
                                                         <span className="text-sm font-medium capitalize">
                                                             {fieldName.replace(/([A-Z])/g, ' $1').trim()}
                                                         </span>
-                                                        {renderFieldInput(fieldName, style[fieldName], (newValue) => {
+                                                        {renderFieldInput(fieldName, style[fieldName as keyof typeof style] as string | number | undefined, (newValue) => {
                                                             editor.updateNode(node.nodeId, {
                                                                 node: {
                                                                     style: {

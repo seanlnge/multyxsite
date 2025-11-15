@@ -6,7 +6,6 @@ import type { WorkspaceNode } from "~/app/edit/[id]/multyx/reducer/types";
 import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
 import NodeNameEditor from "~/app/components/editor/nodenameeditor";
 import { Input } from "~/app/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/app/components/ui/select";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -20,7 +19,6 @@ import {
 } from "~/app/components/ui/alert-dialog";
 import { useState, useMemo } from "react";
 import SingleLineCodeEditor from "~/app/components/editor/SingleLineCodeEditor";
-import { isWorkflowNodeType } from "../../utils";
 import { getPreviousContextBlocks, getInitiatorForNode } from "../../graphview/workflow/workflowUtils";
 
 export default function SwitchModal({ node }: { node: WorkspaceNode<"switch"> }) {
@@ -62,8 +60,6 @@ export default function SwitchModal({ node }: { node: WorkspaceNode<"switch"> })
     const updateExpression = (expression: string) => {
         editor.updateNode<"switch">(node.nodeId, { node: { expression } });
     };
-
-    const availableWorkflowNodes = Object.values(state.nodes).filter(n => isWorkflowNodeType(n.nodeType));
 
     return (
         <div className="flex flex-col h-full w-full gap-4 p-4">
@@ -134,7 +130,7 @@ export default function SwitchModal({ node }: { node: WorkspaceNode<"switch"> })
                         </Button>
                     </div>
                     <p className="text-xs text-gray-500">
-                        Define cases to match against the switch source's value.
+                        Define cases to match against the switch source&apos;s value.
                     </p>
                 </div>
 
@@ -162,7 +158,7 @@ export default function SwitchModal({ node }: { node: WorkspaceNode<"switch"> })
                                 <div className="flex flex-col gap-2">
                                     <label className="text-xs font-medium text-gray-600 dark:text-gray-400">Case Value</label>
                                     <Input
-                                        value={caseNode.node.caseValue || ""}
+                                        value={caseNode.node.caseValue ?? ""}
                                         onChange={(e) => updateCaseValue(caseNode.nodeId, e.target.value)}
                                         placeholder="Case value"
                                     />

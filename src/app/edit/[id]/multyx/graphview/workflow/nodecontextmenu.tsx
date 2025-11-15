@@ -92,7 +92,7 @@ export function NodeContextMenu({ nodeId, position, onClose }: NodeContextMenuPr
 
     const handleRename = () => {
         const newName = prompt("Enter new name:", node.nodeName);
-        if (newName && newName.trim()) {
+        if (newName?.trim()) {
             editor.updateNodeName(nodeId, newName.trim());
         }
         onClose();

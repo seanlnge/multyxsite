@@ -32,8 +32,10 @@ export function AddFrontendScopeItemsDialog({
     const displayNodeIds: string[] = [];
     if (rootDisplayNode && isDisplayNodeType(rootDisplayNode.nodeType)) {
         displayNodeIds.push(rootDisplayNode.nodeId);
-        const children = (rootDisplayNode.node as any).children || [];
-        displayNodeIds.push(...children);
+        const displayNode = rootDisplayNode as WorkspaceNode<DisplayNodeType>;
+        if("children" in displayNode.node) {
+            displayNodeIds.push(...displayNode.node.children);
+        }
     }
     
     // Filter nodes that are in the current display tab

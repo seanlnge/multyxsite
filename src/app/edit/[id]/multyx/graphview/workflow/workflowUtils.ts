@@ -1,4 +1,5 @@
 import type { WorkspaceNode } from "../../reducer/types";
+import { isNodeType } from "../../utils";
 
 /**
  * Context block information from a workflow node
@@ -29,14 +30,14 @@ export function getPreviousContextBlocks(
     // Helper function to extract context from a node
     const extractContext = (node: WorkspaceNode): ContextBlock[] => {
         const contexts: ContextBlock[] = [];
-        if ("context" in node.node && node.node.context && node.node.context.name && node.node.context.type) {
+        if ("context" in node.node && node.node.context?.name && node.node.context?.type) {
             contexts.push({
                 name: node.node.context.name,
                 type: node.node.context.type,
                 nodeId: node.nodeId
             });
         }
-        if ("clientContext" in node.node && node.node.clientContext && node.node.clientContext.name && node.node.clientContext.type) {
+        if ("clientContext" in node.node && node.node.clientContext?.name && node.node.clientContext?.type) {
             contexts.push({
                 name: node.node.clientContext.name,
                 type: node.node.clientContext.type,
@@ -51,23 +52,23 @@ export function getPreviousContextBlocks(
         const predecessors: string[] = [];
         
         Object.values(nodes).forEach(node => {
-            const nodeData = node.node as any;
+            const nodeData = node.node;
             
             // Check 'then' field (can be string or array)
-            if (nodeData.then === targetNodeId) {
+            if ("then" in nodeData && nodeData.then === targetNodeId) {
                 predecessors.push(node.nodeId);
             }
-            if (Array.isArray(nodeData.then) && nodeData.then.includes(targetNodeId)) {
+            if ("then" in nodeData && Array.isArray(nodeData.then) && nodeData.then.includes(targetNodeId)) {
                 predecessors.push(node.nodeId);
             }
             
             // Check 'cases' array (for race, switch, random nodes)
-            if (Array.isArray(nodeData.cases) && nodeData.cases.includes(targetNodeId)) {
+            if ("cases" in nodeData && Array.isArray(nodeData.cases) && nodeData.cases.includes(targetNodeId)) {
                 predecessors.push(node.nodeId);
             }
             
             // Check parent references (for case nodes)
-            if (nodeData.parentRaceId === targetNodeId || nodeData.parentSwitchId === targetNodeId) {
+            if ("parentRaceId" in nodeData && nodeData.parentRaceId === targetNodeId || "parentSwitchId" in nodeData && nodeData.parentSwitchId === targetNodeId) {
                 predecessors.push(node.nodeId);
             }
         });
@@ -129,8 +130,8 @@ export function getInitiatorForNode(
     nodes: Record<string, WorkspaceNode>
 ): string | null {
     for (const node of Object.values(nodes)) {
-        if (node.nodeType === 'trigger' || node.nodeType === 'receiver') {
-            const workflowNodes = (node.node as any).workflowNodes || [];
+        if (isNodeType(node, "trigger") || isNodeType(node, "receiver")) {
+            const workflowNodes = node.node.workflowNodes;
             if (workflowNodes.includes(nodeId)) {
                 return node.nodeId;
             }

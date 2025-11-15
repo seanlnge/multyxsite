@@ -5,8 +5,7 @@ import { Handle, Position } from '@xyflow/react';
 import { Plus } from "lucide-react";
 import type { NodeProps } from '@xyflow/react';
 import type { WorkspaceNode } from "../../reducer/types";
-import { TypeToBgColor, TypeToBorderColor, TypeToTextColor } from "../../utils";
-import { CreateMenu } from "./createmenu";
+import { TypeToBgColor, TypeToBorderColor } from "../../utils";
 import { NODE_INFO } from "../../nodes/nodeInfo";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/app/components/ui/tooltip";
 
@@ -15,8 +14,6 @@ interface CallNodeData {
     onNodeClick?: (nodeId: string) => void;
     onHoverCondition?: (nodeId: string | null) => void;
     allNodes?: Record<string, WorkspaceNode>;
-    edges?: any[];
-    onConnect?: (params: any) => void;
     openCreateMenu?: (sourceNodeId: string) => void;
 }
 
@@ -31,10 +28,6 @@ function CallNode({ data }: NodeProps) {
     
     // Get function name
     const functionUuid = callNode.functionUuid;
-    let functionName = "No function";
-    if (functionUuid && allNodes[functionUuid]) {
-        functionName = (allNodes[functionUuid] as WorkspaceNode<"function">).nodeName || functionUuid;
-    }
     const incompleteIssues: string[] = [];
     if (!functionUuid) incompleteIssues.push("Function not set");
     
@@ -54,7 +47,7 @@ function CallNode({ data }: NodeProps) {
                         <div className={`min-w-14 flex items-center justify-center cursor-pointer transition-all hover:shadow-xl ${TypeToBgColor("Call")} ${TypeToBorderColor("Call")}`}>
                             {(() => {
                                 const Icon = NODE_INFO.call.icon;
-                                return <Icon className={`w-5 h-5 ${NODE_INFO.call.iconColor || ""}`} />;
+                                return <Icon className={`w-5 h-5 ${NODE_INFO.call.iconColor ?? ""}`} />;
                             })()}
                         </div>
                         

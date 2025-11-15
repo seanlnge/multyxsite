@@ -1,7 +1,7 @@
 import { useEditor } from "../../reducer/provider";
-import { ReactFlow, Background, BackgroundVariant, NodeProps, useReactFlow } from '@xyflow/react';
-import { isBasisNodeType, isWorkflowInitiatorNodeType, isDisplayNodeType, TypeToBgColor, TypeToBorderColor, TypeToTextColor, isNodeType } from "../../utils";
-import type { BasisNodeType, WorkspaceNode } from "../../reducer/types";
+import { ReactFlow, Background, BackgroundVariant, type NodeProps, useReactFlow } from '@xyflow/react';
+import { isBasisNodeType, isWorkflowInitiatorNodeType, TypeToBgColor, TypeToBorderColor, TypeToTextColor, isNodeType } from "../../utils";
+import type { WorkspaceNode } from "../../reducer/types";
 import { useEffect } from "react";
 import { CustomControls } from "../controls";
 import { getCircularPosition } from "./utils";

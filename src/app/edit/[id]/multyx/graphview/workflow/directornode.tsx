@@ -18,7 +18,7 @@ function DirectorNode({ data }: { data: DirectorNodeData }) {
     const { node, onNodeClick, openCreateMenu } = data;
     const director = node.node;
     const { state } = useEditor();
-    const displayName = useMemo(() => state.nodes[director.displayId]?.nodeName || "Unassigned", [state.nodes, director.displayId]);
+    const displayName = useMemo(() => state.nodes[director.displayId]?.nodeName ?? "Unassigned", [state.nodes, director.displayId]);
     const [isNodeHovered, setIsNodeHovered] = useState(false);
     const [isPlusButtonHovered, setIsPlusButtonHovered] = useState(false);
 
@@ -35,7 +35,7 @@ function DirectorNode({ data }: { data: DirectorNodeData }) {
                             <div className={`min-w-14 flex items-center justify-center ${TypeToBgColor("Director")} ${TypeToBorderColor("Director")}`}>
                                 {(() => {
                                     const Icon = NODE_INFO.director.icon;
-                                    return <Icon className={`w-5 h-5 ${NODE_INFO.director.iconColor || ""}`} />;
+                                    return <Icon className={`w-5 h-5 ${NODE_INFO.director.iconColor ?? ""}`} />;
                                 })()}
                             </div>
                             <div className="flex items-center px-2 bg-amber-500/10 flex-1 gap-2 overflow-hidden">

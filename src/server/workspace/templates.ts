@@ -179,7 +179,6 @@ const CLIENT_NODE = nodeId("client");
 const NODE_1 = nodeId("1");
 const NODE_2 = nodeId("2");
 const NODE_2A = nodeId("2a");
-const NODE_2B = nodeId("2b");
 const NODE_2C = nodeId("2c");
 const NODE_3 = nodeId("3");
 const NODE_4 = nodeId("4");
@@ -1097,7 +1096,7 @@ export function GenerateTemplate(workspaceId: number, template: Template): {
     const templateNodes = Templates[template];
     
     const nodes: WorkspaceNode[] = [];
-    const symbolToUuid: Map<symbol, string> = new Map();
+    const symbolToUuid = new Map<symbol, string>();
     const uuidToCode: Record<string, string> = {};
 
     // First pass: create nodes and map symbols to UUIDs

@@ -90,8 +90,8 @@ export default function ScriptModal({ node }: { node: WorkspaceNode<"script"> })
                 </div>
 
                 <div className="flex flex-col gap-4">
-                    <div>
-                        <div className="flex items-center justify-between p-3 border border-gray-300 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 mb-4">
+                    <div className="bg-white/10 dark:bg-black/10 p-4 rounded-lg">
+                        <div className="flex items-center justify-between mb-4">
                             <div>
                                 <div className="font-medium text-gray-900 dark:text-gray-100">Enable Context Block</div>
                                 <div className="text-sm text-gray-600 dark:text-gray-400">
@@ -149,17 +149,6 @@ export default function ScriptModal({ node }: { node: WorkspaceNode<"script"> })
                         )}
                     </div>
 
-                    <div className="p-4 border rounded-lg bg-blue-50 dark:bg-blue-950/20">
-                        <h4 className="text-sm font-semibold mb-2 text-blue-900 dark:text-blue-100">
-                            About Script Nodes
-                        </h4>
-                        <ul className="text-xs text-blue-800 dark:text-blue-200 space-y-1 list-disc list-inside">
-                            <li>Script nodes execute custom code within a workflow</li>
-                            <li>Use the code editor to write the script logic</li>
-                            <li>Return a value that will be available as the context in following nodes</li>
-                            <li>Access previous context blocks from earlier nodes in the workflow</li>
-                        </ul>
-                    </div>
                 </div>
             </div>
         </div>

@@ -36,7 +36,7 @@ export default function BasisActionMenu({ basisType, children }: BasisActionMenu
     };
     
     // Get actions for this basis type
-    const actions = ACTIONS_BY_TYPE[basisType] || [];
+    const actions = ACTIONS_BY_TYPE[basisType] ?? [];
     
     // Don't render menu if no actions
     if (!(basisType === "function" || basisType === "display") && actions.length === 0) {
@@ -90,7 +90,7 @@ export default function BasisActionMenu({ basisType, children }: BasisActionMenu
                         onClick={() => handleActionClick(action)}
                         className="w-full px-3 py-2 text-left hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-3 text-sm text-gray-900 dark:text-gray-100"
                     >
-                        {ACTION_LABELS[action] || action}
+                        {ACTION_LABELS[action] ?? action}
                     </button>
                 ))}
             </HoverCardContent>

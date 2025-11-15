@@ -4,7 +4,7 @@ import { Editor } from "@monaco-editor/react";
 import type { Monaco } from "@monaco-editor/react";
 import type { Uri, editor } from "monaco-editor";
 import nightOwl from "../../nightowl.json";
-import { useEffect, useState, useRef, useMemo } from "react";
+import { useEffect, useState, useRef, useMemo, useCallback } from "react";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import { Button } from "~/app/components/ui/button";
 import { PlusIcon, SettingsIcon } from "lucide-react";
@@ -19,11 +19,10 @@ import { Spinner } from "~/app/components/ui/spinner";
 import { useDarkMode } from "~/app/components/hooks/use-darkmode";
 import { useEditor } from "../reducer/provider";
 import { ScopeItem, BuildDeclarationString } from "./scope";
-import { AddScopeItemsDialog } from "./addscope";
 import { GenerateScopeItems } from "./references";
 import { MultyxTypeDeclaration } from "../../declarations/multyx";
 import { MultyxClientTypeDeclaration } from "../../declarations/multyx-client";
-import type { DisplayNodeType, WorkspaceCode, WorkspaceNode } from "../reducer/types";
+import type { DisplayNodeType, WorkspaceCode, WorkspaceCodeBase, WorkspaceNode } from "../reducer/types";
 import { isDisplayNodeType } from "../utils";
 import { FrontendScopeItem, BuildFrontendDeclarationString } from "./frontend/scope";
 import { AddFrontendScopeItemsDialog } from "./frontend/addscope";
@@ -31,7 +30,7 @@ import { GenerateFrontendScopeItems } from "./frontend/references";
 
 // Helper function to get all codes from a node
 function getAllCodes(node: WorkspaceNode) {
-    const codes: any[] = [];
+    const codes: WorkspaceCodeBase[] = [];
     
     if (node.nodeType === "function" && "code" in node.node) {
         codes.push(node.node.code);
@@ -56,7 +55,7 @@ function getAllCodes(node: WorkspaceNode) {
         const actions = nodeData.actions;
         if (actions) {
             Object.values(actions).forEach(action => {
-                if (action && action.uuid) {
+                if (action?.uuid) {
                     codes.push(action);
                 }
             });
@@ -159,22 +158,23 @@ export function setupMultyxMonaco(
             const node = nodes[id];
             if (!node) continue;
             if (node.nodeType === 'team') {
-                items.push({ name: (node as any).nodeName ? (node as any).nodeName : 'Team', typeString: 'Team', uuid: node.nodeId });
-                items.push({ name: ((node as any).nodeName ? (node as any).nodeName : 'Team') + 'Clients', typeString: 'Client[]', uuid: clientUuid });
+                const nodeName = node.nodeName ?? 'Team';
+                items.push({ name: nodeName, typeString: 'Team', uuid: node.nodeId });
+                items.push({ name: nodeName + 'Clients', typeString: 'Client[]', uuid: clientUuid });
             } else if (node.nodeType === 'client') {
-                items.push({ name: (node as any).nodeName ? (node as any).nodeName : 'Client', typeString: 'Client', uuid: node.nodeId });
+                items.push({ name: node.nodeName ?? 'Client', typeString: 'Client', uuid: node.nodeId });
             } else if (node.nodeType === 'state') {
-                items.push({ name: (node as any).nodeName ? (node as any).nodeName : 'State', typeString: 'State', uuid: node.nodeId });
-                if ((node as any).node?.perClient) {
+                items.push({ name: node.nodeName ?? 'State', typeString: 'State', uuid: node.nodeId });
+                if ('perClient' in node.node && node.node.perClient) {
                     items.push({ name: 'Client', typeString: 'Client', uuid: clientUuid });
                 }
             } else if (node.nodeType === 'function') {
-                items.push({ name: (node as any).nodeName ? (node as any).nodeName : 'Function', typeString: 'Function', uuid: node.nodeId });
+                items.push({ name: node.nodeName ?? 'Function', typeString: 'Function', uuid: node.nodeId });
                 // Parameters of function are resolved by BuildDeclarationString using nodes map
             } else if (node.nodeType === 'signal') {
-                items.push({ name: (node as any).nodeName ? (node as any).nodeName : 'Signal', typeString: 'Signal', uuid: node.nodeId });
+                items.push({ name: node.nodeName ?? 'Signal', typeString: 'Signal', uuid: node.nodeId });
             } else if (node.nodeType === 'display') {
-                items.push({ name: (node as any).nodeName ? (node as any).nodeName : 'Display', typeString: 'Display', uuid: node.nodeId });
+                items.push({ name: node.nodeName ?? 'Display', typeString: 'Display', uuid: node.nodeId });
             }
         }
         
@@ -190,7 +190,7 @@ export function setupMultyxMonaco(
 
     function setExtraLibs() {
         const scopeItems = computeScopeItems();
-        let declarationString = BuildDeclarationString(scopeItems, options.nodesMap ?? {} as any);
+        let declarationString = BuildDeclarationString(scopeItems, options.nodesMap ?? {});
         
         // Add expression type validation if provided
         if (options.expressionType) {
@@ -248,7 +248,7 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
     const [addNodesDialogOpen, setAddNodesDialogOpen] = useState(false);
     
     // Helper function to get the current code, handling both direct lookup and currentNode lookup
-    const getCurrentCode = (): WorkspaceCode | null => {
+    const getCurrentCode = useCallback((): WorkspaceCode | null => {
         // If selectedCodeUuid is provided, try to get it directly from state.codes first
         if (selectedCodeUuid && state.codes[selectedCodeUuid]) {
             return state.codes[selectedCodeUuid];
@@ -261,13 +261,13 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
                 const selectedCode = codes.find(c => c.uuid === selectedCodeUuid);
                 if (selectedCode) return state.codes[selectedCode.uuid] ?? null;
             }
-            if (codes.length > 0) {
+            if (codes[0]) {
                 return state.codes[codes[0].uuid] ?? null;
             }
         }
         
         return null;
-    };
+    }, [selectedCodeUuid, state.codes, state.currentNode]);
 
     // Update the theme when the user toggles dark mode
     useEffect(() => {
@@ -284,7 +284,7 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
     useEffect(() => {
         // If a specific code is selected, check if it needs to be loaded
         if (selectedCodeUuid && state.codes[selectedCodeUuid]?.code === null) {
-            editor.load(selectedCodeUuid);
+            void editor.load(selectedCodeUuid);
             return;
         }
 
@@ -301,7 +301,7 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
         // If a specific code is selected, load it
         const selectedCode = codes.find(c => c.uuid === selectedCodeUuid);
         if (selectedCode && state.codes[selectedCode.uuid]?.code === null) {
-            editor.load(selectedCode.uuid);
+            void editor.load(selectedCode.uuid);
         }
     }, [state.currentNode, editor, selectedCodeUuid, state.codes]);
     
@@ -333,7 +333,7 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
             setFrontendScopeItems([]);
         }
 
-    }, [state.nodes, state.currentNode, params, selectedCodeUuid, state.codes, frontend]);
+    }, [state.nodes, state.currentNode, params, selectedCodeUuid, state.codes, frontend, getCurrentCode]);
 
     // Create a dependency that captures schema content of all scoped nodes
     const scopedNodeSchemas = useMemo(() => {
@@ -398,7 +398,7 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
             ignoreCodes.push(1375, 1378); // "await expressions are only allowed within async functions"
         }
         monacoRef.current.languages.typescript.typescriptDefaults.setDiagnosticsOptions({ diagnosticCodesToIgnore: ignoreCodes });
-    }, [state.currentNode, state.codes, selectedCodeUuid]);
+    }, [state.currentNode, state.codes, selectedCodeUuid, getCurrentCode]);
 
     // When the editor is mounted, add multyx autofill and type definitions
     const monacoMount = (editor: editor.IStandaloneCodeEditor, monaco: Monaco) => {
@@ -456,7 +456,7 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
             target: monacoRef.current.languages.typescript.ScriptTarget.ES2020,
             module: monacoRef.current.languages.typescript.ModuleKind.ESNext,
         });
-    }, [monacoRef.current]);
+    }, []);
 
     // Render the sidebar
     return (<div className="h-full w-full flex flex-col gap-0">
@@ -558,18 +558,10 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
                                         />
                                     );
                                 })}
-                                <Button 
-                                    variant="ghost" 
-                                    size="sm" 
-                                    className="hover:bg-m-primary-light/20"
-                                    onClick={() => setAddNodesDialogOpen(true)}
-                                >
-                                    <PlusIcon className="w-3 h-3" />
-                                </Button>
                             </>
                         )}
                     </div>
-                    <ScrollBar orientation="horizontal" />
+                    <ScrollBar orientation="horizontal" className="h-1" />
                 </ScrollArea>
             </div>
         </div>
@@ -615,8 +607,8 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
             );
         })()}
 
-        {/* Add Nodes to Scope Dialog */}
-        {frontend ? (
+        {/* Add Nodes to Scope Dialog - only for frontend/display codes */}
+        {frontend && (
             <AddFrontendScopeItemsDialog
                 isOpen={addNodesDialogOpen}
                 setIsOpen={setAddNodesDialogOpen}
@@ -628,24 +620,6 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
                     // Add to code references if the item has a uuid
                     if (item.uuid) {
                     const currentCode = getCurrentCode();
-                        if (currentCode) {
-                            editor.updateCodeReferences(currentCode.uuid, [...currentCode.references, item.uuid]);
-                        }
-                    }
-                }}
-            />
-        ) : (
-            <AddScopeItemsDialog
-                isOpen={addNodesDialogOpen}
-                setIsOpen={setAddNodesDialogOpen}
-                scopeItems={scopeItems}
-                onAddItem={(item) => {
-                    // Add to scope items
-                    setScopeItems(prev => [...prev, item]);
-                    
-                    // Add to code references if the item has a uuid
-                    if (item.uuid) {
-                        const currentCode = getCurrentCode();
                         if (currentCode) {
                             editor.updateCodeReferences(currentCode.uuid, [...currentCode.references, item.uuid]);
                         }

@@ -12,15 +12,14 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "~/app/components/ui/too
 interface SwitchCaseNodeData {
     node: WorkspaceNode<"switchCase">;
     openCreateMenu?: (sourceNodeId: string) => void;
-    edges?: any[];
 }
 
 function SwitchCaseNode({ data }: { data: SwitchCaseNodeData } & NodeProps) {
-    const { node, openCreateMenu, edges = [] } = data;
+    const { node, openCreateMenu } = data;
     const [isNodeHovered, setIsNodeHovered] = useState(false);
     const [isPlusButtonHovered, setIsPlusButtonHovered] = useState(false);
     
-    const caseValue = node.node.isDefault ? "Default" : node.node.caseValue || "Case";
+    const caseValue = node.node.isDefault ? "Default" : node.node.caseValue ?? "Case";
     const isCaseOrphaned = !node.node.then;
     
     return (
@@ -35,7 +34,7 @@ function SwitchCaseNode({ data }: { data: SwitchCaseNodeData } & NodeProps) {
                         <div className={`min-w-14 flex items-center justify-center ${TypeToBgColor("SwitchCase")}`}>
                             {(() => {
                                 const Icon = NODE_INFO.switchCase.icon;
-                                return <Icon className={`w-5 h-5 ${NODE_INFO.switchCase.iconColor || ""}`} />;
+                                return <Icon className={`w-5 h-5 ${NODE_INFO.switchCase.iconColor ?? ""}`} />;
                             })()}
                         </div>
                         <div className="flex items-center px-2 bg-slate-700/50 flex-1">

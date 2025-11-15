@@ -104,6 +104,12 @@ function ReferenceSplitter(node: WorkspaceNode<BasisNodeType>, clientUuid: strin
 export function GenerateScopeItems(codeUuid: string, nodes: Record<string, WorkspaceNode>) {
     const clientUuid = Object.values(nodes).find(node => node.nodeType === "client")?.nodeId ?? "";
     
+    // Helper to get all basis nodes
+    const getAllBasisNodes = () => {
+        return Object.values(nodes)
+            .filter(node => node && isBasisNodeType(node.nodeType)) as WorkspaceNode<BasisNodeType>[];
+    };
+    
     // First check if this is a script node
     const scriptNodeId = Object.keys(nodes).find(nodeId => {
         const node = nodes[nodeId];
@@ -112,20 +118,24 @@ export function GenerateScopeItems(codeUuid: string, nodes: Record<string, Works
     });
     
     if (scriptNodeId) {
-        const scriptNode = nodes[scriptNodeId] as WorkspaceNode<"script">;
-        const codeObject = scriptNode.node.code;
-        
         const items: ScopeItem[] = [{
             name: "multyx",
             typeString: "Multyx",
             colorString: MultyxTypeToColor("Multyx", ["text"])
         }];
         
-        // Add referenced nodes provided by the code object
-        codeObject.references.forEach(nodeId => {
-            const referencedNode = nodes[nodeId] as WorkspaceNode<BasisNodeType>;
-            if (referencedNode && isBasisNodeType(referencedNode.nodeType)) {
-                items.push(...ReferenceSplitter(referencedNode, clientUuid));
+        // Automatically add all basis nodes
+        const allBasisNodes = getAllBasisNodes();
+        const addedNodeIds = new Set<string>();
+        
+        allBasisNodes.forEach(basisNode => {
+            if (!addedNodeIds.has(basisNode.nodeId)) {
+                const nodeItems = ReferenceSplitter(basisNode, clientUuid, true);
+                nodeItems.forEach(item => {
+                    items.push(item);
+                    const uuid = (item as ScopeItem).uuid;
+                    if (uuid !== undefined) addedNodeIds.add(uuid);
+                });
             }
         });
         
@@ -154,7 +164,6 @@ export function GenerateScopeItems(codeUuid: string, nodes: Record<string, Works
     const node = nodes[nodeId] as WorkspaceNode<"function" | "state">;
 
     if(!node || !isBasisNodeType(node.nodeType)) return [];
-    const codeObject = node.node.code;
 
     const items: ScopeItem[] = [{
         name: "multyx",
@@ -162,14 +171,21 @@ export function GenerateScopeItems(codeUuid: string, nodes: Record<string, Works
         colorString: MultyxTypeToColor("Multyx", ["text"])
     }];
 
-    // Add referenced nodes provided by the node type
-    items.push(...ReferenceSplitter(node as WorkspaceNode<BasisNodeType>, clientUuid));
+    // Add referenced nodes provided by the node type (internal scope)
+    items.push(...ReferenceSplitter(node as WorkspaceNode<BasisNodeType>, clientUuid, false));
 
-    // Add referenced nodes provided by the code object
-    codeObject.references.forEach(nodeId => {
-        const referencedNode = nodes[nodeId] as WorkspaceNode<BasisNodeType>;
-        if (referencedNode) {
-            items.push(...ReferenceSplitter(referencedNode, clientUuid));
+    // Automatically add all other basis nodes (external scope)
+    const allBasisNodes = getAllBasisNodes();
+    const addedNodeIds = new Set<string>([nodeId]); // Don't re-add the current node
+    
+    allBasisNodes.forEach(basisNode => {
+        if (!addedNodeIds.has(basisNode.nodeId)) {
+            const nodeItems = ReferenceSplitter(basisNode, clientUuid, true);
+            nodeItems.forEach(item => {
+                items.push(item);
+                const uuid = (item as ScopeItem).uuid;
+                if (uuid !== undefined) addedNodeIds.add(uuid);
+            });
         }
     });
 

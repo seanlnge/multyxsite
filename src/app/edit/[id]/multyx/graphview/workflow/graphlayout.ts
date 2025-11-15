@@ -1,70 +1,49 @@
 import type { Node } from '@xyflow/react';
-import type { WorkspaceNode } from '../../reducer/types';
+import type { WorkflowNodeType, WorkspaceNode } from '../../reducer/types';
 import dagre from 'dagre';
 
 interface WorkflowNodeData {
     node: WorkspaceNode;
     onNodeClick?: (nodeId: string) => void;
     onHoverCondition?: (nodeId: string | null) => void;
-    [key: string]: any; // Allow additional properties for case nodes
+    [key: string]: unknown; // Allow additional properties for case nodes
 }
 
 // Calculate node dimensions based on type and content
 // Returns width that accounts for context block if present
 function getNodeDimensions(node: WorkspaceNode): { width: number; height: number } {
     let baseWidth = 200;
-    let height = 40;
+    const height = 40;
     
     switch (node.nodeType) {
         case 'race':
-            baseWidth = 200;
-            break;
         case 'switch':
-            baseWidth = 200;
-            break;
-        case 'raceCase':
-            baseWidth = 160;
-            break;
-        case 'switchCase':
-            baseWidth = 160;
-            break;
+        case 'sequential':
+        case 'loop':
+        case 'if':
+        case 'director':
+        case 'script':
+        case 'action':
         case 'trigger':
-            baseWidth = 200;
-            break;
         case 'receiver':
-            baseWidth = 200;
-            break;
         case 'call':
             baseWidth = 200;
             break;
-        case 'random':
-            baseWidth = 120;
+        case 'raceCase':
+        case 'switchCase':
+            baseWidth = 160;
             break;
+        case 'random':
         case 'sequential':
             baseWidth = 120;
-            break;
-        case 'loop':
-            baseWidth = 200;
-            break;
-        case 'if':
-            baseWidth = 200;
-            break;
-        case 'director':
-            baseWidth = 200;
-            break;
-        case 'script':
-            baseWidth = 200;
-            break;
-        case 'action':
-            baseWidth = 200;
             break;
         default:
             baseWidth = 150;
     }
     
     // Check if node has a context block and add extra width
-    const nodeData = node.node as any;
-    if (nodeData.context && nodeData.context.name) {
+    const nodeData = node.node as Record<string, unknown>;
+    if (nodeData.context && typeof nodeData.context === 'object' && nodeData.context !== null && 'name' in nodeData.context) {
         // Context block is 50px wide + 10px gap
         baseWidth += 60;
     }
@@ -80,23 +59,17 @@ function getTargetNodeIds(node: WorkspaceNode): string[] {
         case 'trigger':
         case 'receiver':
         case 'call':
-            const simpleNode = node.node as any;
-            if (simpleNode.then) {
-                targetIds.push(simpleNode.then);
-            }
-            break;
-            
         case 'raceCase':
         case 'switchCase':
-            const caseNode = node.node as any;
-            if (caseNode.then) {
-                targetIds.push(caseNode.then);
+        case 'if':
+        case 'director':
+        case 'script':
+        case 'action':
+        case 'loop':
+            const simpleNode = (node as WorkspaceNode<Exclude<WorkflowNodeType, "race" | "switch" | "random" | "sequential" | "signal">>).node;
+            if (simpleNode.then && typeof simpleNode.then === 'string') {
+                targetIds.push(simpleNode.then);
             }
-            break;
-        
-        case 'random':
-            const randomNode = (node as WorkspaceNode<"random">).node;
-            targetIds.push(...randomNode.cases);
             break;
         
         case 'sequential':
@@ -104,36 +77,12 @@ function getTargetNodeIds(node: WorkspaceNode): string[] {
             targetIds.push(...sequentialNode.then);
             break;
             
-        case 'loop':
-            const loopNode = (node as WorkspaceNode<"loop">).node;
-            if (loopNode.then) targetIds.push(loopNode.then);
-            break;
-            
-        case 'if':
-            const ifNode = (node as WorkspaceNode<"if">).node;
-            if (ifNode.then) targetIds.push(ifNode.then);
-            break;
-            
-        case 'director':
-            const directorNode = (node as WorkspaceNode<"director">).node;
-            if (directorNode.then) targetIds.push(directorNode.then);
-            break;
-            
-        case 'script':
-            const scriptNode = (node as WorkspaceNode<"script">).node;
-            if (scriptNode.then) targetIds.push(scriptNode.then);
-            break;
-            
-        case 'action':
-            const actionNode = (node as WorkspaceNode<"action">).node;
-            if (actionNode.then) targetIds.push(actionNode.then);
-            break;
-            
         case 'race':
         case 'switch':
+        case 'random':
             // Race and switch nodes connect to their case nodes
-            const parentNode = node.node as any;
-            targetIds.push(...(parentNode.cases || []));
+            const parentNode = (node as WorkspaceNode<"race" | "switch">).node;
+            targetIds.push(...parentNode.cases);
             break;
     }
     

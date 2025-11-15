@@ -38,6 +38,13 @@ export type WorkspaceNode<T extends WorkspaceNodeType = WorkspaceNodeType> = Wor
     node: Extract<ServerWorkspaceNode<T>, { nodeType: T }>["node"];
 }
 
+export type WorkspaceCodeBase = {
+    uuid: string;
+    references: string[];
+    language: "ts" | "js" | "html" | "css";
+    async: boolean;
+}
+
 export type WorkspaceCode = {
     code: string | null;
     initialCode: string | null;
@@ -62,7 +69,7 @@ export type WorkflowNodeConfig = {
 };
 
 export type ActionNodeConfig = {
-    context?: { name: string; type: string } | null;
+    context?: { name: string; type: string };
 };
 
 export type EditorState = {
@@ -153,7 +160,7 @@ export type EditorStateAPI = {
     removeNodeFromWorkflow: (initiatorId: string, nodeId: string) => void;
     
     // Case node management actions
-    createCaseNode: (parentNodeId: string, nodeType: "raceCase" | "switchCase", caseData?: any) => void;
+    createCaseNode: (parentNodeId: string, nodeType: "raceCase" | "switchCase", caseData?: { functionUuid?: string; caseValue?: string; isDefault?: boolean }) => void;
     removeCaseNode: (caseNodeId: string, parentNodeId: string) => void;
     
     // Display node management actions
@@ -210,6 +217,6 @@ export type EditorAction =
     | { type: "updateTriggerTriggerOn"; payload: { nodeId: string; triggerOn: "change" | "frame" } }
     | { type: "addNodeToWorkflow"; payload: { initiatorId: string; nodeId: string } }
     | { type: "removeNodeFromWorkflow"; payload: { initiatorId: string; nodeId: string } }
-    | { type: "createCaseNode"; payload: { parentNodeId: string; nodeType: "raceCase" | "switchCase"; caseData?: any } }
+    | { type: "createCaseNode"; payload: { parentNodeId: string; nodeType: "raceCase" | "switchCase"; caseData?: { functionUuid?: string; caseValue?: string; isDefault?: boolean } } }
     | { type: "removeCaseNode"; payload: { caseNodeId: string; parentNodeId: string } }
     | { type: "reorderDisplayChildren"; payload: { displayNodeId: string; newOrder: string[] } }

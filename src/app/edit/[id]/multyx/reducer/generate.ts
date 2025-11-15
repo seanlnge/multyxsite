@@ -115,7 +115,7 @@ export function createRaceCaseNode(
     return {
         nodeId: randomUUID(),
         nodeType: "raceCase",
-        nodeName: nodeName || "RaceCase",
+        nodeName: nodeName ?? "RaceCase",
         workspaceId,
         node: {
             parentRaceId,
@@ -136,7 +136,7 @@ export function createSwitchCaseNode(
     return {
         nodeId: randomUUID(),
         nodeType: "switchCase",
-        nodeName: nodeName || "SwitchCase",
+        nodeName: nodeName ?? "SwitchCase",
         workspaceId,
         node: {
             parentSwitchId,
@@ -147,44 +147,53 @@ export function createSwitchCaseNode(
     };
 }
 
-export function createWorkflowNode<T extends WorkflowNodeType>(nodeType: T, workspaceId: number, then?: string, nodeName?: string, config?: any): WorkspaceNode<T> | undefined {
+export function createWorkflowNode<T extends WorkflowNodeType>(nodeType: T, workspaceId: number, then?: string, nodeName?: string, config?: Partial<WorkspaceNode<T>["node"]>): WorkspaceNode<T> | undefined {
     const nodeId = randomUUID();
     
     switch(nodeType) {
-        case "call": return {
-            nodeId,
-            nodeType,
-            nodeName: nodeName ?? "Call",
-            workspaceId,
-            node: {
-                functionUuid: config?.functionUuid ?? "",
-                arguments: [],
-                context: config?.context !== undefined ? config.context : { type: "any", name: "Return" },
-                then: then
-            }
-        } as WorkspaceNode<T>;
+        case "call": {
+            const callConfig = config as Partial<WorkspaceNode<"call">["node"]> | undefined;
+            return {
+                nodeId,
+                nodeType,
+                nodeName: nodeName ?? "Call",
+                workspaceId,
+                node: {
+                    functionUuid: callConfig?.functionUuid ?? "",
+                    arguments: [],
+                    context: callConfig?.context ?? { type: "any", name: "Return" },
+                    then: then
+                }
+            } as WorkspaceNode<T>;
+        }
 
-        case "switch": return {
-            nodeId,
-            nodeType,
-            nodeName: nodeName ?? "Switch",
-            workspaceId,
-            node: {
-                expression: config?.expression ?? "",
-                cases: []
-            }
-        } as WorkspaceNode<T>;
+        case "switch": {
+            const switchConfig = config as Partial<WorkspaceNode<"switch">["node"]> | undefined;
+            return {
+                nodeId,
+                nodeType,
+                nodeName: nodeName ?? "Switch",
+                workspaceId,
+                node: {
+                    expression: switchConfig?.expression ?? "",
+                    cases: []
+                }
+            } as WorkspaceNode<T>;
+        }
 
-        case "race": return {
-            nodeId,
-            nodeType,
-            nodeName: nodeName ?? "Race",
-            workspaceId,
-            node: {
-                context: config?.context ?? { type: "number", name: "Time" },
-                cases: []
-            }
-        } as WorkspaceNode<T>;
+        case "race": {
+            const raceConfig = config as Partial<WorkspaceNode<"race">["node"]> | undefined;
+            return {
+                nodeId,
+                nodeType,
+                nodeName: nodeName ?? "Race",
+                workspaceId,
+                node: {
+                    context: raceConfig?.context ?? { type: "number", name: "Time" },
+                    cases: []
+                }
+            } as WorkspaceNode<T>;
+        }
 
         case "trigger": return {
             nodeId,
@@ -205,19 +214,22 @@ export function createWorkflowNode<T extends WorkflowNodeType>(nodeType: T, work
             }
         } as WorkspaceNode<T>;
 
-        case "receiver": return {
-            nodeId,
-            nodeType,
-            nodeName: nodeName ?? "Receiver",
-            workspaceId,
-            node: {
-                signalName: config?.signalName ?? "",
-                clientContext: { name: config?.clientContext?.name ?? "Client", type: "Client" },
-                context: { type: config?.context?.type ?? "any", name: config?.context?.name ?? "Signal" },
-                then: then,
-                workflowNodes: []
-            }
-        } as WorkspaceNode<T>;
+        case "receiver": {
+            const receiverConfig = config as Partial<WorkspaceNode<"receiver">["node"]> | undefined;
+            return {
+                nodeId,
+                nodeType,
+                nodeName: nodeName ?? "Receiver",
+                workspaceId,
+                node: {
+                    signalName: receiverConfig?.signalName ?? "",
+                    clientContext: { name: receiverConfig?.clientContext?.name ?? "Client", type: "Client" },
+                    context: { type: receiverConfig?.context?.type ?? "any", name: receiverConfig?.context?.name ?? "Signal" },
+                    then: then,
+                    workflowNodes: []
+                }
+            } as WorkspaceNode<T>;
+        }
 
         case "random": return {
             nodeId,
@@ -240,42 +252,52 @@ export function createWorkflowNode<T extends WorkflowNodeType>(nodeType: T, work
             }
         } as WorkspaceNode<T>;
 
-        case "loop": return {
-            nodeId,
-            nodeType,
-            nodeName: nodeName ?? "Loop",
-            workspaceId,
-            node: {
-                iterableExpression: config?.iterableExpression ?? "",
-                context: config?.context ?? { name: "element", type: "any" },
-                then: then,
-            }
-        } as WorkspaceNode<T>;
+        case "loop": {
+            const loopConfig = config as Partial<WorkspaceNode<"loop">["node"]> | undefined;
+            return {
+                nodeId,
+                nodeType,
+                nodeName: nodeName ?? "Loop",
+                workspaceId,
+                node: {
+                    iterableExpression: loopConfig?.iterableExpression ?? "",
+                    context: loopConfig?.context ?? { name: "element", type: "any" },
+                    then: then,
+                }
+            } as WorkspaceNode<T>;
+        }
 
-        case "if": return {
-            nodeId,
-            nodeType,
-            nodeName: nodeName ?? "If",
-            workspaceId,
-            node: {
-                expression: config?.expression ?? "",
-                then: then,
-            }
-        } as WorkspaceNode<T>;
+        case "if": {
+            const ifConfig = config as Partial<WorkspaceNode<"if">["node"]> | undefined;
+            return {
+                nodeId,
+                nodeType,
+                nodeName: nodeName ?? "If",
+                workspaceId,
+                node: {
+                    expression: ifConfig?.expression ?? "",
+                    then: then,
+                }
+            } as WorkspaceNode<T>;
+        }
 
-        case "director": return {
-            nodeId,
-            nodeType,
-            nodeName: nodeName ?? "Director",
-            workspaceId,
-            node: {
-                displayId: config?.displayId ?? "",
-                then: then,
-            }
-        } as WorkspaceNode<T>;
+        case "director": {
+            const directorConfig = config as Partial<WorkspaceNode<"director">["node"]> | undefined;
+            return {
+                nodeId,
+                nodeType,
+                nodeName: nodeName ?? "Director",
+                workspaceId,
+                node: {
+                    displayId: directorConfig?.displayId ?? "",
+                    then: then,
+                }
+            } as WorkspaceNode<T>;
+        }
 
         case "script": {
             const codeUuid = randomUUID();
+            const scriptConfig = config as Partial<WorkspaceNode<"script">["node"]> | undefined;
             return {
                 nodeId,
                 nodeType,
@@ -283,7 +305,7 @@ export function createWorkflowNode<T extends WorkflowNodeType>(nodeType: T, work
                 workspaceId,
                 node: {
                     code: { uuid: codeUuid, references: [], language: "ts", async: false },
-                    context: config?.context !== undefined ? config.context : { name: "Result", type: "any" },
+                    context: scriptConfig?.context ?? { name: "Result", type: "any" },
                     then: then,
                 }
             } as WorkspaceNode<T>;
@@ -300,7 +322,7 @@ export function createActionNode(
     actionType: string,
     workspaceId: number,
     nodeName?: string,
-    config?: any,
+    config?: Partial<WorkspaceNode<"action">["node"]>,
     then?: string
 ): { node: WorkspaceNode<"action"> | undefined, codes: WorkspaceCode[] } {
     const nodeId = randomUUID();
