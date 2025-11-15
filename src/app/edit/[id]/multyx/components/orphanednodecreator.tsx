@@ -66,7 +66,7 @@ export default function OrphanedNodeCreator() {
                     })}
                 </div>
             </div>
-            <ScrollBar orientation="vertical" className="w-1" />
+            <ScrollBar orientation="vertical" width="w-1" />
         </ScrollArea>
     );
 }

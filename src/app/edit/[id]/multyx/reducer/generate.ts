@@ -35,16 +35,16 @@ export function createDisplayActionCode(
     };
 }
 
-export function createBasisNode(nodeType: BasisNodeType, nodeName: string, workspaceId: number): { node: WorkspaceNode<BasisNodeType> | undefined, codes: WorkspaceCode[] } {
+export function createBasisNode(nodeType: BasisNodeType, nodeName: string, workspaceId: number, nodeId?: string): { node: WorkspaceNode<BasisNodeType> | undefined, codes: WorkspaceCode[] } {
     switch(nodeType) {
         case "function": {
-            const nodeId = randomUUID();
+            const actualNodeId = nodeId ?? randomUUID();
             const codeUuid = randomUUID();
             const initCode = "// Function: " + nodeName + "\n// Add your function logic here\n\n";
 
             return {
                 node: {
-                    nodeId,
+                    nodeId: actualNodeId,
                     nodeType: "function" as const,
                     nodeName,
                     workspaceId,
@@ -54,19 +54,19 @@ export function createBasisNode(nodeType: BasisNodeType, nodeName: string, works
                         returnType: "void"
                     }
                 },
-                codes: [GenerateCode(initCode, nodeId, codeUuid, "Function", "ts")]
+                codes: [GenerateCode(initCode, actualNodeId, codeUuid, "Function", "ts")]
             }
         }
 
         case "team": {
-            const nodeId = randomUUID();
+            const actualNodeId = nodeId ?? randomUUID();
 
             // Generate interface name from node name
             const interfaceName = variableName(nodeName, true);
 
             return {
                 node: {
-                    nodeId,
+                    nodeId: actualNodeId,
                     nodeType: "team" as const,
                     nodeName,
                     workspaceId,
@@ -79,12 +79,12 @@ export function createBasisNode(nodeType: BasisNodeType, nodeName: string, works
         }
 
         case "state": {
-            const nodeId = randomUUID();
+            const actualNodeId = nodeId ?? randomUUID();
             const codeUuid = randomUUID();
 
             return {
                 node: {
-                    nodeId,
+                    nodeId: actualNodeId,
                     nodeType: "state" as const,
                     nodeName,
                     workspaceId,
@@ -94,7 +94,7 @@ export function createBasisNode(nodeType: BasisNodeType, nodeName: string, works
                     }
                 },
                 codes: [
-                    GenerateCode("// Add your state logic for " + nodeName + " here\n\nreturn true;", nodeId, codeUuid, "State")
+                    GenerateCode("// Add your state logic for " + nodeName + " here\n\nreturn true;", actualNodeId, codeUuid, "State")
                 ]
             }
         }
@@ -401,11 +401,11 @@ const createDefaultActions = () => ({
     onMouseUp: undefined,
 });
 
-export function createDisplayNode<T extends DisplayNodeType>(nodeType: T, workspaceId: number, nodeName?: string): WorkspaceNode<T> {
-    const nodeId = randomUUID();
+export function createDisplayNode<T extends DisplayNodeType>(nodeType: T, workspaceId: number, nodeName?: string, nodeId?: string): WorkspaceNode<T> {
+    const actualNodeId = nodeId ?? randomUUID();
     switch(nodeType) {
         case "display": return {
-            nodeId,
+            nodeId: actualNodeId,
             nodeType,
             nodeName: nodeName ?? "Display",
             workspaceId,
@@ -416,7 +416,7 @@ export function createDisplayNode<T extends DisplayNodeType>(nodeType: T, worksp
             }
         } as WorkspaceNode<T>;
         case "canvas": return {
-            nodeId,
+            nodeId: actualNodeId,
             nodeType,
             nodeName: nodeName ?? "Canvas",
             workspaceId,
@@ -427,7 +427,7 @@ export function createDisplayNode<T extends DisplayNodeType>(nodeType: T, worksp
             }
         } as WorkspaceNode<T>;
         case "text": return {
-            nodeId,
+            nodeId: actualNodeId,
             nodeType,
             nodeName: nodeName ?? "Text",
             workspaceId,
@@ -452,7 +452,7 @@ export function createDisplayNode<T extends DisplayNodeType>(nodeType: T, worksp
             }
         } as WorkspaceNode<T>;
         case "button": return {
-            nodeId,
+            nodeId: actualNodeId,
             nodeType,
             nodeName: nodeName ?? "Button",
             workspaceId,
@@ -472,7 +472,7 @@ export function createDisplayNode<T extends DisplayNodeType>(nodeType: T, worksp
             }
         } as WorkspaceNode<T>;
         case "image": return {
-            nodeId,
+            nodeId: actualNodeId,
             nodeType,
             nodeName: nodeName ?? "Image",
             workspaceId,
@@ -490,7 +490,7 @@ export function createDisplayNode<T extends DisplayNodeType>(nodeType: T, worksp
             }
         } as WorkspaceNode<T>;
         case "box": return {
-            nodeId,
+            nodeId: actualNodeId,
             nodeType,
             nodeName: nodeName ?? "Box",
             workspaceId,
@@ -502,7 +502,7 @@ export function createDisplayNode<T extends DisplayNodeType>(nodeType: T, worksp
             }
         } as WorkspaceNode<T>;
         case "input": return {
-            nodeId,
+            nodeId: actualNodeId,
             nodeType,
             nodeName: nodeName ?? "Input",
             workspaceId,

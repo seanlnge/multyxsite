@@ -7,13 +7,13 @@ import { CustomControls } from "../controls";
 import { getCircularPosition } from "./utils";
 
 function CustomNode({ data }: NodeProps) {
-    const { node, onNodeClick } = data as { node: WorkspaceNode, onNodeClick: (nodeId: string) => void };
+    const { node, onNodeClick } = data as { node: WorkspaceNode, onNodeClick: () => void };
     const nodeTypeCapitalized = node.nodeType.charAt(0).toUpperCase() + node.nodeType.slice(1);
     
     return (
         <div 
             className={`px-4 py-2 font-header shadow-lg rounded-lg w-[120px] relative cursor-pointer hover:shadow-xl transition-shadow ${TypeToBgColor(nodeTypeCapitalized)} ${TypeToBorderColor(nodeTypeCapitalized)}`}
-            onClick={() => onNodeClick?.(node.nodeId)}
+            onClick={() => onNodeClick?.()}
         >
             <div className={`text-sm font-medium truncate`}>
                 {node.nodeName}
@@ -32,13 +32,24 @@ export default function BasisNodeflow() {
         isBasisNodeType(x.nodeType) || isWorkflowInitiatorNodeType(x.nodeType) || isNodeType(x, "display")
     ) as WorkspaceNode[];
     
+    const handleNodeClick = (node: WorkspaceNode) => {
+        // For display nodes, open the display tab
+        if (isNodeType(node, "display")) return editor.setActiveTab(node.nodeId);
+        
+        // For trigger or receiver nodes, open the workflow tab
+        if (isWorkflowInitiatorNodeType(node.nodeType)) return editor.setActiveTab(node.nodeId);
+
+        // For other nodes, open the node in the editor
+        return editor.openNode(node.nodeId);
+    };
+    
     const nodes = filteredNodes.map((x, index) => {
         const position = getCircularPosition(index, filteredNodes.length);
         return {
             id: x.nodeId,
             type: 'custom',
             position,
-            data: { node: x, onNodeClick: (nodeId: string) => editor.openNode(nodeId) },
+            data: { node: x, onNodeClick: () => handleNodeClick(x) },
         };
     });
 

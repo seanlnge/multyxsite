@@ -20,6 +20,7 @@ import useWindowDimensions from "~/app/components/hooks/use-window";
 import type { WorkspaceTriggerCondition, WorkspaceNode, WorkspaceNodeType, BasisNodeType, DisplayNodeType } from "./reducer/types";
 import { isBasisNodeType, isDisplayNodeType } from "./utils";
 import OrphanedNodeCreator from "./components/orphanednodecreator";
+import BasisNodeCreator from "./components/basisnodecreator";
 import { NODE_INFO } from "./nodes/nodeInfo";
 import { Separator } from "~/app/components/ui/separator";
 
@@ -239,7 +240,21 @@ export function MainEditor() {
                                 );
                             }
                             
-                            // For workflow and basis tabs, show the OrphanedNodeCreator
+                            // For basis tab, show the BasisNodeCreator, for workflow tab show OrphanedNodeCreator
+                            if (activeTabType === "basis") {
+                                return (
+                                    <div className="flex flex-col w-12 h-full bg-m-primary-ultralight dark:bg-m-primary-ultradark">
+                                        <BasisNodeCreator />
+                                        <div className="mt-auto flex flex-col items-center gap-2 w-12 p-2 border-t border-m-primary/50">
+                                            <Button variant="ghost" size="icon" className="text-m-black dark:text-m-white bg-m-grey/20 hover:bg-m-grey/30" onClick={() => setIsCreateNodeDialogOpen(true)}>
+                                                <Plus className="w-4 h-4" />
+                                            </Button>
+                                        </div>
+                                    </div>
+                                );
+                            }
+                            
+                            // For workflow tabs, show the OrphanedNodeCreator
                             return (
                                 <div className="flex flex-col w-12 h-full bg-m-primary-ultralight dark:bg-m-primary-ultradark">
                                     <OrphanedNodeCreator />
@@ -302,7 +317,7 @@ export function MainEditor() {
                                                 variant="ghost"
                                                 size="sm"
                                                 className={`rounded-none px-3 py-1 h-7 ${state.activeComponentId === state.currentNode.nodeId ? "bg-purple-500 text-white hover:bg-purple-600" : "text-purple-600 dark:text-purple-400 hover:bg-purple-100 dark:hover:bg-purple-900/50"}`}
-                                                onClick={() => editor.openNode(state.currentNode?.nodeId)}
+                                                onClick={() => editor.openNode(state.currentNode?.nodeId, false)}
                                             >
                                                 <Settings className="w-3 h-3 mr-1" />
                                                 Settings

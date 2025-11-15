@@ -4,18 +4,13 @@ import { isBasisNodeType, isNodeType, variableName } from "../utils";
 import { MultyxTypeToColor } from "../utils";
 import { getPreviousContextBlocks, getInitiatorForNode } from "../graphview/workflow/workflowUtils";
 
-export function TeamReferences(node: WorkspaceNode<"team">, clientUuid: string) {
+export function TeamReferences(node: WorkspaceNode<"team">) {
     const varb = variableName(node.nodeName, true);
     const scopeItemList: ScopeItem[] = [{
         name: varb,
         typeString: "Team",
         colorString: MultyxTypeToColor("Team", ["text"]),
         uuid: node.nodeId
-    }, {
-        name: varb + "Clients",
-        typeString: "Client[]",
-        colorString: MultyxTypeToColor("Client", ["text"]),
-        uuid: clientUuid
     }];
 
     return scopeItemList;
@@ -94,7 +89,7 @@ export function ClientReferences(node: WorkspaceNode<"client">) {
 }
 
 function ReferenceSplitter(node: WorkspaceNode<BasisNodeType>, clientUuid: string, external = false) {
-    if(node.nodeType === "team") return TeamReferences(node as WorkspaceNode<"team">, clientUuid);
+    if(node.nodeType === "team") return TeamReferences(node as WorkspaceNode<"team">);
     if(node.nodeType === "state") return StateReferences(node as WorkspaceNode<"state">, clientUuid);
     if(node.nodeType === "function") return FunctionReferences(node as WorkspaceNode<"function">, external);
     if(node.nodeType === "client") return ClientReferences(node as WorkspaceNode<"client">);
@@ -106,8 +101,12 @@ export function GenerateScopeItems(codeUuid: string, nodes: Record<string, Works
     
     // Helper to get all basis nodes
     const getAllBasisNodes = () => {
-        return Object.values(nodes)
-            .filter(node => node && isBasisNodeType(node.nodeType)) as WorkspaceNode<BasisNodeType>[];
+        return Object.values(nodes).filter(node => {
+            if(!node || !isBasisNodeType(node.nodeType)) return false;
+            if(isNodeType(node, "state") && node.node.perClient) return false;
+            if(isNodeType(node, "client")) return false;
+            return true;
+        }) as WorkspaceNode<BasisNodeType>[];
     };
     
     // First check if this is a script node

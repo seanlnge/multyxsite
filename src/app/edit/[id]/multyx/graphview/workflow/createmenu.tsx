@@ -10,7 +10,7 @@ import { Label } from "~/app/components/ui/label";
 import { Switch } from "~/app/components/ui/switch";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import { Command, CommandEmpty, CommandGroup, CommandItem, CommandList } from "~/app/components/ui/command";
-import { isBasisNodeType, isNodeType } from "../../utils";
+import { isBasisNodeType, isNodeType, randomUUID } from "../../utils";
 import type { WorkflowNodeType, BasisNodeType, WorkflowNodeConfig, ActionNodeConfig } from "../../reducer/types";
 import SingleLineCodeEditor from "~/app/components/editor/SingleLineCodeEditor";
 import { 
@@ -196,14 +196,10 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
             if (nodeType === "call") {
                 let functionUuid = selectedFunction;
                 if (createNewFunction && newFunctionName.trim() !== "") {
-                    // Create the function first
-                    editor.createBasisNode("function", newFunctionName.trim());
-                    // Wait a bit for the node to be created and get its UUID
-                    await new Promise(resolve => setTimeout(resolve, 100));
-                    const newFunction = Object.values(state.nodes).find(n => n.nodeType === "function" && n.nodeName === newFunctionName.trim());
-                    if (newFunction) {
-                        functionUuid = newFunction.nodeId;
-                    }
+                    // Generate UUID upfront for the new function
+                    functionUuid = randomUUID();
+                    // Create the function with the pre-generated UUID
+                    editor.createBasisNode("function", newFunctionName.trim(), functionUuid);
                 }
                 config.functionUuid = functionUuid;
                 if (contextEnabled && contextName && contextType) {
@@ -223,14 +219,10 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
             } else if (nodeType === "director") {
                 let displayId = selectedDisplay;
                 if (createNewDisplay && newDisplayName.trim() !== "") {
-                    // Create the display first
-                    editor.createDisplayNode("display", newDisplayName.trim());
-                    // Wait a bit for the node to be created and get its UUID
-                    await new Promise(resolve => setTimeout(resolve, 100));
-                    const newDisplay = Object.values(state.nodes).find(n => n.nodeType === "display" && n.nodeName === newDisplayName.trim());
-                    if (newDisplay) {
-                        displayId = newDisplay.nodeId;
-                    }
+                    // Generate UUID upfront for the new display
+                    displayId = randomUUID();
+                    // Create the display with the pre-generated UUID
+                    editor.createDisplayNode("display", newDisplayName.trim(), undefined, displayId);
                 }
                 config.displayId = displayId;
             } else if (nodeType === "script") {
@@ -245,14 +237,10 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
                 }
                 let raceFunctionUuid = selectedRaceFunction;
                 if (createNewFunction && newFunctionName.trim() !== "") {
-                    // Create the function first
-                    editor.createBasisNode("function", newFunctionName.trim());
-                    // Wait a bit for the node to be created and get its UUID
-                    await new Promise(resolve => setTimeout(resolve, 100));
-                    const newFunction = Object.values(state.nodes).find(n => n.nodeType === "function" && n.nodeName === newFunctionName.trim());
-                    if (newFunction) {
-                        raceFunctionUuid = newFunction.nodeId;
-                    }
+                    // Generate UUID upfront for the new function
+                    raceFunctionUuid = randomUUID();
+                    // Create the function with the pre-generated UUID
+                    editor.createBasisNode("function", newFunctionName.trim(), raceFunctionUuid);
                 }
                 // Store the initial function for race case creation
                 config.initialRaceFunction = raceFunctionUuid;

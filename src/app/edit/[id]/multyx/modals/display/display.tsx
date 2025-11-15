@@ -53,53 +53,50 @@ export default function DisplayModal({ node }: { node: WorkspaceNode<"display"> 
     const handleDragEnd = () => {
         setDraggedIndex(null);
     };
+
+    const childSection = (
+        <div className="p-4 border-b border-m-primary-light/50" key="child-section">
+            <h3 className="text-sm font-semibold mb-3 text-gray-700 dark:text-gray-300">Child Nodes</h3>
+            <div className="flex flex-col gap-2">
+                {sortedChildNodes.map((childNode, index) => {
+                    const nodeInfo = getNodeInfo(childNode.nodeType);
+                    const Icon = nodeInfo?.icon;
+                    
+                    return (
+                        <div
+                            key={childNode.nodeId}
+                            draggable
+                            onDragStart={() => handleDragStart(index)}
+                            onDragOver={(e) => handleDragOver(e, index)}
+                            onDragEnd={handleDragEnd}
+                            className={`flex items-center gap-2 p-2 rounded-md border bg-m-primary-shallow/20 border-m-primary-light/50 cursor-move hover:bg-m-primary-shallow/30 transition-colors ${
+                                draggedIndex === index ? 'opacity-50' : ''
+                            }`}
+                        >
+                            <GripVertical className="w-4 h-4 text-gray-400 flex-shrink-0" />
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className="w-6 h-6 hover:bg-blue-500/10 flex-shrink-0"
+                                onClick={() => editor.openNode(childNode.nodeId)}
+                            >
+                                <ExternalLink className="w-3 h-3 text-blue-500" />
+                            </Button>
+                            {Icon && <Icon className="w-4 h-4 flex-shrink-0" />}
+                            <span className="text-sm font-medium flex-1 truncate">{childNode.nodeName}</span>
+                            <span className="text-xs text-gray-500 capitalize">{childNode.nodeType}</span>
+                        </div>
+                    );
+                })}
+            </div>
+        </div>
+    );
     
     return (
-        <div>
-            {/* Child Nodes List */}
-            {sortedChildNodes.length > 0 && (
-                <div className="p-4 border-b border-m-primary-light/50">
-                    <h3 className="text-sm font-semibold mb-3 text-gray-700 dark:text-gray-300">Child Nodes</h3>
-                    <div className="flex flex-col gap-2">
-                        {sortedChildNodes.map((childNode, index) => {
-                            const nodeInfo = getNodeInfo(childNode.nodeType);
-                            const Icon = nodeInfo?.icon;
-                            
-                            return (
-                                <div
-                                    key={childNode.nodeId}
-                                    draggable
-                                    onDragStart={() => handleDragStart(index)}
-                                    onDragOver={(e) => handleDragOver(e, index)}
-                                    onDragEnd={handleDragEnd}
-                                    className={`flex items-center gap-2 p-2 rounded-md border bg-m-primary-shallow/20 border-m-primary-light/50 cursor-move hover:bg-m-primary-shallow/30 transition-colors ${
-                                        draggedIndex === index ? 'opacity-50' : ''
-                                    }`}
-                                >
-                                    <GripVertical className="w-4 h-4 text-gray-400 flex-shrink-0" />
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        className="w-6 h-6 hover:bg-blue-500/10 flex-shrink-0"
-                                        onClick={() => editor.openNode(childNode.nodeId)}
-                                    >
-                                        <ExternalLink className="w-3 h-3 text-blue-500" />
-                                    </Button>
-                                    {Icon && <Icon className="w-4 h-4 flex-shrink-0" />}
-                                    <span className="text-sm font-medium flex-1 truncate">{childNode.nodeName}</span>
-                                    <span className="text-xs text-gray-500 capitalize">{childNode.nodeType}</span>
-                                </div>
-                            );
-                        })}
-                    </div>
-                </div>
-            )}
-            
-            {/* Style and Actions using BaseDisplayModal */}
-            <BaseDisplayModal
-                node={node}
-                defaultOpenSections={["style", "actions"]}
-            />
-        </div>
+        <BaseDisplayModal
+            node={node}
+            defaultOpenSections={["style", "actions"]}
+            extraSections={[childSection]}
+        />
     );
 }

@@ -373,6 +373,9 @@ export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> 
             if (!cond) return false;
             // Check if the current condition references a client node
             if (state.nodes[cond.uuid]?.nodeType === "client") return true;
+            // Check if the current condition references a state with perClient: true
+            const node = state.nodes[cond.uuid];
+            if (node?.nodeType === "state" && "perClient" in node.node && node.node.perClient) return true;
             // Recursively check and/or branches if they exist
             if (cond.and != null && hasClientReference(cond.and)) return true;
             if (cond.or != null && hasClientReference(cond.or)) return true;
@@ -380,7 +383,7 @@ export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> 
         };
         const referencesClient = hasClientReference(node.node.condition);
         if (referencesClient && !node.node.context) {
-            editor.updateNode<"trigger">(node.nodeId, { node: { context: { name: "Client", type: "Client" } } });
+            editor.updateNode<"trigger">(node.nodeId, { node: { context: { name: "client", type: "Client" } } });
         }
         if (!referencesClient && node.node.context) {
             editor.updateNode<"trigger">(node.nodeId, { node: { context: undefined } });
@@ -399,10 +402,10 @@ export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> 
                 <h1 className="flex flex-row gap-2 items-center truncate">
                     <NodeNameEditor 
                         nodeId={state.currentNode.nodeId} 
-                        nodeName={"Trigger"}
+                        nodeName={node.nodeName}
                     >
                         <span className="text-2xl font-semibold">
-                            Trigger
+                            {node.nodeName}
                         </span>
                     </NodeNameEditor>
                     <span className="text-gray-500 font-medium">Trigger</span>
@@ -499,7 +502,7 @@ export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> 
                                                 }
                                             }
                                         })}
-                                        placeholder="Client"
+                                        placeholder="client"
                                     />
                                 </div>
                                 <div className="space-y-2">
@@ -507,22 +510,15 @@ export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> 
                                     <Input
                                         id="context-type"
                                         defaultValue={node.node.context.type}
-                                        onBlur={(e) => editor.updateNode<"trigger">(node.nodeId, {
-                                            node: {
-                                                ...node.node,
-                                                context: {
-                                                    name: node.node.context!.name,
-                                                    type: e.target.value
-                                                }
-                                            }
-                                        })}
+                                        disabled
+                                        className="bg-gray-100 dark:bg-gray-800 cursor-not-allowed"
                                         placeholder="Client"
                                     />
                                 </div>
                             </div>
                         ) : (
                             <div className="text-sm text-gray-500">
-                                No context block - add a condition involving Client node to enable this
+                                No context block - add a condition involving Client to enable this
                             </div>
                         )}
                     </AccordionContent>
