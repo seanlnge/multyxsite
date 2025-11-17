@@ -6,7 +6,7 @@ import GraphView from "./graphview/graphview";
 import { ResizablePanel, ResizablePanelGroup, ResizableHandle } from "~/app/components/ui/resizable";
 import CodeEditor from "./code/code";
 import { Button } from "~/app/components/ui/button";
-import { Plus, BookOpenText, Code, Settings } from "lucide-react";
+import { Plus, BookOpenText, Code, Settings, TestTubeDiagonal } from "lucide-react";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "~/app/components/ui/dialog";
 import { Input } from "~/app/components/ui/input";
@@ -23,6 +23,7 @@ import OrphanedNodeCreator from "./components/orphanednodecreator";
 import BasisNodeCreator from "./components/basisnodecreator";
 import { NODE_INFO } from "./nodes/nodeInfo";
 import { Separator } from "~/app/components/ui/separator";
+import GameTester from "./tester/gametester";
 
 // Helper function to format trigger condition as a readable string (node names only)
 function formatTriggerCondition(
@@ -229,6 +230,19 @@ export function MainEditor() {
                                                     </TooltipProvider>
                                                 );
                                             })()}
+                                            <TooltipProvider>
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <Button variant="ghost" size="icon" className="text-m-black dark:text-m-white bg-blue-500/20 hover:bg-blue-500/30" onClick={() => editor.openComponent("tester")}>
+                                                            <TestTubeDiagonal className="w-4 h-4" />
+                                                        </Button>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent side="right">
+                                                        <p className="font-semibold">Game Tester</p>
+                                                        <p className="text-xs text-gray-400">Test your game</p>
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                            </TooltipProvider>
                                             <Button variant="ghost" size="icon" className="text-m-black dark:text-m-white bg-m-grey/20 hover:bg-m-grey/30" onClick={() => {
                                                 setNewNodeType(getDefaultNodeType() as NodeTypes);
                                                 setIsCreateNodeDialogOpen(true);
@@ -246,6 +260,19 @@ export function MainEditor() {
                                     <div className="flex flex-col w-12 h-full bg-m-primary-ultralight dark:bg-m-primary-ultradark">
                                         <BasisNodeCreator />
                                         <div className="mt-auto flex flex-col items-center gap-2 w-12 p-2 border-t border-m-primary/50">
+                                            <TooltipProvider>
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <Button variant="ghost" size="icon" className="text-m-black dark:text-m-white bg-blue-500/20 hover:bg-blue-500/30" onClick={() => editor.openComponent("tester")}>
+                                                            <TestTubeDiagonal className="w-4 h-4" />
+                                                        </Button>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent side="right">
+                                                        <p className="font-semibold">Game Tester</p>
+                                                        <p className="text-xs text-gray-400">Test your game</p>
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                            </TooltipProvider>
                                             <Button variant="ghost" size="icon" className="text-m-black dark:text-m-white bg-m-grey/20 hover:bg-m-grey/30" onClick={() => setIsCreateNodeDialogOpen(true)}>
                                                 <Plus className="w-4 h-4" />
                                             </Button>
@@ -259,6 +286,19 @@ export function MainEditor() {
                                 <div className="flex flex-col w-12 h-full bg-m-primary-ultralight dark:bg-m-primary-ultradark">
                                     <OrphanedNodeCreator />
                                     <div className="mt-auto flex flex-col items-center gap-2 w-12 p-2 border-t border-m-primary/50">
+                                        <TooltipProvider>
+                                            <Tooltip>
+                                                <TooltipTrigger asChild>
+                                                    <Button variant="ghost" size="icon" className="text-m-black dark:text-m-white bg-blue-500/20 hover:bg-blue-500/30" onClick={() => editor.openComponent("tester")}>
+                                                        <TestTubeDiagonal className="w-4 h-4" />
+                                                    </Button>
+                                                </TooltipTrigger>
+                                                <TooltipContent side="right">
+                                                    <p className="font-semibold">Game Tester</p>
+                                                    <p className="text-xs text-gray-400">Test your game</p>
+                                                </TooltipContent>
+                                            </Tooltip>
+                                        </TooltipProvider>
                                         <Button variant="ghost" size="icon" className="text-m-black dark:text-m-white bg-m-grey/20 hover:bg-m-grey/30" onClick={() => setIsCreateNodeDialogOpen(true)}>
                                             <Plus className="w-4 h-4" />
                                         </Button>
@@ -269,7 +309,7 @@ export function MainEditor() {
                     </div>
                     <div className="h-full flex flex-col bg-m-primary/50 w-full overflow-hidden">
                         {/* Node Info Bar - Above content */}
-                        {state.currentNode && (
+                        {state.currentNode && state.activeComponentId !== "tester" && (
                             <div className="w-full px-4 py-2 bg-gradient-to-r from-m-primary/40 to-m-primary/60 dark:from-m-primary-black/40 dark:to-m-primary-black/60 border-b border-purple-200/50 dark:border-purple-900/50 flex items-center justify-between">
                                 <div className="flex items-center gap-3">
                                     <div 
@@ -338,6 +378,10 @@ export function MainEditor() {
                         
                         <div className="flex-1 min-h-0 bg-m-white dark:bg-slate-900 overflow-hidden">
                             {(() => {
+                                // Check if activeComponentId is "tester"
+                                if (state.activeComponentId === "tester") {
+                                    return <GameTester />;
+                                }
                                 // Check if activeComponentId is a code uuid
                                 if (state.activeComponentId && state.codes[state.activeComponentId]) {
                                     const code = state.codes[state.activeComponentId];
@@ -373,20 +417,21 @@ export function MainEditor() {
                         </div>
 
                         {/* Bottom Viewer - Display Actions or Basis Nodes */}
-                        <div className="flex-shrink-0 border-t border-m-primary-light/50 bg-m-primary/50">
-                            <div className="flex items-center gap-2 p-2">
-                                {(() => {
-                                    // Determine active tab type
-                                    const getActiveTabType = () => {
-                                        if (state.activeTab === "basis") return "basis";
-                                        const activeNode = state.nodes[state.activeTab];
-                                        if (activeNode && isDisplayNodeType(activeNode.nodeType)) {
-                                            return "display";
-                                        }
-                                        return "workflow";
-                                    };
-                                    
-                                    const activeTabType = getActiveTabType();
+                        {state.activeComponentId !== "tester" && (
+                            <div className="flex-shrink-0 border-t border-m-primary-light/50 bg-m-primary/50">
+                                <div className="flex items-center gap-2 p-2">
+                                    {(() => {
+                                        // Determine active tab type
+                                        const getActiveTabType = () => {
+                                            if (state.activeTab === "basis") return "basis";
+                                            const activeNode = state.nodes[state.activeTab];
+                                            if (activeNode && isDisplayNodeType(activeNode.nodeType)) {
+                                                return "display";
+                                            }
+                                            return "workflow";
+                                        };
+                                        
+                                        const activeTabType = getActiveTabType();
                                     
                                     // For display tabs, show actions
                                     if (activeTabType === "display" && state.currentNode && isDisplayNodeType(state.currentNode.nodeType)) {
@@ -507,9 +552,10 @@ export function MainEditor() {
                                             </ScrollArea>
                                         </TooltipProvider>
                                     );
-                                })()}
+                                    })()}
+                                </div>
                             </div>
-                        </div>
+                        )}
                     </div>
                 </ResizablePanel>
             </ResizablePanelGroup>

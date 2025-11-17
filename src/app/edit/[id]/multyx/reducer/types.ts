@@ -8,7 +8,7 @@ import type {
     DisplayNodeType,
 } from "~/server/workspace/nodes";
 
-export type * from "~/server/workspace/nodes";
+export * from "~/server/workspace/nodes";
 
 export type WorkspaceTriggerCondition = {
     uuid: string;
@@ -133,6 +133,7 @@ export type EditorStateAPI = {
 
     // Code actions
     openCode: (codeUuid: string) => void;
+    openComponent: (componentId: string) => void;
     load: (codeUuid: string, callback?: () => void) => Promise<void>;
     updateCodeReferences: (codeUuid: string, references: string[]) => void;
     addDisplayAction: (nodeId: string, actionName: string, openEditor?: boolean) => void;
@@ -203,6 +204,7 @@ export type EditorAction =
     | { type: "initializeCodeHashes" }
     
     | { type: "openCode"; payload: string }
+    | { type: "openComponent"; payload: string }
     | { type: "updateCodeReferences"; payload: { codeUuid: string; references: string[] } }
 
     | { type: "updateNodeName"; payload: { nodeId: string; nodeName: string } }

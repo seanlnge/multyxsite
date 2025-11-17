@@ -618,6 +618,14 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             };
         }
         
+        case "openComponent": {
+            const componentId = action.payload;
+            return { 
+                ...state, 
+                activeComponentId: componentId
+            };
+        }
+        
         case "updateCodeReferences": {
             const { codeUuid, references } = action.payload;
             
@@ -1067,7 +1075,8 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             }
             recurseUpdate(toUpdate as RecursiveRecord, node as RecursiveRecord);
             
-            return { ...state };
+            // Create a new nodes object so React detects the change
+            return { ...state, nodes: { ...state.nodes } };
         }
         
         case "addDisplayAction": {
@@ -1479,6 +1488,7 @@ export function useEditorState(
             }
         },
         openCode: (codeUuid: string) => dispatch({ type: "openCode", payload: codeUuid }),
+        openComponent: (componentId: string) => dispatch({ type: "openComponent", payload: componentId }),
         updateCodeReferences: (codeUuid: string, references: string[]) =>
             dispatch({ type: "updateCodeReferences", payload: { codeUuid, references } }),
         addDisplayAction: (nodeId: string, actionName: string, openEditor?: boolean) =>

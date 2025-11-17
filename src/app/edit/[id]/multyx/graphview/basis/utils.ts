@@ -1,5 +1,5 @@
-const rings = [1, 5, 10, 20, 40, 80]; // any more and you got too many basis nodes bru :crying:
-const ringMax = [1, 6, 16, 36, 76, 156];
+const rings = [1, 6, 12, 24, 48, 96]; // any more and you got too many basis nodes bru :crying:
+const ringMax = [1, 7, 19, 43, 91, 187];
 
 // Circular layout function
 export const getCircularPosition = (index: number, total: number) => {
