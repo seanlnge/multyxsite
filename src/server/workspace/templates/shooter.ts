@@ -623,7 +623,7 @@ export const ShooterTemplate = {
       "nodeName": "User Not Shooting Self",
       "node": {
         "then": "f0bc121b-815b-49c1-a6f6-d278041bbcbd",
-        "expression": "bullet.owner !== client.uuid"
+        "expression": "bullet.owner != client.uuid"
       },
       "createdAt": "2025-11-18T01:59:04.927Z",
       "updatedAt": "2025-11-18T01:59:04.927Z"
