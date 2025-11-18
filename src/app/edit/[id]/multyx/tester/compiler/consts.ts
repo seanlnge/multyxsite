@@ -162,23 +162,128 @@ _MultyxWebSocketClient.CLOSED = 3;
 window.WebSocket = _MultyxWebSocketClient;
 `;
 
-export const SAFE_STRINGIFY = `const _safeStringify = (obj) => {
-    if (obj === null) return 'null';
-    if (obj === undefined) return 'undefined';
-    if (typeof obj !== 'object') return String(obj);
+export const CONSOLE_LOG_HANDLER = `const stringifyArgs = (args) => {
+    const visited = new WeakSet();
     
-    const seen = new WeakSet();
-    try {
-        return JSON.stringify(obj, (key, value) => {
-            if (typeof value === 'object' && value !== null) {
-                if (seen.has(value)) return '[Circular]';
-                seen.add(value);
+    const stringify = (value, depth = 0) => {
+        if (depth > 50) return '[Max Depth]';
+        
+        if (value === null) return 'null';
+        if (value === undefined) return 'undefined';
+        
+        const type = typeof value;
+        
+        if (type === 'string') return value;
+        if (type === 'number' || type === 'boolean') return String(value);
+        if (type === 'function') {
+            const name = value.name || 'anonymous';
+            return \`[Function: \${name}]\`;
+        }
+        if (type === 'symbol') {
+            try {
+                return value.toString();
+            } catch {
+                return '[Symbol]';
             }
-            if (typeof value === 'function') return '[Function]';
-            if (typeof value === 'symbol') return '[Symbol]';
-            return value;
-        });
-    } catch (e) {
-        return '[Object]';
+        }
+        
+        if (type === 'object') {
+            if (visited.has(value)) return '[Circular]';
+            visited.add(value);
+            
+            try {
+                if (Array.isArray(value)) {
+                    const items = [];
+                    for (let i = 0; i < value.length; i++) {
+                        const str = stringify(value[i], depth + 1);
+                        items.push(str);
+                    }
+                    visited.delete(value);
+                    return \`[\${items.join(', ')}]\`;
+                }
+                
+                if (value instanceof Error) {
+                    visited.delete(value);
+                    const name = value.name || 'Error';
+                    const message = value.message || '';
+                    return \`\${name}: \${message}\`;
+                }
+                
+                if (value instanceof Date) {
+                    visited.delete(value);
+                    return value.toString();
+                }
+                
+                if (value instanceof RegExp) {
+                    visited.delete(value);
+                    return value.toString();
+                }
+                
+                // Handle plain objects
+                const keys = Object.keys(value);
+                const props = [];
+                
+                for (const key of keys) {
+                    let propValue;
+                    try {
+                        propValue = value[key];
+                    } catch (e) {
+                        props.push(\`\${key}: [Error accessing property]\`);
+                        continue;
+                    }
+                    const str = stringify(propValue, depth + 1);
+                    props.push(\`\${key}: \${str}\`);
+                }
+                
+                visited.delete(value);
+                
+                if (props.length === 0) {
+                    // Empty object - check constructor
+                    const constructor = value.constructor?.name;
+                    if (constructor && constructor !== 'Object') {
+                        return \`[object \${constructor}]\`;
+                    }
+                    return '{}';
+                }
+                
+                return \`{\${props.join(', ')}}\`;
+            } catch (e) {
+                visited.delete(value);
+                // Try to get constructor name
+                try {
+                    const constructor = value?.constructor?.name;
+                    if (constructor) {
+                        return \`[object \${constructor}]\`;
+                    }
+                } catch {}
+                return '[Object]';
+            }
+        }
+        
+        // Fallback
+        try {
+            const str = String(value);
+            return str;
+        } catch (e) {
+            return '[Unable to stringify]';
+        }
+    };
+    
+    const result = args.map(arg => {
+        const str = stringify(arg);
+        return str;
+    }).join(' ');
+    
+    return result;
+};
+
+const originalConsoleLog = console.log;
+console.log = (...args) => {
+    originalConsoleLog(...args);
+    if(window.parent && window.parent !== window) {
+        window.parent.postMessage({
+        type: "SERVER_CONSOLE_LOG",
+        payload: stringifyArgs(args)
+        }, '*');
     }
 };`;

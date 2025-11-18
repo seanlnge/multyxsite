@@ -1,5 +1,5 @@
 import { BasisNodeType, DisplayNodeType, isBasisNodeType, isDisplayNodeType, isWorkflowNodeType, WorkflowNodeType, WorkspaceNode, WorkspaceState, WorkspaceTriggerCondition } from '~/app/edit/[id]/multyx/reducer/types';
-import { VERIFY_FUNCTION, DISPLAY_LIFECYCLE, BrowserWebsocketObject, SAFE_STRINGIFY } from './consts';
+import { VERIFY_FUNCTION, DISPLAY_LIFECYCLE, BrowserWebsocketObject, CONSOLE_LOG_HANDLER } from './consts';
 import { WorkflowTab, DisplayTab, isNodeType } from './types';
 import { variableName, wrap } from './utils';
 import ts from "typescript";
@@ -714,8 +714,7 @@ export class BuilderSuite {
 
         // Backend
         const precode = [
-            /* Safe stringify function for handling circular references */SAFE_STRINGIFY,
-            /* Intercept console.log to send messages to parent */`const originalConsoleLog = console.log; console.log = (...args) => { originalConsoleLog(...args); if(window.parent && window.parent !== window) { window.parent.postMessage({ type: "SERVER_CONSOLE_LOG", payload: args.map(a => typeof a === 'object' && a !== null ? _safeStringify(a) : String(a)).join(' ') }, '*'); } };`,
+            /* Intercept console.log to send messages to parent */CONSOLE_LOG_HANDLER,
             /* Create server */`const multyx = new Multyx.MultyxServer(() => console.log("Game ${this.gameId} started at " + new Date().toISOString()));`,
             /* MultyxCreate native object container */`const _multyx:{codes:Record<string,Function>,nodes:Record<string,any>,events:any[],verify:Function}={codes:{},nodes:{},events:[],verify:() => {}}`,
             /* Verify fn */VERIFY_FUNCTION

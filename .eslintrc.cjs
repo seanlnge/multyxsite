@@ -13,6 +13,11 @@ const config = {
     "plugin:@typescript-eslint/recommended-type-checked",
     "plugin:@typescript-eslint/stylistic-type-checked"
   ],
+  "ignorePatterns": [
+    "src/app/edit/**/multyx/tester/compiler/**",
+    "public/multyx/client.js",
+    "public/multyx/server.js"
+  ],
   "rules": {
     "@typescript-eslint/array-type": "off",
     "@typescript-eslint/consistent-type-definitions": "off",

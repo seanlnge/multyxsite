@@ -19,13 +19,26 @@ export interface SingleLineCodeEditorProps {
     className?: string;
     contextBlocks?: Array<{ name: string; type: string }>;
     expressionType?: string;
+    onEnter?: () => void;
+    onArrowUp?: () => void;
+    onArrowDown?: () => void;
 }
 
 export default function SingleLineCodeEditor(props: SingleLineCodeEditorProps) {
-    const { value, language, isAsync, onChange, allowedNodeIds, nodesMap, className, contextBlocks, expressionType } = props;
+    const { value, language, isAsync, onChange, allowedNodeIds, nodesMap, className, contextBlocks, expressionType, onEnter, onArrowUp, onArrowDown } = props;
     const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
     const monacoRef = useRef<Monaco | null>(null);
+    const onEnterRef = useRef(onEnter);
+    const onArrowUpRef = useRef(onArrowUp);
+    const onArrowDownRef = useRef(onArrowDown);
     const setupRef = useRef<{ update: (opts?: { allowedNodeIds?: string[]; nodesMap?: Record<string, WorkspaceNode>; isAsync?: boolean; contextBlocks?: Array<{ name: string; type: string }>; expressionType?: string }) => void } | null>(null);
+
+    // Keep callbacks refs up to date
+    useEffect(() => {
+        onEnterRef.current = onEnter;
+        onArrowUpRef.current = onArrowUp;
+        onArrowDownRef.current = onArrowDown;
+    }, [onEnter, onArrowUp, onArrowDown]);
 
     const monacoLanguage = useMemo(() => {
         return language === 'ts' ? 'typescript' : language === 'js' ? 'javascript' : language;
@@ -37,12 +50,24 @@ export default function SingleLineCodeEditor(props: SingleLineCodeEditorProps) {
         editorRef.current = instance;
         monacoRef.current = monaco;
 
-        // Enforce single-line behavior
+        // Enforce single-line behavior and handle arrow keys
         instance.onKeyDown((e) => {
             const Enter = monaco.KeyCode.Enter;
+            const UpArrow = monaco.KeyCode.UpArrow;
+            const DownArrow = monaco.KeyCode.DownArrow;
+            
             if (e.keyCode === Enter) {
                 e.preventDefault();
                 e.stopPropagation();
+                onEnterRef.current?.();
+            } else if (e.keyCode === UpArrow) {
+                e.preventDefault();
+                e.stopPropagation();
+                onArrowUpRef.current?.();
+            } else if (e.keyCode === DownArrow) {
+                e.preventDefault();
+                e.stopPropagation();
+                onArrowDownRef.current?.();
             }
         });
 
