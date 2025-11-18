@@ -69,7 +69,6 @@ export function BuildDeclarationString(scopeItems: ScopeItem[], nodes: Record<st
         Array.from(interfaceSet).join("\n\t"),
         `\n\t`,
         scopeItems.map(scopeItem => {
-            console.log(scopeItem);
             const typeString = scopeItem.typeString;
 
             if(typeString == "Trigger") return `\tconst ${scopeItem.name}: (() => void) => void;`;

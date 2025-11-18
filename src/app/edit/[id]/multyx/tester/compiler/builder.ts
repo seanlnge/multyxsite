@@ -1,5 +1,5 @@
 import { BasisNodeType, DisplayNodeType, isBasisNodeType, isDisplayNodeType, isWorkflowNodeType, WorkflowNodeType, WorkspaceNode, WorkspaceState, WorkspaceTriggerCondition } from '~/app/edit/[id]/multyx/reducer/types';
-import { VERIFY_FUNCTION, DISPLAY_LIFECYCLE, BrowserWebsocketObject, CONSOLE_LOG_HANDLER } from './consts';
+import { VERIFY_FUNCTION, DISPLAY_LIFECYCLE, BrowserWebsocketObject, CONSOLE_LOG_HANDLER, NODE_LOG_HANDLER } from './consts';
 import { WorkflowTab, DisplayTab, isNodeType } from './types';
 import { variableName, wrap } from './utils';
 import ts from "typescript";
@@ -218,14 +218,15 @@ export class BuilderSuite {
 
     private GenerateWorkflowBody(tab: WorkflowTab) {
         const nodes = tab.nodes;
-        function recurseWorkflow(this: BuilderSuite, node: WorkspaceNode<WorkflowNodeType> | undefined): string {
+        function recurseWorkflow(this: BuilderSuite, node: WorkspaceNode<WorkflowNodeType> | undefined, triggerId: string, depth: number = 1): string {
             if(!node) return "";
+            const first = `_multyx.nodeLog.push({"id": "${node.nodeId}", "depth": ${depth}, "triggerId": "${triggerId}", "run": _multyx.getFrame() });\n`;
             
             /**
              * Run each next in order
              */
-            if(isNodeType(node, "sequential")) return node.node.then.reduce((a, c) => {
-                const next = recurseWorkflow.call(this, nodes.get(c));
+            if(isNodeType(node, "sequential")) return first + node.node.then.reduce((a, c) => {
+                const next = recurseWorkflow.call(this, nodes.get(c), triggerId, depth + 1);
                 return a + "\n" +next;
             }, "");
 
@@ -233,8 +234,8 @@ export class BuilderSuite {
              * Generate switch statement with cases, call next on the case that matches the expression
              */
             if(isNodeType(node, "switch")) {
-                const cases = node.node.cases.reduce((a, c) => {
-                    const next = recurseWorkflow.call(this, nodes.get(c));
+                const cases = first + node.node.cases.reduce((a, c) => {
+                    const next = recurseWorkflow.call(this, nodes.get(c), triggerId, depth + 1);
                     return a + "\n" + next;
                 }, "");
                 return `switch(${node.node.expression}) {\n${wrap(cases)}\n}`;
@@ -247,8 +248,8 @@ export class BuilderSuite {
              */
             if(isNodeType(node, "random")) {
                 const totalWeight = node.node.weight.reduce((a, c) => a + c, 0);
-                const cases = node.node.cases.map((c, i) => {
-                    const next = recurseWorkflow.call(this, nodes.get(c));
+                const cases = first + node.node.cases.map((c, i) => {
+                    const next = recurseWorkflow.call(this, nodes.get(c), triggerId, depth + 1);
                     const weight = node.node.weight[i];
                     return `random -= ${weight}; if(random < 0) {\n${wrap(next)}\n}`;
                 }).join("\n");
@@ -260,34 +261,34 @@ export class BuilderSuite {
              * promises that return the index of the resolved promise, call next on the resolved promise index
              */
             if(isNodeType(node, "race")) {
-                const cases = '[' + node.node.cases.map(c => {
-                    const next = recurseWorkflow.call(this, nodes.get(c));
+                const cases = first + '[' + node.node.cases.map(c => {
+                    const next = recurseWorkflow.call(this, nodes.get(c), triggerId, depth + 1);
                     return '\t' + next + ',';
                 }).join("\n") + ']';
                 return `(() => {\n\tconst promises = ${cases};\n\tconst index = await Promise.race(promises.map((p, i) => (async () => {\n\t\tawait p.fn();\n\t\treturn i; }) ));\n\tpromises[index].next();\n})();`;
             }
 
-            const next = "then" in node.node && typeof node.node.then === "string" ? recurseWorkflow.call(this, nodes.get(node.node.then)) : "";
+            const next = "then" in node.node && typeof node.node.then === "string" ? recurseWorkflow.call(this, nodes.get(node.node.then), triggerId, isNodeType(node, "loop") || isNodeType(node, "if") ? depth + 1 : depth) : "";
             const ctx = "context" in node.node && node.node.context ? `const ${node.node.context.name} = ` : "";
-            if(isNodeType(node, "if")) return `if(${node.node.expression}) {\n${wrap(next)}\n}`;
-            if(isNodeType(node, "director")) return `(() => {\n\tconst c = ${node.node.sendExpression};\n\tif(Array.isArray(c)) c.forEach(cli => cli.setSpace("${node.node.displayId}"));\n\telse c.setSpace("${node.node.displayId}");\n})();\n${next}`;
-            if(isNodeType(node, "switchCase")) return `case ${node.node.caseValue}: {\n${wrap(next)}\n\tbreak;\n}`;
-            if(isNodeType(node, "raceCase")) return `{\n\tfn: _multyx.nodes["${node.node.functionUuid}"].reference,\n\tnext: (() => {\n${wrap(wrap(next))}\n\t}) }`;
-            if(isNodeType(node, "call")) return `${ctx}await Promise.resolve(_multyx.nodes["${node.node.functionUuid}"].reference(${node.node.arguments.map(a => a.value).join(", ")}));\n${next}`;
-            if(isNodeType(node, "loop")) return `for(const ${node.node.context.name} of ${node.node.iterableExpression}) {\n${wrap(next)}\n}`;
-            if(isNodeType(node, "script")) return `${ctx}await Promise.resolve((() => {\n${wrap(this.codes.get(node.node.code.uuid) ?? "")}\n})());\n${next}`;
+            if(isNodeType(node, "if")) return first + `if(${node.node.expression}) {\n${wrap(next)}\n}`;
+            if(isNodeType(node, "director")) return first + `(() => {\n\tconst c = ${node.node.sendExpression};\n\tif(Array.isArray(c)) c.forEach(cli => cli.setSpace("${node.node.displayId}"));\n\telse c.setSpace("${node.node.displayId}");\n})();\n${next}`;
+            if(isNodeType(node, "switchCase")) return first + `case ${node.node.caseValue}: {\n${wrap(next)}\n\tbreak;\n}`;
+            if(isNodeType(node, "raceCase")) return first + `{\n\tfn: _multyx.nodes["${node.node.functionUuid}"].reference,\n\tnext: (() => {\n${wrap(wrap(next))}\n\t}) }`;
+            if(isNodeType(node, "call")) return first + `${ctx}await Promise.resolve(_multyx.nodes["${node.node.functionUuid}"].reference(${node.node.arguments.map(a => a.value).join(", ")}));\n${next}`;
+            if(isNodeType(node, "loop")) return first + `for(const ${node.node.context.name} of ${node.node.iterableExpression}) {\n${wrap(next)}\n}`;
+            if(isNodeType(node, "script")) return first + `${ctx}await Promise.resolve((() => {\n${wrap(this.codes.get(node.node.code.uuid) ?? "")}\n})());\n${next}`;
             
             if(isNodeType(node, "action")) {
                 const action = node.node.action;
                 const actionType = action.actionType;
                 const args = action.arguments.map(a => a.value).join(", ");
-                return `${ctx}await Promise.resolve(_multyx.nodes["${action.basisNode}"].reference["${actionType}"](${args}));\n${next}`;
+                return first + `${ctx}await Promise.resolve(_multyx.nodes["${action.basisNode}"].reference["${actionType}"](${args}));\n${next}`;
             }
 
-            return "";
+            return first;
         }
         
-        return recurseWorkflow.call(this, tab.nodes.get(tab.initiatorNode.node.then ?? ""));
+        return recurseWorkflow.call(this, tab.nodes.get(tab.initiatorNode.node.then ?? ""), tab.initiatorNode.nodeId, 1);
     }
 
     GenerateWorkflowNodes() {
@@ -330,13 +331,13 @@ export class BuilderSuite {
                 if(trigger.condition.uuid === "multyx" && trigger.condition.state === "initialize") {
                     parts.push(`initialize: () => { _multyx.codes["${nodeId}"](); }`);
                 } else {
-                    parts.push(`update: () => { _multyx.verify(${JSON.stringify(trigger.condition)}).forEach(data => _multyx.codes["${nodeId}"](data)); }`);
+                    parts.push(`update: () => { _multyx.verify(${JSON.stringify(trigger.condition)}).forEach(data => { _multyx.nodeLog.push({"id": "${nodeId}", "depth": 0, "triggerId": "${nodeId}", "run": _multyx.getFrame() }); _multyx.codes["${nodeId}"](data) }); }`);
                 }
         
                 codeStrings.push(triggerFn, `_multyx.nodes["${nodeId}"] = { ${parts.join(", ")} }`);
             } else if(tab.initiatorNode.nodeType == "receiver") {
                 const node = tab.initiatorNode.node as WorkspaceNode<"receiver">["node"];
-                codeStrings.push(`multyx.on("${node.signalName}", async (${node.clientContext.name ?? "Client"}, ${node.context?.name ?? "Signal"}) => {\n${wrap(this.GenerateWorkflowBody(tab))}\n})`);
+                codeStrings.push(`multyx.on("${node.signalName}", async (${node.clientContext.name ?? "Client"}, ${node.context?.name ?? "Signal"}) => { _multyx.nodeLog.push({"id": "${nodeId}", "depth": 0, "triggerId": "${nodeId}", "run": _multyx.getFrame() });\n${wrap(this.GenerateWorkflowBody(tab))}\n})`);
             }
         }
 
@@ -716,8 +717,9 @@ export class BuilderSuite {
         const precode = [
             /* Intercept console.log to send messages to parent */CONSOLE_LOG_HANDLER,
             /* Create server */`const multyx = new Multyx.MultyxServer(() => console.log("Game ${this.gameId} started at " + new Date().toISOString()));`,
-            /* MultyxCreate native object container */`const _multyx:{codes:Record<string,Function>,nodes:Record<string,any>,events:any[],verify:Function}={codes:{},nodes:{},events:[],verify:() => {}}`,
-            /* Verify fn */VERIFY_FUNCTION
+            /* MultyxCreate native object container */`const _multyx:{codes:Record<string,Function>,nodes:Record<string,any>,events:any[],verify:Function,nodeLog:string[],getFrame:Function}={codes:{},nodes:{},events:[],verify:() => {},nodeLog:[],getFrame:() => multyx.lastFrame}`,
+            /* Verify fn */VERIFY_FUNCTION,
+            /* Node log handler */NODE_LOG_HANDLER
         ];
 
         const loop = `multyx.on(Multyx.Events.Update,_=>{\n\tfor(const n of Object.values(_multyx.nodes)) n.update?.();\n\tObject.values(_multyx.events).forEach(e=>e.length=0);\n});`;

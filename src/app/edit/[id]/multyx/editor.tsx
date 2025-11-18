@@ -242,13 +242,21 @@ export function MainEditor() {
                                                         <p className="text-xs text-gray-400">Test your game</p>
                                                     </TooltipContent>
                                                 </Tooltip>
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <Button variant="ghost" size="icon" className="text-m-black dark:text-m-white bg-m-grey/20 hover:bg-m-grey/30" onClick={() => {
+                                                            setNewNodeType(getDefaultNodeType() as NodeTypes);
+                                                            setIsCreateNodeDialogOpen(true);
+                                                        }}>
+                                                            <Plus className="w-4 h-4" />
+                                                        </Button>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent side="right">
+                                                        <p className="font-semibold">Add Node</p>
+                                                        <p className="text-xs text-gray-400">Add a new node to the workspace</p>
+                                                    </TooltipContent>
+                                                </Tooltip>
                                             </TooltipProvider>
-                                            <Button variant="ghost" size="icon" className="text-m-black dark:text-m-white bg-m-grey/20 hover:bg-m-grey/30" onClick={() => {
-                                                setNewNodeType(getDefaultNodeType() as NodeTypes);
-                                                setIsCreateNodeDialogOpen(true);
-                                            }}>
-                                                <Plus className="w-4 h-4" />
-                                            </Button>
                                         </div>
                                     </div>
                                 );
@@ -272,10 +280,21 @@ export function MainEditor() {
                                                         <p className="text-xs text-gray-400">Test your game</p>
                                                     </TooltipContent>
                                                 </Tooltip>
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <Button variant="ghost" size="icon" className="text-m-black dark:text-m-white bg-m-grey/20 hover:bg-m-grey/30" onClick={() => {
+                                                            setNewNodeType(getDefaultNodeType() as NodeTypes);
+                                                            setIsCreateNodeDialogOpen(true);
+                                                        }}>
+                                                            <Plus className="w-4 h-4" />
+                                                        </Button>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent side="right">
+                                                        <p className="font-semibold">Add Node</p>
+                                                        <p className="text-xs text-gray-400">Add a new node to the workspace</p>
+                                                    </TooltipContent>
+                                                </Tooltip>
                                             </TooltipProvider>
-                                            <Button variant="ghost" size="icon" className="text-m-black dark:text-m-white bg-m-grey/20 hover:bg-m-grey/30" onClick={() => setIsCreateNodeDialogOpen(true)}>
-                                                <Plus className="w-4 h-4" />
-                                            </Button>
                                         </div>
                                     </div>
                                 );
@@ -298,10 +317,21 @@ export function MainEditor() {
                                                     <p className="text-xs text-gray-400">Test your game</p>
                                                 </TooltipContent>
                                             </Tooltip>
+                                            <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <Button variant="ghost" size="icon" className="text-m-black dark:text-m-white bg-m-grey/20 hover:bg-m-grey/30" onClick={() => {
+                                                            setNewNodeType(getDefaultNodeType() as NodeTypes);
+                                                            setIsCreateNodeDialogOpen(true);
+                                                        }}>
+                                                            <Plus className="w-4 h-4" />
+                                                        </Button>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent side="right">
+                                                        <p className="font-semibold">Add Node</p>
+                                                        <p className="text-xs text-gray-400">Add a new node to the workspace</p>
+                                                    </TooltipContent>
+                                                </Tooltip>
                                         </TooltipProvider>
-                                        <Button variant="ghost" size="icon" className="text-m-black dark:text-m-white bg-m-grey/20 hover:bg-m-grey/30" onClick={() => setIsCreateNodeDialogOpen(true)}>
-                                            <Plus className="w-4 h-4" />
-                                        </Button>
                                     </div>
                                 </div>
                             );

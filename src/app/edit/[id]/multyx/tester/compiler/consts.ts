@@ -162,6 +162,15 @@ _MultyxWebSocketClient.CLOSED = 3;
 window.WebSocket = _MultyxWebSocketClient;
 `;
 
+export const NODE_LOG_HANDLER = `const _multyxNodeLogPush = _multyx.nodeLog.push.bind(_multyx.nodeLog);
+_multyx.nodeLog.push = (nodeId) => {
+    _multyxNodeLogPush(nodeId);
+    if(window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: "SERVER_NODE_LOG", payload: nodeId }, '*');
+    }
+};
+`;
+
 export const CONSOLE_LOG_HANDLER = `const stringifyArgs = (args) => {
     const visited = new WeakSet();
     
@@ -217,6 +226,11 @@ export const CONSOLE_LOG_HANDLER = `const stringifyArgs = (args) => {
                 if (value instanceof RegExp) {
                     visited.delete(value);
                     return value.toString();
+                }
+
+                if(Symbol.for("_multyxitem") in value) {
+                    visited.delete(value);
+                    return "MultyxItem<" + stringify(value.value, depth + 1) + ">";
                 }
                 
                 // Handle plain objects

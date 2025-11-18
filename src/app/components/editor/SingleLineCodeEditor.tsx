@@ -98,7 +98,8 @@ export default function SingleLineCodeEditor(props: SingleLineCodeEditorProps) {
 
     return (
         <Editor
-            className={"!z-0 w-full " + (className ?? "")}
+            // -mx-2 *:px-4 cause theres some blue line idk how to fix
+            className={"!z-0 w-full -mx-2 *:px-4 " + (className ?? "")}
             theme={document.documentElement.classList.contains("dark") ? "nightowl" : "vs"}
             options={{
                 lineNumbers: "off",
@@ -114,7 +115,8 @@ export default function SingleLineCodeEditor(props: SingleLineCodeEditorProps) {
                 renderLineHighlight: "none",
                 automaticLayout: true,
                 cursorStyle: "line",
-                fontSize: 12,
+                placeholder: "Send a command to the console...",
+                fontSize: 14,
                 padding: { top: 4, bottom: 2 },
                 tabSize: 2,
             }}

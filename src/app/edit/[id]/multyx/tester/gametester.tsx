@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { Button } from "~/app/components/ui/button";
 import { Play, StopCircle, X } from "lucide-react";
 import { useEditor } from "../reducer/provider";
@@ -8,6 +8,9 @@ import compile from "./compiler/index";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "~/app/components/ui/tabs";
 import SingleLineCodeEditor from "~/app/components/editor/SingleLineCodeEditor";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "~/app/components/ui/resizable";
+import { getNodeInfo } from "../nodes/nodeInfo";
+import type { WorkspaceNode } from "../reducer/types";
 
 export default function GameTester() {
     const { state, editor } = useEditor();
@@ -17,7 +20,11 @@ export default function GameTester() {
     const [consoleMessages, setConsoleMessages] = useState<string[]>([]);
     const [consoleInput, setConsoleInput] = useState<string>("");
     const [consoleHistory, setConsoleHistory] = useState<string[]>([]);
+    // Map<triggerId, Array<workflowExecution>> where each workflowExecution is Array<{ id, depth, triggerId, run }>
+    const [serverNodeLog, setServerNodeLog] = useState<Map<string, Array<Array<{ id: string, depth: number, triggerId: string, run: number }>>>>(new Map());
     const [historyIndex, setHistoryIndex] = useState<number>(-1);
+    const [selectedTriggerId, setSelectedTriggerId] = useState<string | null>(null);
+    const [displayedNodeCount, setDisplayedNodeCount] = useState<number>(100);
     const serverIframeRef = useRef<HTMLIFrameElement>(null);
     const clientIframeRefs = useRef<Map<string, HTMLIFrameElement>>(new Map());
     // Map to track which client window corresponds to which client ID
@@ -158,6 +165,45 @@ export default function GameTester() {
             // Server console log messages
             if (data?.type === "SERVER_CONSOLE_LOG" && isFromServer) {
                 setConsoleMessages(prev => [...prev, data.payload as string]);
+            }
+
+            // Server node log messages - store last 21 executions per triggerId
+            if (data?.type === "SERVER_NODE_LOG" && isFromServer) {
+                const logEntry = data.payload as { id: string, depth: number, triggerId: string, run: number };
+                setServerNodeLog(prev => {
+                    const newMap = new Map(prev);
+                    const triggerId = logEntry.triggerId;
+                    const run = logEntry.run;
+                    
+                    // Get or create executions array for this triggerId
+                    let executions = newMap.get(triggerId) || [];
+                    
+                    // Find the execution with matching run number
+                    let currentExecution = executions.find(exec => exec.length > 0 && exec[0]!.run === run);
+                    
+                    if (!currentExecution) {
+                        // New execution - create a new array
+                        currentExecution = [logEntry];
+                        executions.push(currentExecution);
+                    } else {
+                        // Part of existing execution - add the node
+                        currentExecution.push(logEntry);
+                    }
+                    
+                    // Keep only last 21 executions per triggerId (sorted by run number)
+                    executions.sort((a, b) => {
+                        const runA = a.length > 0 ? a[0]!.run : 0;
+                        const runB = b.length > 0 ? b[0]!.run : 0;
+                        return runA - runB;
+                    });
+                    
+                    if (executions.length > 21) {
+                        executions = executions.slice(-21);
+                    }
+                    
+                    newMap.set(triggerId, executions);
+                    return newMap;
+                });
             }
         };
         
@@ -323,6 +369,10 @@ export default function GameTester() {
         // Clear console messages
         setConsoleMessages([]);
 
+        // Clear workflow log
+        setServerNodeLog(new Map());
+        setSelectedTriggerId(null);
+
         setIsRunning(false);
     }, []);
 
@@ -426,6 +476,92 @@ export default function GameTester() {
         });
     }, [consoleHistory, historyIndex]);
 
+    // Helper function to format trigger condition details
+    const formatTriggerDetails = useCallback((initiatorNode: WorkspaceNode<"trigger" | "receiver">): string => {
+        if (initiatorNode.nodeType === "trigger") {
+            const condition = (initiatorNode as WorkspaceNode<"trigger">).node.condition;
+            if (!condition) return "No condition";
+
+            const formatCondition = (cond: typeof condition): string => {
+                if (!cond) return "";
+                
+                // Get node name
+                let nodeName = "Unknown";
+                if (cond.uuid === "multyx") {
+                    nodeName = "Multyx";
+                } else {
+                    const node = state.nodes[cond.uuid];
+                    if (node) {
+                        nodeName = node.nodeName;
+                    }
+                }
+                
+                const event = cond.state ?? "Unknown";
+                let result = `${nodeName} → ${event}`;
+                
+                // Add AND/OR conditions
+                if (cond.and) {
+                    result += ` AND ${formatCondition(cond.and)}`;
+                }
+                if (cond.or) {
+                    result += ` OR ${formatCondition(cond.or)}`;
+                }
+                
+                return result;
+            };
+
+            return formatCondition(condition);
+        } else if (initiatorNode.nodeType === "receiver") {
+            const receiverNode = initiatorNode as WorkspaceNode<"receiver">;
+            return `Signal: ${receiverNode.node.signalName}`;
+        }
+        return "Unknown";
+    }, [state.nodes]);
+
+    // Get unique initiators (triggers/receivers) from serverNodeLog
+    const uniqueInitiators = useMemo(() => {
+        const initiatorArray: Array<{ initiatorId: string; run: number; executionCount: number }> = [];
+        
+        // Iterate through the Map to get each triggerId and its executions
+        serverNodeLog.forEach((executions, triggerId) => {
+            if (executions.length > 0) {
+                // Get the latest run number from the most recent execution
+                const latestExecution = executions[executions.length - 1];
+                if (latestExecution && latestExecution.length > 0) {
+                    const latestRun = latestExecution[0]!.run;
+                    initiatorArray.push({
+                        initiatorId: triggerId,
+                        run: latestRun,
+                        executionCount: executions.length
+                    });
+                }
+            }
+        });
+        
+        // Sort by most recent execution (newest first) - using run number as proxy
+        return initiatorArray.sort((a, b) => b.run - a.run);
+    }, [serverNodeLog]);
+
+    // Get nodes filtered by selected initiator - show all executions flattened, in order
+    const filteredNodes = useMemo(() => {
+        if (selectedTriggerId === null) {
+            return [];
+        }
+        const executions = serverNodeLog.get(selectedTriggerId) || [];
+        // Flatten all executions in order (newest execution first, but nodes within each execution in order)
+        const allNodes: Array<{ id: string, depth: number, triggerId: string, run: number }> = [];
+        // Reverse executions so newest is first, but keep nodes within each execution in order
+        for (let i = executions.length - 1; i >= 0; i--) {
+            allNodes.push(...executions[i]!);
+        }
+        return allNodes;
+    }, [serverNodeLog, selectedTriggerId]);
+
+    // Reset displayed node count when selected trigger changes
+    useEffect(() => {
+        setDisplayedNodeCount(100);
+    }, [selectedTriggerId]);
+
     return (
         <div className="h-full flex flex-col bg-m-white dark:bg-slate-900">
             {/* Header with Run/Stop button */}
@@ -461,7 +597,7 @@ export default function GameTester() {
             />
 
             {/* Content area */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+            <div className="flex-1 h-full">
                 {!isRunning ? (
                     <div className="flex items-center justify-center h-full">
                         <div className="text-center text-slate-600 dark:text-slate-400">
@@ -470,10 +606,10 @@ export default function GameTester() {
                         </div>
                     </div>
                 ) : (
-                    <>
+                    <ResizablePanelGroup direction="vertical" className="w-full h-full">
                         {/* Client iframes - horizontal scrollable */}
-                        <div className="w-full">
-                            <ScrollArea className="w-full">
+                        <ResizablePanel>
+                            <ScrollArea className="w-full p-4 h-full">
                                 <div className="flex gap-4 pb-4">
                                     {clientIframes.map(clientId => (
                                         <div key={clientId} className="w-[512px] flex flex-col gap-0 bg-slate-300 dark:bg-m-primary-dark/70 shadow-lg dark:shadow-slate-800">
@@ -500,67 +636,179 @@ export default function GameTester() {
                                     ))}
                                     
                                     {/* Add Another Client button - inline */}
-                                    <div className="flex-shrink-0 flex items-center w-[200px]">
+                                    <div className="flex-shrink-0 flex items-center">
                                         <Button
                                             onClick={addClient}
                                             variant="outline"
-                                            className="w-full border-purple-500/50 text-purple-600 dark:text-purple-400 hover:bg-purple-500/10"
+                                            className="h-full w-6 border-purple-500/50 text-purple-600 dark:text-purple-400 hover:bg-purple-500/10"
                                         >
-                                            Add Client +
+                                            +
                                         </Button>
                                     </div>
                                 </div>
                                 <ScrollBar orientation="horizontal" height="h-1" />
                             </ScrollArea>
-                        </div>
+                        </ResizablePanel>
+
+                        <ResizableHandle className="h-2" />
 
                         {/* Server Console with Tabs */}
-                        <div className="w-full rounded-lg overflow-hidden">
-                            <Tabs defaultValue="server-console" className="w-full">
-                                <TabsList className="w-full rounded-none flex bg-slate-300 dark:bg-m-primary-dark/70">
-                                    <TabsTrigger value="server-console" className="flex-1">Server Console</TabsTrigger>
-                                    <TabsTrigger value="workflow-log" className="flex-1">Workflow Log</TabsTrigger>
-                                </TabsList>
-                                <TabsContent value="server-console" className="mt-0">
-                                    <div className="rounded-b-lg overflow-hidden text-green-400 font-mono text-sm border border-slate-800 dark:bg-m-primary-dark/10 flex flex-col h-96">
-                                        <ScrollArea ref={consoleScrollAreaRef} className="p-4 flex-1">
-                                            {consoleMessages.length === 0 ? (
-                                                <div className="text-slate-500 italic">No console output yet...</div>
-                                            ) : (
-                                                consoleMessages.map((message, index) => (
-                                                    <div key={index} className="mb-1">
-                                                        {message}
+                        <ResizablePanel minSize={0}>
+                            <div className="w-full h-full flex flex-col">
+                                <Tabs defaultValue="server-console" className="w-full h-full flex flex-col">
+                                    <TabsList className="w-full rounded-none flex bg-slate-300 dark:bg-m-primary-dark/70 flex-shrink-0">
+                                        <TabsTrigger value="server-console" className="flex-1">Server Console</TabsTrigger>
+                                        <TabsTrigger value="workflow-log" className="flex-1">Workflow Log</TabsTrigger>
+                                    </TabsList>
+                                    <div className="flex-1 overflow-hidden flex flex-col min-h-0">
+                                        <TabsContent value="server-console" className="mt-0 overflow-hidden flex flex-col data-[state=active]:flex-1">
+                                            <div className="overflow-hidden text-green-400 font-mono text-sm border border-slate-800 dark:bg-m-primary-dark/10 flex flex-col h-full">
+                                                <div className="flex flex-col justify-end h-full">
+                                                    <ScrollArea ref={consoleScrollAreaRef} className="flex-1 max-h-full">
+                                                        <div className="p-2">
+                                                            {consoleMessages.length === 0 ? (
+                                                                <div className="text-slate-500 italic">No console output yet...</div>
+                                                            ) : (
+                                                                consoleMessages.map((message, index) => (
+                                                                    <div key={index} className="mb-1">
+                                                                        {message}
+                                                                    </div>
+                                                                ))
+                                                            )}
+                                                        </div>
+                                                        <ScrollBar orientation="vertical" width="w-1" />
+                                                    </ScrollArea>
+                                                    <div className="border-t-2 border-slate-700 bg-slate-900 mt-auto">
+                                                        <SingleLineCodeEditor
+                                                            value={consoleInput}
+                                                            language="js"
+                                                            onChange={setConsoleInput}
+                                                            allowedNodeIds={Object.entries(state.nodes).filter(([_, node]) => node.nodeType !== "client").map(([uuid, _]) => uuid)}
+                                                            nodesMap={state.nodes}
+                                                            className="bg-slate-800"
+                                                            onEnter={() => handleConsoleInput(consoleInput)}
+                                                            onArrowUp={handleArrowUp}
+                                                            onArrowDown={handleArrowDown}
+                                                        />
                                                     </div>
-                                                ))
-                                            )}
-                                            <ScrollBar orientation="vertical" width="w-1" />
-                                        </ScrollArea>
-                                        <div className="border-t border-slate-700 p-2 bg-slate-900">
-                                            <SingleLineCodeEditor
-                                                value={consoleInput}
-                                                language="js"
-                                                onChange={setConsoleInput}
-                                                allowedNodeIds={[]}
-                                                nodesMap={state.nodes}
-                                                className="bg-slate-800"
-                                                onEnter={() => handleConsoleInput(consoleInput)}
-                                                onArrowUp={handleArrowUp}
-                                                onArrowDown={handleArrowDown}
-                                            />
-                                        </div>
+                                                </div>
+                                            </div>
+                                        </TabsContent>
+                                        <TabsContent value="workflow-log" className="mt-0 overflow-hidden flex flex-col bg-gray-200 dark:bg-gray-800 data-[state=active]:flex-1">
+                                            <div className="border-2 border-blue-500/30 overflow-hidden shadow-lg bg-slate-900 text-green-400 font-mono text-sm h-full flex flex-col">
+                                                {selectedTriggerId === null ? (
+                                                    /* Initiators List */
+                                                    <ScrollArea className="flex-1 p-4">
+                                                        {uniqueInitiators.length === 0 ? (
+                                                            <div className="text-slate-500 italic">No workflow initiators executed yet...</div>
+                                                        ) : (
+                                                            <div className="flex flex-col gap-2">
+                                                                 {uniqueInitiators.map(({ initiatorId, run, executionCount }: { initiatorId: string; run: number; executionCount: number }) => {
+                                                                     const initiatorNode = state.nodes[initiatorId];
+                                                                     if (!initiatorNode || (initiatorNode.nodeType !== "trigger" && initiatorNode.nodeType !== "receiver")) return null;
+                                                                     
+                                                                     const initiatorInfo = getNodeInfo(initiatorNode.nodeType);
+                                                                     const InitiatorIcon = initiatorInfo.icon;
+                                                                     const details = formatTriggerDetails(initiatorNode as WorkspaceNode<"trigger" | "receiver">);
+                                                                     const executions = serverNodeLog.get(initiatorId) || [];
+                                                                     const totalNodeCount = executions.reduce((sum, exec) => sum + exec.length, 0);
+                                                                     const instanceText = executionCount === 21 ? "20+ instances" : `${executionCount} instance${executionCount !== 1 ? "s" : ""}`;
+                                                                     
+                                                                     return (
+                                                                         <div
+                                                                             key={initiatorId}
+                                                                             onClick={() => setSelectedTriggerId(initiatorId)}
+                                                                             className={`cursor-pointer text-white font-header rounded-lg border-2 ${initiatorInfo.borderColor} ${initiatorInfo.bgColor} px-3 py-2 flex items-center gap-2 hover:opacity-80 transition-opacity`}
+                                                                             title={details}
+                                                                         >
+                                                                             <InitiatorIcon className={`w-4 h-4 ${initiatorInfo.iconColor ?? ""}`} />
+                                                                             <span className="flex-1">{initiatorNode.nodeName}</span>
+                                                                             <span className="text-xs opacity-70">{details}</span>
+                                                                             <span className="text-xs opacity-60">({instanceText}, {totalNodeCount} nodes)</span>
+                                                                             <span className="text-xs opacity-60">Run: {run}</span>
+                                                                         </div>
+                                                                     );
+                                                                 })}
+                                                            </div>
+                                                        )}
+                                                        <ScrollBar orientation="vertical" width="w-1" />
+                                                    </ScrollArea>
+                                                ) : (
+                                                    /* Workflow Nodes for Selected Initiator */
+                                                    <div className="flex flex-col h-full">
+                                                        <div className="border-b border-slate-700 p-2 flex items-center gap-2">
+                                                            <Button
+                                                                variant="outline"
+                                                                size="sm"
+                                                                onClick={() => setSelectedTriggerId(null)}
+                                                                className="flex-shrink-0 text-xs h-7"
+                                                            >
+                                                                ← Back
+                                                            </Button>
+                                                            {(() => {
+                                                                const initiatorNode = state.nodes[selectedTriggerId];
+                                                                if (!initiatorNode) return null;
+                                                                const initiatorInfo = getNodeInfo(initiatorNode.nodeType);
+                                                                const InitiatorIcon = initiatorInfo.icon;
+                                                                const details = formatTriggerDetails(initiatorNode as WorkspaceNode<"trigger" | "receiver">);
+                                                                return (
+                                                                    <>
+                                                                        <InitiatorIcon className={`w-4 h-4 ${initiatorInfo.iconColor ?? ""}`} />
+                                                                        <span className="text-sm font-semibold">{initiatorNode.nodeName}</span>
+                                                                        <span className="text-xs opacity-70">{details}</span>
+                                                                    </>
+                                                                );
+                                                            })()}
+                                                        </div>
+                                                        <ScrollArea className="flex-1 p-4">
+                                                            {filteredNodes.length === 0 ? (
+                                                                <div className="text-slate-500 italic">No nodes executed for this initiator yet...</div>
+                                                            ) : (
+                                                                <>
+                                                                    <div className="flex flex-col gap-1">
+                                                                        {filteredNodes.slice(0, displayedNodeCount).map(({ id, depth, triggerId, run }: { id: string; depth: number; triggerId: string; run: number }, index: number) => {
+                                                                            const node = state.nodes[id];
+                                                                            if(!node) return <div key={index} className="mb-1 h-6 w-18 bg-gray-500/50 text-gray-500">Unknown</div>;
+                                                                            const nodeInfo = getNodeInfo(node.nodeType);
+                                                                            const NodeIcon = nodeInfo.icon;
+                                                                            return (
+                                                                                <div 
+                                                                                    key={index} 
+                                                                                    className={`mb-1 text-white font-header rounded-lg border-2 ${nodeInfo.borderColor} ${nodeInfo.bgColor} px-2 py-1 flex items-center gap-2`}
+                                                                                    style={{ marginLeft: `${depth * 18}px` }}
+                                                                                >
+                                                                                    <NodeIcon className={`w-4 h-4 ${nodeInfo.iconColor ?? ""}`} />
+                                                                                    <span>{node.nodeName}</span>
+                                                                                    <span className="text-xs opacity-60 ml-auto">Run: {run}</span>
+                                                                                </div>
+                                                                            );
+                                                                        })}
+                                                                    </div>
+                                                                    {filteredNodes.length > displayedNodeCount && (
+                                                                        <div className="mt-4 flex justify-center">
+                                                                            <Button
+                                                                                variant="outline"
+                                                                                size="sm"
+                                                                                onClick={() => setDisplayedNodeCount(prev => prev + 100)}
+                                                                                className="text-xs"
+                                                                            >
+                                                                                Load More ({filteredNodes.length - displayedNodeCount} remaining)
+                                                                            </Button>
+                                                                        </div>
+                                                                    )}
+                                                                </>
+                                                            )}
+                                                            <ScrollBar orientation="vertical" width="w-1" />
+                                                        </ScrollArea>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </TabsContent>
                                     </div>
-                                </TabsContent>
-                                <TabsContent value="workflow-log" className="mt-0 bg-gray-200 dark:bg-gray-800">
-                                    <div className="border-2 border-blue-500/30 rounded-b-lg overflow-hidden shadow-lg bg-slate-900 text-green-400 font-mono text-sm">
-                                        <ScrollArea className="h-64 overflow-y-auto p-4">
-                                            <div className="text-slate-500 italic">No workflow log yet...</div>
-                                            <ScrollBar orientation="vertical" width="w-1" />
-                                        </ScrollArea>
-                                    </div>
-                                </TabsContent>
-                            </Tabs>
-                        </div>
-                    </>
+                                </Tabs>
+                            </div>
+                        </ResizablePanel>
+                    </ResizablePanelGroup>
                 )}
             </div>
         </div>
