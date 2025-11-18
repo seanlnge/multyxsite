@@ -2,13 +2,15 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { Button } from "~/app/components/ui/button";
-import { Play, StopCircle, X } from "lucide-react";
+import { Play, StopCircle, X, Pause, StepForward } from "lucide-react";
 import { useEditor } from "../reducer/provider";
 import compile from "./compiler/index";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "~/app/components/ui/tabs";
 import SingleLineCodeEditor from "~/app/components/editor/SingleLineCodeEditor";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "~/app/components/ui/resizable";
+import { Separator } from "~/app/components/ui/separator";
+import { Badge } from "~/app/components/ui/badge";
 import { getNodeInfo } from "../nodes/nodeInfo";
 import type { WorkspaceNode } from "../reducer/types";
 
@@ -16,6 +18,8 @@ export default function GameTester() {
     const { state, editor } = useEditor();
     const [isRunning, setIsRunning] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
+    const [isPaused, setIsPaused] = useState(false);
+    const [pausedNodeInfo, setPausedNodeInfo] = useState<{ nodeId: string; triggerId: string; depth: number } | null>(null);
     const [clientIframes, setClientIframes] = useState<string[]>([]);
     const [consoleMessages, setConsoleMessages] = useState<string[]>([]);
     const [consoleInput, setConsoleInput] = useState<string>("");
@@ -176,7 +180,7 @@ export default function GameTester() {
                     const run = logEntry.run;
                     
                     // Get or create executions array for this triggerId
-                    let executions = newMap.get(triggerId) || [];
+                    let executions = newMap.get(triggerId) ?? [];
                     
                     // Find the execution with matching run number
                     let currentExecution = executions.find(exec => exec.length > 0 && exec[0]!.run === run);
@@ -204,6 +208,13 @@ export default function GameTester() {
                     newMap.set(triggerId, executions);
                     return newMap;
                 });
+            }
+
+            // Server paused message
+            if (data?.type === "PAUSED" && isFromServer) {
+                const pausedData = data.payload as { nodeId: string; triggerId: string; depth: number };
+                setIsPaused(true);
+                setPausedNodeInfo(pausedData);
             }
         };
         
@@ -373,6 +384,8 @@ export default function GameTester() {
         setServerNodeLog(new Map());
         setSelectedTriggerId(null);
 
+        setIsPaused(false);
+        setPausedNodeInfo(null);
         setIsRunning(false);
     }, []);
 
@@ -547,7 +560,7 @@ export default function GameTester() {
         if (selectedTriggerId === null) {
             return [];
         }
-        const executions = serverNodeLog.get(selectedTriggerId) || [];
+        const executions = serverNodeLog.get(selectedTriggerId) ?? [];
         // Flatten all executions in order (newest execution first, but nodes within each execution in order)
         const allNodes: Array<{ id: string, depth: number, triggerId: string, run: number }> = [];
         // Reverse executions so newest is first, but keep nodes within each execution in order
@@ -562,6 +575,29 @@ export default function GameTester() {
         setDisplayedNodeCount(100);
     }, [selectedTriggerId]);
 
+    // Function to pause workflows
+    const pauseWorkflows = useCallback(() => {
+        serverIframeRef.current?.contentWindow?.postMessage({
+            type: "PAUSE"
+        }, "*");
+    }, []);
+
+    // Function to continue workflows
+    const continueWorkflows = useCallback(() => {
+        serverIframeRef.current?.contentWindow?.postMessage({
+            type: "MULTYX_CONTINUE"
+        }, "*");
+        setIsPaused(false);
+        setPausedNodeInfo(null);
+    }, []);
+
+    // Function to step to next workflow node
+    const stepWorkflow = useCallback(() => {
+        serverIframeRef.current?.contentWindow?.postMessage({
+            type: "MULTYX_STEP"
+        }, "*");
+    }, []);
+
     return (
         <div className="h-full flex flex-col bg-m-white dark:bg-slate-900">
             {/* Header with Run/Stop button */}
@@ -569,24 +605,67 @@ export default function GameTester() {
                 <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
                     Game Tester
                 </h2>
-                {!isRunning ? (
-                    <Button
-                        onClick={runGame}
-                        disabled={isLoading}
-                        className="bg-green-500 hover:bg-green-600 text-white disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        <Play className="w-4 h-4 mr-2" />
-                        {isLoading ? "Loading..." : "Run Game Tester"}
-                    </Button>
-                ) : (
-                    <Button
-                        onClick={stopGame}
-                        className="bg-red-500 hover:bg-red-600 text-white"
-                    >
-                        <StopCircle className="w-4 h-4 mr-2" />
-                        Stop Game Tester
-                    </Button>
-                )}
+                <div className="flex items-center gap-2">
+                    {!isRunning ? (
+                        <Button
+                            onClick={runGame}
+                            disabled={isLoading}
+                            className="bg-green-500 hover:bg-green-600 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                            <Play className="w-4 h-4 mr-2" />
+                            {isLoading ? "Loading..." : "Run Game Tester"}
+                        </Button>
+                    ) : (
+                        <>
+                            {!isPaused ? (
+                                <Button
+                                    onClick={pauseWorkflows}
+                                    className="bg-yellow-500 hover:bg-yellow-600 text-white"
+                                    size="icon"
+                                >
+                                    <Pause className="w-4 h-4" />
+                                </Button>
+                            ) : (
+                                <>
+                                    {pausedNodeInfo && (() => {
+                                        const node = state.nodes[pausedNodeInfo.nodeId];
+                                        if (!node) return null;
+                                        const nodeInfo = getNodeInfo(node.nodeType);
+                                        const NodeIcon = nodeInfo.icon;
+                                        return (
+                                            <Badge className={`${nodeInfo.bgColor} ${nodeInfo.borderColor} border-2 text-white flex items-center gap-1.5 px-2 py-1`}>
+                                                <NodeIcon className={`w-3 h-3 ${nodeInfo.iconColor ?? ""}`} />
+                                                <span className="text-xs font-header">{node.nodeName}</span>
+                                            </Badge>
+                                        );
+                                    })()}
+                                    <Button
+                                        onClick={continueWorkflows}
+                                        className="bg-green-500 hover:bg-green-600 text-white"
+                                        size="icon"
+                                    >
+                                        <Play className="w-4 h-4" />
+                                    </Button>
+                                    <Button
+                                        onClick={stepWorkflow}
+                                        className="bg-blue-500 hover:bg-blue-600 text-white"
+                                        size="icon"
+                                    >
+                                        <StepForward className="w-4 h-4" />
+                                    </Button>
+                                </>
+                            )}
+                            <Separator orientation="vertical" className="h-6" />
+                            <Button
+                                onClick={stopGame}
+                                className="bg-red-500 hover:bg-red-600 text-white"
+                                size="icon"
+                            >
+                                <StopCircle className="w-4 h-4" />
+                            </Button>
+                        </>
+                    )}
+                </div>
             </div>
 
             {/* Hidden server iframe - always rendered so it's available */}
@@ -710,7 +789,7 @@ export default function GameTester() {
                                                                      const initiatorInfo = getNodeInfo(initiatorNode.nodeType);
                                                                      const InitiatorIcon = initiatorInfo.icon;
                                                                      const details = formatTriggerDetails(initiatorNode as WorkspaceNode<"trigger" | "receiver">);
-                                                                     const executions = serverNodeLog.get(initiatorId) || [];
+                                                                     const executions = serverNodeLog.get(initiatorId) ?? [];
                                                                      const totalNodeCount = executions.reduce((sum, exec) => sum + exec.length, 0);
                                                                      const instanceText = executionCount === 21 ? "20+ instances" : `${executionCount} instance${executionCount !== 1 ? "s" : ""}`;
                                                                      
@@ -766,7 +845,7 @@ export default function GameTester() {
                                                             ) : (
                                                                 <>
                                                                     <div className="flex flex-col gap-1">
-                                                                        {filteredNodes.slice(0, displayedNodeCount).map(({ id, depth, triggerId, run }: { id: string; depth: number; triggerId: string; run: number }, index: number) => {
+                                                                        {filteredNodes.slice(0, displayedNodeCount).map(({ id, depth, run }: { id: string; depth: number; run: number }, index: number) => {
                                                                             const node = state.nodes[id];
                                                                             if(!node) return <div key={index} className="mb-1 h-6 w-18 bg-gray-500/50 text-gray-500">Unknown</div>;
                                                                             const nodeInfo = getNodeInfo(node.nodeType);

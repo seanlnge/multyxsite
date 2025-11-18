@@ -1,5 +1,5 @@
 import { BasisNodeType, DisplayNodeType, isBasisNodeType, isDisplayNodeType, isWorkflowNodeType, WorkflowNodeType, WorkspaceNode, WorkspaceState, WorkspaceTriggerCondition } from '~/app/edit/[id]/multyx/reducer/types';
-import { VERIFY_FUNCTION, DISPLAY_LIFECYCLE, BrowserWebsocketObject, CONSOLE_LOG_HANDLER, NODE_LOG_HANDLER } from './consts';
+import { VERIFY_FUNCTION, DISPLAY_LIFECYCLE, BrowserWebsocketObject, CONSOLE_LOG_HANDLER, CONTINUE_HANDLER } from './consts';
 import { WorkflowTab, DisplayTab, isNodeType } from './types';
 import { variableName, wrap } from './utils';
 import ts from "typescript";
@@ -220,7 +220,7 @@ export class BuilderSuite {
         const nodes = tab.nodes;
         function recurseWorkflow(this: BuilderSuite, node: WorkspaceNode<WorkflowNodeType> | undefined, triggerId: string, depth: number = 1): string {
             if(!node) return "";
-            const first = `_multyx.nodeLog.push({"id": "${node.nodeId}", "depth": ${depth}, "triggerId": "${triggerId}", "run": _multyx.getFrame() });\n`;
+            const first = `await _multyx.continue("${node.nodeId}", "${triggerId}", ${depth});\n`;
             
             /**
              * Run each next in order
@@ -331,13 +331,13 @@ export class BuilderSuite {
                 if(trigger.condition.uuid === "multyx" && trigger.condition.state === "initialize") {
                     parts.push(`initialize: () => { _multyx.codes["${nodeId}"](); }`);
                 } else {
-                    parts.push(`update: () => { _multyx.verify(${JSON.stringify(trigger.condition)}).forEach(data => { _multyx.nodeLog.push({"id": "${nodeId}", "depth": 0, "triggerId": "${nodeId}", "run": _multyx.getFrame() }); _multyx.codes["${nodeId}"](data) }); }`);
+                    parts.push(`update: () => { _multyx.verify(${JSON.stringify(trigger.condition)}).forEach(async data => { await _multyx.continue("${nodeId}", "${nodeId}", 0); _multyx.codes["${nodeId}"](data) }); }`);
                 }
         
                 codeStrings.push(triggerFn, `_multyx.nodes["${nodeId}"] = { ${parts.join(", ")} }`);
             } else if(tab.initiatorNode.nodeType == "receiver") {
                 const node = tab.initiatorNode.node as WorkspaceNode<"receiver">["node"];
-                codeStrings.push(`multyx.on("${node.signalName}", async (${node.clientContext.name ?? "Client"}, ${node.context?.name ?? "Signal"}) => { _multyx.nodeLog.push({"id": "${nodeId}", "depth": 0, "triggerId": "${nodeId}", "run": _multyx.getFrame() });\n${wrap(this.GenerateWorkflowBody(tab))}\n})`);
+                codeStrings.push(`multyx.on("${node.signalName}", async (${node.clientContext.name ?? "Client"}, ${node.context?.name ?? "Signal"}) => { await _multyx.continue("${nodeId}", "${nodeId}", 0);\n${wrap(this.GenerateWorkflowBody(tab))}\n})`);
             }
         }
 
@@ -717,12 +717,12 @@ export class BuilderSuite {
         const precode = [
             /* Intercept console.log to send messages to parent */CONSOLE_LOG_HANDLER,
             /* Create server */`const multyx = new Multyx.MultyxServer(() => console.log("Game ${this.gameId} started at " + new Date().toISOString()));`,
-            /* MultyxCreate native object container */`const _multyx:{codes:Record<string,Function>,nodes:Record<string,any>,events:any[],verify:Function,nodeLog:string[],getFrame:Function}={codes:{},nodes:{},events:[],verify:() => {},nodeLog:[],getFrame:() => multyx.lastFrame}`,
+            /* MultyxCreate native object container */`const _multyx:{codes:Record<string,Function>,nodes:Record<string,any>,events:any[],verify:Function,continue:Function,getFrame:Function,breakpoints:Set<string>,paused:boolean,pauseNext:boolean}={codes:{},nodes:{},events:[],verify:() => {},continue:() => {},getFrame:() => multyx.lastFrame, breakpoints:new Set(), paused: false, pauseNext: false}`,
             /* Verify fn */VERIFY_FUNCTION,
-            /* Node log handler */NODE_LOG_HANDLER
+            /* Continue handler */CONTINUE_HANDLER
         ];
 
-        const loop = `multyx.on(Multyx.Events.Update,_=>{\n\tfor(const n of Object.values(_multyx.nodes)) n.update?.();\n\tObject.values(_multyx.events).forEach(e=>e.length=0);\n});`;
+        const loop = `multyx.on(Multyx.Events.Update,async _=>{if(_multyx.paused) return;\n\tfor(const n of Object.values(_multyx.nodes)) {\n\t\tawait n.update?.();\n\t}\n\tObject.values(_multyx.events).forEach(e=>e.length=0);\n}});`;
 
         const postcode = [
             `Object.keys(_multyx.nodes).forEach(k=>_multyx.events[k] = []);`,

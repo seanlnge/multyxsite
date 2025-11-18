@@ -162,13 +162,37 @@ _MultyxWebSocketClient.CLOSED = 3;
 window.WebSocket = _MultyxWebSocketClient;
 `;
 
-export const NODE_LOG_HANDLER = `const _multyxNodeLogPush = _multyx.nodeLog.push.bind(_multyx.nodeLog);
-_multyx.nodeLog.push = (nodeId) => {
-    _multyxNodeLogPush(nodeId);
-    if(window.parent && window.parent !== window) {
-        window.parent.postMessage({ type: "SERVER_NODE_LOG", payload: nodeId }, '*');
+export const CONTINUE_HANDLER = `_multyx.continue = async (nodeId, triggerId, depth) => {
+    if(_multyx.pauseNext || _multyx.breakpoints.has(nodeId) && window.parent && window.parent !== window) {
+        _multyx.paused = true;
+        window.parent.postMessage({ type: "PAUSED", payload: { nodeId, triggerId, depth } }, '*');
+        await new Promise(resolve => {
+            function handler(event) {
+                if (event.data?.type === "MULTYX_CONTINUE" || event.data?.type === "MULTYX_STEP") {
+                    window.removeEventListener("message", handler);
+                    resolve();
+                }
+            }
+            window.addEventListener("message", handler);
+        });
+        _multyx.paused = false;
     }
+    window.parent.postMessage({ type: "SERVER_NODE_LOG", payload: { id: nodeId, depth, triggerId, run: _multyx.getFrame() } }, '*');
 };
+window.addEventListener("message", (event) => {
+    if(event.data?.type === "ADD_BREAKPOINT") {
+        _multyx.breakpoints.add(event.data.payload);
+    }
+    if(event.data?.type === "REMOVE_BREAKPOINT") {
+        _multyx.breakpoints.delete(event.data.payload);
+    }
+    if(event.data?.type === "PAUSE") {
+        _multyx.pauseNext = true;
+    }
+    if(event.data?.type === "MULTYX_CONTINUE") {
+        _multyx.pauseNext = false;
+    }
+});
 `;
 
 export const CONSOLE_LOG_HANDLER = `const stringifyArgs = (args) => {
@@ -296,7 +320,7 @@ console.log = (...args) => {
     originalConsoleLog(...args);
     if(window.parent && window.parent !== window) {
         window.parent.postMessage({
-        type: "SERVER_CONSOLE_LOG",
+            type: "SERVER_CONSOLE_LOG",
         payload: stringifyArgs(args)
         }, '*');
     }
