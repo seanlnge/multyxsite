@@ -1344,6 +1344,10 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             };
         }
         
+        case "setTesterRunning": {
+            return { ...state, testerRunning: action.payload };
+        }
+        
         default:
             return state;
     }
@@ -1376,6 +1380,7 @@ export function useEditorState(
         error: undefined,
         success: undefined,
         modalOpen: false,
+        testerRunning: false,
 
         changeTracker: {
             nodeDeletions: new Set(),
@@ -1570,6 +1575,9 @@ export function useEditorState(
         },
         clearChanges: () => dispatch({ type: "clearChanges" }),
         markSaved: () => dispatch({ type: "markSaved" }),
+        
+        // Tester actions
+        setTesterRunning: (running: boolean) => dispatch({ type: "setTesterRunning", payload: running }),
         
         // Save changes to server
         saveChanges: async () => {

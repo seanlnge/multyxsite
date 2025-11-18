@@ -97,6 +97,8 @@ export type EditorState = {
     error?: string;
     success?: string;
 
+    testerRunning: boolean; // true if the game tester is currently running
+
     // Change tracking
     changeTracker: ChangeTracker;
     
@@ -172,6 +174,9 @@ export type EditorStateAPI = {
     clearChanges: () => void;
     markSaved: () => void;
     saveChanges: () => Promise<void>;
+    
+    // Tester actions
+    setTesterRunning: (running: boolean) => void;
 };
 
 // Internal dispatch action types
@@ -222,3 +227,4 @@ export type EditorAction =
     | { type: "createCaseNode"; payload: { parentNodeId: string; nodeType: "raceCase" | "switchCase"; caseData?: { functionUuid?: string; caseValue?: string; isDefault?: boolean } } }
     | { type: "removeCaseNode"; payload: { caseNodeId: string; parentNodeId: string } }
     | { type: "reorderDisplayChildren"; payload: { displayNodeId: string; newOrder: string[] } }
+    | { type: "setTesterRunning"; payload: boolean }
