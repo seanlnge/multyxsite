@@ -315,13 +315,23 @@ export const CONSOLE_LOG_HANDLER = `const stringifyArgs = (args) => {
     return result;
 };
 
-const originalConsoleLog = console.log;
+const _multyxOriginalConsoleLog = console.log;
 console.log = (...args) => {
-    originalConsoleLog(...args);
+    _multyxOriginalConsoleLog(...args);
     if(window.parent && window.parent !== window) {
         window.parent.postMessage({
             type: "SERVER_CONSOLE_LOG",
         payload: stringifyArgs(args)
+        }, '*');
+    }
+};
+const _multyxOriginalConsoleError = console.error;
+console.error = (...args) => {
+    _multyxOriginalConsoleError(...args);
+    if(window.parent && window.parent !== window) {
+        window.parent.postMessage({
+            type: "SERVER_CONSOLE_LOG",
+            payload: stringifyArgs(args)
         }, '*');
     }
 };`;
