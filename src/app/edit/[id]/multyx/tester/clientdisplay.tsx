@@ -2,7 +2,7 @@
 
 import { useCallback, useState, useEffect, useRef } from "react";
 import { Button } from "~/app/components/ui/button";
-import { Code, MoreHorizontal, Plus, Trash2 } from "lucide-react";
+import { Code, Square, Columns2, Columns3, MoreHorizontal, Plus, Trash2, RefreshCcw } from "lucide-react";
 import { useTester } from "./provider";
 import { useEditor } from "../reducer/provider";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
@@ -19,13 +19,10 @@ export default function ClientDisplay() {
     const { state } = useEditor();
     const containerRef = useRef<HTMLDivElement>(null);
     const [scaleRatio, setScaleRatio] = useState(0.4);
+    const [gridCols, setGridCols] = useState(1);
 
-    // Function to add another client
-    const addClient = useCallback(() => {
-        const newClientId = crypto.randomUUID();
-        tester.setClientIframes(prev => [...prev, newClientId]);
-
-        // Get the compiled frontend code
+    // Helper function to get compiled frontend code
+    const getCompiledFrontendCode = useCallback(() => {
         const workspaceNodes = Object.values(state.nodes);
         const codesMap = new Map<string, string>();
         Object.entries(state.codes).forEach(([uuid, code]) => {
@@ -39,6 +36,15 @@ export default function ClientDisplay() {
             codesMap,
             state.gameId
         );
+        return frontendCode;
+    }, [state.nodes, state.codes, state.gameId]);
+
+    // Function to add another client
+    const addClient = useCallback(() => {
+        const newClientId = crypto.randomUUID();
+        tester.setClientIframes(prev => [...prev, newClientId]);
+
+        const frontendCode = getCompiledFrontendCode();
 
         // Wait a bit for the iframe to be created
         setTimeout(() => {
@@ -52,20 +58,45 @@ export default function ClientDisplay() {
                 }
             }
         }, 100);
-    }, [state.nodes, state.codes, state.gameId, tester]);
+    }, [tester, getCompiledFrontendCode]);
 
     const removeClient = useCallback((clientId: string) => {
         tester.setClientIframes(prev => prev.filter(id => id !== clientId));
     }, [tester]);
 
-    // Update scale ratio when container resizes
+    const removeAllClients = useCallback(() => {
+        tester.setClientIframes([]);
+    }, [tester]);
+
+    // Refresh a single client
+    const refreshClient = useCallback((clientId: string) => {
+        const frontendCode = getCompiledFrontendCode();
+        tester.refreshClient(clientId, frontendCode);
+    }, [tester, getCompiledFrontendCode]);
+
+    // Refresh all clients
+    const refreshAllClients = useCallback(() => {
+        const frontendCode = getCompiledFrontendCode();
+        tester.refreshAllClients(frontendCode);
+    }, [tester, getCompiledFrontendCode]);
+
+    // Update scale ratio when container resizes or grid columns change
     useEffect(() => {
         if (!containerRef.current) return;
 
         const updateScale = () => {
             if (containerRef.current) {
-                const containerWidth = containerRef.current.clientWidth - 72 - 32; // Subtract padding and settings panel width
-                const newScale = Math.min(containerWidth / 1280, 1); // Max scale of 1
+                const padding = 32; // Padding from ScrollArea
+                const gap = 16; // Gap between grid items
+                const settingsPanelWidth = 52; // Settings panel width
+                const containerWidth = containerRef.current.clientWidth - padding;
+                
+                // Calculate available width per column
+                // Account for gaps between columns: (gridCols - 1) * gap
+                const availableWidthPerColumn = (containerWidth - (gridCols - 1) * gap) / gridCols;
+                const widthForIframe = availableWidthPerColumn - settingsPanelWidth;
+                
+                const newScale = Math.min(widthForIframe / 1280, 1); // Max scale of 1
                 setScaleRatio(newScale);
             }
         };
@@ -83,10 +114,48 @@ export default function ClientDisplay() {
         return () => {
             resizeObserver.disconnect();
         };
-    }, []);
+    }, [gridCols]);
 
     return (
-        <div ref={containerRef} className={`h-full w-full bg-slate-100 dark:bg-slate-900 ${tester.clientDisplayOpen ? '' : 'hidden'}`}>
+        <div ref={containerRef} className={`h-[calc(100%-40px)] w-full bg-slate-100 dark:bg-slate-900 flex flex-col ${tester.clientDisplayOpen ? '' : 'hidden'}`}>
+            {/* Control Panel */}
+            <div className="flex items-center justify-between px-4 py-2 bg-slate-200 dark:bg-slate-800 border-b border-slate-300 dark:border-slate-700">
+                <div className="flex gap-2">
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 px-3 hover:bg-m-primary-light"
+                        onClick={refreshAllClients}
+                        title="Refresh All Clients"
+                    >
+                        <RefreshCcw className="w-4 h-4" />
+                    </Button>
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 px-3 hover:bg-m-primary-light"
+                        onClick={() => removeAllClients()}
+                    >
+                        <Trash2 className="w-4 h-4" />
+                    </Button>
+                </div>
+                <div className="flex gap-2">
+                    {[1, 2, 3].map((cols) => (
+                        <Button
+                            key={cols}
+                            onClick={() => setGridCols(cols)}
+                            variant="default"
+                            size="sm"
+                            className={`h-8 px-3 hover:bg-m-primary-light ${gridCols === cols ? 'bg-m-primary border-m-primary' : ''}`}
+                        >
+                            {cols == 1 && <Square className="w-4 h-4" />}
+                            {cols == 2 && <Columns2 className="w-4 h-4" />}
+                            {cols == 3 && <Columns3 className="w-4 h-4" />}
+                        </Button>
+                    ))}
+                </div>
+            </div>
+            
             {tester.clientIframes.length === 0 ? (
                 <div className="flex flex-col gap-4 items-center justify-center h-full">
                     <div className="text-center text-slate-600 dark:text-slate-400">
@@ -105,8 +174,8 @@ export default function ClientDisplay() {
                     </div>
                 </div>
             ) : (
-                <ScrollArea className="w-full p-4 h-full">
-                    <div className="flex flex-col gap-4">
+                <ScrollArea className="w-full p-4 h-full flex-1">
+                    <div className={`grid gap-4 ${gridCols === 1 ? 'grid-cols-1' : gridCols === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
                         {tester.clientIframes.map((clientId, index) => (
                             <div 
                                 key={clientId} 
@@ -140,7 +209,7 @@ export default function ClientDisplay() {
                                     <div
                                         className="flex-1 border-l-2 border-slate-200 dark:border-slate-700 flex flex-col items-center py-4"
                                         style={{
-                                            backgroundColor: `hsla(${(clientId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0) % 360) * 137 % 360}, 80%, 50%, 0.2)`
+                                            backgroundColor: `hsla(${(clientId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0) % 360) * 137 % 360}, 100%, 50%, 0.3)`
                                         }}
                                     >
                                         {/* Display number at top */}
@@ -174,6 +243,13 @@ export default function ClientDisplay() {
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent align="end">
                                                     <DropdownMenuItem
+                                                        className="cursor-pointer"
+                                                        onClick={() => refreshClient(clientId)}
+                                                    >
+                                                        <RefreshCcw className="w-4 h-4 mr-2" />
+                                                        Refresh Client
+                                                    </DropdownMenuItem>
+                                                    <DropdownMenuItem
                                                         className="text-red-600 dark:text-red-400 cursor-pointer"
                                                         onClick={() => removeClient(clientId)}
                                                     >
@@ -199,7 +275,7 @@ export default function ClientDisplay() {
                         ))}
                         
                         {/* Add Another Client button - inline */}
-                        <div className="flex-shrink-0 flex items-center w-full">
+                        <div className={`flex-shrink-0 flex items-center ${gridCols === 1 ? 'col-span-1' : gridCols === 2 ? 'col-span-2' : 'col-span-3'}`}>
                             <Button
                                 onClick={addClient}
                                 variant="ghost"

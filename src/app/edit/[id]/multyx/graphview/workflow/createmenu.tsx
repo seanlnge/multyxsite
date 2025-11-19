@@ -403,7 +403,7 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
                                     className="w-48 h-8 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-700 text-gray-900 dark:text-gray-100 placeholder:text-gray-500 dark:placeholder:text-gray-400"
                                 />
                             </div>
-                            <ScrollArea className="w-full rounded-lg dark:bg-slate-900 border border-gray-200 dark:border-gray-700">
+                            <ScrollArea className="w-full rounded-lg h-36 dark:bg-slate-900 border border-gray-200 dark:border-gray-700">
                                 <div className="grid grid-cols-3 gap-4 py-4 px-4">
                                     {filteredBasisNodes.map((node) => {
                                         const basisType = node.nodeType as BasisNodeType;

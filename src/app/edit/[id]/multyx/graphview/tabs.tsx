@@ -3,11 +3,12 @@
 import { Button } from "@/components/ui/button";
 import { useEditor } from "../reducer/provider";
 import { isNodeType } from "../utils";
-import { EllipsisVertical, Pin, Pencil, Trash, Box, Filter } from "lucide-react";
+import { EllipsisVertical, Pin, Pencil, Trash, Box, Filter, ImagePlay } from "lucide-react";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "~/app/components/ui/dropdown-menu";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import type { WorkspaceNode } from "../reducer/types";
 import { useState } from "react";
+import { useTester } from "../tester/provider";
 
 interface Tab {
     id: string;
@@ -24,7 +25,8 @@ interface GraphTabsProps {
 export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
     const { state, editor } = useEditor();
     const [tabFilter, setTabFilter] = useState<"all" | "workflow" | "display">("all");
-    
+    const tester = useTester();
+
     // Create workflow initiator tabs
     const workflowInitiators = Object.values(state.nodes).filter(node => 
         isNodeType(node, "trigger") || isNodeType(node, "receiver")
@@ -68,20 +70,34 @@ export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
                 variant="ghost"
                 size="icon"
                 className={`h-10 w-10 rounded-none border-r border-gray-200 dark:border-gray-700 ${
-                    activeTab === "basis"
+                    activeTab === "basis" && !tester.clientDisplayOpen
                         ? "bg-white dark:bg-gray-900 text-m-accent"
                         : "text-gray-600 dark:text-gray-300"
                 }`}
-                onClick={() => onTabChange("basis")}
+                onClick={() => { onTabChange("basis"); tester.setClientDisplayOpen(false); }}
             >
                 <Box className="w-5 h-5" />
+            </Button>
+
+            {/* Fixed Client Display Tab Icon Button */}
+            <Button
+                variant="ghost"
+                size="icon"
+                className={`h-10 w-10 rounded-none border-r border-gray-200 dark:border-gray-700 ${
+                    tester.clientDisplayOpen
+                        ? "bg-white dark:bg-gray-900 text-m-accent"
+                        : "text-gray-600 dark:text-gray-300"
+                }`}
+                onClick={() => tester.setClientDisplayOpen(true)}
+            >
+                <ImagePlay className="w-5 h-5" />
             </Button>
 
             {/* Scrollable Tabs Area */}
             <ScrollArea className="flex-1 bg-gray-50 dark:bg-gray-900/50">
                 <div className="flex items-center">
                     {sortedTabs.map((tab) => {
-                        const isActive = activeTab === tab.id;
+                        const isActive = activeTab === tab.id && !tester.clientDisplayOpen;
                         const isPinned = tab.type === "workflow" && state.pinnedTabIds?.includes(tab.id);
                         
                         return (
@@ -92,7 +108,7 @@ export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
                                         ? "bg-white dark:bg-gray-900 border-b-2 border-m-accent"
                                         : "hover:bg-gray-50 dark:hover:bg-gray-700"
                                 }`}
-                                onClick={() => onTabChange(tab.id)}
+                                onClick={() => { onTabChange(tab.id); tester.setClientDisplayOpen(false); }}
                             >
                                 <div className="flex items-center justify-center gap-1 flex-1 px-2">
                                     <span className={`truncate font-header max-w-20 text-sm ${
@@ -114,7 +130,7 @@ export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
                                         onClick={(e) => e.stopPropagation()}
                                     >
                                         <button className={`h-full p-0 flex items-center justify-center ${
-                                            isActive 
+                                            isActive
                                                 ? "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200" 
                                                 : "text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300"
                                         }`}>

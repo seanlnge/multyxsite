@@ -2,11 +2,21 @@
 
 import { createContext, useContext, useState, useRef, useEffect, useCallback } from "react";
 import type { ReactNode, RefObject } from "react";
+import { useEditor } from "../reducer/provider";
+import { isWorkflowInitiatorNodeType } from "../utils";
 
 // Types for the tester state
-export type PausedNodeInfo = { nodeId: string; triggerId: string; depth: number };
-export type ServerNodeLogEntry = { id: string; depth: number; triggerId: string; run: number };
+export type PausedNodeInfo = { nodeId: string; triggerId: string; depth: number, parentId: string };
+export type ServerNodeLogEntry = { id: string; depth: number; triggerId: string; parentId: string; run: number };
 export type ServerNodeLog = Map<string, Array<Array<ServerNodeLogEntry>>>;
+export type RuntimeError = { 
+    message: string; 
+    stack?: string; 
+    source?: string; 
+    lineno?: number; 
+    colno?: number; 
+    timestamp: number 
+};
 
 // Context type
 type TesterContextType = {
@@ -22,6 +32,7 @@ type TesterContextType = {
     selectedTriggerId: string | null;
     displayedNodeCount: number;
     clientDisplayOpen: boolean;
+    runtimeErrors: RuntimeError[];
     
     // Refs
     serverIframeRef: RefObject<HTMLIFrameElement>;
@@ -45,12 +56,18 @@ type TesterContextType = {
     handleArrowUp: () => void;
     handleArrowDown: () => void;
     setClientDisplayOpen: (open: boolean) => void;
+    addRuntimeError: (error: RuntimeError) => void;
+    clearRuntimeErrors: () => void;
+    refreshClient: (clientId: string, frontendCode: string) => void;
+    refreshAllClients: (frontendCode: string) => void;
 };
 
 const TesterContext = createContext<TesterContextType | undefined>(undefined);
 
 // Provider component
 export function TesterProvider({ children }: { children: ReactNode }) {
+    const { state } = useEditor();
+    
     // State
     const [isPaused, setIsPaused] = useState(false);
     const [pausedNodeInfo, setPausedNodeInfo] = useState<PausedNodeInfo | null>(null);
@@ -63,6 +80,7 @@ export function TesterProvider({ children }: { children: ReactNode }) {
     const [selectedTriggerId, setSelectedTriggerId] = useState<string | null>(null);
     const [displayedNodeCount, setDisplayedNodeCount] = useState<number>(100);
     const [clientDisplayOpen, setClientDisplayOpen] = useState<boolean>(false);
+    const [runtimeErrors, setRuntimeErrors] = useState<RuntimeError[]>([]);
     
     // Refs
     const serverIframeRef = useRef<HTMLIFrameElement>(null);
@@ -90,6 +108,89 @@ export function TesterProvider({ children }: { children: ReactNode }) {
     
     const clearServerNodeLog = useCallback(() => {
         setServerNodeLog(new Map());
+    }, []);
+    
+    const addRuntimeError = useCallback((error: RuntimeError) => {
+        setRuntimeErrors(prev => [...prev, error]);
+    }, []);
+    
+    const clearRuntimeErrors = useCallback(() => {
+        setRuntimeErrors([]);
+    }, []);
+
+    // Refresh a single client iframe by rewriting its content
+    const refreshClient = useCallback((clientId: string, frontendCode: string) => {
+        const iframe = clientIframeRefs.current?.get(clientId);
+        if (!iframe) return;
+        
+        try {
+            // Try using srcdoc first (more reliable for dynamic content)
+            iframe.srcdoc = frontendCode;
+        } catch {
+            // Fallback to contentDocument method
+            try {
+                const clientDoc = iframe.contentDocument ?? iframe.contentWindow?.document;
+                if (clientDoc) {
+                    clientDoc.open();
+                    clientDoc.write(frontendCode);
+                    clientDoc.close();
+                } else {
+                    // Last resort: clear and retry
+                    iframe.src = 'about:blank';
+                    setTimeout(() => {
+                        try {
+                            const doc = iframe.contentDocument ?? iframe.contentWindow?.document;
+                            if (doc) {
+                                doc.open();
+                                doc.write(frontendCode);
+                                doc.close();
+                            }
+                        } catch (e) {
+                            console.error('Failed to refresh client iframe:', e);
+                        }
+                    }, 50);
+                }
+            } catch (e) {
+                console.error('Error refreshing client iframe:', e);
+            }
+        }
+    }, []);
+
+    // Refresh all client iframes
+    const refreshAllClients = useCallback((frontendCode: string) => {
+        clientIframeRefs.current?.forEach((iframe) => {
+            try {
+                // Try using srcdoc first (more reliable for dynamic content)
+                iframe.srcdoc = frontendCode;
+            } catch {
+                // Fallback to contentDocument method
+                try {
+                    const clientDoc = iframe.contentDocument ?? iframe.contentWindow?.document;
+                    if (clientDoc) {
+                        clientDoc.open();
+                        clientDoc.write(frontendCode);
+                        clientDoc.close();
+                    } else {
+                        // Last resort: clear and retry
+                        iframe.src = 'about:blank';
+                        setTimeout(() => {
+                            try {
+                                const doc = iframe.contentDocument ?? iframe.contentWindow?.document;
+                                if (doc) {
+                                    doc.open();
+                                    doc.write(frontendCode);
+                                    doc.close();
+                                }
+                            } catch (e) {
+                                console.error('Failed to refresh client iframe:', e);
+                            }
+                        }, 50);
+                    }
+                } catch (e) {
+                    console.error('Error refreshing client iframe:', e);
+                }
+            }
+        });
     }, []);
     
     // Handle console input submission
@@ -186,6 +287,25 @@ export function TesterProvider({ children }: { children: ReactNode }) {
                     clientId = id;
                 }
             });
+
+            if(data?.type === "IFRAME_RUNTIME_ERROR" && isFromServer) {
+                // Extract error information from the message
+                const errorData = data as { message: string; stack?: string } | undefined;
+                const error: RuntimeError = {
+                    message: errorData?.message ?? "Unknown runtime error",
+                    stack: errorData?.stack,
+                    timestamp: Date.now()
+                };
+                
+                // Add error to runtime errors
+                addRuntimeError(error);
+                
+                // Add error to console messages
+                addConsoleMessage(`${error.message}`);
+                if (error.stack) {
+                    addConsoleMessage(`Stack trace: ${error.stack}`);
+                }
+            }
             
             // Client trying to connect to server
             if (data?.type === "BROWSER_WS_CONNECT" && isFromClient && event.source && clientId) {
@@ -290,19 +410,49 @@ export function TesterProvider({ children }: { children: ReactNode }) {
                     const triggerId = logEntry.triggerId;
                     const run = logEntry.run;
                     
+                    // Check if this node is a trigger or receiver
+                    const node = state.nodes[logEntry.id];
+                    const isInitiator = node && isWorkflowInitiatorNodeType(node.nodeType);
+                    
                     // Get or create executions array for this triggerId
                     let executions = newMap.get(triggerId) ?? [];
                     
-                    // Find the execution with matching run number
-                    let currentExecution = executions.find(exec => exec.length > 0 && exec[0]!.run === run);
+                    let currentExecution: Array<ServerNodeLogEntry> | undefined;
                     
-                    if (!currentExecution) {
-                        // New execution - create a new array
-                        currentExecution = [logEntry];
-                        executions.push(currentExecution);
+                    if (isInitiator) {
+                        // For trigger/receiver nodes, match by run number (create new execution if needed)
+                        currentExecution = executions.find(exec => exec.length > 0 && exec[0]!.run === run);
+                        
+                        if (!currentExecution) {
+                            // New execution - create a new array
+                            currentExecution = [logEntry];
+                            executions.push(currentExecution);
+                        } else {
+                            // Part of existing execution - add the node
+                            currentExecution.push(logEntry);
+                        }
                     } else {
-                        // Part of existing execution - add the node
-                        currentExecution.push(logEntry);
+                        // For non-initiator nodes, add to the newest execution (ignore run number)
+                        if (executions.length > 0) {
+                            // Get the newest execution (last one after sorting)
+                            const sortedExecutions = [...executions].sort((a, b) => {
+                                const runA = a.length > 0 ? a[0]!.run : 0;
+                                const runB = b.length > 0 ? b[0]!.run : 0;
+                                return runA - runB;
+                            });
+                            currentExecution = sortedExecutions[sortedExecutions.length - 1];
+                            if (currentExecution) {
+                                currentExecution.push(logEntry);
+                            } else {
+                                // Fallback: create new execution if somehow none exists
+                                currentExecution = [logEntry];
+                                executions.push(currentExecution);
+                            }
+                        } else {
+                            // No executions yet, create a new one
+                            currentExecution = [logEntry];
+                            executions.push(currentExecution);
+                        }
                     }
                     
                     // Keep only last 21 executions per triggerId (sorted by run number)
@@ -331,7 +481,7 @@ export function TesterProvider({ children }: { children: ReactNode }) {
         
         window.addEventListener("message", handleMessage);
         return () => window.removeEventListener("message", handleMessage);
-    }, [addConsoleMessage]);
+    }, [addConsoleMessage, addRuntimeError, state.nodes]);
     
     // Reset displayed node count when selected trigger changes
     useEffect(() => {
@@ -351,6 +501,7 @@ export function TesterProvider({ children }: { children: ReactNode }) {
         selectedTriggerId,
         displayedNodeCount,
         clientDisplayOpen,
+        runtimeErrors,
         
         // Refs
         serverIframeRef,
@@ -374,6 +525,10 @@ export function TesterProvider({ children }: { children: ReactNode }) {
         handleArrowUp,
         handleArrowDown,
         setClientDisplayOpen,
+        addRuntimeError,
+        clearRuntimeErrors,
+        refreshClient,
+        refreshAllClients,
     };
     
     return (

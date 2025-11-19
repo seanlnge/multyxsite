@@ -2,9 +2,9 @@
 
 import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { Button } from "~/app/components/ui/button";
-import { Play, StopCircle, Pause, StepForward } from "lucide-react";
+import { Play, StopCircle, Pause, StepForward, ChevronDown, ChevronUp, AlertTriangle, ArrowRight, Video } from "lucide-react";
 import { useEditor } from "../reducer/provider";
-import { useTester } from "./provider";
+import { useTester, type ServerNodeLogEntry } from "./provider";
 import compile from "./compiler/index";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import SingleLineCodeEditor from "~/app/components/editor/SingleLineCodeEditor";
@@ -12,13 +12,15 @@ import { Separator } from "~/app/components/ui/separator";
 import { Badge } from "~/app/components/ui/badge";
 import { getNodeInfo } from "../nodes/nodeInfo";
 import type { WorkspaceNode } from "../reducer/types";
+import { isDisplayNodeType, isWorkflowInitiatorNodeType } from "../utils";
 
 export default function GameTester() {
     const { state, editor } = useEditor();
     const tester = useTester();
     const isRunning = state.testerRunning;
-    const [isLoading, setIsLoading] = useState(false);
     const [activeTab, setActiveTab] = useState<"server-console" | "workflow-log">("server-console");
+    const [errorsExpanded, setErrorsExpanded] = useState(false);
+    const [expandedNodeId, setExpandedNodeId] = useState<string | null>(null);
     
     // Check if tester should be visible
     const isVisible = state.activeComponentId === "tester";
@@ -71,12 +73,11 @@ export default function GameTester() {
     // Function to run the game
     const runGame = useCallback(async () => {
         try {
-            setIsLoading(true);
-            
             // Clear console and workflow logs when starting
             tester.clearConsole();
             tester.clearServerNodeLog();
             tester.setSelectedTriggerId(null);
+            tester.clearRuntimeErrors();
             
             // First, stop any existing game to clean up
             tester.setClientIframes([]);
@@ -113,6 +114,7 @@ export default function GameTester() {
             // Recreate the server iframe with fresh compiled code
             if (tester.serverIframeRef.current) {
                 const serverDoc = tester.serverIframeRef.current.contentDocument;
+                
                 if (serverDoc) {
                     serverDoc.open();
                     serverDoc.write(backendCode);
@@ -122,7 +124,6 @@ export default function GameTester() {
 
             // Set isRunning and create client iframes
             editor.setTesterRunning(true);
-            setIsLoading(false);
             
             // Create the first client iframe
             const firstClientId = crypto.randomUUID();
@@ -144,7 +145,6 @@ export default function GameTester() {
         } catch {
             
             // Error handling - silently fail
-            setIsLoading(false);
             editor.setTesterRunning(false);
         }
     }, [ensureCodesLoaded, state.nodes, state.codes, state.gameId, editor, tester]);
@@ -217,6 +217,17 @@ export default function GameTester() {
         tester.setPausedNodeInfo(null);
         editor.setTesterRunning(false);
     }, [editor, tester]);
+
+    useEffect(() => {
+        if(tester.runtimeErrors.length > 0) {
+            void stopGame();
+        }
+    }, [tester.runtimeErrors, stopGame]);
+
+    // Reset expanded node when selected trigger changes
+    useEffect(() => {
+        setExpandedNodeId(null);
+    }, [tester.selectedTriggerId]);
 
     // Helper function to format trigger condition details
     const formatTriggerDetails = useCallback((initiatorNode: WorkspaceNode<"trigger" | "receiver">): string => {
@@ -291,7 +302,7 @@ export default function GameTester() {
         }
         const executions = tester.serverNodeLog.get(tester.selectedTriggerId) ?? [];
         // Flatten all executions in order (newest execution first, but nodes within each execution in order)
-        const allNodes: Array<{ id: string, depth: number, triggerId: string, run: number }> = [];
+        const allNodes: Array<{ id: string, depth: number, triggerId: string, parentId: string, run: number }> = [];
         // Reverse executions so newest is first, but keep nodes within each execution in order
         for (let i = executions.length - 1; i >= 0; i--) {
             allNodes.push(...executions[i]!);
@@ -321,6 +332,91 @@ export default function GameTester() {
             type: "MULTYX_STEP"
         }, "*");
     }, [tester.serverIframeRef]);
+
+    // Function to build node stack (up to 8 levels deep)
+    const buildNodeStack = useCallback((nodeId: string, parentId: string, run: number, triggerId: string): Array<{ id: string; isMultyx: boolean }> => {
+        const stack: Array<{ id: string; isMultyx: boolean }> = [];
+        const executions = tester.serverNodeLog.get(triggerId) ?? [];
+        
+        // Find the execution that contains this node (search by nodeId, not run number)
+        // This is necessary because non-initiator nodes are added to the newest execution
+        // regardless of their run number
+        let execution: Array<ServerNodeLogEntry> | undefined;
+        for (const exec of executions) {
+            if (exec.some(entry => entry.id === nodeId)) {
+                execution = exec;
+                break;
+            }
+        }
+        
+        // If not found by nodeId, fall back to matching by run number (for backwards compatibility)
+        execution ??= executions.find(exec => exec.length > 0 && exec[0]!.run === run);
+        
+        if (!execution) return [{ id: nodeId, isMultyx: false }];
+        
+        // Create a map of nodeId to log entry for quick lookup
+        const nodeMap = new Map<string, { id: string; parentId: string }>();
+        execution.forEach(entry => {
+            nodeMap.set(entry.id, entry);
+        });
+        
+        // Start from the current node and traverse up
+        let currentParentId: string | null = parentId;
+        let depth = 0;
+        const maxDepth = 8;
+        
+        // First, build the stack from root to current (reverse order)
+        const reverseStack: Array<{ id: string; isMultyx: boolean }> = [];
+        
+        while (currentParentId && depth < maxDepth) {
+            if (currentParentId === "multyx") {
+                reverseStack.push({ id: "multyx", isMultyx: true });
+                break;
+            }
+            
+            const parentEntry = nodeMap.get(currentParentId);
+            if (parentEntry) {
+                reverseStack.push({ id: currentParentId, isMultyx: false });
+                currentParentId = parentEntry.parentId;
+            } else {
+                // Parent not found in this execution, might be from a different execution
+                // Just add it as a regular node
+                reverseStack.push({ id: currentParentId, isMultyx: false });
+                break;
+            }
+            depth++;
+        }
+        
+        // Reverse to get root -> current order
+        stack.push(...reverseStack.reverse());
+        // Add current node
+        stack.push({ id: nodeId, isMultyx: false });
+        
+        return stack;
+    }, [tester.serverNodeLog]);
+
+    // Function to handle node click - toggle expansion
+    const handleNodeClick = useCallback((nodeId: string) => {
+        setExpandedNodeId(prev => prev === nodeId ? null : nodeId);
+    }, []);
+
+    // Function to open node in editor
+    const handleOpenNode = useCallback((nodeId: string, e: React.MouseEvent) => {
+        e.stopPropagation();
+        const node = state.nodes[nodeId];
+        if (!node) return;
+        
+        // For display nodes, open the display tab
+        if (isDisplayNodeType(node.nodeType)) {
+            editor.setActiveTab(node.nodeId);
+        } else if (isWorkflowInitiatorNodeType(node.nodeType)) {
+            // For trigger or receiver nodes, open the workflow tab
+            editor.setActiveTab(node.nodeId);
+        } else {
+            // For other nodes, open the node in the editor
+            editor.openNode(node.nodeId);
+        }
+    }, [state.nodes, editor]);
 
     return (
         <div className={`h-full flex flex-col bg-m-white dark:bg-slate-900 ${!isVisible ? "hidden" : ""}`}>
@@ -409,6 +505,79 @@ export default function GameTester() {
                     </div>
                 ) : (
                     <>
+                        {/* Runtime Error Display */}
+                        {tester.runtimeErrors.length > 0 && (
+                            <div className={`border-b border-red-500/50 bg-red-900/20 flex-shrink-0 ${errorsExpanded ? "bg-red-900/50" : ""}`}>
+                                <div
+                                    className={`flex items-center justify-between px-4 py-2 cursor-pointer transition-colors ${errorsExpanded ? "hover:bg-transparent" : "hover:bg-red-900/30"}`}
+                                    onClick={() => setErrorsExpanded(!errorsExpanded)}
+                                >
+                                    <div className="flex items-center gap-2">
+                                        <AlertTriangle className="w-5 h-5 text-red-500" />
+                                        <span className="text-red-500 font-semibold">
+                                            {tester.runtimeErrors.length} Runtime Error{tester.runtimeErrors.length !== 1 ? "s" : ""}
+                                        </span>
+                                    </div>
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        className="text-red-500 hover:text-red-400 hover:bg-red-900/40"
+                                    >
+                                        {errorsExpanded ? (
+                                            <>
+                                                <ChevronUp className="w-4 h-4 mr-1" />
+                                                Hide Details
+                                            </>
+                                        ) : (
+                                            <>
+                                                <ChevronDown className="w-4 h-4 mr-1" />
+                                                Show Details
+                                            </>
+                                        )}
+                                    </Button>
+                                </div>
+                                
+                                {errorsExpanded && (
+                                    <div className="px-4 pb-4 max-h-64 overflow-y-auto">
+                                        <ScrollArea className="h-full">
+                                            {tester.runtimeErrors.map((error, index) => (
+                                                <div
+                                                    key={index}
+                                                    className="mb-3 p-3 bg-red-950/50 border border-red-500/30 rounded-md"
+                                                >
+                                                    <div className="flex items-start gap-2">
+                                                        <AlertTriangle className="w-4 h-4 text-red-500 mt-1 flex-shrink-0" />
+                                                        <div className="flex-1 min-w-0">
+                                                            <p className="text-red-400 font-semibold text-sm mb-1">
+                                                                {error.message}
+                                                            </p>
+                                                            <div className="text-xs text-slate-400 mb-2 space-y-0.5">
+                                                                <p>{new Date(error.timestamp).toLocaleTimeString()}</p>
+                                                                {error.source && (
+                                                                    <p>
+                                                                        Source: {error.source}
+                                                                        {error.lineno !== undefined && error.colno !== undefined && (
+                                                                            <span> (Line {error.lineno}, Column {error.colno})</span>
+                                                                        )}
+                                                                    </p>
+                                                                )}
+                                                            </div>
+                                                            {error.stack && (
+                                                                <pre className="text-xs text-red-300/70 font-mono bg-black/30 p-2 rounded overflow-x-auto whitespace-pre-wrap break-words">
+                                                                    {error.stack}
+                                                                </pre>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                            <ScrollBar orientation="vertical" width="w-1" />
+                                        </ScrollArea>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                        
                         {/* Custom Tab Header */}
                         <div className="w-full flex bg-slate-300 dark:bg-m-primary-dark/70 flex-shrink-0">
                             <button
@@ -537,25 +706,98 @@ export default function GameTester() {
                                                         ) : (
                                                             <>
                                                                 <div className="flex flex-col gap-1">
-                                                                    {filteredNodes.slice(0, tester.displayedNodeCount).map(({ id, depth, run }: { id: string; depth: number; run: number }, index: number, array: typeof filteredNodes) => {
+                                                                    {filteredNodes.slice(0, tester.displayedNodeCount).map(({ id, depth, parentId, run }: { id: string; depth: number; parentId: string; run: number }, index: number, array: typeof filteredNodes) => {
                                                                         const node = state.nodes[id];
                                                                         if(!node) return <div key={index} className="mb-1 h-6 w-18 bg-gray-500/50 text-gray-500">Unknown</div>;
                                                                         const nodeInfo = getNodeInfo(node.nodeType);
                                                                         const NodeIcon = nodeInfo.icon;
+                                                                        const isExpanded = expandedNodeId === id;
+                                                                        
                                                                         return (<div key={index}>
-                                                                            { index > 0 && array[index - 1]?.run !== run && (
+                                                                            { index > 0 && array[index - 1]?.run !== run && ((array[index-1]?.run ?? 0) - run) > 0 && (
                                                                                 <div className="w-full flex items-center gap-2 mb-1">
                                                                                     <span className="text-xs opacity-60 font-sans text-slate-500 text-nowrap">{(array[index - 1]?.run ?? 0) - run} ms</span>
                                                                                     <div className="h-0.5 w-full bg-gray-500/50 rounded-full relative"></div>
                                                                                 </div>
                                                                             )}
-                                                                            <div 
-                                                                                className={`mb-1 text-white font-header rounded-lg border-2 ${nodeInfo.borderColor} ${nodeInfo.bgColor} px-2 py-1 flex items-center gap-2`}
-                                                                                style={{ marginLeft: `${depth * 18}px` }}
-                                                                            >
-                                                                                <NodeIcon className={`w-4 h-4 ${nodeInfo.iconColor ?? ""}`} />
-                                                                                <span>{node.nodeName}</span>
-                                                                                <span className="text-xs opacity-60 ml-auto">Run: {run}</span>
+                                                                            <div className="mb-1">
+                                                                                <div 
+                                                                                    className={`text-white font-header rounded-lg border-2 ${nodeInfo.borderColor} ${nodeInfo.bgColor} px-2 py-1 flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity ${isExpanded ? "rounded-b-none" : ""}`}
+                                                                                    style={{ marginLeft: `${depth * 18}px` }}
+                                                                                    onClick={() => handleNodeClick(id)}
+                                                                                >
+                                                                                    <NodeIcon className={`w-4 h-4 ${nodeInfo.iconColor ?? ""}`} />
+                                                                                    <span>{node.nodeName}</span>
+                                                                                    <span className="text-xs opacity-60 ml-auto">Run: {run}</span>
+                                                                                </div>
+                                                                                {isExpanded && (() => {
+                                                                                    const nodeStack = buildNodeStack(id, parentId, run, tester.selectedTriggerId!);
+                                                                                    return (
+                                                                                        <div 
+                                                                                            className={`${nodeInfo.bgColor} ${nodeInfo.borderColor} border-2 border-t-0 rounded-b-lg p-3 space-y-3 text-sm`}
+                                                                                            style={{ marginLeft: `${depth * 18}px` }}
+                                                                                        >
+                                                                                            {/* Node Stack */}
+                                                                                            <div>
+                                                                                                <div className="text-xs font-semibold text-slate-400 mb-2">Node Stack</div>
+                                                                                                <div className="flex items-center gap-2 flex-wrap">
+                                                                                                    {nodeStack.map((stackItem, stackIndex) => {
+                                                                                                        if (stackItem.isMultyx) {
+                                                                                                            return (
+                                                                                                                <div key={stackIndex} className="flex items-center gap-2">
+                                                                                                                    <div className="bg-purple-500/50 border-2 border-purple-500 rounded-lg px-2 py-1 flex items-center gap-1.5">
+                                                                                                                        <Video className="w-3 h-3 text-purple-200" />
+                                                                                                                        <span className="text-xs font-header text-white">Multyx</span>
+                                                                                                                    </div>
+                                                                                                                    {stackIndex < nodeStack.length - 1 && (
+                                                                                                                        <ArrowRight className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                                                                                                                    )}
+                                                                                                                </div>
+                                                                                                            );
+                                                                                                        }
+                                                                                                        
+                                                                                                        const stackNode = state.nodes[stackItem.id];
+                                                                                                        if (!stackNode) {
+                                                                                                            return (
+                                                                                                                <div key={stackIndex} className="flex items-center gap-2">
+                                                                                                                    <div className="bg-gray-500/50 border-2 border-gray-500 rounded-lg px-2 py-1">
+                                                                                                                        <span className="text-xs text-white">Unknown</span>
+                                                                                                                    </div>
+                                                                                                                    {stackIndex < nodeStack.length - 1 && (
+                                                                                                                        <ArrowRight className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                                                                                                                    )}
+                                                                                                                </div>
+                                                                                                            );
+                                                                                                        }
+                                                                                                        
+                                                                                                        const stackNodeInfo = getNodeInfo(stackNode.nodeType);
+                                                                                                        const StackNodeIcon = stackNodeInfo.icon;
+                                                                                                        const isCurrentNode = stackItem.id === id;
+                                                                                                        
+                                                                                                        return (
+                                                                                                            <div key={stackIndex} className="flex items-center gap-2">
+                                                                                                                <div
+                                                                                                                    className={`${stackNodeInfo.bgColor} ${stackNodeInfo.borderColor} border-2 rounded-lg px-2 py-1 flex items-center gap-1.5 cursor-pointer hover:opacity-80 transition-opacity`}
+                                                                                                                    onClick={(e) => {
+                                                                                                                        e.stopPropagation();
+                                                                                                                        handleOpenNode(stackItem.id, e);
+                                                                                                                    }}
+                                                                                                                    title={isCurrentNode ? "Current Node" : `Click to open ${stackNode.nodeName}`}
+                                                                                                                >
+                                                                                                                    <StackNodeIcon className={`w-3 h-3 ${stackNodeInfo.iconColor ?? ""}`} />
+                                                                                                                    <span className="text-xs font-header text-white">{stackNode.nodeName}</span>
+                                                                                                                </div>
+                                                                                                                {stackIndex < nodeStack.length - 1 && (
+                                                                                                                    <ArrowRight className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                                                                                                                )}
+                                                                                                            </div>
+                                                                                                        );
+                                                                                                    })}
+                                                                                                </div>
+                                                                                            </div>
+                                                                                        </div>
+                                                                                    );
+                                                                                })()}
                                                                             </div>
                                                                         </div>);
                                                                     })}

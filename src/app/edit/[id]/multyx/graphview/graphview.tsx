@@ -11,9 +11,12 @@ import BasisNodeflow from "./basis/basis";
 import WorkflowNodeflow from "./workflow/workflow";
 import DisplayNodeflow from "./display/display";
 import { isDisplayNodeType } from "../utils";
+import { useTester } from "../tester/provider";
+import ClientDisplay from "../tester/clientdisplay";
 
 export default function GraphView() {
     const { state, editor } = useEditor();
+    const tester = useTester();
 
     // Inject custom styles for dark mode controls
     useEffect(() => {
@@ -50,15 +53,18 @@ export default function GraphView() {
                 />
                 
                 {/* Graph View */}
-                <div className="flex-1 relative overflow-hidden">
-                    {activeTabType === "basis" ? (
-                        <BasisNodeflow />
-                    ) : activeTabType === "display" ? (
-                        <DisplayNodeflow />
-                    ) : (
-                        <WorkflowNodeflow initiatorId={state.activeTab} />
-                    )}
-                </div>
+                <ClientDisplay />
+                {!tester.clientDisplayOpen && (
+                    <div className="flex-1 relative overflow-hidden">
+                        {activeTabType === "basis" ? (
+                            <BasisNodeflow />
+                        ) : activeTabType === "display" ? (
+                            <DisplayNodeflow />
+                        ) : (
+                            <WorkflowNodeflow initiatorId={state.activeTab} />
+                        )}
+                    </div>
+                )}
             </div>
         </ReactFlowProvider>
     );

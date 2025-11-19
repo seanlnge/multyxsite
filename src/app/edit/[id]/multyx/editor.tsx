@@ -24,9 +24,7 @@ import BasisNodeCreator from "./components/basisnodecreator";
 import { NODE_INFO } from "./nodes/nodeInfo";
 import { Separator } from "~/app/components/ui/separator";
 import GameTester from "./tester/gametester";
-import ClientDisplay from "./tester/clientdisplay";
 import ControlPanel from "./controlpanel";
-import { useTester } from "./tester/provider";
 
 // Helper function to format trigger condition as a readable string (node names only)
 function formatTriggerCondition(
@@ -76,7 +74,6 @@ function formatTriggerCondition(
 
 export function MainEditor() {
     const { state, editor } = useEditor();
-    const tester = useTester();
     const { toast } = useToast();
 
     useEffect(() => {
@@ -143,8 +140,7 @@ export function MainEditor() {
         <main className="flex-1 flex flex-row bg-m-white dark:bg-m-black dark:text-m-white max-h-[calc(100vh-96px)]">
             <ResizablePanelGroup direction="horizontal" className="w-full h-full bg-m-white/80 dark:bg-m-black/80">
                 <ResizablePanel className="h-full flex flex-row">
-                    <ClientDisplay />
-                    {!tester.clientDisplayOpen && (<GraphView />)}
+                    <GraphView />
                 </ResizablePanel>
 
                 <ResizableHandle className="opacity-0" />

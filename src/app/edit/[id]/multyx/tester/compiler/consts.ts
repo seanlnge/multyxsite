@@ -1,7 +1,7 @@
 export const VERIFY_FUNCTION = `_multyx.verify = (condition, data={}) => {
     if(condition.state === "update") return [{ [condition.uuid]: { state: "update", data } }];
     const node = _multyx.nodes[condition.uuid];
-    const events = _multyx.events[condition.uuid];
+    const events = _multyx.activeEvents[condition.uuid];
     if(!events || !node) return [];
     const results: any[] = [];
 
@@ -162,10 +162,10 @@ _MultyxWebSocketClient.CLOSED = 3;
 window.WebSocket = _MultyxWebSocketClient;
 `;
 
-export const CONTINUE_HANDLER = `_multyx.continue = async (nodeId, triggerId, depth) => {
+export const CONTINUE_HANDLER = `_multyx.continue = async (nodeId, triggerId, parentId, depth) => {
     if(_multyx.pauseNext || _multyx.breakpoints.has(nodeId) && window.parent && window.parent !== window) {
         _multyx.paused = true;
-        window.parent.postMessage({ type: "PAUSED", payload: { nodeId, triggerId, depth } }, '*');
+        window.parent.postMessage({ type: "PAUSED", payload: { nodeId, triggerId, parentId, depth } }, '*');
         await new Promise(resolve => {
             function handler(event) {
                 if (event.data?.type === "MULTYX_CONTINUE" || event.data?.type === "MULTYX_STEP") {
@@ -177,7 +177,7 @@ export const CONTINUE_HANDLER = `_multyx.continue = async (nodeId, triggerId, de
         });
         _multyx.paused = false;
     }
-    window.parent.postMessage({ type: "SERVER_NODE_LOG", payload: { id: nodeId, depth, triggerId, run: _multyx.getFrame() } }, '*');
+    window.parent.postMessage({ type: "SERVER_NODE_LOG", payload: { id: nodeId, depth, triggerId, parentId, run: _multyx.getFrame() } }, '*');
 };
 window.addEventListener("message", (event) => {
     if(event.data?.type === "ADD_BREAKPOINT") {
@@ -334,4 +334,16 @@ console.error = (...args) => {
             payload: stringifyArgs(args)
         }, '*');
     }
+};`;
+
+export const RUNTIME_ERROR_HANDLER = `window.onerror = function (message, source, lineno, colno, error) {
+    window.parent.postMessage({
+        type: "IFRAME_RUNTIME_ERROR",
+        message,
+        source,
+        lineno,
+        colno,
+        stack: error?.stack
+    }, "*");
+    return true;
 };`;

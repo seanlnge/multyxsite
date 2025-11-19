@@ -1,5 +1,5 @@
 import { BasisNodeType, DisplayNodeType, isBasisNodeType, isDisplayNodeType, isWorkflowNodeType, WorkflowNodeType, WorkspaceNode, WorkspaceState, WorkspaceTriggerCondition } from '~/app/edit/[id]/multyx/reducer/types';
-import { VERIFY_FUNCTION, DISPLAY_LIFECYCLE, BrowserWebsocketObject, CONSOLE_LOG_HANDLER, CONTINUE_HANDLER } from './consts';
+import { VERIFY_FUNCTION, DISPLAY_LIFECYCLE, BrowserWebsocketObject, CONSOLE_LOG_HANDLER, CONTINUE_HANDLER, RUNTIME_ERROR_HANDLER } from './consts';
 import { WorkflowTab, DisplayTab, isNodeType } from './types';
 import { variableName, wrap } from './utils';
 import ts from "typescript";
@@ -140,8 +140,8 @@ export class BuilderSuite {
         function developTeam(this: BuilderSuite, team: WorkspaceNode<"team">) {
             const teamCreate = `const ${team.nodeName} = new Multyx.MultyxTeam("${team.nodeName}");`;
             const refNode = `_multyx.nodes["${team.nodeId}"] = { type: "team", reference: ${team.nodeName} };`;
-            const addBind = `const original = ${team.nodeName}.addClient.bind(${team.nodeName}); ${team.nodeName}.addClient = (...args) => { original(...args); _multyx.events["${team.nodeId}"]["join"] = args; };`;
-            const removeBind = `const original2 = ${team.nodeName}.removeClient.bind(${team.nodeName}); ${team.nodeName}.removeClient = (...args) => { original2(...args); _multyx.events["${team.nodeId}"]["leave"] = args; };`;
+            const addBind = `const original = ${team.nodeName}.addClient.bind(${team.nodeName}); ${team.nodeName}.addClient = (...args) => { original(...args); _multyx.events["${team.nodeId}"].push({ state: "join", client: args[0] }); };`;
+            const removeBind = `const original2 = ${team.nodeName}.removeClient.bind(${team.nodeName}); ${team.nodeName}.removeClient = (...args) => { original2(...args); _multyx.events["${team.nodeId}"].push({ state: "leave", client: args[0] }); };`;
             return `${teamCreate}\n(() => {\n\t${refNode}\n\t${addBind}\n\t${removeBind}\n})();`;
         }
 
@@ -218,15 +218,15 @@ export class BuilderSuite {
 
     private GenerateWorkflowBody(tab: WorkflowTab) {
         const nodes = tab.nodes;
-        function recurseWorkflow(this: BuilderSuite, node: WorkspaceNode<WorkflowNodeType> | undefined, triggerId: string, depth: number = 1): string {
+        function recurseWorkflow(this: BuilderSuite, node: WorkspaceNode<WorkflowNodeType> | undefined, triggerId: string, parentId: string, depth: number = 1): string {
             if(!node) return "";
-            const first = `await _multyx.continue("${node.nodeId}", "${triggerId}", ${depth});\n`;
+            const first = `await _multyx.continue("${node.nodeId}", "${triggerId}", "${parentId}", ${depth});\n`;
             
             /**
              * Run each next in order
              */
             if(isNodeType(node, "sequential")) return first + node.node.then.reduce((a, c) => {
-                const next = recurseWorkflow.call(this, nodes.get(c), triggerId, depth + 1);
+                const next = recurseWorkflow.call(this, nodes.get(c), triggerId, node.nodeId, depth + 1);
                 return a + "\n" +next;
             }, "");
 
@@ -235,7 +235,7 @@ export class BuilderSuite {
              */
             if(isNodeType(node, "switch")) {
                 const cases = first + node.node.cases.reduce((a, c) => {
-                    const next = recurseWorkflow.call(this, nodes.get(c), triggerId, depth + 1);
+                    const next = recurseWorkflow.call(this, nodes.get(c), triggerId, node.nodeId, depth + 1);
                     return a + "\n" + next;
                 }, "");
                 return `switch(${node.node.expression}) {\n${wrap(cases)}\n}`;
@@ -249,7 +249,7 @@ export class BuilderSuite {
             if(isNodeType(node, "random")) {
                 const totalWeight = node.node.weight.reduce((a, c) => a + c, 0);
                 const cases = first + node.node.cases.map((c, i) => {
-                    const next = recurseWorkflow.call(this, nodes.get(c), triggerId, depth + 1);
+                    const next = recurseWorkflow.call(this, nodes.get(c), triggerId, node.nodeId, depth + 1);
                     const weight = node.node.weight[i];
                     return `random -= ${weight}; if(random < 0) {\n${wrap(next)}\n}`;
                 }).join("\n");
@@ -262,13 +262,13 @@ export class BuilderSuite {
              */
             if(isNodeType(node, "race")) {
                 const cases = first + '[' + node.node.cases.map(c => {
-                    const next = recurseWorkflow.call(this, nodes.get(c), triggerId, depth + 1);
+                    const next = recurseWorkflow.call(this, nodes.get(c), triggerId, node.nodeId, depth + 1);
                     return '\t' + next + ',';
                 }).join("\n") + ']';
                 return `(() => {\n\tconst promises = ${cases};\n\tconst index = await Promise.race(promises.map((p, i) => (async () => {\n\t\tawait p.fn();\n\t\treturn i; }) ));\n\tpromises[index].next();\n})();`;
             }
 
-            const next = "then" in node.node && typeof node.node.then === "string" ? recurseWorkflow.call(this, nodes.get(node.node.then), triggerId, isNodeType(node, "loop") || isNodeType(node, "if") ? depth + 1 : depth) : "";
+            const next = "then" in node.node && typeof node.node.then === "string" ? recurseWorkflow.call(this, nodes.get(node.node.then), triggerId, node.nodeId, isNodeType(node, "loop") || isNodeType(node, "if") ? depth + 1 : depth) : "";
             const ctx = "context" in node.node && node.node.context ? `const ${node.node.context.name} = ` : "";
             if(isNodeType(node, "if")) return first + `if(${node.node.expression}) {\n${wrap(next)}\n}`;
             if(isNodeType(node, "director")) return first + `(() => {\n\tconst c = ${node.node.sendExpression};\n\tif(Array.isArray(c)) c.forEach(cli => cli.setSpace("${node.node.displayId}"));\n\telse c.setSpace("${node.node.displayId}");\n})();\n${next}`;
@@ -288,7 +288,7 @@ export class BuilderSuite {
             return first;
         }
         
-        return recurseWorkflow.call(this, tab.nodes.get(tab.initiatorNode.node.then ?? ""), tab.initiatorNode.nodeId, 1);
+        return recurseWorkflow.call(this, tab.nodes.get(tab.initiatorNode.node.then ?? ""), tab.initiatorNode.nodeId, tab.initiatorNode.nodeId, 1);
     }
 
     GenerateWorkflowNodes() {
@@ -331,13 +331,13 @@ export class BuilderSuite {
                 if(trigger.condition.uuid === "multyx" && trigger.condition.state === "initialize") {
                     parts.push(`initialize: () => { _multyx.codes["${nodeId}"](); }`);
                 } else {
-                    parts.push(`update: () => { _multyx.verify(${JSON.stringify(trigger.condition)}).forEach(async data => { await _multyx.continue("${nodeId}", "${nodeId}", 0); _multyx.codes["${nodeId}"](data) }); }`);
+                    parts.push(`update: () => { _multyx.verify(${JSON.stringify(trigger.condition)}).forEach(async data => { await _multyx.continue("${nodeId}", "${nodeId}", "multyx", 0); _multyx.codes["${nodeId}"](data) }); }`);
                 }
         
                 codeStrings.push(triggerFn, `_multyx.nodes["${nodeId}"] = { ${parts.join(", ")} }`);
             } else if(tab.initiatorNode.nodeType == "receiver") {
                 const node = tab.initiatorNode.node as WorkspaceNode<"receiver">["node"];
-                codeStrings.push(`multyx.on("${node.signalName}", async (${node.clientContext.name ?? "Client"}, ${node.context?.name ?? "Signal"}) => { await _multyx.continue("${nodeId}", "${nodeId}", 0);\n${wrap(this.GenerateWorkflowBody(tab))}\n})`);
+                codeStrings.push(`multyx.on("${node.signalName}", async (${node.clientContext.name ?? "Client"}, ${node.context?.name ?? "Signal"}) => { await _multyx.continue("${nodeId}", "${nodeId}", "multyx", 0);\n${wrap(this.GenerateWorkflowBody(tab))}\n})`);
             }
         }
 
@@ -717,12 +717,12 @@ export class BuilderSuite {
         const precode = [
             /* Intercept console.log to send messages to parent */CONSOLE_LOG_HANDLER,
             /* Create server */`const multyx = new Multyx.MultyxServer(() => console.log("Game ${this.gameId} started at " + new Date().toISOString()));`,
-            /* MultyxCreate native object container */`const _multyx:{codes:Record<string,Function>,nodes:Record<string,any>,events:any[],verify:Function,continue:Function,getFrame:Function,breakpoints:Set<string>,paused:boolean,pauseNext:boolean}={codes:{},nodes:{},events:[],verify:() => {},continue:() => {},getFrame:() => multyx.lastFrame, breakpoints:new Set(), paused: false, pauseNext: false}`,
+            /* MultyxCreate native object container */`const _multyx:{codes:Record<string,Function>,nodes:Record<string,any>,events:Record<string, any[]>,verify:Function,continue:Function,getFrame:Function,breakpoints:Set<string>,paused:boolean,pauseNext:boolean}={codes:{},nodes:{},events:{},verify:() => {},continue:() => {},getFrame:() => multyx.lastFrame, breakpoints:new Set(), paused: false, pauseNext: false}`,
             /* Verify fn */VERIFY_FUNCTION,
             /* Continue handler */CONTINUE_HANDLER
         ];
 
-        const loop = `multyx.on(Multyx.Events.Update,async _=>{if(_multyx.paused) return;\n\tfor(const n of Object.values(_multyx.nodes)) {\n\t\tawait n.update?.();\n\t}\n\tObject.values(_multyx.events).forEach(e=>e.length=0);\n}});`;
+        const loop = `multyx.on(Multyx.Events.Update,async _=>{\n\tif(_multyx.paused) return;\n\t_multyx.activeEvents={};\n\tObject.entries(_multyx.events).forEach(([key,events])=>{\n\t\t_multyx.activeEvents[key]=[...events];\n\t\tevents.length=0\n\t});\n\tfor(const n of Object.values(_multyx.nodes)) {\n\t\tawait n.update?.();\n\t}\n});`;
 
         const postcode = [
             `Object.keys(_multyx.nodes).forEach(k=>_multyx.events[k] = []);`,
@@ -731,8 +731,7 @@ export class BuilderSuite {
 
         const backendCodeTS = [...precode, this.buildData.buildBasisNodes.code, this.buildData.buildWorkflowNodes.code, loop, ...postcode].join("\n");
         const backendCodeJS = this.transpileTsToJs(backendCodeTS).replaceAll("</script>", "<\\/script>");
-        console.log(backendCodeTS);
-        const iframeCode = `<html><body><script src="/multyx/server.js"></script><script>${backendCodeJS}</script></body></html>`;
+        const iframeCode = `<html><body><script src="/multyx/server.js"></script><script>${RUNTIME_ERROR_HANDLER}</script><script>${backendCodeJS}</script></body></html>`;
         return iframeCode;
     }
 }
