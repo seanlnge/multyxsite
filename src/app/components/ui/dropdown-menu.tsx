@@ -8,7 +8,29 @@ import { cn } from "~/lib/utils"
 
 const DropdownMenu = DropdownMenuPrimitive.Root
 
-const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger
+const DropdownMenuTrigger = React.forwardRef<
+  React.ElementRef<typeof DropdownMenuPrimitive.Trigger>,
+  React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Trigger>
+>(({ suppressHydrationWarning = true, children, ...props }, ref) => {
+  // When asChild is used, ensure children have suppressHydrationWarning so it's preserved when Radix clones
+  const wrappedChildren = React.isValidElement(children) && suppressHydrationWarning && props.asChild
+    ? React.cloneElement(children as React.ReactElement, { 
+        suppressHydrationWarning: true,
+        ...(children as React.ReactElement).props 
+      } as any)
+    : children
+
+  return (
+    <DropdownMenuPrimitive.Trigger
+      ref={ref}
+      suppressHydrationWarning={suppressHydrationWarning}
+      {...props}
+    >
+      {wrappedChildren}
+    </DropdownMenuPrimitive.Trigger>
+  )
+})
+DropdownMenuTrigger.displayName = DropdownMenuPrimitive.Trigger.displayName
 
 const DropdownMenuGroup = DropdownMenuPrimitive.Group
 

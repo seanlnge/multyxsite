@@ -89,6 +89,7 @@ export default function BasisNodeCreator() {
                             
                             return (
                                 <Button
+                                    id={nodeType === "trigger" ? "trigger-node-button" : "receiver-node-button"}
                                     key={nodeType}
                                     size="icon"
                                     className={`w-10 h-10 text-m-black dark:text-m-white flex flex-col justify-center items-center gap-0 rounded-sm relative border ${nodeInfo.bgColor} ${nodeInfo.borderColor} hover:scale-105 transition-transform`}
@@ -127,7 +128,7 @@ export default function BasisNodeCreator() {
             
             {/* Create Node Dialog */}
             <Dialog open={isCreateDialogOpen} onOpenChange={(open) => !open && handleClose()}>
-                <DialogContent className="sm:max-w-[425px] dark:bg-m-black dark:text-m-white">
+                <DialogContent id="create-node-dialog" className="sm:max-w-[425px] dark:bg-m-black dark:text-m-white">
                     <DialogHeader>
                         <DialogTitle>
                             Create New {selectedNodeType ? NODE_INFO[selectedNodeType]?.label ?? selectedNodeType : "Node"}

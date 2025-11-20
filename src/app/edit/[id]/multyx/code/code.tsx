@@ -452,7 +452,7 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
     }, []);
 
     // Render the sidebar
-    return (<div className="h-full w-full flex flex-col gap-0">
+    return (<div id="code-editor" className="h-full w-full flex flex-col gap-0">
         {/* Display the variables in scope */}
         <div className="w-full h-10 bg-m-primary-light/20 border-b border-m-primary-light/50 overflow-hidden">
             <div className="flex flex-row items-center h-full">
@@ -492,7 +492,7 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
                 )}
                 
                 {/* Scrollable references area */}
-                <ScrollArea className="flex-1 min-w-0">
+                <ScrollArea id="code-editor-references" className="flex-1 min-w-0">
                     <div className="flex flex-row items-center gap-2 px-2">
                         {frontend ? (
                             // Frontend scope items
@@ -515,6 +515,7 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
                                     />
                                 ))}
                                 <Button 
+                                    id="add-frontend-scope-item-button"
                                     variant="ghost" 
                                     size="sm" 
                                     className="hover:bg-m-primary-light/20"

@@ -1,10 +1,12 @@
 import type { WorkspaceNode } from "../nodes";
 import { EmptyTemplate } from "./empty";
 import { ShooterTemplate } from "./shooter";
+import { TutorialTemplate } from "./tutorial";
 
 export const Templates = {
     empty: EmptyTemplate,
-    shooter: ShooterTemplate
+    shooter: ShooterTemplate,
+    tutorial: TutorialTemplate
 };
 
 export const TemplateNames = Object.keys(Templates) as [keyof typeof Templates];

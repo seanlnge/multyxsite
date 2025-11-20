@@ -477,6 +477,7 @@ export default function GameTester() {
                         </>
                     ) : (
                         <Button
+                            id="run-game-button"
                             onClick={runGame}
                             className="bg-green-500 hover:bg-green-600 text-white"
                             size="icon"
@@ -591,6 +592,7 @@ export default function GameTester() {
                                 Server Console
                             </button>
                             <button
+                                id="workflow-log-button"
                                 onClick={() => setActiveTab("workflow-log")}
                                 className={`flex-1 px-4 py-2 text-sm font-medium transition-colors ${
                                     activeTab === "workflow-log"
@@ -635,14 +637,14 @@ export default function GameTester() {
                                     </div>
                                 </div>
                             ) : (
-                                <div className="border-2 border-blue-500/30 overflow-hidden shadow-lg bg-slate-900 text-green-400 font-mono text-sm h-full flex flex-col">
+                                <div id="workflow-log-panel" className="border-2 border-blue-500/30 overflow-hidden shadow-lg bg-slate-900 text-green-400 font-mono text-sm h-full flex flex-col">
                                             {tester.selectedTriggerId === null ? (
                                                 /* Initiators List */
                                                 <ScrollArea className="flex-1 p-4">
                                                     {uniqueInitiators.length === 0 ? (
                                                         <div className="text-slate-500 italic">No workflow initiators executed yet...</div>
                                                     ) : (
-                                                        <div className="flex flex-col gap-2">
+                                                        <div className="flex flex-col gap-2" id="workflow-log-initiators-list">
                                                             {uniqueInitiators.map(({ initiatorId, run, executionCount }: { initiatorId: string; run: number; executionCount: number }) => {
                                                                 const initiatorNode = state.nodes[initiatorId];
                                                                 if (!initiatorNode || (initiatorNode.nodeType !== "trigger" && initiatorNode.nodeType !== "receiver")) return null;
@@ -656,6 +658,7 @@ export default function GameTester() {
                                                                 
                                                                 return (
                                                                     <div
+                                                                        workflow-log-initiator-button="true"
                                                                         key={initiatorId}
                                                                         onClick={() => tester.setSelectedTriggerId(initiatorId)}
                                                                         className={`cursor-pointer text-white font-header rounded-lg border-2 ${initiatorInfo.borderColor} ${initiatorInfo.bgColor} px-3 py-2 flex items-center gap-2 hover:opacity-80 transition-opacity`}
@@ -675,7 +678,7 @@ export default function GameTester() {
                                                 </ScrollArea>
                                             ) : (
                                                 /* Workflow Nodes for Selected Initiator */
-                                                <div className="flex flex-col h-full">
+                                                <div id="workflow-log-nodes-list" className="flex flex-col h-full">
                                                     <div className="border-b border-slate-700 p-2 flex items-center gap-2">
                                                         <Button
                                                             variant="outline"

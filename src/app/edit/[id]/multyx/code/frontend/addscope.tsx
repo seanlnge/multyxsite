@@ -77,6 +77,7 @@ export function AddFrontendScopeItemsDialog({
                                     )
                                     .map((node) => (
                                         <div
+                                            id={node.nodeType == "input" ? "username-scope-item": undefined}
                                             key={node.nodeId}
                                             className="flex items-center justify-between p-3 border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 cursor-pointer"
                                             onClick={() => {

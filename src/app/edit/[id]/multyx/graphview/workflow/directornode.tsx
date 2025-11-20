@@ -25,7 +25,7 @@ function DirectorNode({ data }: { data: DirectorNodeData }) {
     return (
         <Tooltip>
             <TooltipTrigger asChild>
-                <div className="relative">
+                <div className="relative" id="director-node-button">
                     <div className={`w-[200px] h-[40px]`} onClick={() => onNodeClick?.(node.nodeId)}
                         onMouseEnter={() => setIsNodeHovered(true)}
                         onMouseLeave={() => setIsNodeHovered(false)}>

@@ -12,10 +12,11 @@ import { addDeletion, createNodeHash, createCodeHash } from "./changes";
 import { api } from "~/trpc/react";
 import { createBasisNode, createWorkflowNode, createRaceCaseNode, createSwitchCaseNode, createActionNode, createDisplayNode, createDisplayActionCode } from './generate';
 import { findTabFromNode, isWorkflowNodeType, isWorkflowInitiatorNodeType, GetAllCodes, isNodeType, randomUUID, isDisplayNodeType } from "../utils";
+import { useTutorialContext } from "../tutorial/provider";
 
 // Internal reducer function
 function editorReducer(state: EditorState, action: EditorAction): EditorState {
-    console.log(action.type);
+    // Check if reducer action is a tutorial step
 
     switch (action.type) {
         case "clear":
@@ -1358,8 +1359,10 @@ export function useEditorState(
     parsedNodes: Record<string, WorkspaceNode>,
     parsedCodes: Record<string, WorkspaceCode>,
     gameId: number,
-    tabs: Record<string, Tab>
+    tabs: Record<string, Tab>,
 ) {
+    const tutorial = useTutorialContext();
+
     const initialState: EditorState = {
         gameId,
         nodes: parsedNodes,
@@ -1392,7 +1395,14 @@ export function useEditorState(
         nodeDeletions: new Set<string>(),
     };
 
-    const [state, dispatch] = useReducer(editorReducer, initialState);
+    // If in tutorial, verify the editor step before dispatching
+    // ik this is bad code architecture but it works and is fairly simple
+    const thunkDispatchReducer = tutorial.state.isActive ? ((...args: Parameters<typeof editorReducer>) => {
+        setTimeout(() => tutorial.verifyEditorStep(args[1] as EditorAction), 100);
+        return editorReducer(...args);
+    }) : editorReducer;
+
+    const [state, dispatch] = useReducer(thunkDispatchReducer, initialState);
 
     // Initialize node hashes on first load
     const initializedRef = useRef(false);

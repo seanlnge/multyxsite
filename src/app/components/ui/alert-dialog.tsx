@@ -8,7 +8,29 @@ import { buttonVariants } from "@/components/ui/button"
 
 const AlertDialog = AlertDialogPrimitive.Root
 
-const AlertDialogTrigger = AlertDialogPrimitive.Trigger
+const AlertDialogTrigger = React.forwardRef<
+  React.ElementRef<typeof AlertDialogPrimitive.Trigger>,
+  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Trigger>
+>(({ suppressHydrationWarning = true, children, ...props }, ref) => {
+  // When asChild is used, ensure children have suppressHydrationWarning so it's preserved when Radix clones
+  const wrappedChildren = React.isValidElement(children) && suppressHydrationWarning && props.asChild
+    ? React.cloneElement(children as React.ReactElement, { 
+        suppressHydrationWarning: true,
+        ...(children as React.ReactElement).props 
+      } as any)
+    : children
+
+  return (
+    <AlertDialogPrimitive.Trigger
+      ref={ref}
+      suppressHydrationWarning={suppressHydrationWarning}
+      {...props}
+    >
+      {wrappedChildren}
+    </AlertDialogPrimitive.Trigger>
+  )
+})
+AlertDialogTrigger.displayName = AlertDialogPrimitive.Trigger.displayName
 
 const AlertDialogPortal = AlertDialogPrimitive.Portal
 

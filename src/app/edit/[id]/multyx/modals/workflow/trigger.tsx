@@ -114,7 +114,7 @@ function ConditionBlock({ condition, nodes, nodeId, conditionPath }: {
                 <div className="font-medium flex flex-row items-center gap-2 justify-between">
                     <Popover open={nodeNameOpen} onOpenChange={setNodeNameOpen}>
                         <PopoverTrigger asChild className="flex-1" onClick={e => e.stopPropagation()}>
-                            <Badge 
+                            <Badge
                                 variant="outline" 
                                 className="font-header text-sm text-black dark:text-white cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 flex items-center justify-between gap-1"
                             >
@@ -122,7 +122,10 @@ function ConditionBlock({ condition, nodes, nodeId, conditionPath }: {
                                 <ChevronDown className="w-3 h-3" />
                             </Badge>
                         </PopoverTrigger>
-                        <PopoverContent className="w-48 p-0" align="start">
+                        {/* HOLY SHIT I FUCKING HATE THIS DRIVER.JS DEVELOPER I HATE HIM FUCK HIM */}
+                        {/* 2 FUCKING HOURS TRYNA GET A POPOVER VISIBLE */}
+                        {/* FUCK YOU MEAN Z-INDEX 10000 FUCK YOU */}
+                        <PopoverContent className="w-48 p-0 z-[10001] [&_*]:!pointer-events-auto" align="start">
                             <ScrollArea>
                                 <div className="p-1">
                                     {allNodeNames.map((node, index) => (node.type === "trigger" ? <div key={index}></div> : 
@@ -438,7 +441,7 @@ export default function TriggerModal({ node }: { node: WorkspaceNode<"trigger"> 
 
             {/* Condition */}
             <Accordion type="multiple" defaultValue={["condition", "truthTable", "triggerOn"]}>
-                <AccordionItem value="condition">
+                <AccordionItem id="trigger-condition-block" value="condition">
                     <AccordionTrigger className="font-semibold text-lg">Condition</AccordionTrigger>
                     <AccordionContent>
                         <div className="text-sm text-gray-600 mb-2">

@@ -54,7 +54,7 @@ export function GenerateFrontendScopeItems(
             if (referencedNode && isDisplayNodeType(referencedNode.nodeType)) {
                 const displayNode = referencedNode as WorkspaceNode<DisplayNodeType>;
                 items.push({
-                    name: displayNode.nodeName,
+                    name: variableName(displayNode.nodeName, true),
                     typeString: getHTMLElementType(displayNode.nodeType),
                     uuid: displayNode.nodeId,
                     removable: true

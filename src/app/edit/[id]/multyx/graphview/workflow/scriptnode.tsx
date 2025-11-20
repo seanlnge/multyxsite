@@ -25,6 +25,7 @@ function ScriptNode({ data }: { data: ScriptNodeData }) {
         <Tooltip>
             <TooltipTrigger asChild>
                 <div
+                    id="script-node-button"
                     className={`w-[200px] h-[40px] relative`}
                     onClick={() => onNodeClick?.(node.nodeId)}
                     onMouseEnter={() => setIsNodeHovered(true)}

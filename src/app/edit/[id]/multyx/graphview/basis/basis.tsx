@@ -12,6 +12,7 @@ function CustomNode({ data }: NodeProps) {
     
     return (
         <div 
+            id={node.nodeType === "client" ? "client-node" : undefined}
             className={`px-4 py-2 font-header shadow-lg rounded-lg w-[120px] relative cursor-pointer hover:shadow-xl transition-shadow ${TypeToBgColor(nodeTypeCapitalized)} ${TypeToBorderColor(nodeTypeCapitalized)}`}
             onClick={() => onNodeClick?.()}
         >

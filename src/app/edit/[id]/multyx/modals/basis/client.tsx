@@ -205,7 +205,7 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
             </div>
             
             <div className="flex flex-col h-full w-full gap-2">
-                <Accordion type="multiple" className="w-full mt-auto" defaultValue={["schema", "controller"]}>
+                <Accordion type="multiple" id="client-accordion" className="w-full mt-auto" defaultValue={["schema", "controller"]}>
                     <AccordionItem value="schema">
                         <AccordionTrigger className="font-semibold text-lg">Schema</AccordionTrigger>
                         <AccordionContent>
@@ -293,12 +293,12 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
                                     <div className="font-medium">Input Events</div>
                                     <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                                         <DialogTrigger asChild>
-                                            <Button variant="outline" size="sm" className="dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800">
+                                            <Button id="add-input-button" variant="outline" size="sm" className="dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800">
                                                 <Plus className="w-4 h-4 mr-2" />
                                                 Add Input
                                             </Button>
                                         </DialogTrigger>
-                                        <DialogContent className="sm:max-w-[800px] dark:bg-m-black dark:text-white">
+                                        <DialogContent id="add-input-dialog" className="sm:max-w-[800px] dark:bg-m-black dark:text-white">
                                             <DialogHeader>
                                                 <DialogTitle>Add Controller Inputs</DialogTitle>
                                             </DialogHeader>
@@ -324,6 +324,7 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
                                                                     <div className="grid grid-cols-3 gap-2 max-h-40 overflow-y-auto">
                                                                         {INPUT_EVENTS[category as keyof typeof INPUT_EVENTS]?.map(input => (
                                                                             <Button
+                                                                                id={input == "mousedown" ? `${input}-button` : undefined}
                                                                                 key={input}
                                                                                 variant="outline"
                                                                                 size="sm"
@@ -366,31 +367,29 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
                                                 </div>
 
                                                 {/* Selected Inputs Display */}
-                                                {selectedInputs.length > 0 && (
-                                                    <div className="flex flex-col gap-2">
-                                                        <label className="text-sm font-medium font-header">Selected Inputs</label>
-                                                        <div className="flex gap-2 pb-2">
-                                                            {selectedInputs.map((input, index) => (
-                                                                <Button
-                                                                    key={index}
-                                                                    variant="outline"
-                                                                    size="sm"
-                                                                    onClick={() => toggleInput(input)}
-                                                                    className="justify-start bg-m-primary text-m-white border-m-primary hover:bg-m-primary/80"
-                                                                >
-                                                                    {input}
-                                                                </Button>
-                                                            ))}
-                                                        </div>
+                                                <div className="flex flex-col gap-2">
+                                                    <label className="text-sm font-medium font-header">Selected Inputs</label>
+                                                    <div className="flex gap-2">
+                                                        {selectedInputs.length > 0 ? selectedInputs.map((input, index) => (
+                                                            <Button
+                                                                key={index}
+                                                                variant="outline"
+                                                                size="sm"
+                                                                onClick={() => toggleInput(input)}
+                                                                className="h-8 justify-start bg-m-primary text-m-white border-m-primary hover:bg-m-primary/80"
+                                                            >
+                                                                {input}
+                                                            </Button>
+                                                        )) : <span className="text-gray-500 text-sm italic h-8 flex items-center">No inputs selected yet...</span>}
                                                     </div>
-                                                )}
+                                                </div>
                                             </div>
                                             
                                             <DialogFooter className="gap-2">
                                                 <Button variant="outline" onClick={handleCancel} className="dark:bg-m-black">
                                                     Cancel
                                                 </Button>
-                                                <Button onClick={handleSave} className="text-m-black bg-m-accent hover:bg-m-accent/90">
+                                                <Button id="save-inputs-button" onClick={handleSave} className="text-m-black bg-m-accent hover:bg-m-accent/90">
                                                     Save
                                                 </Button>
                                             </DialogFooter>

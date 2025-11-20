@@ -93,6 +93,7 @@ function TriggerNode({ data }: { data: TriggerNodeData }) {
         <Tooltip>
             <TooltipTrigger asChild>
         <div
+            id="trigger-node-button"
             className={`w-[200px] h-[40px]`}
             onClick={() => onNodeClick?.(node.nodeId)}
             onMouseEnter={() => setIsNodeHovered(true)}
@@ -135,6 +136,7 @@ function TriggerNode({ data }: { data: TriggerNodeData }) {
             
             {isOrphaned && (
                 <div 
+                    id="trigger-then-plus-button"
                     className={`absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 transition-opacity ${isNodeHovered || isPlusButtonHovered ? 'opacity-100' : 'opacity-0'}`}
                     onClick={(e) => {
                         e.stopPropagation();

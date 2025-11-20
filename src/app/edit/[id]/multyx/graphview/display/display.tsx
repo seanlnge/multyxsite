@@ -199,6 +199,7 @@ function DisplayNodeComponent({ node, parentWidth, parentHeight, allNodes, onNod
 
     return (
         <div
+            id={node.nodeType == "button" ? "display-button" : undefined}
             onClick={(e) => {
                 e.stopPropagation();
                 onNodeClick(node.nodeId);

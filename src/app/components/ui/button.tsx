@@ -41,13 +41,33 @@ export interface ButtonProps
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, ...props }, ref) => {
-    const Comp = asChild ? Slot : "button"
+  ({ className, variant, size, asChild = false, suppressHydrationWarning, id, ...props }, ref) => {
+    // Suppress hydration warnings by default since buttons are often used with Radix UI components
+    // (DropdownMenuTrigger, AlertDialogTrigger, etc.) which generate IDs that may differ between server and client.
+    // These mismatches are harmless but cause console warnings. Users can override by explicitly passing suppressHydrationWarning={false}
+    const shouldSuppress = suppressHydrationWarning !== undefined 
+      ? suppressHydrationWarning 
+      : true
+    
+    if (asChild) {
+      return (
+        <Slot
+          {...props}
+          id={id}
+          className={cn(buttonVariants({ variant, size, className }))}
+          ref={ref}
+          suppressHydrationWarning={shouldSuppress}
+        />
+      )
+    }
+    
     return (
-      <Comp
+      <button
+        {...props}
+        id={id}
         className={cn(buttonVariants({ variant, size, className }))}
         ref={ref}
-        {...props}
+        suppressHydrationWarning={shouldSuppress}
       />
     )
   }

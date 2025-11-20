@@ -30,6 +30,7 @@ function ReceiverNode({ data }: NodeProps) {
         <Tooltip>
             <TooltipTrigger asChild>
                 <div
+                    id="receiver-node-button"
                     className={`w-[200px] h-[40px]`}
                     onClick={() => onNodeClick?.(node.nodeId)}
                     onMouseEnter={() => setIsNodeHovered(true)}

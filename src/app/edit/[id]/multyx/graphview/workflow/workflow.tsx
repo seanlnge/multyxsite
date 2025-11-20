@@ -278,6 +278,7 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
             className="bg-gray-50 dark:bg-gray-900"
             proOptions={{ hideAttribution: true }}
             defaultViewport={{ x: 0, y: 0, zoom: 1 }}
+            id="graphview-reactflow"
         >
             <Background 
                 variant={BackgroundVariant.Dots} 

@@ -328,7 +328,7 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
 
     return (
         <Dialog open={open} onOpenChange={(isOpen) => !isOpen && handleClose()}>
-            <DialogContent className="max-w-2xl bg-white dark:bg-m-primary-blueshift border-gray-200 dark:border-gray-800">
+            <DialogContent id="create-menu" className="max-w-2xl bg-white dark:bg-m-primary-blueshift border-gray-200 dark:border-gray-800">
                 <DialogHeader>
                     <div className="flex items-center gap-2">
                         {step > 1 && (
@@ -373,6 +373,7 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
                                                 const Icon = nodeInfo.icon;
                                                 return (
                                                     <CommandItem
+                                                        data-tutorial-id={nodeType == "director" ? `director` : undefined}
                                                         key={nodeType}
                                                         onSelect={() => handleWorkflowNodeSelect(nodeType)}
                                                         onMouseLeave={() => setSelection(null)}

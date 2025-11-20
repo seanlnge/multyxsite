@@ -37,6 +37,7 @@ export default function ControlPanel({ setIsCreateNodeDialogOpen }: { setIsCreat
             <Tooltip>
                 <TooltipTrigger asChild>
                     <Button 
+                        id="client-view-button"
                         variant="ghost" 
                         size="icon" 
                         className={`text-m-black dark:text-m-white ${tester.clientDisplayOpen ? 'bg-blue-500/50 hover:bg-blue-500/60' : 'bg-blue-500/25 hover:bg-blue-500/40'}`}
@@ -55,12 +56,11 @@ export default function ControlPanel({ setIsCreateNodeDialogOpen }: { setIsCreat
             <Tooltip>
                 <TooltipTrigger asChild>
                     <Button 
+                        id="view-tester-button"
                         variant="ghost" 
                         size="icon" 
                         className={`text-m-black dark:text-m-white ${state.activeComponentId === "tester" ? 'bg-green-500/50 hover:bg-green-500/60' : 'bg-green-500/25 hover:bg-green-500/40'}`}
-                        onClick={() => {
-                            editor.openComponent("tester");
-                        }}
+                        onClick={() => editor.openComponent("tester")}
                     >
                         <FlaskConical className="w-4 h-4" />
                     </Button>

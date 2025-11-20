@@ -25,6 +25,7 @@ import { NODE_INFO } from "./nodes/nodeInfo";
 import { Separator } from "~/app/components/ui/separator";
 import GameTester from "./tester/gametester";
 import ControlPanel from "./controlpanel";
+import { useTutorialContext } from "./tutorial/provider";
 
 // Helper function to format trigger condition as a readable string (node names only)
 function formatTriggerCondition(
@@ -73,6 +74,7 @@ function formatTriggerCondition(
 }
 
 export function MainEditor() {
+    const { startTutorial } = useTutorialContext();
     const { state, editor } = useEditor();
     const { toast } = useToast();
 
@@ -136,16 +138,55 @@ export function MainEditor() {
     const dimensions = useWindowDimensions();
     const width = dimensions?.width ?? 100;
 
+    const [isTutorialStarted, setIsTutorialStarted] = useState(false);
+    const [isMounted, setIsMounted] = useState(false);
+    
+    useEffect(() => {
+        setIsMounted(true);
+        setIsTutorialStarted(Boolean(localStorage.getItem("tutorial-completed")));
+    }, []);
+
+    // Don't render ResizablePanelGroup until after mount to prevent ID mismatches
+    if (!isMounted) {
+        return (
+            <main className="flex-1 relative flex flex-row bg-m-white dark:bg-m-black dark:text-m-white max-h-[calc(100vh-96px)]">
+                <div className="flex-1 flex items-center justify-center">
+                    <div className="text-muted-foreground">Loading...</div>
+                </div>
+            </main>
+        );
+    }
+
     return (
-        <main className="flex-1 flex flex-row bg-m-white dark:bg-m-black dark:text-m-white max-h-[calc(100vh-96px)]">
+        <main className="flex-1 relative flex flex-row bg-m-white dark:bg-m-black dark:text-m-white max-h-[calc(100vh-96px)]">
+            {!isTutorialStarted && (<div className="absolute top-0 left-0 w-full h-full bg-m-primary-ultradark/70 backdrop-blur-sm z-50">
+                <div className="flex flex-col items-center justify-center h-full gap-8 text-center">
+                    <h1 className="text-3xl text-white font-bold font-header">Welcome to the Multyx<span className="text-m-accent">Create</span> Editor</h1>
+                    <p className="text-lg text-gray-300 w-[500px]">Let's make a simple multiplayer clicking game to show you the ropes.</p>
+                    <div className="flex flex-row gap-4">
+                    <Button onClick={() => {
+                        setIsTutorialStarted(true);
+                        startTutorial();
+                    }} className="bg-m-accent-light text-m-black font-semibold w-48 hover:bg-m-accent-ultralight duration-300 shadow-sm shadow-m-accent-dark">
+                        Start Tutorial
+                    </Button>
+                    <Button onClick={() => {
+                        setIsTutorialStarted(true);
+                        localStorage.setItem("tutorial-completed", "true");
+                    }} variant="ghost" className="text-gray-300 w-48 bg-white/10">
+                        Skip Tutorial
+                    </Button>
+                    </div>
+                </div>
+            </div>)}
             <ResizablePanelGroup direction="horizontal" className="w-full h-full bg-m-white/80 dark:bg-m-black/80">
-                <ResizablePanel className="h-full flex flex-row">
+                <ResizablePanel id="graphview-panel" className="h-full flex flex-row">
                     <GraphView />
                 </ResizablePanel>
 
                 <ResizableHandle className="opacity-0" />
 
-                <ResizablePanel className="h-full flex flex-row" minSize={Math.round(48 / width * 100)} defaultSize={Math.round(48 / width * 100)}>
+                <ResizablePanel className="h-full flex flex-row" minSize={Math.round(48 / width * 100)} defaultSize={50}>
                     <div className="ml-auto flex flex-row">
                         {(() => {
                             // Determine active tab type
@@ -215,7 +256,7 @@ export function MainEditor() {
                             // For basis tab, show the BasisNodeCreator, for workflow tab show OrphanedNodeCreator
                             if (activeTabType === "basis") {
                                 return (
-                                    <div className="flex flex-col w-12 h-full bg-m-primary-ultralight dark:bg-m-primary-ultradark">
+                                    <div id="basis-node-creator" className="flex flex-col w-12 h-full bg-m-primary-ultralight dark:bg-m-primary-ultradark">
                                         <BasisNodeCreator />
                                         <ControlPanel setIsCreateNodeDialogOpen={setIsCreateNodeDialogOpen} />
                                     </div>
@@ -300,7 +341,7 @@ export function MainEditor() {
                             </div>
                         )}
                         
-                        <div className="flex-1 min-h-0 bg-m-white dark:bg-slate-900 overflow-hidden">
+                        <div id="modal-panel" className="flex-1 min-h-0 bg-m-white dark:bg-slate-900 overflow-hidden">
                             {/* Always render GameTester but it will be hidden when not active */}
                             <GameTester />
                             
@@ -424,6 +465,7 @@ export function MainEditor() {
                                                                 <Tooltip key={actionName}>
                                                                     <TooltipTrigger asChild>
                                                                         <div
+                                                                            id={actionName == "onClick" ? "action-button" : undefined}
                                                                             className="flex items-center gap-1 px-3 py-1 rounded-sm text-sm border cursor-pointer hover:opacity-80 transition-opacity bg-purple-500/20 border-purple-500/50 text-purple-700 dark:text-purple-300"
                                                                             onClick={() => {
                                                                                 if (actionCode && 'uuid' in actionCode && actionCode.uuid) {

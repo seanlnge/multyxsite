@@ -64,7 +64,7 @@ export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
     });
 
     return (
-        <div className="flex items-center bg-gray-100 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
+        <div id="graph-tabs" className="flex items-center bg-gray-100 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
             {/* Fixed Basis Tab Icon Button */}
             <Button
                 variant="ghost"
@@ -103,6 +103,7 @@ export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
                         return (
                             <div
                                 key={tab.id}
+                                id={tab.label == "Enter Username" ? "enter-username-tab" : tab.label == "Join" ? "join-tab" : tab.label == "User Clicks" ? "user-clicks-tab" : ""}
                                 className={`flex items-center justify-between w-36 h-10 group border-r-2 border-gray-100 dark:border-gray-800 cursor-pointer transition-colors ${
                                     isActive
                                         ? "bg-white dark:bg-gray-900 border-b-2 border-m-accent"
@@ -185,7 +186,7 @@ export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
 
             {/* Fixed Filter Button */}
             <DropdownMenu>
-                <DropdownMenuTrigger asChild>
+                <DropdownMenuTrigger id="graph-tabs-filter" asChild>
                     <Button
                         variant="ghost"
                         size="icon"
@@ -194,14 +195,14 @@ export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
                         <Filter className="w-5 h-5" />
                     </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent className="dark:bg-m-primary-blueshift font-header dark:text-m-white">
+                <DropdownMenuContent id="graph-tabs-filter-content" className="dark:bg-m-primary-blueshift font-header dark:text-m-white">
                     <DropdownMenuItem onClick={() => setTabFilter("all")}>
                         {tabFilter === "all" && "✓ "}All Tabs
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setTabFilter("workflow")}>
+                    <DropdownMenuItem id="workflow-tabs-filter" onClick={() => setTabFilter("workflow")}>
                         {tabFilter === "workflow" && "✓ "}Workflow Tabs
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setTabFilter("display")}>
+                    <DropdownMenuItem id="display-tabs-filter" onClick={() => setTabFilter("display")}>
                         {tabFilter === "display" && "✓ "}Display Tabs
                     </DropdownMenuItem>
                 </DropdownMenuContent>

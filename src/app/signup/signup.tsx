@@ -9,16 +9,14 @@ import { Spinner } from '@/components/ui/spinner';
 import Link from 'next/link';
 import { Textarea } from '../components/ui/textarea';
 import { useToast } from "../components/hooks/use-toast";
-import { Select, SelectContent, SelectValue, SelectTrigger, SelectItem } from '../components/ui/select';
-import type { Template } from '~/server/workspace/templates';
 
 export function UserSetupFlow() {
     const [step, setStep] = useState(1);
     const [displayName, setDisplayName] = useState("");
     const [description, setDescription] = useState("Hello! Welcome to Multyx. This is my description.");
     const [gameName, setGameName] = useState("");
-    const [template, setTemplate] = useState("basic");
     const [loaded, setLoaded] = useState(true);
+    const [gameId, setGameId] = useState<number | null>(null);
     const { toast } = useToast();
 
     const { mutate: updateProfile } = api.profile.updateProfile.useMutation({
@@ -37,7 +35,8 @@ export function UserSetupFlow() {
     });
 
     const { mutate: createGame } = api.game.create.useMutation({
-        onSuccess: () => {
+        onSuccess: ({ id }) => {
+            setGameId(id);
             setStep(prev => prev + 1);
             setLoaded(true);
         },
@@ -71,7 +70,7 @@ export function UserSetupFlow() {
                 });
             }
             setLoaded(false);
-            createGame({ name: gameName, description: "This is my first game on Multyx!", template: template as Template });
+            createGame({ name: gameName, description: "This is my first game on Multyx!", template: "tutorial" });
         } else {
             setStep(prev => prev + 1);
         }
@@ -132,19 +131,6 @@ export function UserSetupFlow() {
                                 onChange={e => setGameName(e.target.value)}
                             />
                         </div>
-
-                        <div>
-                            <p>What template would you like to use?</p>
-                            <Select onValueChange={(value) => setTemplate(value)}>
-                                <SelectTrigger defaultValue="basic">
-                                    <SelectValue placeholder="Basic" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="basic">Basic</SelectItem>
-                                    <SelectItem value="blackjack">Blackjack</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
                     </div>
                 )}
                 {step === 4 && loaded && (
@@ -162,8 +148,8 @@ export function UserSetupFlow() {
                 {step < 4 ? (
                     <Button onClick={nextStep}>Next</Button>
                 ) : (
-                    <Link href="/profile">
-                        <Button>Go to Dashboard</Button>
+                    <Link href={`/edit/${gameId}`}>
+                        <Button>Let's Build!</Button>
                     </Link>
                 )}
             </div>

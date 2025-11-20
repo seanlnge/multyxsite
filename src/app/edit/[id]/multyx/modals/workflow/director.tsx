@@ -66,7 +66,7 @@ export default function DirectorModal({ node }: { node: WorkspaceNode<"director"
                 </p>
             </div>
 
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2" id="client-director-input">
                 <label className="text-sm font-medium">Send To (Expression)</label>
                 <SingleLineCodeEditor
                     value={node.node.sendExpression ?? ""}
