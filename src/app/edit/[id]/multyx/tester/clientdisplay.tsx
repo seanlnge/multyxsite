@@ -12,6 +12,7 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "~/app/components/ui/dropdown-menu";
+import SingleLineCodeEditor from "~/app/components/editor/SingleLineCodeEditor";
 import compile from "./compiler/index";
 
 export default function ClientDisplay() {
@@ -116,6 +117,147 @@ export default function ClientDisplay() {
         };
     }, [gridCols]);
 
+    function IFrameComponent({ clientId, index }: { clientId: string, index: number }) {
+        return (<div 
+            key={clientId} 
+            className="bg-white dark:bg-slate-800 rounded-lg shadow-lg overflow-hidden border border-slate-200 dark:border-slate-700 flex flex-col"
+        >
+            <div className="flex flex-row">
+                <div 
+                    className="bg-slate-200 dark:bg-slate-900 overflow-hidden"
+                    style={{
+                        width: `${Math.round(1280 * scaleRatio)}px`,
+                        height: `${Math.round(720 * scaleRatio)}px`
+                    }}
+                >
+                    <iframe
+                        ref={(el) => {
+                            if (el) {
+                                tester.clientIframeRefs.current?.set(clientId, el);
+                            } else {
+                                tester.clientIframeRefs.current?.delete(clientId);
+                            }
+                        }}
+                        className="bg-white w-[1280px] h-[720px] origin-top-left"
+                        style={{
+                            transform: `scale(${scaleRatio})`
+                        }}
+                        title={`Game Client ${tester.clientIframes.indexOf(clientId) + 1}`}
+                    />
+                </div>
+                    
+                {/* Right side - Settings panel */}
+                <div
+                    className="flex-1 border-l-2 border-slate-200 dark:border-slate-700 flex flex-col items-center py-4"
+                    style={{
+                        backgroundColor: `hsla(${(clientId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0) % 360) * 137 % 360}, 100%, 50%, 0.3)`
+                    }}
+                >
+                    {/* Display number at top */}
+                    <div className="text-center mb-auto text-white font-bold text-sm">
+                        {index + 1}
+                    </div>
+                    
+                    {/* Buttons at bottom */}
+                    <div className="flex flex-col gap-2">
+                        {/* Code/Console button */}
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className={`w-10 h-10 ${tester.clientConsoleOpen.get(clientId) ? 'text-purple-600 dark:text-purple-400 bg-purple-100 dark:bg-purple-900/30' : 'text-slate-600 dark:text-slate-400 hover:text-purple-600 dark:hover:text-purple-400'}`}
+                            title="Client Console"
+                            onClick={() => tester.toggleClientConsole(clientId)}
+                        >
+                            <Code className="w-5 h-5" />
+                        </Button>
+                        
+                        {/* More options button */}
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="w-10 h-10 text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400"
+                                    title="Client Options"
+                                >
+                                    <MoreHorizontal className="w-5 h-5" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                <DropdownMenuItem
+                                    className="cursor-pointer"
+                                    onClick={() => refreshClient(clientId)}
+                                >
+                                    <RefreshCcw className="w-4 h-4 mr-2" />
+                                    Refresh Client
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                    className="text-red-600 dark:text-red-400 cursor-pointer"
+                                    onClick={() => removeClient(clientId)}
+                                >
+                                    <Trash2 className="w-4 h-4 mr-2" />
+                                    Delete Client
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </div>
+                </div>
+            </div>
+            
+            {/* Client Console */}
+            {tester.clientConsoleOpen.get(clientId) && (
+                <div className="border-t border-slate-200 dark:border-slate-700 flex flex-col bg-slate-900 text-green-400 font-mono text-sm" style={{ maxHeight: '300px' }}>
+                    <ScrollArea 
+                        ref={(el) => {
+                            if (el) {
+                                tester.clientConsoleScrollAreaRefs.current?.set(clientId, el);
+                            } else {
+                                tester.clientConsoleScrollAreaRefs.current?.delete(clientId);
+                            }
+                        }}
+                        className="flex-1 min-h-0"
+                    >
+                        <div className="p-2">
+                            {(tester.clientConsoleMessages.get(clientId) ?? []).length === 0 ? (
+                                <div className="text-slate-500 italic">No console output yet...</div>
+                            ) : (
+                                (tester.clientConsoleMessages.get(clientId) ?? []).map((message, msgIndex) => (
+                                    <div key={msgIndex} className="mb-1">
+                                        {message}
+                                    </div>
+                                ))
+                            )}
+                        </div>
+                        <ScrollBar orientation="vertical" width="w-1" />
+                    </ScrollArea>
+                    <div className="border-t-2 border-slate-700 bg-slate-800 flex-shrink-0">
+                        <SingleLineCodeEditor
+                            value={tester.clientConsoleInputs.get(clientId) ?? ""}
+                            language="js"
+                            onChange={(value) => tester.setClientConsoleInput(clientId, value)}
+                            allowedNodeIds={[]}
+                            nodesMap={{}}
+                            className="bg-slate-800"
+                            onEnter={() => tester.handleClientConsoleSubmit(clientId, tester.clientConsoleInputs.get(clientId) ?? "")}
+                            onArrowUp={() => tester.handleClientArrowUp(clientId)}
+                            onArrowDown={() => tester.handleClientArrowDown(clientId)}
+                        />
+                    </div>
+                </div>
+            )}
+            
+            {/* Client info footer */}
+            <div className="px-4 py-2 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                    Client {index + 1}
+                </span>
+                <span className="text-xs text-slate-500 dark:text-slate-500 font-mono">
+                    {clientId.slice(0, 8)}
+                </span>
+            </div>
+        </div>);
+    }
+
     return (
         <div ref={containerRef} className={`h-[calc(100%-40px)] w-full bg-slate-100 dark:bg-slate-900 flex flex-col ${tester.clientDisplayOpen ? '' : 'hidden'}`}>
             {/* Control Panel */}
@@ -176,114 +318,160 @@ export default function ClientDisplay() {
             ) : (
                 <ScrollArea className="w-full p-4 h-full flex-1">
                     <div className={`grid gap-4 ${gridCols === 1 ? 'grid-cols-1' : gridCols === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
-                        {tester.clientIframes.map((clientId, index) => (
-                            <div 
-                                key={clientId} 
-                                className="bg-white dark:bg-slate-800 rounded-lg shadow-lg overflow-hidden border border-slate-200 dark:border-slate-700 flex flex-col"
-                            >
-                                <div className="flex flex-row">
+                        {Array(gridCols).fill(0).map((_, i) => i).map(column => (
+                            <div key={column} className="flex flex-col gap-4">
+                                {tester.clientIframes.filter((_, index) => index % gridCols === column).map((clientId, index) => (
                                     <div 
-                                        className="bg-slate-200 dark:bg-slate-900 overflow-hidden"
-                                        style={{
-                                            width: `${Math.round(1280 * scaleRatio)}px`,
-                                            height: `${Math.round(720 * scaleRatio)}px`
-                                        }}
+                                        key={clientId} 
+                                        className="bg-white dark:bg-slate-800 rounded-lg shadow-lg overflow-hidden border border-slate-200 dark:border-slate-700 flex flex-col"
                                     >
-                                        <iframe
-                                            ref={(el) => {
-                                                if (el) {
-                                                    tester.clientIframeRefs.current?.set(clientId, el);
-                                                } else {
-                                                    tester.clientIframeRefs.current?.delete(clientId);
-                                                }
-                                            }}
-                                            className="bg-white w-[1280px] h-[720px] origin-top-left"
-                                            style={{
-                                                transform: `scale(${scaleRatio})`
-                                            }}
-                                            title={`Game Client ${tester.clientIframes.indexOf(clientId) + 1}`}
-                                        />
-                                    </div>
-                                        
-                                    {/* Right side - Settings panel */}
-                                    <div
-                                        className="flex-1 border-l-2 border-slate-200 dark:border-slate-700 flex flex-col items-center py-4"
-                                        style={{
-                                            backgroundColor: `hsla(${(clientId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0) % 360) * 137 % 360}, 100%, 50%, 0.3)`
-                                        }}
-                                    >
-                                        {/* Display number at top */}
-                                        <div className="text-center mb-auto text-white font-bold text-sm">
-                                            {index + 1}
-                                        </div>
-                                        
-                                        {/* Buttons at bottom */}
-                                        <div className="flex flex-col gap-2">
-                                            {/* Code/Console button */}
-                                            <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                className="w-10 h-10 text-slate-600 dark:text-slate-400 hover:text-purple-600 dark:hover:text-purple-400"
-                                                title="Client Console (Coming soon)"
+                                        <div className="flex flex-row">
+                                            <div 
+                                                className="bg-slate-200 dark:bg-slate-900 overflow-hidden"
+                                                style={{
+                                                    width: `${Math.round(1280 * scaleRatio)}px`,
+                                                    height: `${Math.round(720 * scaleRatio)}px`
+                                                }}
                                             >
-                                                <Code className="w-5 h-5" />
-                                            </Button>
-                                            
-                                            {/* More options button */}
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
+                                                <iframe
+                                                    ref={(el) => {
+                                                        if (el) {
+                                                            tester.clientIframeRefs.current?.set(clientId, el);
+                                                        } else {
+                                                            tester.clientIframeRefs.current?.delete(clientId);
+                                                        }
+                                                    }}
+                                                    className="bg-white w-[1280px] h-[720px] origin-top-left"
+                                                    style={{
+                                                        transform: `scale(${scaleRatio})`
+                                                    }}
+                                                    title={`Game Client ${tester.clientIframes.indexOf(clientId) + 1}`}
+                                                />
+                                            </div>
+                                                
+                                            {/* Right side - Settings panel */}
+                                            <div
+                                                className="flex-1 border-l-2 border-slate-200 dark:border-slate-700 flex flex-col items-center py-4"
+                                                style={{
+                                                    backgroundColor: `hsla(${(clientId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0) % 360) * 137 % 360}, 100%, 50%, 0.3)`
+                                                }}
+                                            >
+                                                {/* Display number at top */}
+                                                <div className="text-center mb-auto text-white font-bold text-sm">
+                                                    {index * gridCols + column + 1}
+                                                </div>
+                                                
+                                                {/* Buttons at bottom */}
+                                                <div className="flex flex-col gap-2">
+                                                    {/* Code/Console button */}
                                                     <Button
                                                         variant="ghost"
                                                         size="icon"
-                                                        className="w-10 h-10 text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400"
-                                                        title="Client Options"
+                                                        className={`w-10 h-10 ${tester.clientConsoleOpen.get(clientId) ? 'text-purple-600 dark:text-purple-400 bg-purple-100 dark:bg-purple-900/30' : 'text-slate-600 dark:text-slate-400 hover:text-purple-600 dark:hover:text-purple-400'}`}
+                                                        title="Client Console"
+                                                        onClick={() => tester.toggleClientConsole(clientId)}
                                                     >
-                                                        <MoreHorizontal className="w-5 h-5" />
+                                                        <Code className="w-5 h-5" />
                                                     </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end">
-                                                    <DropdownMenuItem
-                                                        className="cursor-pointer"
-                                                        onClick={() => refreshClient(clientId)}
-                                                    >
-                                                        <RefreshCcw className="w-4 h-4 mr-2" />
-                                                        Refresh Client
-                                                    </DropdownMenuItem>
-                                                    <DropdownMenuItem
-                                                        className="text-red-600 dark:text-red-400 cursor-pointer"
-                                                        onClick={() => removeClient(clientId)}
-                                                    >
-                                                        <Trash2 className="w-4 h-4 mr-2" />
-                                                        Delete Client
-                                                    </DropdownMenuItem>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
+                                                    
+                                                    {/* More options button */}
+                                                    <DropdownMenu>
+                                                        <DropdownMenuTrigger asChild>
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                className="w-10 h-10 text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400"
+                                                                title="Client Options"
+                                                            >
+                                                                <MoreHorizontal className="w-5 h-5" />
+                                                            </Button>
+                                                        </DropdownMenuTrigger>
+                                                        <DropdownMenuContent align="end">
+                                                            <DropdownMenuItem
+                                                                className="cursor-pointer"
+                                                                onClick={() => refreshClient(clientId)}
+                                                            >
+                                                                <RefreshCcw className="w-4 h-4 mr-2" />
+                                                                Refresh Client
+                                                            </DropdownMenuItem>
+                                                            <DropdownMenuItem
+                                                                className="text-red-600 dark:text-red-400 cursor-pointer"
+                                                                onClick={() => removeClient(clientId)}
+                                                            >
+                                                                <Trash2 className="w-4 h-4 mr-2" />
+                                                                Delete Client
+                                                            </DropdownMenuItem>
+                                                        </DropdownMenuContent>
+                                                    </DropdownMenu>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        {/* Client Console */}
+                                        {tester.clientConsoleOpen.get(clientId) && (
+                                            <div className="border-t border-slate-200 dark:border-slate-700 flex flex-col bg-slate-900 text-green-400 font-mono text-sm" style={{ maxHeight: '300px' }}>
+                                                <ScrollArea 
+                                                    ref={(el) => {
+                                                        if (el) {
+                                                            tester.clientConsoleScrollAreaRefs.current?.set(clientId, el);
+                                                        } else {
+                                                            tester.clientConsoleScrollAreaRefs.current?.delete(clientId);
+                                                        }
+                                                    }}
+                                                    className="flex-1 min-h-0"
+                                                >
+                                                    <div className="p-2">
+                                                        {(tester.clientConsoleMessages.get(clientId) ?? []).length === 0 ? (
+                                                            <div className="text-slate-500 italic">No console output yet...</div>
+                                                        ) : (
+                                                            (tester.clientConsoleMessages.get(clientId) ?? []).map((message, msgIndex) => (
+                                                                <div key={msgIndex} className="mb-1">
+                                                                    {message}
+                                                                </div>
+                                                            ))
+                                                        )}
+                                                    </div>
+                                                    <ScrollBar orientation="vertical" width="w-1" />
+                                                </ScrollArea>
+                                                <div className="border-t-2 border-slate-700 bg-slate-800 flex-shrink-0">
+                                                    <SingleLineCodeEditor
+                                                        value={tester.clientConsoleInputs.get(clientId) ?? ""}
+                                                        language="js"
+                                                        onChange={(value) => tester.setClientConsoleInput(clientId, value)}
+                                                        allowedNodeIds={[]}
+                                                        nodesMap={{}}
+                                                        className="bg-slate-800"
+                                                        onEnter={() => tester.handleClientConsoleSubmit(clientId, tester.clientConsoleInputs.get(clientId) ?? "")}
+                                                        onArrowUp={() => tester.handleClientArrowUp(clientId)}
+                                                        onArrowDown={() => tester.handleClientArrowDown(clientId)}
+                                                    />
+                                                </div>
+                                            </div>
+                                        )}
+                                        
+                                        {/* Client info footer */}
+                                        <div className="px-4 py-2 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                                            <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                                                Client {index * gridCols + column + 1}
+                                            </span>
+                                            <span className="text-xs text-slate-500 dark:text-slate-500 font-mono">
+                                                {clientId.slice(0, 8)}
+                                            </span>
                                         </div>
                                     </div>
-                                </div>
-                                
-                                {/* Client info footer */}
-                                <div className="px-4 py-2 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between">
-                                    <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                                        Client {index + 1}
-                                    </span>
-                                    <span className="text-xs text-slate-500 dark:text-slate-500 font-mono">
-                                        {clientId.slice(0, 8)}
-                                    </span>
-                                </div>
+                                ))}
                             </div>
                         ))}
-                        
-                        {/* Add Another Client button - inline */}
-                        <div className={`flex-shrink-0 flex items-center ${gridCols === 1 ? 'col-span-1' : gridCols === 2 ? 'col-span-2' : 'col-span-3'}`}>
-                            <Button
-                                onClick={addClient}
-                                variant="ghost"
-                                className="h-10 w-full border border-m-primary/50 text-m-primary hover:text-m-black hover:dark:text-m-white hover:bg-m-primary/50"
-                            >
-                                Add New Client <Plus className="w-4 h-4" />
-                            </Button>
-                        </div>
+                    </div>
+                    {/* Add Another Client button - inline */}
+                    <div className="flex-shrink-0 flex items-center mt-4">
+                        <Button
+                            onClick={addClient}
+                            variant="ghost"
+                            className="h-10 w-full border border-m-primary/50 text-m-primary hover:text-m-black hover:dark:text-m-white hover:bg-m-primary/50"
+                        >
+                            Add New Client <Plus className="w-4 h-4" />
+                        </Button>
                     </div>
                     <ScrollBar orientation="vertical" width="w-1" />
                 </ScrollArea>

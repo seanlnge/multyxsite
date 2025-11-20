@@ -17,6 +17,8 @@ export type RuntimeError = {
     colno?: number; 
     timestamp: number 
 };
+export type ClientConsoleMessages = Map<string, string[]>;
+export type ClientConsoleOpen = Map<string, boolean>;
 
 // Context type
 type TesterContextType = {
@@ -33,12 +35,18 @@ type TesterContextType = {
     displayedNodeCount: number;
     clientDisplayOpen: boolean;
     runtimeErrors: RuntimeError[];
+    clientConsoleMessages: ClientConsoleMessages;
+    clientConsoleOpen: ClientConsoleOpen;
+    clientConsoleInputs: Map<string, string>;
+    clientConsoleHistories: Map<string, string[]>;
+    clientHistoryIndices: Map<string, number>;
     
     // Refs
     serverIframeRef: RefObject<HTMLIFrameElement>;
     clientIframeRefs: RefObject<Map<string, HTMLIFrameElement>>;
     clientWindowMap: RefObject<Map<Window, string>>;
     consoleScrollAreaRef: RefObject<HTMLDivElement>;
+    clientConsoleScrollAreaRefs: RefObject<Map<string, HTMLDivElement>>;
     
     // Methods
     setIsPaused: (isPaused: boolean) => void;
@@ -60,6 +68,15 @@ type TesterContextType = {
     clearRuntimeErrors: () => void;
     refreshClient: (clientId: string, frontendCode: string) => void;
     refreshAllClients: (frontendCode: string) => void;
+    addClientConsoleMessage: (clientId: string, message: string) => void;
+    clearClientConsole: (clientId: string) => void;
+    toggleClientConsole: (clientId: string) => void;
+    setClientConsoleInput: (clientId: string, input: string) => void;
+    addToClientConsoleHistory: (clientId: string, command: string) => void;
+    setClientHistoryIndex: (clientId: string, index: number | ((prev: number) => number)) => void;
+    handleClientConsoleSubmit: (clientId: string, value: string) => void;
+    handleClientArrowUp: (clientId: string) => void;
+    handleClientArrowDown: (clientId: string) => void;
 };
 
 const TesterContext = createContext<TesterContextType | undefined>(undefined);
@@ -81,12 +98,18 @@ export function TesterProvider({ children }: { children: ReactNode }) {
     const [displayedNodeCount, setDisplayedNodeCount] = useState<number>(100);
     const [clientDisplayOpen, setClientDisplayOpen] = useState<boolean>(false);
     const [runtimeErrors, setRuntimeErrors] = useState<RuntimeError[]>([]);
+    const [clientConsoleMessages, setClientConsoleMessages] = useState<ClientConsoleMessages>(new Map());
+    const [clientConsoleOpen, setClientConsoleOpen] = useState<ClientConsoleOpen>(new Map());
+    const [clientConsoleInputs, setClientConsoleInputs] = useState<Map<string, string>>(new Map());
+    const [clientConsoleHistories, setClientConsoleHistories] = useState<Map<string, string[]>>(new Map());
+    const [clientHistoryIndices, setClientHistoryIndices] = useState<Map<string, number>>(new Map());
     
     // Refs
     const serverIframeRef = useRef<HTMLIFrameElement>(null);
     const clientIframeRefs = useRef<Map<string, HTMLIFrameElement>>(new Map());
     const clientWindowMap = useRef<Map<Window, string>>(new Map());
     const consoleScrollAreaRef = useRef<HTMLDivElement>(null);
+    const clientConsoleScrollAreaRefs = useRef<Map<string, HTMLDivElement>>(new Map());
     
     // Methods
     const addConsoleMessage = useCallback((message: string) => {
@@ -117,6 +140,135 @@ export function TesterProvider({ children }: { children: ReactNode }) {
     const clearRuntimeErrors = useCallback(() => {
         setRuntimeErrors([]);
     }, []);
+
+    // Client console methods
+    const addClientConsoleMessage = useCallback((clientId: string, message: string) => {
+        setClientConsoleMessages(prev => {
+            const newMap = new Map(prev);
+            const messages = newMap.get(clientId) ?? [];
+            newMap.set(clientId, [...messages, message]);
+            return newMap;
+        });
+    }, []);
+
+    const clearClientConsole = useCallback((clientId: string) => {
+        setClientConsoleMessages(prev => {
+            const newMap = new Map(prev);
+            newMap.set(clientId, []);
+            return newMap;
+        });
+    }, []);
+
+    const toggleClientConsole = useCallback((clientId: string) => {
+        setClientConsoleOpen(prev => {
+            const newMap = new Map(prev);
+            const current = newMap.get(clientId) ?? false;
+            newMap.set(clientId, !current);
+            return newMap;
+        });
+    }, []);
+
+    const setClientConsoleInput = useCallback((clientId: string, input: string) => {
+        setClientConsoleInputs(prev => {
+            const newMap = new Map(prev);
+            newMap.set(clientId, input);
+            return newMap;
+        });
+    }, []);
+
+    const addToClientConsoleHistory = useCallback((clientId: string, command: string) => {
+        setClientConsoleHistories(prev => {
+            const newMap = new Map(prev);
+            const history = newMap.get(clientId) ?? [];
+            if (history.length === 0 || history[history.length - 1] !== command) {
+                newMap.set(clientId, [...history, command]);
+            }
+            return newMap;
+        });
+    }, []);
+
+    const setClientHistoryIndex = useCallback((clientId: string, index: number | ((prev: number) => number)) => {
+        setClientHistoryIndices(prev => {
+            const newMap = new Map(prev);
+            const current = newMap.get(clientId) ?? -1;
+            const newIndex = typeof index === 'function' ? index(current) : index;
+            newMap.set(clientId, newIndex);
+            return newMap;
+        });
+    }, []);
+
+    const handleClientConsoleSubmit = useCallback((clientId: string, value: string) => {
+        if (!value.trim()) return;
+        
+        const trimmedValue = value.trim();
+        const iframe = clientIframeRefs.current?.get(clientId);
+        
+        // Add user input to console messages
+        addClientConsoleMessage(clientId, `> ${trimmedValue}`);
+        
+        // Add to history
+        addToClientConsoleHistory(clientId, trimmedValue);
+        
+        // Reset history index
+        setClientHistoryIndex(clientId, -1);
+        
+        // Send command to client iframe
+        iframe?.contentWindow?.postMessage({
+            type: "CONSOLE_INPUT",
+            command: trimmedValue
+        }, "*");
+        
+        // Clear input
+        setClientConsoleInput(clientId, "");
+    }, [addClientConsoleMessage, addToClientConsoleHistory, setClientHistoryIndex, setClientConsoleInput]);
+
+    const handleClientArrowUp = useCallback((clientId: string) => {
+        setClientConsoleHistories(prevHistories => {
+            const history = prevHistories.get(clientId) ?? [];
+            if (history.length === 0) return prevHistories;
+            
+            setClientHistoryIndices(prevIndices => {
+                const current = prevIndices.get(clientId) ?? -1;
+                const newIndex = current === -1 ? history.length - 1 : Math.max(0, current - 1);
+                const historyItem = history[newIndex];
+                if (historyItem !== undefined) {
+                    setClientConsoleInput(clientId, historyItem);
+                }
+                const newMap = new Map(prevIndices);
+                newMap.set(clientId, newIndex);
+                return newMap;
+            });
+            
+            return prevHistories;
+        });
+    }, [setClientConsoleInput]);
+
+    const handleClientArrowDown = useCallback((clientId: string) => {
+        setClientConsoleHistories(prevHistories => {
+            const history = prevHistories.get(clientId) ?? [];
+            setClientHistoryIndices(prevIndices => {
+                const currentIndex = prevIndices.get(clientId) ?? -1;
+                if (history.length === 0 || currentIndex === -1) return prevIndices;
+                
+                if (currentIndex >= history.length - 1) {
+                    setClientConsoleInput(clientId, "");
+                    const newMap = new Map(prevIndices);
+                    newMap.set(clientId, -1);
+                    return newMap;
+                }
+                const newIndex = currentIndex + 1;
+                const historyItem = history[newIndex];
+                if (historyItem !== undefined) {
+                    setClientConsoleInput(clientId, historyItem);
+                }
+                const newMap = new Map(prevIndices);
+                newMap.set(clientId, newIndex);
+                return newMap;
+            });
+            
+            return prevHistories;
+        });
+    }, [setClientConsoleInput]);
 
     // Refresh a single client iframe by rewriting its content
     const refreshClient = useCallback((clientId: string, frontendCode: string) => {
@@ -263,6 +415,22 @@ export function TesterProvider({ children }: { children: ReactNode }) {
             }
         }
     }, [consoleMessages]);
+
+    // Auto-scroll client consoles to bottom when new messages arrive
+    useEffect(() => {
+        clientConsoleMessages.forEach((messages, clientId) => {
+            const scrollAreaRef = clientConsoleScrollAreaRefs.current?.get(clientId);
+            if (scrollAreaRef) {
+                const viewport = scrollAreaRef.querySelector('[data-radix-scroll-area-viewport]');
+                if (viewport) {
+                    viewport.scrollTo({
+                        top: viewport.scrollHeight,
+                        behavior: 'smooth'
+                    });
+                }
+            }
+        });
+    }, [clientConsoleMessages]);
     
     // Handle WebSocket messages between client and server iframes
     useEffect(() => {
@@ -402,6 +570,11 @@ export function TesterProvider({ children }: { children: ReactNode }) {
                 addConsoleMessage(data.payload as string);
             }
 
+            // Client console log messages
+            if (data?.type === "CLIENT_CONSOLE_LOG" && isFromClient && clientId) {
+                addClientConsoleMessage(clientId, data.payload as string);
+            }
+
             // Server node log messages - store last 21 executions per triggerId
             if (data?.type === "SERVER_NODE_LOG" && isFromServer) {
                 const logEntry = data.payload as ServerNodeLogEntry;
@@ -481,7 +654,7 @@ export function TesterProvider({ children }: { children: ReactNode }) {
         
         window.addEventListener("message", handleMessage);
         return () => window.removeEventListener("message", handleMessage);
-    }, [addConsoleMessage, addRuntimeError, state.nodes]);
+    }, [addConsoleMessage, addRuntimeError, addClientConsoleMessage, state.nodes]);
     
     // Reset displayed node count when selected trigger changes
     useEffect(() => {
@@ -502,12 +675,18 @@ export function TesterProvider({ children }: { children: ReactNode }) {
         displayedNodeCount,
         clientDisplayOpen,
         runtimeErrors,
+        clientConsoleMessages,
+        clientConsoleOpen,
+        clientConsoleInputs,
+        clientConsoleHistories,
+        clientHistoryIndices,
         
         // Refs
         serverIframeRef,
         clientIframeRefs,
         clientWindowMap,
         consoleScrollAreaRef,
+        clientConsoleScrollAreaRefs,
         
         // Methods
         setIsPaused,
@@ -529,6 +708,15 @@ export function TesterProvider({ children }: { children: ReactNode }) {
         clearRuntimeErrors,
         refreshClient,
         refreshAllClients,
+        addClientConsoleMessage,
+        clearClientConsole,
+        toggleClientConsole,
+        setClientConsoleInput,
+        addToClientConsoleHistory,
+        setClientHistoryIndex,
+        handleClientConsoleSubmit,
+        handleClientArrowUp,
+        handleClientArrowDown,
     };
     
     return (

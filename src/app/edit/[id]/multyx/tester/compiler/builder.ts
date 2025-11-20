@@ -1,5 +1,5 @@
 import { BasisNodeType, DisplayNodeType, isBasisNodeType, isDisplayNodeType, isWorkflowNodeType, WorkflowNodeType, WorkspaceNode, WorkspaceState, WorkspaceTriggerCondition } from '~/app/edit/[id]/multyx/reducer/types';
-import { VERIFY_FUNCTION, DISPLAY_LIFECYCLE, BrowserWebsocketObject, CONSOLE_LOG_HANDLER, CONTINUE_HANDLER, RUNTIME_ERROR_HANDLER } from './consts';
+import { VERIFY_FUNCTION, DISPLAY_LIFECYCLE, BrowserWebsocketObject, SERVER_CONSOLE_LOG_HANDLER, CLIENT_CONSOLE_LOG_HANDLER, CONTINUE_HANDLER, RUNTIME_ERROR_HANDLER } from './consts';
 import { WorkflowTab, DisplayTab, isNodeType } from './types';
 import { variableName, wrap } from './utils';
 import ts from "typescript";
@@ -667,6 +667,9 @@ export class BuilderSuite {
         
         // Now load multyx client library
         htmlParts.push('    <script src="/multyx/client.js"></script>');
+        htmlParts.push('    <script>');
+        htmlParts.push(CLIENT_CONSOLE_LOG_HANDLER);
+        htmlParts.push('    </script>');
         
         htmlParts.push('    <style>');
         htmlParts.push('        body { margin: 0; padding: 0; overflow: hidden; }');
@@ -715,7 +718,7 @@ export class BuilderSuite {
 
         // Backend
         const precode = [
-            /* Intercept console.log to send messages to parent */CONSOLE_LOG_HANDLER,
+            /* Intercept console.log to send messages to parent */SERVER_CONSOLE_LOG_HANDLER,
             /* Create server */`const multyx = new Multyx.MultyxServer(() => console.log("Game ${this.gameId} started at " + new Date().toISOString()));`,
             /* MultyxCreate native object container */`const _multyx:{codes:Record<string,Function>,nodes:Record<string,any>,events:Record<string, any[]>,verify:Function,continue:Function,getFrame:Function,breakpoints:Set<string>,paused:boolean,pauseNext:boolean}={codes:{},nodes:{},events:{},verify:() => {},continue:() => {},getFrame:() => multyx.lastFrame, breakpoints:new Set(), paused: false, pauseNext: false}`,
             /* Verify fn */VERIFY_FUNCTION,

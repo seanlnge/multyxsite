@@ -107,12 +107,22 @@ export const BrowserWebsocketObject = `class _MultyxWebSocketClient {
 
     if (data?.type === "BROWSER_WS_SERVER_OPEN") {
       this.readyState = _MultyxWebSocketClient.OPEN;
+      console.log("[CLIENT] > WebSocket Client Initialized");
       this._emit("open");
     }
 
     if (data?.type === "BROWSER_WS_SERVER_CLOSE") {
       this.readyState = _MultyxWebSocketClient.CLOSED;
       this._emit("close");
+    }
+
+    if(event.data?.type === "CONSOLE_INPUT") {
+      try {
+        const result = eval(event.data.command);
+        console.log("<", result);
+      } catch(error) {
+        console.error("< " + error);
+      }
     }
   }
 
@@ -195,7 +205,7 @@ window.addEventListener("message", (event) => {
 });
 `;
 
-export const CONSOLE_LOG_HANDLER = `const stringifyArgs = (args) => {
+export const SAFE_STRINGIFY = `const stringifyArgs = (args) => {
     const visited = new WeakSet();
     
     const stringify = (value, depth = 0) => {
@@ -313,8 +323,9 @@ export const CONSOLE_LOG_HANDLER = `const stringifyArgs = (args) => {
     }).join(' ');
     
     return result;
-};
+};`;
 
+export const SERVER_CONSOLE_LOG_HANDLER = `${SAFE_STRINGIFY}
 const _multyxOriginalConsoleLog = console.log;
 console.log = (...args) => {
     _multyxOriginalConsoleLog(...args);
@@ -334,7 +345,30 @@ console.error = (...args) => {
             payload: stringifyArgs(args)
         }, '*');
     }
-};`;
+};
+`;
+
+export const CLIENT_CONSOLE_LOG_HANDLER = `${SAFE_STRINGIFY}
+const _multyxOriginalConsoleLog = console.log;
+console.log = (...args) => {
+    _multyxOriginalConsoleLog(...args);
+    if(window.parent && window.parent !== window) {
+        window.parent.postMessage({
+            type: "CLIENT_CONSOLE_LOG",
+            payload: stringifyArgs(args)
+        }, '*');
+    }
+};
+const _multyxOriginalConsoleError = console.error;
+console.error = (...args) => {
+    _multyxOriginalConsoleError(...args);
+    if(window.parent && window.parent !== window) {
+        window.parent.postMessage({
+            type: "CLIENT_CONSOLE_LOG",
+            payload: stringifyArgs(args)
+        }, '*');
+    }
+};`
 
 export const RUNTIME_ERROR_HANDLER = `window.onerror = function (message, source, lineno, colno, error) {
     window.parent.postMessage({
