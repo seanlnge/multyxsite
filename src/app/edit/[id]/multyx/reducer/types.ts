@@ -7,6 +7,7 @@ import type {
     WorkflowNodeType,
     DisplayNodeType,
 } from "~/server/workspace/nodes";
+import type { Workspace as WorkspaceModel } from "~/server/db/schema";
 
 export * from "~/server/workspace/nodes";
 
@@ -74,6 +75,7 @@ export type ActionNodeConfig = {
 
 export type EditorState = {
     gameId: number;
+    template: WorkspaceModel["template"];
 
     nodes: Record<string, WorkspaceNode>;
     codes: Record<string, WorkspaceCode>; // uuid to code

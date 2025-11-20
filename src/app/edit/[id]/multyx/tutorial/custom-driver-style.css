@@ -1,0 +1,12 @@
+.driver-disable-click * {
+    pointer-events: none !important;
+}
+.driver-allow-click {
+    pointer-events: auto !important;
+}
+.driver-popover.driverjs-theme .driver-popover-title {
+    font-family: var(--font-chakra-petch), ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji" !important;
+}
+.driver-popover.driverjs-theme .driver-popover-description {
+    font-family: var(--font-chocolate), ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji" !important;
+}

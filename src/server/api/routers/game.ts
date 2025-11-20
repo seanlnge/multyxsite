@@ -232,6 +232,7 @@ export const gameRouter = createTRPCRouter({
             await ctx.db.insert(workspaces).values({
                 gameId,
                 createdById: user.id,
+                template: input.template,
                 ide: "multyx",
                 codes: Array.from(template.codes.values())
             });

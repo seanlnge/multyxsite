@@ -1,13 +1,13 @@
 "use client";
 
 import { useState, useCallback, useRef, useEffect, useMemo } from "react";
+import type { KeyboardEvent } from "react";
 import { Button } from "~/app/components/ui/button";
 import { Play, StopCircle, Pause, StepForward, ChevronDown, ChevronUp, AlertTriangle, ArrowRight, Video } from "lucide-react";
 import { useEditor } from "../reducer/provider";
 import { useTester, type ServerNodeLogEntry } from "./provider";
 import compile from "./compiler/index";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
-import SingleLineCodeEditor from "~/app/components/editor/SingleLineCodeEditor";
 import { Separator } from "~/app/components/ui/separator";
 import { Badge } from "~/app/components/ui/badge";
 import { getNodeInfo } from "../nodes/nodeInfo";
@@ -21,6 +21,18 @@ export default function GameTester() {
     const [activeTab, setActiveTab] = useState<"server-console" | "workflow-log">("server-console");
     const [errorsExpanded, setErrorsExpanded] = useState(false);
     const [expandedNodeId, setExpandedNodeId] = useState<string | null>(null);
+    const handleServerConsoleKeyDown = useCallback((event: KeyboardEvent<HTMLInputElement>) => {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            tester.handleConsoleSubmit(tester.consoleInput, isRunning);
+        } else if (event.key === "ArrowUp") {
+            event.preventDefault();
+            tester.handleArrowUp();
+        } else if (event.key === "ArrowDown") {
+            event.preventDefault();
+            tester.handleArrowDown();
+        }
+    }, [tester, isRunning]);
     
     // Check if tester should be visible
     const isVisible = state.activeComponentId === "tester";
@@ -623,16 +635,15 @@ export default function GameTester() {
                                         <ScrollBar orientation="vertical" width="w-1" />
                                     </ScrollArea>
                                     <div className="border-t-2 border-slate-700 bg-slate-900 flex-shrink-0">
-                                        <SingleLineCodeEditor
+                                        <input
+                                            type="text"
                                             value={tester.consoleInput}
-                                            language="js"
-                                            onChange={tester.setConsoleInput}
-                                            allowedNodeIds={Object.entries(state.nodes).filter(([_, node]) => node.nodeType !== "client").map(([uuid, _]) => uuid)}
-                                            nodesMap={state.nodes}
-                                            className="bg-slate-800"
-                                            onEnter={() => tester.handleConsoleSubmit(tester.consoleInput, isRunning)}
-                                            onArrowUp={tester.handleArrowUp}
-                                            onArrowDown={tester.handleArrowDown}
+                                            onChange={(event) => tester.setConsoleInput(event.target.value)}
+                                            onKeyDown={handleServerConsoleKeyDown}
+                                            spellCheck={false}
+                                            autoComplete="off"
+                                            className="w-full bg-slate-800 text-green-400 placeholder:text-slate-500 font-mono text-sm px-3 py-2 focus:outline-none focus:ring-1 focus:ring-m-primary"
+                                            placeholder="Enter server command..."
                                         />
                                     </div>
                                 </div>

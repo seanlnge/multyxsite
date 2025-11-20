@@ -138,6 +138,7 @@ export default function BasisNodeCreator() {
                         <div className="grid gap-2">
                             <div className="text-sm font-medium">Node Name</div>
                             <Input
+                                id="create-node-name-input"
                                 placeholder="Enter node name..."
                                 value={nodeName}
                                 onChange={(e) => setNodeName(e.target.value)}
@@ -158,7 +159,8 @@ export default function BasisNodeCreator() {
                         <Button variant="outline" className="dark:bg-m-black dark:text-m-white" onClick={handleClose}>
                             Cancel
                         </Button>
-                        <Button 
+                        <Button
+                            id="create-node-button"
                             className="bg-m-accent hover:dark:bg-m-accent-dark text-m-black"
                             onClick={handleCreate}
                             disabled={!nodeName.trim()}

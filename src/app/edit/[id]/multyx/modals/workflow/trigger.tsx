@@ -115,6 +115,7 @@ function ConditionBlock({ condition, nodes, nodeId, conditionPath }: {
                     <Popover open={nodeNameOpen} onOpenChange={setNodeNameOpen}>
                         <PopoverTrigger asChild className="flex-1" onClick={e => e.stopPropagation()}>
                             <Badge
+                                id="trigger-condition-block-node-name-popover-trigger"
                                 variant="outline" 
                                 className="font-header text-sm text-black dark:text-white cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 flex items-center justify-between gap-1"
                             >

@@ -42,6 +42,7 @@ export function EditFooter(props: { game: Game }) {
                 <div className="flex flex-row gap-2 ml-auto mr-4 items-center">
                     {/* Save Button */}
                     <Button 
+                        id="save-button"
                         variant="ghost" 
                         size="sm"
                         onClick={(e) => {

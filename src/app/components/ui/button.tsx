@@ -45,9 +45,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // Suppress hydration warnings by default since buttons are often used with Radix UI components
     // (DropdownMenuTrigger, AlertDialogTrigger, etc.) which generate IDs that may differ between server and client.
     // These mismatches are harmless but cause console warnings. Users can override by explicitly passing suppressHydrationWarning={false}
-    const shouldSuppress = suppressHydrationWarning !== undefined 
-      ? suppressHydrationWarning 
-      : true
+    const shouldSuppress = suppressHydrationWarning ?? true;
     
     if (asChild) {
       return (

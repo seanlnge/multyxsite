@@ -397,9 +397,7 @@ export const TutorialTemplate = {
               "uuid": "a648792e-73da-499e-89fd-d878d9c787e6",
               "async": false,
               "language": "js",
-              "references": [
-                "9977f5d7-0b75-4f0e-aad2-fe2742064546"
-              ]
+              "references": []
             }
           },
           "children": [],

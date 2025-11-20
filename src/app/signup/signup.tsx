@@ -149,7 +149,7 @@ export function UserSetupFlow() {
                     <Button onClick={nextStep}>Next</Button>
                 ) : (
                     <Link href={`/edit/${gameId}`}>
-                        <Button>Let's Build!</Button>
+                        <Button>Let&apos;s Build!</Button>
                     </Link>
                 )}
             </div>

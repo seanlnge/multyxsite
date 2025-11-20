@@ -34,7 +34,7 @@ function isElementVisible(element: Element): boolean {
  * @param timeout Maximum time to wait in milliseconds (default: 10000)
  * @returns Promise that resolves when the element is found and visible, or rejects on timeout
  */
-export function waitForElement(selector: string, waitTime?: number, timeout: number = 10000): Promise<Element> {
+export function waitForElement(selector: string, waitTime?: number, timeout = 10000): Promise<Element> {
     return new Promise((resolve, reject) => {
         // Helper function to check if element exists and is visible
         const checkElement = (): Element | null => {
@@ -129,7 +129,7 @@ export function VerifyEditorStep(step: TutorialStep, editorAction: EditorAction)
     }
     
     // Helper function to check if actualValue contains all properties from expectedValue
-    function isSubset(actual: any, expected: any): boolean {
+    function isSubset(actual: object, expected: object): boolean {
         if (expected === undefined || expected === null) {
             return true;
         }
@@ -146,7 +146,7 @@ export function VerifyEditorStep(step: TutorialStep, editorAction: EditorAction)
             
             for (const key in expected) {
                 if (expected.hasOwnProperty(key)) {
-                    if (!isSubset(actual[key], expected[key])) {
+                    if (!isSubset(actual[key as keyof typeof actual], expected[key as keyof typeof expected])) {
                         return false;
                     }
                 }
@@ -162,7 +162,7 @@ export function VerifyEditorStep(step: TutorialStep, editorAction: EditorAction)
             // For arrays, we check if all expected elements are present
             // This is a simple implementation - you might want to adjust based on your needs
             return expected.every((expectedItem, index) => 
-                index < actual.length && isSubset(actual[index], expectedItem)
+                index < actual.length && isSubset(actual[index] as object, expectedItem as object)
             );
         }
         
@@ -171,5 +171,42 @@ export function VerifyEditorStep(step: TutorialStep, editorAction: EditorAction)
     }
     
     // Check if editorAction.payload contains all properties from expectedAction.payload
+    if(typeof editorAction.payload !== "object" || typeof expectedAction.payload !== "object") {
+        return editorAction.payload === expectedAction.payload;
+    }
     return isSubset(editorAction.payload, expectedAction.payload);
+}
+
+/**
+ * Manages allowed click elements for a tutorial step
+ * @param tutorialStep Tutorial step to manage allowed click elements for
+ * @returns void
+ */
+export function ManageAllowedClickElements(tutorialStep: TutorialStep | undefined) {
+    // First remove blocker class from previous step
+    const oldBlocked = document.querySelectorAll(".driver-disable-click");
+    oldBlocked.forEach(element => element.classList.remove("driver-disable-click"));
+    const oldAllowed = document.querySelectorAll(".driver-allow-click");
+    oldAllowed.forEach(element => element.classList.remove("driver-allow-click"));
+
+    const currentStep = tutorialStep;
+    if(!currentStep) return;
+    const allowedClickElements = currentStep.allowedClickElements;
+    if(!allowedClickElements) return;
+
+    // Disallow click on current step element
+    const element = document.querySelector(currentStep.element);
+    if(!element) return;
+    element.classList.add("driver-disable-click");
+
+    // Allow click on allowed click elements
+    if(currentStep.clickElement) allowedClickElements.push(currentStep.clickElement);
+    allowedClickElements.forEach(elementSelector => {
+        // Use querySelectorAll in case there are multiple elements with the same selector
+        const allowedElements = document.querySelectorAll(elementSelector);
+        allowedElements.forEach(allowedElement => {
+            allowedElement.classList.add("driver-allow-click");
+        });
+    });
+    return allowedClickElements;
 }

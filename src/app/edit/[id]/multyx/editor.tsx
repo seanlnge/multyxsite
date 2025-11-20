@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useToast } from "~/app/components/hooks/use-toast";
 import GraphView from "./graphview/graphview";
 import { ResizablePanel, ResizablePanelGroup, ResizableHandle } from "~/app/components/ui/resizable";
@@ -138,13 +138,22 @@ export function MainEditor() {
     const dimensions = useWindowDimensions();
     const width = dimensions?.width ?? 100;
 
-    const [isTutorialStarted, setIsTutorialStarted] = useState(false);
+    const [isTutorialStarted, setIsTutorialStarted] = useState(() => state.template !== "tutorial");
     const [isMounted, setIsMounted] = useState(false);
+    const tutorialStorageKey = useMemo(() => `tutorial-completed-${state.gameId}`, [state.gameId]);
     
     useEffect(() => {
         setIsMounted(true);
-        setIsTutorialStarted(Boolean(localStorage.getItem("tutorial-completed")));
     }, []);
+
+    useEffect(() => {
+        if(!isMounted) return;
+        if(state.template !== "tutorial") {
+            setIsTutorialStarted(true);
+            return;
+        }
+        setIsTutorialStarted(Boolean(localStorage.getItem(tutorialStorageKey)));
+    }, [isMounted, state.template, tutorialStorageKey]);
 
     // Don't render ResizablePanelGroup until after mount to prevent ID mismatches
     if (!isMounted) {
@@ -159,10 +168,10 @@ export function MainEditor() {
 
     return (
         <main className="flex-1 relative flex flex-row bg-m-white dark:bg-m-black dark:text-m-white max-h-[calc(100vh-96px)]">
-            {!isTutorialStarted && (<div className="absolute top-0 left-0 w-full h-full bg-m-primary-ultradark/70 backdrop-blur-sm z-50">
+            {state.template === "tutorial" && !isTutorialStarted && (<div className="absolute top-0 left-0 w-full h-full bg-m-primary-ultradark/70 backdrop-blur-sm z-50">
                 <div className="flex flex-col items-center justify-center h-full gap-8 text-center">
                     <h1 className="text-3xl text-white font-bold font-header">Welcome to the Multyx<span className="text-m-accent">Create</span> Editor</h1>
-                    <p className="text-lg text-gray-300 w-[500px]">Let's make a simple multiplayer clicking game to show you the ropes.</p>
+                    <p className="text-lg text-gray-300 w-[500px]">Let&apos;s make a simple multiplayer clicking game to show you the ropes.</p>
                     <div className="flex flex-row gap-4">
                     <Button onClick={() => {
                         setIsTutorialStarted(true);
@@ -172,7 +181,7 @@ export function MainEditor() {
                     </Button>
                     <Button onClick={() => {
                         setIsTutorialStarted(true);
-                        localStorage.setItem("tutorial-completed", "true");
+                        localStorage.setItem(tutorialStorageKey, "true");
                     }} variant="ghost" className="text-gray-300 w-48 bg-white/10">
                         Skip Tutorial
                     </Button>
@@ -618,7 +627,7 @@ export function MainEditor() {
                         <Button variant="outline" className="dark:bg-m-black dark:text-m-white" onClick={() => setIsCreateNodeDialogOpen(false)}>
                             Cancel
                         </Button>
-                        <Button 
+                        <Button
                             className="bg-m-accent hover:dark:bg-m-accent-dark text-m-black"
                             onClick={() => {
                                 if (newNodeName.trim()) {

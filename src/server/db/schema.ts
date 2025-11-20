@@ -14,6 +14,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { type AdapterAccount } from "next-auth/adapters";
 import { WorkspaceNodeTypeList, type WorkspaceNode } from "../workspace/nodes";
+import { TemplateNames } from "../workspace/templates";
 
 export const createTable = pgTableCreator((name) => `multyxsite_${name}`);
 
@@ -154,10 +155,12 @@ export const tags = createTable("tag", {
     tagIdx: index("tag_idx").on(example.tag)
 }));
 
+export const templateTypes = pgEnum("template_type", TemplateNames);
 export const ideTypes = pgEnum("ide_type", ["multyx"]);
 export const workspaces = createTable("workspace", {
     gameId: integer("game_id").references(() => games.id).notNull().primaryKey(),
     createdById: varchar("created_by", { length: 256 }).notNull().references(() => creators.id),
+    template: templateTypes("template").notNull().default("empty"),
     ide: ideTypes("ide").notNull(),
     codes: jsonb("codes").notNull().$type<string[]>().default([]),
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull()

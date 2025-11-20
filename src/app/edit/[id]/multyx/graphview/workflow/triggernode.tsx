@@ -88,18 +88,18 @@ function TriggerNode({ data }: { data: TriggerNodeData }) {
     const conditions = useMemo(() => parseConditionTree(triggerNode.condition as ConditionNode | null | undefined), [triggerNode.condition, parseConditionTree]);
 
     const firstCondition = conditions[0] ?? { nodeName: "Unknown", nodeType: "Unknown", event: "Unknown", connector: null };
-    
+
     return (
         <Tooltip>
-            <TooltipTrigger asChild>
+            <TooltipTrigger id="trigger-node-tooltip" asChild>
         <div
-            id="trigger-node-button"
+            id="trigger-node-block"
             className={`w-[200px] h-[40px]`}
             onClick={() => onNodeClick?.(node.nodeId)}
             onMouseEnter={() => setIsNodeHovered(true)}
             onMouseLeave={() => setIsNodeHovered(false)}
         >
-            <div className={`flex flex-row h-full w-full bg-slate-500/10 rounded-lg border-2 ${TypeToBorderColor("Trigger")}`}>
+            <div id="trigger-node-button" className={`flex flex-row h-full w-full bg-slate-500/10 rounded-lg border-2 ${TypeToBorderColor("Trigger")}`}>
                 {/* Part 1: Node name (left, colored) */}
                 <div className={`min-w-14 flex items-center justify-center cursor-pointer transition-all hover:shadow-xl ${TypeToBgColor("Trigger")} ${TypeToBorderColor("Trigger")}`}>
                     {(() => {

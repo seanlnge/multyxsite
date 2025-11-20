@@ -551,6 +551,7 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
                                             />
                                         ) : (
                                             <select
+                                                id="select-display-button"
                                                 value={selectedDisplay}
                                                 onChange={(e) => setSelectedDisplay(e.target.value)}
                                                 className="flex h-9 w-full rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-m-primary dark:focus-visible:ring-m-primary"
@@ -693,7 +694,7 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
 
                         <div className="flex justify-end gap-2 pt-4 border-t border-gray-200 dark:border-gray-700">
                             {!needsContextStep() ? (
-                                <Button onClick={handleCreate} disabled={!canProceedFromStep2()} className="bg-m-primary hover:bg-m-primary/90 text-white">
+                                <Button id="create-menu-create-node-button" onClick={handleCreate} disabled={!canProceedFromStep2()} className="bg-m-primary hover:bg-m-primary/90 text-white">
                                     Create Node
                                 </Button>
                             ) : (

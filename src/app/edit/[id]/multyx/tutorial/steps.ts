@@ -1,6 +1,6 @@
 "use client";
 
-import type { EditorAction, RecursivePartial, WorkspaceNode } from "../reducer/types";
+import type { EditorAction, RecursivePartial } from "../reducer/types";
 
 export type ExpectedAction<T extends EditorAction["type"] = EditorAction["type"]> = RecursivePartial<Extract<EditorAction, { type: T }>>;
 
@@ -10,8 +10,9 @@ export type TutorialStep = {
         title: string;
         description: string;
         position: "top" | "bottom" | "left" | "right";
-        showButtons?: ("next" | "previous")[];
+        showButtons?: ("previous" | "next")[];
     };
+    allowedClickElements?: string[]; // CSS selectors of the elements that can be clicked to move to next step
     disableActiveInteraction?: boolean; // Should we disable interaction with the editor?
     expectedAction?: ExpectedAction; // RecursivePartial<EditorAction> that when dispatched, moves to next step
     clickElement?: string; // CSS selector that when clicked, moves to next step
@@ -26,7 +27,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Graph View",
             description: "On the left side, you can see an overview of your game's nodes, workflows, and displays.",
             position: "right",
-            showButtons: ["next"],
+            showButtons: ["previous", "next"],
         },
         disableActiveInteraction: true,
     },
@@ -37,7 +38,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Client Node",
             description: "The Client node represents any player connected to your game. Click it to open the Client modal.",
             position: "right",
-            showButtons: [],
+            showButtons: ["previous"],
         },
     },
     {
@@ -46,7 +47,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Modal Panel",
             description: "On the right side, you can see the details of the node you're currently editing.",
             position: "left",
-            showButtons: ["next"],
+            showButtons: ["previous", "next"],
         },
         disableActiveInteraction: true,
     },
@@ -57,7 +58,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Add Input",
             description: "Click this button to add an input",
             position: "right",
-            showButtons: [],
+            showButtons: ["previous"],
         },
     },
     {
@@ -67,8 +68,9 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Add Clicking Input",
             description: "Click the \"mousedown\" input to add it and then click save.",
             position: "left",
-            showButtons: [],
+            showButtons: ["previous"],
         },
+        allowedClickElements: ["#mousedown-button", "#save-inputs-button"],
         expectedAction: {
             type: "updateNode",
             payload: {
@@ -97,7 +99,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Trigger Node",
             description: "Click here and create a Trigger node.",
             position: "left",
-            showButtons: [],
+            showButtons: ["previous"],
         },
     },
     {
@@ -109,6 +111,7 @@ export const tutorialSteps: TutorialStep[] = [
             position: "right",
             showButtons: ["previous"],
         },
+        allowedClickElements: ["#create-node-button", "#create-node-name-input"],
         expectedAction: {
             type: "createWorkflowInitiator",
             payload: {
@@ -117,7 +120,7 @@ export const tutorialSteps: TutorialStep[] = [
         },
     },
     {
-        element: "#trigger-node-button",
+        element: "#trigger-node-block",
         clickElement: "#trigger-node-button",
         wait: true,
         waitTime: 1000,
@@ -125,8 +128,9 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Trigger Node",
             description: "Click the Trigger Node to open its details.",
             position: "right",
-            showButtons: [],
+            showButtons: ["previous"],
         },
+        allowedClickElements: [],
     },
     {
         element: "#trigger-condition-block",
@@ -136,21 +140,22 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Trigger Condition",
             description: "Click the condition \"Multyx\" and change it to \"Client\"",
             position: "left",
-            showButtons: [],
+            showButtons: ["previous"],
         },
         expectedAction: {
             type: "updateTriggerCondition"
         },
+        allowedClickElements: ["#trigger-condition-block-node-name-popover-trigger"],
         disableActiveInteraction: false
     },
     {
-        element: "#trigger-node-button",
+        element: "#trigger-node-block",
         clickElement: "#trigger-then-plus-button",
         popover: {
             title: "Workflow Node Then",
             description: "Click the plus button to add a new node that runs when the condition is true.",
             position: "top",
-            showButtons: [],
+            showButtons: ["previous"],
         },
     },
     {
@@ -161,8 +166,9 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Create Director Button",
             description: "Click the Director button, to create a Director node.",
             position: "right",
-            showButtons: [],
-        }
+            showButtons: ["previous"],
+        },
+        allowedClickElements: []
     },
     {
         element: "#create-menu",
@@ -172,7 +178,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Choose Display",
             description: "Choose the \"Enter Username\" display and click create.",
             position: "right",
-            showButtons: [],
+            showButtons: ["previous"],
         },
         expectedAction: {
             type: "createWorkflowNode",
@@ -180,6 +186,7 @@ export const tutorialSteps: TutorialStep[] = [
                 nodeType: "director",
             }
         },
+        allowedClickElements: ["#create-menu-create-node-button", "#select-display-button"],
     },
     {
         element: "#director-node-button",
@@ -188,7 +195,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Director Node",
             description: "Click the Director Node to open its details.",
             position: "right",
-            showButtons: [],
+            showButtons: ["previous"],
         },
     },
     {
@@ -197,7 +204,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Context Blocks?",
             description: "These are context blocks. Any nodes below can access them.",
             position: "right",
-            showButtons: ["next"],
+            showButtons: ["previous", "previous", "next"],
         },
         disableActiveInteraction: true,
     },
@@ -207,7 +214,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Context Blocks",
             description: "Any workflow node that provides context or an output can have a context block.",
             position: "right",
-            showButtons: ["next"],
+            showButtons: ["previous", "next"],
         },
 
         disableActiveInteraction: true,
@@ -218,7 +225,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Enter Client",
             description: "Enter \"client\" (from the context block) into the Director field.",
             position: "right",
-            showButtons: [],
+            showButtons: ["previous"],
         },
         expectedAction: {
             type: "updateNode",
@@ -237,7 +244,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Graph Tabs",
             description: "These tabs let you switch what workflow or display you're editing.",
             position: "bottom",
-            showButtons: ["next"],
+            showButtons: ["previous", "next"],
         },
         disableActiveInteraction: true,
     },
@@ -248,7 +255,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Filter Tabs",
             description: "Click the filter button to show all display tabs.",
             position: "left",
-            showButtons: [],
+            showButtons: ["previous"],
         },
     },
     {
@@ -258,8 +265,9 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Switch to Display",
             description: "Click the display tabs filter to show all display tabs.",
             position: "left",
-            showButtons: [],
+            showButtons: ["previous"],
         },
+        allowedClickElements: [],
     },
     {
         element: "#enter-username-tab",
@@ -268,7 +276,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Open Display",
             description: "Click the Enter Username tab to edit the display.",
             position: "right",
-            showButtons: [],
+            showButtons: ["previous"],
         },
     },
     {
@@ -277,7 +285,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Display Editor",
             description: "This is the display editor. You see a preview of what players see here.",
             position: "right",
-            showButtons: ["next"],
+            showButtons: ["previous", "next"],
         },
         disableActiveInteraction: true,
     },
@@ -288,7 +296,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Button Node",
             description: "Click the button to view the button node's details.",
             position: "top",
-            showButtons: [],
+            showButtons: ["previous"],
         },
     },
     {
@@ -299,7 +307,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Button Actions",
             description: "Click the onClick button to see the code ran when the button is clicked.",
             position: "top",
-            showButtons: [],
+            showButtons: ["previous"],
         },
     },
     {
@@ -309,7 +317,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Code Editor",
             description: "This is the code editor. Any nodes that have code will be displayed in here.",
             position: "left",
-            showButtons: ["next"],
+            showButtons: ["previous", "next"],
         },
         disableActiveInteraction: true,
     },
@@ -319,7 +327,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Code References",
             description: "This section tells you what extra variables are available.",
             position: "bottom",
-            showButtons: ["next"],
+            showButtons: ["previous", "next"],
         },
         disableActiveInteraction: true,
     },
@@ -330,7 +338,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Add Scope Item",
             description: "Click the Plus icon to add more variables.",
             position: "top",
-            showButtons: [],
+            showButtons: ["previous"],
         },
     },
     {
@@ -341,7 +349,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Username Box",
             description: "Click the Username Box to add it to the scope.",
             position: "top",
-            showButtons: [],
+            showButtons: ["previous"],
         },
     },
     {
@@ -350,7 +358,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Send",
             description: "Now the code works and will send the \"join\" signal with the username value.",
             position: "right",
-            showButtons: ["next"],
+            showButtons: ["previous", "next"],
         },
         disableActiveInteraction: true,
     },
@@ -361,7 +369,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Filter Tabs",
             description: "Click the filter button again.",
             position: "right",
-            showButtons: [],
+            showButtons: ["previous"],
         },
     },
     {
@@ -371,8 +379,9 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Switch to Workflow",
             description: "Click the workflow tabs filter to show all workflow tabs.",
             position: "right",
-            showButtons: [],
+            showButtons: ["previous"],
         },
+        allowedClickElements: [],
     },
     {
         element: "#join-tab",
@@ -382,7 +391,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "View Join Tab",
             description: "Click the join tab to view the join workflow.",
             position: "right",
-            showButtons: [],
+            showButtons: ["previous"],
         },
     },
     {
@@ -393,7 +402,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Receiver Node",
             description: "This is a receiver node. It listens for a signal then starts the workflow.",
             position: "right",
-            showButtons: ["next"],
+            showButtons: ["previous", "next"],
         },
         disableActiveInteraction: true,
     },
@@ -403,7 +412,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Context Block...s?",
             description: "Receivers have 2 context blocks: the data sent, and the client sending it.",
             position: "left",
-            showButtons: ["next"],
+            showButtons: ["previous", "next"],
         },
     },
     {
@@ -413,7 +422,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Script Node",
             description: "Click the Script Node to open its details.",
             position: "right",
-            showButtons: [],
+            showButtons: ["previous"],
         },
     },
     {
@@ -423,7 +432,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Script Node",
             description: "Script nodes run whatever code is written here.",
             position: "left",
-            showButtons: ["next"],
+            showButtons: ["previous", "next"],
         },
         disableActiveInteraction: true,
     },
@@ -433,7 +442,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Client.self",
             description: "Client.self is the client's shared data. Anything in here can be accessed or altered by that client.",
             position: "left",
-            showButtons: ["next"],
+            showButtons: ["previous", "next"],
         },
         disableActiveInteraction: true,
     },
@@ -443,7 +452,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Client.self",
             description: "The 'self' property has many methods and properties used to hide/share/mutate client data.",
             position: "left",
-            showButtons: ["next"],
+            showButtons: ["previous", "next"],
         },
         disableActiveInteraction: true,
     },
@@ -454,7 +463,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "User Clicks",
             description: "Click the 'User Clicks' tab to view the click workflow.",
             position: "right",
-            showButtons: [],
+            showButtons: ["previous"],
         },
     },
     {
@@ -466,7 +475,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Script",
             description: "Click the Script node to open its details.",
             position: "left",
-            showButtons: [],
+            showButtons: ["previous"],
         },
     },
     {
@@ -476,7 +485,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Players",
             description: "'Players' is the name of a team. A team is just a group of clients that share data.",
             position: "left",
-            showButtons: ["next"],
+            showButtons: ["previous", "next"],
         },
         disableActiveInteraction: true,
     },
@@ -486,7 +495,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Players.self",
             description: "Players.self is the team's shared data. Anyone in the team can access or alter it.",
             position: "left",
-            showButtons: ["next"],
+            showButtons: ["previous", "next"],
         },
         disableActiveInteraction: true,
     },
@@ -498,7 +507,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Test The Game",
             description: "Click the View Tester button to open the tester.",
             position: "left",
-            showButtons: [],
+            showButtons: ["previous"],
         },
     },
     {
@@ -508,7 +517,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Run Game",
             description: "Click the Run Game button to start the game.",
             position: "left",
-            showButtons: [],
+            showButtons: ["previous"],
         },
     },
     {
@@ -517,7 +526,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Tester",
             description: "This is the tester. It shows you the game's logs, errors, and runtime.",
             position: "left",
-            showButtons: ["next"],
+            showButtons: ["previous", "next"],
         },
         disableActiveInteraction: true,
     },
@@ -528,7 +537,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Client View",
             description: "Click the Client View button to open the client view.",
             position: "left",
-            showButtons: [],
+            showButtons: ["previous"],
         },
     },
     {
@@ -537,7 +546,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Client View",
             description: "This is the client view. This is where you can playtest your game.",
             position: "right",
-            showButtons: ["next"],
+            showButtons: ["previous", "next"],
         },
         disableActiveInteraction: true,
     },
@@ -547,7 +556,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Try it out!",
             description: "Go ahead have fun! You built it! Click next whenever you're ready.",
             position: "right",
-            showButtons: ["next"],
+            showButtons: ["previous", "next"],
         },
     },
     {
@@ -557,7 +566,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Workflow Log",
             description: "Click the workflow log button.",
             position: "left",
-            showButtons: [],
+            showButtons: ["previous"],
         },
     },
     {
@@ -567,7 +576,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Workflow Log",
             description: "This is the workflow log. It shows you what workflows have been executed.",
             position: "left",
-            showButtons: ["next"],
+            showButtons: ["previous", "next"],
         },
         disableActiveInteraction: true,
     },
@@ -578,7 +587,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Workflow Initiator",
             description: "Click the workflow initiator to view the workflow nodes.",
             position: "left",
-            showButtons: [],
+            showButtons: ["previous"],
         },
     },
     {
@@ -588,9 +597,21 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Workflow Nodes",
             description: "This is a list of each workflow node executed because of the initiator.",
             position: "left",
-            showButtons: ["next"],
+            showButtons: ["previous", "next"],
         },
         disableActiveInteraction: true,
+    },
+    {
+        element: "#save-button",
+        popover: {
+            title: "Don't Forget to Save!",
+            description: "Either press Ctrl+S or click the save button to save the game.",
+            position: "left",
+            showButtons: ["previous"],
+        },
+        expectedAction: {
+            type: "markSaved",
+        },
     },
     {
         element: "#thereshouldneverbeacomponentwiththisidsoithinkwearechilling",
@@ -598,7 +619,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Welcome To Multyx!",
             description: "That's it for the tutorial! You're ready to start building your own games.",
             position: "right",
-            showButtons: ["next"],
+            showButtons: ["previous", "next"],
         },
         disableActiveInteraction: true,
     },
@@ -608,7 +629,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Tinker around!",
             description: "Look around, read the docs, and enjoy yourself! Anything you can dream, you can make. We hope you have a great time building on MultyxCreate",
             position: "right",
-            showButtons: ["next"],
+            showButtons: ["previous", "next"],
         },
         disableActiveInteraction: true,
     }

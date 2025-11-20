@@ -1,11 +1,23 @@
 "use client";
 
-import { createContext, useContext, useReducer, useMemo, useCallback, useEffect, type ReactNode } from "react";
+import { createContext, useContext, useReducer, useMemo, useCallback, useEffect, useState, useRef, type ReactNode } from "react";
 import { driver, type Driver } from "driver.js";
+import { tutorialSteps } from "./steps";
+import type { EditorAction } from "../reducer/types";
+import { ManageAllowedClickElements, VerifyEditorStep, waitForElement } from "./utils";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
 import "driver.js/dist/driver.css";
-import { tutorialSteps, type TutorialStep } from "./steps";
-import { EditorAction } from "../reducer/types";
-import { VerifyEditorStep, waitForElement } from "./utils";
+import "./custom-driver-style.css";
 
 type TutorialState = {
     instance: Driver | null;
@@ -94,7 +106,7 @@ function tutorialReducer(state: TutorialState, action: TutorialAction): Tutorial
                 if(!step) return state;
 
                 const editorAction = action.payload;
-                const verified = VerifyEditorStep(step as TutorialStep, editorAction);
+                const verified = VerifyEditorStep(step, editorAction);
                 if(!verified) return state;
                 
                 state.instance.moveNext();
@@ -123,19 +135,35 @@ type TutorialContextType = {
 
 const TutorialContext = createContext<TutorialContextType | undefined>(undefined);
 
-export function TutorialProvider({ children }: { children: ReactNode }) {
+export function TutorialProvider({ children, gameId }: { children: ReactNode; gameId: number }) {
     const [state, dispatch] = useReducer(tutorialReducer, initialState);
+    const [showDestroyConfirm, setShowDestroyConfirm] = useState(false);
+    const pendingDestroyRef = useRef(false);
+    const driverInstanceRef = useRef<Driver | null>(null);
+    const completionKey = useMemo(() => `tutorial-completed-${gameId}`, [gameId]);
 
     // Initialize driver instance
     const instance = useMemo(() => {
         const driverInstance = driver({
             showProgress: false,
-            allowClose: false,
+            popoverClass: 'driverjs-theme',
             smoothScroll: true,
             disableActiveInteraction: false,
+            allowKeyboardControl: false,
+            onDestroyStarted: () => {
+                if(!driverInstance.hasNextStep()) return dispatch({ type: "STOP_TUTORIAL" });
+
+                // Show confirmation dialog when destroy is started
+                if (!pendingDestroyRef.current) {
+                    pendingDestroyRef.current = true;
+                    setShowDestroyConfirm(true);
+                }
+            },
             onDestroyed: () => {
+                setShowDestroyConfirm(false);
+                pendingDestroyRef.current = false;
                 dispatch({ type: "STOP_TUTORIAL" });
-                //window.localStorage.setItem("tutorial-completed", "true");
+                window.localStorage.setItem(completionKey, "true");
             },
             onHighlightStarted: () => {
                 // Update current step index when driver highlights an element
@@ -145,8 +173,10 @@ export function TutorialProvider({ children }: { children: ReactNode }) {
                 }
             },
         });
+
+        driverInstanceRef.current = driverInstance;
         return driverInstance;
-    }, []);
+    }, [completionKey]);
 
     // Initialize instance on mount
     useEffect(() => {
@@ -190,6 +220,69 @@ export function TutorialProvider({ children }: { children: ReactNode }) {
     const stopTutorial = useCallback(() => dispatch({ type: "STOP_TUTORIAL" }), []);
     const verifyEditorStep = useCallback((action: EditorAction) => dispatch({ type: "VERIFY_EDITOR_STEP", payload: action }), []);
 
+    const handleConfirmDestroy = useCallback(() => {
+        setShowDestroyConfirm(false);
+        pendingDestroyRef.current = false;
+        // If destroy was already in progress, it will complete
+        // If not, manually trigger destroy
+        if (state.instance && state.isActive) {
+            // Check if driver is still active (destroy might have been prevented)
+            const currentIndex = state.instance.getActiveIndex();
+            if (currentIndex !== undefined && currentIndex >= 0) {
+                // Driver is still active, manually destroy
+                state.instance.destroy();
+            }
+        }
+    }, [state.instance, state.isActive]);
+
+    const handleCancelDestroy = useCallback(() => {
+        setShowDestroyConfirm(false);
+        pendingDestroyRef.current = false;
+        // If destroy was already in progress, we can't prevent it
+        // But if it was prevented, the driver should still be active
+        // Check if we need to restore the driver state
+        if (state.instance && state.isActive) {
+            const currentIndex = state.instance.getActiveIndex();
+            // If driver is still active, we're good
+            // If not, we might need to restart from the current step
+            if (currentIndex === undefined || currentIndex < 0) {
+                // Driver was destroyed, restart from current step
+                const stepIndex = state.currentStepIndex;
+                if (stepIndex >= 0 && stepIndex < tutorialSteps.length) {
+                    state.instance.setSteps(tutorialSteps);
+                    state.instance.drive(stepIndex);
+                }
+            }
+        }
+    }, [state.instance, state.isActive, state.currentStepIndex]);
+
+    // Manage allowed click elements whenever the step changes
+    useEffect(() => {
+        if (!state.isActive || !state.instance || state.currentStepIndex < 0 || state.currentStepIndex >= tutorialSteps.length) {
+            // Clean up when tutorial is not active
+            if (!state.isActive) {
+                const oldBlocked = document.querySelectorAll(".driver-disable-click");
+                oldBlocked.forEach(element => element.classList.remove("driver-disable-click"));
+                const oldAllowed = document.querySelectorAll(".driver-allow-click");
+                oldAllowed.forEach(element => element.classList.remove("driver-allow-click"));
+            }
+            return;
+        }
+
+        // Use requestAnimationFrame to ensure DOM is ready after step change
+        // This ensures the highlight/overlay from driver.js has been applied
+        const frameId = requestAnimationFrame(() => {
+            // Add a small additional delay to ensure all DOM updates are complete
+            setTimeout(() => {
+                ManageAllowedClickElements(tutorialSteps[state.currentStepIndex]);
+            }, 50);
+        });
+
+        return () => {
+            cancelAnimationFrame(frameId);
+        };
+    }, [state.isActive, state.currentStepIndex, state.instance]);
+
     // Add click listener for steps with clickElement
     useEffect(() => {
         if (!state.isActive || state.currentStepIndex < 0 || state.currentStepIndex >= tutorialSteps.length) {
@@ -202,23 +295,47 @@ export function TutorialProvider({ children }: { children: ReactNode }) {
         const element = document.querySelector(currentStep.clickElement);
         if (!element) return;
         
-        const handleClick = () => nextStep();
+        const handleClick = () => void nextStep();
         element.addEventListener("click", handleClick);
         return () => element.removeEventListener("click", handleClick);
     }, [state.isActive, state.currentStepIndex, nextStep]);
 
+    const nextStepNoPromise = () => void nextStep();
     return (
         <TutorialContext.Provider
             value={{
                 state,
                 startTutorial,
-                nextStep,
+                nextStep: nextStepNoPromise,
                 previousStep,
                 stopTutorial,
                 verifyEditorStep,
             }}
         >
             {children}
+            <AlertDialog 
+                open={showDestroyConfirm} 
+                onOpenChange={(open) => {
+                    if (!open) {
+                        // Dialog is being closed (e.g., ESC key, click outside)
+                        handleCancelDestroy();
+                    }
+                }}
+            >
+                <div className={`absolute top-0 left-0 w-full h-full z-[1000000002] bg-black/40 ${showDestroyConfirm ? "block" : "hidden"}`} onClick={handleCancelDestroy}></div>
+                <AlertDialogContent className="z-[1000000003] [&_*]:!pointer-events-auto">
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>End Tutorial?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Are you sure you want to end the tutorial?
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel onClick={handleCancelDestroy}>Continue Tutorial</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleConfirmDestroy}>End Tutorial</AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </TutorialContext.Provider>
     );
 }

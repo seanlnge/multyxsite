@@ -13,10 +13,12 @@ import { api } from "~/trpc/react";
 import { createBasisNode, createWorkflowNode, createRaceCaseNode, createSwitchCaseNode, createActionNode, createDisplayNode, createDisplayActionCode } from './generate';
 import { findTabFromNode, isWorkflowNodeType, isWorkflowInitiatorNodeType, GetAllCodes, isNodeType, randomUUID, isDisplayNodeType } from "../utils";
 import { useTutorialContext } from "../tutorial/provider";
+import type { Workspace as WorkspaceModel } from "~/server/db/schema";
 
 // Internal reducer function
 function editorReducer(state: EditorState, action: EditorAction): EditorState {
     // Check if reducer action is a tutorial step
+    console.log(action);
 
     switch (action.type) {
         case "clear":
@@ -1359,12 +1361,14 @@ export function useEditorState(
     parsedNodes: Record<string, WorkspaceNode>,
     parsedCodes: Record<string, WorkspaceCode>,
     gameId: number,
+    template: WorkspaceModel["template"],
     tabs: Record<string, Tab>,
 ) {
     const tutorial = useTutorialContext();
 
     const initialState: EditorState = {
         gameId,
+        template,
         nodes: parsedNodes,
         codes: parsedCodes,
 
@@ -1398,7 +1402,7 @@ export function useEditorState(
     // If in tutorial, verify the editor step before dispatching
     // ik this is bad code architecture but it works and is fairly simple
     const thunkDispatchReducer = tutorial.state.isActive ? ((...args: Parameters<typeof editorReducer>) => {
-        setTimeout(() => tutorial.verifyEditorStep(args[1] as EditorAction), 100);
+        setTimeout(() => tutorial.verifyEditorStep(args[1]), 100);
         return editorReducer(...args);
     }) : editorReducer;
 

@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import type { EditorState, EditorStateAPI, WorkspaceCode, WorkspaceNode, Tab, DisplayNodeType } from "./types";
 import { useEditorState } from "./useeditor";
 import { isNodeType, isDisplayNodeType } from "../utils";
+import type { Workspace as WorkspaceModel } from "~/server/db/schema";
 
 // Context for the editor state
 type EditorContextType = {
@@ -21,7 +22,7 @@ export function ClientEditorProvider({
     codes 
 }: { 
     children: ReactNode;
-    workspace: { nodes: WorkspaceNode[]; gameId: number };
+    workspace: { nodes: WorkspaceNode[]; gameId: number; template: WorkspaceModel["template"] };
     codes: Record<string, string>;
 }) {
     // Turn list of nodes into { [nodeId]: WorkspaceNode }
@@ -148,7 +149,7 @@ export function ClientEditorProvider({
         }
     });
 
-    const { state, editor } = useEditorState(parsedNodes, parsedCodes, workspace.gameId, tabs);
+    const { state, editor } = useEditorState(parsedNodes, parsedCodes, workspace.gameId, workspace.template, tabs);
 
     if (!workspace.nodes) return <>{children}</>;
 
