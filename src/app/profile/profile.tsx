@@ -137,7 +137,7 @@ export default function ProfilePage({ user }: { user: Creator }) {
     };
 
     return <main>
-        <div className="bg-[url(/gradient_purple.png)] bg-cover bg-center bg-fixed h-[60vh] p-8 flex flex-row justify-between">
+        <div className="bg-[url(/gradient_purple.png)] bg-cover bg-center bg-fixed h-[60vh] p-8 pt-20 flex flex-row justify-between">
             <div className="flex-1 flex flex-col gap-4 justify-center pl-24">
                 <div className="flex flex-row items-center gap-4">
                     <AlertDialog>

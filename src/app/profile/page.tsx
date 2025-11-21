@@ -13,7 +13,7 @@ export default async function Profile() {
     if(!user?.setupComplete) return redirect("/signup");
 
     return <main>
-        <NavigationBar user={session.user} />
+        <NavigationBar user={session.user} transparent={true} />
         <ProfilePage user={user} />
         <Footer user={session.user} />
     </main>;

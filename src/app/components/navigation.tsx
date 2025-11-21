@@ -8,27 +8,138 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetTrigger, SheetContent } from "@/components/ui/sheet";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Bell, Menu, Moon, Search, Sun } from "lucide-react";
+import { Bell, Calendar, Coins, Gamepad, GitCompare, LogOut, Menu, Moon, Search, Settings, Sun, User, X, Mail } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 import {
     DropdownMenu,
     DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 
 import { signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import type { Creator } from "~/server/db/schema";
+import { TooltipProvider, Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
+import { Separator } from "@/components/ui/separator";
 
-export function SignedInNavigation(props: { user: Session['user'], transparent?: boolean }) {
-    const user = props.user;
-
+function ProfileDropdown({ userData }: { userData: Creator | undefined }) {
     const router = useRouter();
-    const [theme, setTheme] = useState<'light' | 'dark'>('dark');
+    
+    if(!userData) return;
+
+    const deploymentCount = userData.games?.reduce((acc, game) => acc + (game.deployment ? 1 : 0), 0) ?? 0;
+    return (<TooltipProvider>
+        <DropdownMenu modal={false}>
+            <DropdownMenuTrigger>
+                <Avatar className="size-8 border-1 border-m-primary">
+                    <AvatarImage src={`https://d1qgib74a8xma4.cloudfront.net/${userData.id}`} />
+                    <AvatarFallback>You</AvatarFallback>
+                </Avatar>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-60 m-4 p-6 border-none dark:bg-m-primary-blueshift/75 bg-m-white/25 backdrop-blur-md dark:text-m-white text-m-black">
+                <Button variant="ghost" size="icon" className="absolute top-0 right-0 text-slate-500 hover:bg-transparent"><X className="size-4" /></Button>
+                <div className="flex flex-col gap-4 items-center w-full">
+                    <div className="w-full flex flex-col items-center justify-center gap-4">
+                        <Avatar className="size-16 border-2 border-m-accent">
+                            <AvatarImage src={`https://d1qgib74a8xma4.cloudfront.net/${userData.id}`} />
+                            <AvatarFallback>You</AvatarFallback>
+                        </Avatar>
+                        <h3 className="text-m-black dark:text-m-white text-lg font-header font-light">Hey, <span className="text-m-accent font-bold">{userData.displayName}</span></h3>
+                    </div>
+                    <Separator className="w-full dark:bg-m-white/20 bg-m-black/20" />
+                    <div className="w-full flex flex-row items-stretch justify-evenly">
+                        <Tooltip>
+                            <TooltipTrigger>
+                                <div className="flex flex-col items-center justify-between rounded-md p-2 px-4 bg-m-primary-dark/30 dark:bg-m-primary/10">
+                                    <Gamepad className="size-6 text-m-primary-black dark:text-m-primary-ultralight" />
+                                    <p className="text-m-black dark:text-m-white text-lg font-header">{deploymentCount}</p>
+                                </div>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                Total Deployments
+                            </TooltipContent>
+                        </Tooltip>
+                        <Tooltip>
+                            <TooltipTrigger>
+                                <div className="flex flex-col items-center justify-between rounded-md p-2 px-4 bg-m-primary-dark/30 dark:bg-m-primary/10">
+                                    <GitCompare className="size-6 text-m-primary-black dark:text-m-primary-ultralight" />
+                                    <p className="text-m-black dark:text-m-white text-lg font-header">{userData.games?.length ?? 0}</p>
+                                </div>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                Total Games
+                            </TooltipContent>
+                        </Tooltip>
+                        <Tooltip>
+                            <TooltipTrigger>
+                                <div className="flex flex-col items-center justify-between rounded-md p-2 px-4 bg-m-primary-dark/30 dark:bg-m-primary/10">
+                                    <Calendar className="size-6 text-m-primary-black dark:text-m-primary-ultralight" />
+                                    <p className="text-m-black dark:text-m-white text-lg font-header">{Math.floor((Date.now() - new Date(userData.joinDate).getTime()) / (1000 * 60 * 60 * 24))}</p>
+                                </div>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                Days on MultyxCreate
+                            </TooltipContent>
+                        </Tooltip>
+                    </div>
+                    <div className="w-full flex flex-col gap-2">
+                        <Button variant="default" onClick={() => router.push("/profile")} className="flex flex-row items-center justify-center gap-2 dark:bg-m-primary/10 bg-m-primary-dark/30 text-m-black dark:text-m-white w-full hover:bg-m-primary/10 hover:dark:bg-m-primary/20 transition-all duration-300">
+                            <User className="size-4" />
+                            View Profile
+                        </Button>
+                        <Button variant="default" onClick={() => router.push("/profile")} className="flex flex-row items-center justify-center gap-2 dark:bg-m-primary/10 bg-m-primary-dark/30 text-m-black dark:text-m-white w-full hover:bg-m-primary/10 hover:dark:bg-m-primary/20 transition-all duration-300">                           
+                            <Gamepad className="size-4" />
+                            View Games
+                        </Button>
+                    </div>
+                    <Separator className="w-full dark:bg-m-white/20 bg-m-black/20" />
+                    <div className="w-full flex flex-row items-center gap-2">
+                        <Tooltip>
+                            <TooltipTrigger>
+                                <Button
+                                    variant="default"
+                                    size="icon"
+                                    onClick={() => router.push("/profile/settings")}
+                                ><Settings className="size-4" /></Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                Go to Account Settings
+                            </TooltipContent>
+                        </Tooltip>
+                        <Tooltip>
+                            <TooltipTrigger>
+                                <Button
+                                    variant="default"
+                                    size="icon"
+                                    onClick={() => router.push("/pricing")}
+                                ><Coins className="size-4" /></Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                Go to Pricing
+                            </TooltipContent>
+                        </Tooltip>
+                        <Tooltip>
+                            <TooltipTrigger className="ml-auto">
+                                <Button
+                                    variant="destructive"
+                                    size="icon"
+                                    onClick={() => signOut({ redirectTo: "/" })}
+                                ><LogOut className="size-4" /></Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                                Log Out of Account
+                            </TooltipContent>
+                        </Tooltip>
+                    </div>
+                </div>
+            </DropdownMenuContent>
+        </DropdownMenu>
+    </TooltipProvider>);
+}
+
+function NotificationDropdown() {
     const [notifications, setNotifications] = useState<Array<{
         id: string;
         userId: string;
@@ -40,13 +151,13 @@ export function SignedInNavigation(props: { user: Session['user'], transparent?:
         createdAt: Date;
         updatedAt: Date;
     }>>([]);
-    
+
     // Fetch all notifications once on mount
     const { data: allNotifications } = api.profile.notifications.useQuery(undefined, { 
         refetchOnMount: true,
         refetchOnWindowFocus: false
     });
-    
+
     // Poll for unreceived notifications
     const { data: unreceivedNotifications = [] } = api.profile.unreceivedNotifications.useQuery(undefined, { 
         refetchInterval: 3000 
@@ -84,6 +195,112 @@ export function SignedInNavigation(props: { user: Session['user'], transparent?:
 
     const unreadCount = useMemo(() => notifications.filter(notif => !notif.read).length, [notifications]);
 
+    function markAsRead(notificationId: string) {
+        readMutate({ notificationIds: [notificationId] });
+        setNotifications(prev => 
+            prev.map(n => n.id === notificationId ? { ...n, read: true } : n)
+        );
+    }
+
+    function markAllAsRead() {
+        const unreadNotifs = notifications.filter(n => !n.read);
+        if(unreadNotifs.length > 0) {
+            readMutate({ notificationIds: unreadNotifs.map(n => n.id) });
+            setNotifications(prev => 
+                prev.map(n => ({ ...n, read: true }))
+            );
+        }
+    }
+
+    return (
+        <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+                <Button variant="link" size="icon" className="text-m-black dark:text-m-white relative">
+                    <Bell />
+                    {unreadCount > 0 && (
+                        <Badge variant="destructive" className="absolute -top-0.5 -right-0.5 h-4 w-4 p-0 flex items-center justify-center">
+                            {unreadCount}
+                        </Badge>
+                    )}
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-96 m-4 p-6 border-none dark:bg-m-primary-blueshift/75 bg-m-white/25 backdrop-blur-md dark:text-m-white text-m-black shadow-xl rounded-xl">
+                <div className="flex flex-row items-center justify-between mb-4 pb-2 border-b border-m-black/10 dark:border-m-white/10">
+                    <div className="flex items-center gap-2">
+                         <h1 className="text-lg font-header font-bold">Notifications</h1>
+                         {unreadCount > 0 && <Badge variant="secondary" className="bg-m-accent text-m-black hover:bg-m-accent/80">{unreadCount} New</Badge>}
+                    </div>
+                    <div className="flex gap-2">
+                        {unreadCount > 0 && (
+                            <Button 
+                                variant="ghost" 
+                                size="sm" 
+                                className="h-auto p-1 px-2 text-xs hover:bg-m-accent/20 text-m-accent hover:text-m-accent-dark" 
+                                onClick={() => markAllAsRead()}
+                            >
+                                Mark all read
+                            </Button>
+                        )}
+                    </div>
+                </div>
+
+                <div className="flex flex-col gap-2 max-h-[500px] overflow-y-auto pr-1">
+                    {notifications.length === 0 ? (
+                        <div className="flex flex-col items-center justify-center py-8 text-center opacity-50">
+                            <Mail className="size-12 mb-2 opacity-20" />
+                            <p>No notifications yet</p>
+                        </div>
+                    ) : (
+                        notifications.map((notification) => (
+                            <div 
+                                key={notification.id} 
+                                className={`
+                                    relative flex flex-row gap-3 p-3 rounded-lg transition-all cursor-pointer border
+                                    ${!notification.read 
+                                        ? "bg-m-primary/10 dark:bg-m-primary-blueshift/50 border-m-accent/30" 
+                                        : "hover:bg-m-black/5 dark:hover:bg-m-white/5 border-transparent opacity-75 hover:opacity-100"
+                                    }
+                                `}
+                                onClick={() => markAsRead(notification.id)}
+                            >   
+                                <div className="flex flex-col gap-1 w-full overflow-hidden">
+                                    <div className="flex justify-between items-start gap-2">
+                                        <span className={`text-sm truncate ${!notification.read ? "font-bold text-m-black dark:text-m-white" : "font-medium"}`}>
+                                            {notification.title}
+                                        </span>
+                                        <span className="text-[10px] opacity-50 whitespace-nowrap shrink-0 mt-0.5">
+                                            {new Date(notification.createdAt).toLocaleDateString()}
+                                        </span>
+                                    </div>
+                                    <p className="text-xs opacity-70 line-clamp-2 leading-snug">
+                                        {notification.message}
+                                    </p>
+                                    {notification.action && (
+                                        <Link href={notification.action} className="text-[10px] text-m-accent hover:underline mt-1 flex items-center gap-1 w-fit">
+                                            View details
+                                        </Link>
+                                    )}
+                                </div>
+                                {!notification.read && (
+                                    <div className="absolute top-3 right-3 size-2 rounded-full bg-m-accent animate-pulse" />
+                                )}
+                            </div>
+                        ))
+                    )}
+                </div>
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+}
+
+export function SignedInNavigation(props: { user: Session['user'], transparent?: boolean }) {
+    const user = props.user;
+
+    const router = useRouter();
+    const [theme, setTheme] = useState<'light' | 'dark'>('dark');
+    
+    const { data: userData } = api.profile.getById.useQuery({ userId: user.id, games: true, deployments: true });
+
     useEffect(() => {
         // Check if user has a saved theme preference
         const savedTheme = localStorage.getItem('theme') as 'light' | 'dark' | null;
@@ -117,24 +334,7 @@ export function SignedInNavigation(props: { user: Session['user'], transparent?:
         }
     };
 
-    function markAsRead(notificationId: string) {
-        readMutate({ notificationIds: [notificationId] });
-        setNotifications(prev => 
-            prev.map(n => n.id === notificationId ? { ...n, read: true } : n)
-        );
-    }
-
-    function markAllAsRead() {
-        const unreadNotifs = notifications.filter(n => !n.read);
-        if(unreadNotifs.length > 0) {
-            readMutate({ notificationIds: unreadNotifs.map(n => n.id) });
-            setNotifications(prev => 
-                prev.map(n => ({ ...n, read: true }))
-            );
-        }
-    }
-
-    return (<><nav className={`fixed w-full !z-50 h-12 text-m-white shadow-md p-4 flex justify-between items-center transition-colors duration-300 ${props.transparent ? "bg-transparent shadow-none hover:bg-m-black/75" : "bg-m-black shadow-md"}`}>
+    return (<><nav className={`fixed w-full !z-50 h-12 text-m-white shadow-md p-4 flex justify-between items-center transition-colors duration-300 ${props.transparent ? "bg-transparent shadow-none dark:hover:bg-m-black/30 hover:backdrop-blur-xl hover:bg-m-white/20" : "bg-m-black shadow-md"}`}>
         <Button variant="ghost" className="text-m-white" onClick={() => router.push("/")}>
             <Image src="/multyx_logo.png" alt="Multyx Logo" width={32} height={32} />
             <span className="text-lg font-bold"> Multyx<span className="text-m-accent">Create</span></span>
@@ -142,107 +342,28 @@ export function SignedInNavigation(props: { user: Session['user'], transparent?:
 
         <div className="gap-6 mr-auto">
             <Link href="/documentation">
-                <Button variant="link" className="text-m-white">Documentation</Button>
+                <Button variant="link" className="text-m-black dark:text-m-white">Documentation</Button>
             </Link>
             <Link href="/explore">
-                <Button variant="link" className="text-m-white">Explore</Button>
+                <Button variant="link" className="text-m-black dark:text-m-white">Explore</Button>
             </Link>
             <Link href="/new">
-                <Button variant="link" className="text-m-white">New Game</Button>
+                <Button variant="link" className="text-m-black dark:text-m-white">New Game</Button>
             </Link>
         </div>
 
         <div className="hidden md:flex gap-6 ml-auto mr-8">
-            <Button variant="ghost" size="icon" className="text-m-white">
+            <Button variant="ghost" size="icon" className="text-m-black dark:text-m-white">
                 <Search />
             </Button>
-            <Button variant="ghost" size="icon" className="text-m-white" onClick={toggleTheme}>
+            <Button variant="ghost" size="icon" className="text-m-black dark:text-m-white" onClick={toggleTheme}>
                 {theme === 'light' ? <Sun /> : <Moon />}
             </Button>
-            <DropdownMenu modal={false}>
-                <DropdownMenuTrigger asChild>
-                    <Button variant="link" size="icon" className="text-m-white relative">
-                        <Bell />
-                        {unreadCount > 0 && (
-                            <Badge variant="destructive" className="absolute -top-0.5 -right-0.5 h-4 w-4 p-0 flex items-center justify-center">
-                                {unreadCount}
-                            </Badge>
-                        )}
-                    </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-96 p-0 m-2 dark:text-m-white dark:bg-m-primary-blueshift">
-                    <DropdownMenuLabel className="px-4 py-2">
-                        <div className="flex flex-row items-center">
-                            <h1 className="font-bold mr-auto">Notifications</h1>
-                            <Button variant="outline" className="text-m-white bg-m-primary-blueshift m-0 p-1 px-2 h-auto" onClick={() => markAllAsRead()}>Read All</Button>
-                        </div>
-                    </DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    <div className="max-h-96 overflow-y-auto dark:bg-m-primary-blueshift">
-                        {notifications.length === 0 ? (
-                            <div className="p-4 text-center text-muted-foreground dark:text-m-white/50">
-                                No notifications
-                            </div>
-                        ) : (
-                            notifications.map((notification) => (
-                                <div key={notification.id} className="p-4 border-b last:border-b-0 dark:border-m-white/20 hover:bg-m-white-hover dark:hover:bg-violet-500/20 cursor-pointer" onClick={() => markAsRead(notification.id)}>
-                                    <div className="flex flex-col gap-1">
-                                        <div className="flex items-center justify-between leading-none">
-                                            { notification.action ? <Link href={notification.action} className="hover:underline underline-offset-2" onClick={() => markAsRead(notification.id)}>
-                                                <h1 className={notification.read ? "font-medium" : "font-bold"}>{notification.title}</h1>
-                                            </Link> : <h1 className={notification.read ? "font-medium" : "font-bold"}>{notification.title}</h1> }
-                                            {!notification.read && (
-                                                <Badge variant="secondary" className="ml-2">New</Badge>
-                                            )}
-                                        </div>
-                                        <span className="text-sm text-muted-foreground">{notification.message}</span>
-                                        <span className="text-xs text-muted-foreground">
-                                            {new Date(notification.createdAt).toLocaleDateString()}
-                                        </span>
-                                    </div>
-                                </div>
-                            ))
-                        )}
-                    </div>
-                </DropdownMenuContent>
-            </DropdownMenu>
+            <NotificationDropdown />
         </div>
         
         <div className="hidden md:block">
-            <DropdownMenu modal={false}>
-                <DropdownMenuTrigger>
-                    <Avatar className="size-8 border-1 border-m-primary">
-                        <AvatarImage src={`https://d1qgib74a8xma4.cloudfront.net/${user.id}`} />
-                        <AvatarFallback>You</AvatarFallback>
-                    </Avatar>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-40 m-4 dark:bg-m-primary-blueshift dark:text-m-white">
-                    <DropdownMenuLabel>My Account</DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    <Link href="/profile">
-                        <DropdownMenuItem>
-                            Profile
-                        </DropdownMenuItem>
-                    </Link>
-                    <Link href="/new">
-                        <DropdownMenuItem>
-                            New Game
-                        </DropdownMenuItem>
-                    </Link>
-                    <Link href="/profile#settings">
-                        <DropdownMenuItem>
-                            Settings
-                        </DropdownMenuItem>
-                    </Link>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem>
-                        <Button
-                            variant="destructive"
-                            onClick={async () => await signOut({ redirectTo: "/" })}
-                        >Sign Out</Button>
-                    </DropdownMenuItem>
-                </DropdownMenuContent>
-            </DropdownMenu>
+            <ProfileDropdown userData={userData} />
         </div>
     </nav>{!props.transparent && <div className="h-12" />}</>);
 }
