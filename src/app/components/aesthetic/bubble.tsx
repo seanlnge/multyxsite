@@ -42,7 +42,7 @@ function BubbleBackground({
   ...props
 }: BubbleBackgroundProps) {
   const containerRef = React.useRef<HTMLDivElement>(null);
-  React.useImperativeHandle(ref, () => containerRef.current as HTMLDivElement);
+  React.useImperativeHandle(ref as React.Ref<HTMLDivElement>, () => containerRef.current!);
 
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);

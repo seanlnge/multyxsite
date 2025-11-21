@@ -77,4 +77,7 @@
   button {
     @apply font-header;
   }
+  .theme {
+    --animate-spin: spin 2s linear infinite;
+  }
 }

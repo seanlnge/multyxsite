@@ -24,8 +24,9 @@ import { signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 
-export function SignedInNavigation(props: { user: Session['user'] }) {
+export function SignedInNavigation(props: { user: Session['user'], transparent?: boolean }) {
     const user = props.user;
+
     const router = useRouter();
     const [theme, setTheme] = useState<'light' | 'dark'>('dark');
     const [notifications, setNotifications] = useState<Array<{
@@ -133,8 +134,8 @@ export function SignedInNavigation(props: { user: Session['user'] }) {
         }
     }
 
-    return (<><nav className="fixed w-full !z-50 h-12 bg-m-black text-m-white shadow-md p-4 flex justify-between items-center border-b-2 border-m-primary-dark">
-        <Button variant="ghost" onClick={() => router.push("/")}>
+    return (<><nav className={`fixed w-full !z-50 h-12 text-m-white shadow-md p-4 flex justify-between items-center transition-colors duration-300 ${props.transparent ? "bg-transparent shadow-none hover:bg-m-black/75" : "bg-m-black shadow-md"}`}>
+        <Button variant="ghost" className="text-m-white" onClick={() => router.push("/")}>
             <Image src="/multyx_logo.png" alt="Multyx Logo" width={32} height={32} />
             <span className="text-lg font-bold"> Multyx<span className="text-m-accent">Create</span></span>
         </Button>
@@ -243,14 +244,14 @@ export function SignedInNavigation(props: { user: Session['user'] }) {
                 </DropdownMenuContent>
             </DropdownMenu>
         </div>
-    </nav><div className="h-12" /></>);
+    </nav>{!props.transparent && <div className="h-12" />}</>);
 }
 
-export function SignedOutNavigation() {
+export function SignedOutNavigation(props: { transparent?: boolean }) {
     const [open, setOpen] = useState(false);
     const [theme, setTheme] = useState<'light' | 'dark'>('dark');
     const router = useRouter();
-    
+
     useEffect(() => {
         // Check if user has a saved theme preference
         const savedTheme = localStorage.getItem('theme') as 'light' | 'dark' | null;
@@ -284,8 +285,8 @@ export function SignedOutNavigation() {
         }
     };
 
-    return (<><nav className="fixed w-full !z-50 h-12 bg-m-black text-m-white shadow-md p-4 flex justify-between items-center border-b-2 border-m-primary-dark">
-        <Button variant="ghost" onClick={() => router.push("/")}>
+    return (<><nav className={`fixed w-full !z-50 h-12 text-m-white shadow-md p-4 flex justify-between items-center transition-colors duration-300 ${props.transparent ? "bg-transparent shadow-none hover:bg-m-black/75" : "bg-m-black shadow-md"}`}>
+        <Button variant="ghost" className="text-m-white" onClick={() => router.push("/")}>
             <Image src="/multyx_logo.png" alt="Multyx Logo" width={32} height={32} />
             <span className="text-xl font-bold"> Multyx<span className="text-m-accent">Create</span></span>
         </Button>
@@ -336,11 +337,11 @@ export function SignedOutNavigation() {
             </SheetContent>
             </Sheet>
         </div>
-    </nav><div className="h-12" /></>);
+    </nav>{!props.transparent && <div className="h-12" />}</>);
 }
 
-export default function Navigation(props: { user ?: Session['user'] }) {
+export default function Navigation(props: { user ?: Session['user'], transparent?: boolean }) {
     return props.user
-        ? <SignedInNavigation user={props.user} />
-        : <SignedOutNavigation />;
+        ? <SignedInNavigation user={props.user} transparent={props.transparent} />
+        : <SignedOutNavigation transparent={props.transparent} />;
 }
