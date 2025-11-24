@@ -87,7 +87,7 @@ export async function DeleteClientFiles(gameId: number, version: string) {
  * @param codes Map of old code IDs to new code IDs
  */
 export async function CopyTemplateCode(copyGameId: number, newGameId: number, codes: Map<string, string>) {
-    const oldPrefix = `workspace/${copyGameId}/0/backend/`;
+    const oldPrefix = `templates/${copyGameId}/0/backend/`;
     const newPrefix = `workspace/${newGameId}/0/backend/`;
 
     await Promise.all(Array.from(codes.entries()).map(async ([oldId, newId]) => {

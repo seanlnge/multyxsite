@@ -97,7 +97,7 @@ function ProfileDropdown({ userData }: { userData: Creator | undefined }) {
                     <Separator className="w-full dark:bg-m-white/20 bg-m-black/20" />
                     <div className="w-full flex flex-row items-center gap-2">
                         <Tooltip>
-                            <TooltipTrigger>
+                            <TooltipTrigger asChild>
                                 <Button
                                     variant="default"
                                     size="icon"
@@ -109,7 +109,7 @@ function ProfileDropdown({ userData }: { userData: Creator | undefined }) {
                             </TooltipContent>
                         </Tooltip>
                         <Tooltip>
-                            <TooltipTrigger>
+                            <TooltipTrigger asChild>
                                 <Button
                                     variant="default"
                                     size="icon"
@@ -121,7 +121,7 @@ function ProfileDropdown({ userData }: { userData: Creator | undefined }) {
                             </TooltipContent>
                         </Tooltip>
                         <Tooltip>
-                            <TooltipTrigger className="ml-auto">
+                            <TooltipTrigger asChild className="ml-auto">
                                 <Button
                                     variant="destructive"
                                     size="icon"
