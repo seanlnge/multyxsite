@@ -216,7 +216,20 @@ export function TutorialProvider({ children, gameId }: { children: ReactNode; ga
         dispatch({ type: "NEXT_STEP" });
     }, [state.currentStepIndex, hidePopover]);
     
-    const previousStep = useCallback(() => dispatch({ type: "PREVIOUS_STEP" }), []);
+    const previousStep = useCallback(async () => {
+        const prevStepIndex = state.currentStepIndex - 1;
+        const prevStep = tutorialSteps[prevStepIndex];
+
+        if (prevStep?.wait) {
+            hidePopover();
+            try {
+                await waitForElement(prevStep.element, prevStep.waitTime);
+            } catch (error) {
+                console.warn(`Failed to wait for element: ${prevStep.element}`, error);
+            }
+        }
+        dispatch({ type: "PREVIOUS_STEP" });
+    }, [state.currentStepIndex, hidePopover]);
     const stopTutorial = useCallback(() => dispatch({ type: "STOP_TUTORIAL" }), []);
     const verifyEditorStep = useCallback((action: EditorAction) => dispatch({ type: "VERIFY_EDITOR_STEP", payload: action }), []);
 
@@ -345,5 +358,82 @@ export function useTutorialContext() {
     if (context === undefined) {
         throw new Error("useTutorialContext must be used within a TutorialProvider");
     }
-    return context;
+
+    const stateRef = useRef(context.state);
+    useEffect(() => {
+        stateRef.current = context.state;
+    }, [context.state]);
+
+    const useTutorialEnforcement = (stepId: string, checkFn: () => boolean, deps: any[]) => {
+        const checkFnRef = useRef(checkFn);
+        useEffect(() => {
+            checkFnRef.current = checkFn;
+        });
+
+        useEffect(() => {
+            if (!context.state.isActive) return;
+
+            const currentStep = tutorialSteps[context.state.currentStepIndex];
+            if (currentStep?.identifier !== stepId) return;
+
+            const isValid = checkFnRef.current();
+            if (!isValid) {
+                const timer = setTimeout(() => {
+                    const currentState = stateRef.current;
+                    if (!currentState.isActive) return;
+
+                    const step = tutorialSteps[currentState.currentStepIndex];
+                    if (step?.identifier === stepId) {
+                        context.previousStep();
+                    }
+                }, 100);
+                return () => clearTimeout(timer);
+            }
+        }, [...deps, context.state.isActive, context.state.currentStepIndex, stepId, context.previousStep]);
+    };
+
+    const onMoveCurrent = (stepId: string, callback: () => void) => {
+        const cbRef = useRef(callback);
+        useEffect(() => {
+            cbRef.current = callback;
+        });
+
+        useEffect(() => {
+            if (!context.state.isActive) return;
+
+            const currentStep = tutorialSteps[context.state.currentStepIndex];
+            if (currentStep?.identifier === stepId) {
+                cbRef.current();
+            }
+        }, [context.state.currentStepIndex, context.state.isActive, stepId]);
+    };
+
+    const onMovePrevious = (stepId: string, callback: () => void) => {
+        const cbRef = useRef(callback);
+        useEffect(() => {
+            cbRef.current = callback;
+        });
+
+        const lastIndexRef = useRef(context.state.currentStepIndex);
+
+        useEffect(() => {
+            const currentIndex = context.state.currentStepIndex;
+            const lastIndex = lastIndexRef.current;
+
+            if (context.state.isActive && currentIndex < lastIndex) {
+                const stepWeLeft = tutorialSteps[lastIndex];
+                if (stepWeLeft?.identifier === stepId) {
+                    cbRef.current();
+                }
+            }
+            lastIndexRef.current = currentIndex;
+        }, [context.state.currentStepIndex, context.state.isActive, stepId]);
+    };
+
+    return {
+        ...context,
+        addTutorialEnforcement: useTutorialEnforcement,
+        onMoveCurrent,
+        onMovePrevious,
+    };
 }

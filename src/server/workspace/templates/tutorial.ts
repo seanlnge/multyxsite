@@ -8,7 +8,7 @@ export const TutorialTemplate = {
         "workspaceId": 19,
         "nodeId": "b1705e94-67db-4602-8276-2b418090c7bc",
         "nodeType": "action",
-        "nodeName": "Players.addClient",
+        "nodeName": "ClickingTeam.addClient",
         "node": {
           "then": "5c848ff1-6542-4682-ad35-1bbf400dfb0f",
           "action": {
@@ -188,9 +188,9 @@ export const TutorialTemplate = {
         "workspaceId": 19,
         "nodeId": "85e7e12b-a009-4e57-b04f-272acf068353",
         "nodeType": "team",
-        "nodeName": "Players",
+        "nodeName": "ClickingTeam",
         "node": {
-          "schema": "interface PlayersSchema {\n\tself: {\n\t\t// Define the schema for Players.self\n\t\ttotalClicks: number;\n\t\tlastClicker: string;\n\t};\n}"
+          "schema": "interface ClickingTeamSchema {\n\tself: {\n\t\t// Define the schema for ClickingTeam.self\n\t\ttotalClicks: number;\n\t\tlastClicker: string;\n\t};\n}"
         },
         "createdAt": "2025-11-20T10:21:55.339Z",
         "updatedAt": "2025-11-20T10:21:55.339Z"

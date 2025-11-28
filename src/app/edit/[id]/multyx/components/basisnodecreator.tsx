@@ -13,11 +13,13 @@ import {
     getNodeBorderColor
 } from "../nodes/nodeInfo";
 import type { BasisNodeType } from "../reducer/types";
+import { useTutorialContext } from "../tutorial/provider";
 
 type CreatableNodeType = BasisNodeType | "trigger" | "receiver" | "display";
 
 export default function BasisNodeCreator() {
     const { editor } = useEditor();
+    const { addTutorialEnforcement, onMovePrevious } = useTutorialContext();
     const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
     const [selectedNodeType, setSelectedNodeType] = useState<CreatableNodeType | null>(null);
     const [nodeName, setNodeName] = useState("");
@@ -54,6 +56,14 @@ export default function BasisNodeCreator() {
     
     // Workflow initiator types
     const workflowInitiatorTypes: ("trigger" | "receiver")[] = ["trigger", "receiver"];
+
+    addTutorialEnforcement("create-trigger-node", () => {
+        return isCreateDialogOpen;
+    }, [isCreateDialogOpen]);
+    
+    onMovePrevious("create-trigger-node", () => {
+        setIsCreateDialogOpen(false);
+    });
     
     return (
         <>

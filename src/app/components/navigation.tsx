@@ -139,7 +139,7 @@ function ProfileDropdown({ userData }: { userData: Creator | undefined }) {
     </TooltipProvider>);
 }
 
-function NotificationDropdown() {
+function NotificationDropdown({ textColor }: { textColor: string }) {
     const [notifications, setNotifications] = useState<Array<{
         id: string;
         userId: string;
@@ -215,7 +215,7 @@ function NotificationDropdown() {
     return (
         <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
-                <Button variant="link" size="icon" className="text-m-black dark:text-m-white relative">
+                <Button variant="link" size="icon" className={`${textColor} relative`}>
                     <Bell />
                     {unreadCount > 0 && (
                         <Badge variant="destructive" className="absolute -top-0.5 -right-0.5 h-4 w-4 p-0 flex items-center justify-center">
@@ -334,32 +334,35 @@ export function SignedInNavigation(props: { user: Session['user'], transparent?:
         }
     };
 
-    return (<><nav className={`fixed w-full !z-50 h-12 text-m-white shadow-md p-4 flex justify-between items-center transition-colors duration-300 ${props.transparent ? "bg-transparent shadow-none dark:hover:bg-m-black/30 hover:backdrop-blur-xl hover:bg-m-white/20" : "bg-m-black shadow-md"}`}>
-        <Button variant="ghost" className="text-m-white" onClick={() => router.push("/")}>
+    const bgColor = props.transparent ? "bg-transparent shadow-none dark:hover:bg-m-black/30 backdrop-blur-md hover:backdrop-blur-xl hover:bg-m-white/20" : "bg-m-black shadow-md";
+    const textColor = props.transparent ? "text-m-black dark:text-m-white" : "text-m-white";
+
+    return (<><nav className={`fixed w-full !z-50 h-12 p-4 flex justify-between items-center transition-colors duration-300 ${bgColor}`}>
+        <Button variant="ghost" className={textColor} onClick={() => router.push("/")}>
             <Image src="/multyx_logo.png" alt="Multyx Logo" width={32} height={32} />
             <span className="text-lg font-bold"> Multyx<span className="text-m-accent">Create</span></span>
         </Button>
 
         <div className="gap-6 mr-auto">
             <Link href="/documentation">
-                <Button variant="link" className="text-m-black dark:text-m-white">Documentation</Button>
+                <Button variant="link" className={textColor}>Documentation</Button>
             </Link>
             <Link href="/explore">
-                <Button variant="link" className="text-m-black dark:text-m-white">Explore</Button>
+                <Button variant="link" className={textColor}>Explore</Button>
             </Link>
             <Link href="/new">
-                <Button variant="link" className="text-m-black dark:text-m-white">New Game</Button>
+                <Button variant="link" className={textColor}>New Game</Button>
             </Link>
         </div>
 
         <div className="hidden md:flex gap-6 ml-auto mr-8">
-            <Button variant="ghost" size="icon" className="text-m-black dark:text-m-white">
+            <Button variant="ghost" size="icon" className={textColor}>
                 <Search />
             </Button>
-            <Button variant="ghost" size="icon" className="text-m-black dark:text-m-white" onClick={toggleTheme}>
+            <Button variant="ghost" size="icon" className={textColor} onClick={toggleTheme}>
                 {theme === 'light' ? <Sun /> : <Moon />}
             </Button>
-            <NotificationDropdown />
+            <NotificationDropdown textColor={textColor}/>
         </div>
         
         <div className="hidden md:block">
@@ -406,35 +409,38 @@ export function SignedOutNavigation(props: { transparent?: boolean }) {
         }
     };
 
-    return (<><nav className={`fixed w-full !z-50 h-12 text-m-white shadow-md p-4 flex justify-between items-center transition-colors duration-300 ${props.transparent ? "bg-transparent shadow-none hover:bg-m-black/75" : "bg-m-black shadow-md"}`}>
-        <Button variant="ghost" className="text-m-white" onClick={() => router.push("/")}>
+    const bgColor = props.transparent ? "bg-transparent shadow-none dark:hover:bg-m-black/30 hover:backdrop-blur-xl hover:bg-m-white/20" : "bg-m-accent dark:bg-m-black shadow-md";
+    const textColor = props.transparent ? "text-m-white dark:text-m-black" : "text-m-black dark:text-m-white";
+
+    return (<><nav className={`fixed w-full !z-50 h-12 p-4 flex justify-between items-center transition-colors duration-300 ${bgColor}`}>
+        <Button variant="ghost" className={textColor} onClick={() => router.push("/")}>
             <Image src="/multyx_logo.png" alt="Multyx Logo" width={32} height={32} />
             <span className="text-xl font-bold"> Multyx<span className="text-m-accent">Create</span></span>
         </Button>
 
         <div className="gap-6 mr-auto">
             <Link href="/documentation">
-                <Button variant="link" className="text-m-white">Documentation</Button>
+                <Button variant="link" className={textColor}>Documentation</Button>
             </Link>
             <Link href="/explore">
-                <Button variant="link" className="text-m-white">Explore</Button>
+                <Button variant="link" className={textColor}>Explore</Button>
             </Link>
             <Link href="/pricing">
-                <Button variant="link" className="text-m-white">Pricing</Button>
+                <Button variant="link" className={textColor}>Pricing</Button>
             </Link>
         </div>
 
         <div className="hidden md:flex gap-3">
-            <Button variant="ghost" size="icon" className="text-m-white" onClick={toggleTheme}>
+            <Button variant="ghost" size="icon" className={textColor} onClick={toggleTheme}>
                 {theme === 'dark' ? <Sun /> : <Moon />}
             </Button>
-            <Link href="/login" className="text-m-white">
-                <Button variant="link" className="text-m-white w-24">
+            <Link href="/login" className={textColor}>
+                <Button variant="link" className={`${textColor} w-24`}>
                     Sign In
                 </Button>
             </Link>
-            <Link href="/signup" className="text-m-white">
-                <Button className="text-m-black bg-m-accent hover:bg-m-accent-dark w-24">
+            <Link href="/signup" className={textColor}>
+                <Button className={`${textColor} bg-m-accent hover:bg-m-accent-dark w-24`}>
                     Sign Up
                 </Button>
             </Link>

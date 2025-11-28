@@ -111,6 +111,7 @@ export function GetAllCodes(node: WorkspaceNode): string[] {
     if(isDisplayNodeType(node.nodeType)) {
         const nodeData = (node as WorkspaceNode<DisplayNodeType>).node;
         Object.values(nodeData.actions).forEach(action => {
+            // Display lifecycle codes may not be present
             if(action && "uuid" in action && action.uuid) codes.push(action.uuid);
         });
     }

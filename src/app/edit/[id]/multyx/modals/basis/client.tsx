@@ -25,6 +25,7 @@ import nightOwl from "~/app/edit/[id]/nightowl.json";
 
 import { Input } from "~/app/components/ui/input";
 import { useDarkMode } from "~/app/components/hooks/use-darkmode";
+import { useTutorialContext } from "../../tutorial/provider";
 
 // Input events from multyx.ts
 const INPUT_EVENTS = {
@@ -68,6 +69,7 @@ const INPUT_EVENTS = {
 
 export default function ClientModal({ node }: { node: WorkspaceNode<"client"> }) {
     const { state, editor } = useEditor();
+    const { addTutorialEnforcement } = useTutorialContext();
     
     // Local state for adding new inputs
     const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -190,6 +192,9 @@ export default function ClientModal({ node }: { node: WorkspaceNode<"client"> })
         monaco.editor.setTheme(darkMode ? "nightowl" : "vs");
     };
 
+    addTutorialEnforcement("mousedown-input", () => {
+        return isDialogOpen;
+    }, [isDialogOpen]);
 
     return (
         <div className="flex flex-col h-full w-full gap-2 p-4">

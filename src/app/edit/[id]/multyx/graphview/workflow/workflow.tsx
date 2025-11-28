@@ -12,6 +12,7 @@ import { NodeContextMenu } from './nodecontextmenu';
 import { isNodeType } from '../../utils';
 import { useDarkMode } from '~/app/components/hooks/use-darkmode';
 import type { WorkspaceNode } from '../../reducer/types';
+import { useTutorialContext } from '../../tutorial/provider';
 
 const edgeTypes = {
     custom: CustomEdge,
@@ -25,6 +26,7 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
     const { state, editor } = useEditor();
     const { fitView, setViewport } = useReactFlow();
     const isDarkMode = useDarkMode();
+    const { onMovePrevious, addTutorialEnforcement } = useTutorialContext();
     
     // Create menu state
     const [createMenuState, setCreateMenuState] = useState<{
@@ -49,6 +51,18 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
         setCreateMenuState({ visible: false, sourceNodeId: null, targetNodeId: null });
     };
     
+    onMovePrevious("create-menu-node", () => {
+        setCreateMenuState({ visible: false, sourceNodeId: null, targetNodeId: null });
+    });
+
+    addTutorialEnforcement("create-menu-node", () => {
+        return createMenuState.visible;
+    }, [createMenuState.visible]);
+
+    addTutorialEnforcement("create-menu-node-director", () => {
+        return createMenuState.visible;
+    }, [createMenuState.visible]);
+
     // Context menu state
     const [contextMenuState, setContextMenuState] = useState<{
         nodeId: string | null;

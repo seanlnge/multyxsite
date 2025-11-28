@@ -5,6 +5,7 @@ import type { EditorAction, RecursivePartial } from "../reducer/types";
 export type ExpectedAction<T extends EditorAction["type"] = EditorAction["type"]> = RecursivePartial<Extract<EditorAction, { type: T }>>;
 
 export type TutorialStep = {
+    identifier?: string; // Unique identifier for the step
     element: string; // CSS selector of the element to interact with
     popover: { // Popover to display when the element is hovered over
         title: string;
@@ -62,6 +63,7 @@ export const tutorialSteps: TutorialStep[] = [
         },
     },
     {
+        identifier: "mousedown-input",
         element: "#add-input-dialog",
         wait: true,
         popover: {
@@ -80,7 +82,7 @@ export const tutorialSteps: TutorialStep[] = [
                     },
                 },
             },
-        },
+        }
     },
     {
         element: "#basis-node-creator",
@@ -100,9 +102,10 @@ export const tutorialSteps: TutorialStep[] = [
             description: "Click here and create a Trigger node.",
             position: "left",
             showButtons: ["previous"],
-        },
+        }
     },
     {
+        identifier: "create-trigger-node",
         element: "#create-node-dialog",
         wait: true,
         popover: {
@@ -111,7 +114,6 @@ export const tutorialSteps: TutorialStep[] = [
             position: "right",
             showButtons: ["previous"],
         },
-        allowedClickElements: ["#create-node-button", "#create-node-name-input"],
         expectedAction: {
             type: "createWorkflowInitiator",
             payload: {
@@ -123,18 +125,17 @@ export const tutorialSteps: TutorialStep[] = [
         element: "#trigger-node-block",
         clickElement: "#trigger-node-button",
         wait: true,
-        waitTime: 1000,
+        waitTime: 600,
         popover: {
             title: "Trigger Node",
             description: "Click the Trigger Node to open its details.",
             position: "right",
-            showButtons: ["previous"],
+            showButtons: [],
         },
         allowedClickElements: [],
     },
     {
         element: "#trigger-condition-block",
-        clickElement: "#trigger-condition-block-popover-trigger",
         wait: true,
         popover: {
             title: "Trigger Condition",
@@ -145,8 +146,7 @@ export const tutorialSteps: TutorialStep[] = [
         expectedAction: {
             type: "updateTriggerCondition"
         },
-        allowedClickElements: ["#trigger-condition-block-node-name-popover-trigger"],
-        disableActiveInteraction: false
+        allowedClickElements: ["#trigger-condition-block-node-name-popover-trigger"]
     },
     {
         element: "#trigger-node-block",
@@ -155,13 +155,15 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Workflow Node Then",
             description: "Click the plus button to add a new node that runs when the condition is true.",
             position: "top",
-            showButtons: ["previous"],
+            showButtons: [],
         },
     },
     {
+        identifier: "create-menu-node",
         element: "#create-menu",
         clickElement: "[data-tutorial-id='director']",
         wait: true,
+        waitTime: 200,
         popover: {
             title: "Create Director Button",
             description: "Click the Director button, to create a Director node.",
@@ -171,6 +173,7 @@ export const tutorialSteps: TutorialStep[] = [
         allowedClickElements: []
     },
     {
+        identifier: "create-menu-node-director",
         element: "#create-menu",
         wait: true,
         waitTime: 200,
@@ -178,7 +181,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Choose Display",
             description: "Choose the \"Enter Username\" display and click create.",
             position: "right",
-            showButtons: ["previous"],
+            showButtons: [],
         },
         expectedAction: {
             type: "createWorkflowNode",
@@ -191,11 +194,13 @@ export const tutorialSteps: TutorialStep[] = [
     {
         element: "#director-node-button",
         clickElement: "#director-node-button",
+        wait: true,
+        waitTime: 600,
         popover: {
             title: "Director Node",
             description: "Click the Director Node to open its details.",
             position: "right",
-            showButtons: ["previous"],
+            showButtons: [],
         },
     },
     {
@@ -204,7 +209,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Context Blocks?",
             description: "These are context blocks. Any nodes below can access them.",
             position: "right",
-            showButtons: ["previous", "previous", "next"],
+            showButtons: ["previous", "next"],
         },
         disableActiveInteraction: true,
     },
@@ -244,7 +249,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Graph Tabs",
             description: "These tabs let you switch what workflow or display you're editing.",
             position: "bottom",
-            showButtons: ["previous", "next"],
+            showButtons: ["next"],
         },
         disableActiveInteraction: true,
     },
@@ -271,13 +276,16 @@ export const tutorialSteps: TutorialStep[] = [
     },
     {
         element: "#enter-username-tab",
-        clickElement: "#enter-username-tab",
+        allowedClickElements: ["#enter-username-tab"],
         popover: {
             title: "Open Display",
             description: "Click the Enter Username tab to edit the display.",
             position: "right",
-            showButtons: ["previous"],
+            showButtons: [],
         },
+        expectedAction: {
+            type: "setActiveTab",
+        }
     },
     {
         element: "#graphview-panel",
@@ -285,7 +293,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Display Editor",
             description: "This is the display editor. You see a preview of what players see here.",
             position: "right",
-            showButtons: ["previous", "next"],
+            showButtons: ["next"],
         },
         disableActiveInteraction: true,
     },
@@ -342,6 +350,7 @@ export const tutorialSteps: TutorialStep[] = [
         },
     },
     {
+        identifier: "display-onclick-add-scope-item",
         element: "#username-scope-item",
         wait: true,
         clickElement: "#username-scope-item",
@@ -358,7 +367,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Send",
             description: "Now the code works and will send the \"join\" signal with the username value.",
             position: "right",
-            showButtons: ["previous", "next"],
+            showButtons: ["next"],
         },
         disableActiveInteraction: true,
     },
@@ -402,7 +411,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Receiver Node",
             description: "This is a receiver node. It listens for a signal then starts the workflow.",
             position: "right",
-            showButtons: ["previous", "next"],
+            showButtons: ["next"],
         },
         disableActiveInteraction: true,
     },
@@ -475,15 +484,15 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Script",
             description: "Click the Script node to open its details.",
             position: "left",
-            showButtons: ["previous"],
+            showButtons: [],
         },
     },
     {
         element: "#code-editor",
         wait: true,
         popover: {
-            title: "Players",
-            description: "'Players' is the name of a team. A team is just a group of clients that share data.",
+            title: "Teams",
+            description: "'ClickingTeam' is the name of a team. A team is just a group of clients that share data.",
             position: "left",
             showButtons: ["previous", "next"],
         },
@@ -492,8 +501,8 @@ export const tutorialSteps: TutorialStep[] = [
     {
         element: "#code-editor",
         popover: {
-            title: "Players.self",
-            description: "Players.self is the team's shared data. Anyone in the team can access or alter it.",
+            title: "ClickingTeam.self",
+            description: "ClickingTeam.self is the team's shared data. Anyone in the team can access or alter it.",
             position: "left",
             showButtons: ["previous", "next"],
         },
@@ -526,7 +535,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Tester",
             description: "This is the tester. It shows you the game's logs, errors, and runtime.",
             position: "left",
-            showButtons: ["previous", "next"],
+            showButtons: ["next"],
         },
         disableActiveInteraction: true,
     },
@@ -546,12 +555,12 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Client View",
             description: "This is the client view. This is where you can playtest your game.",
             position: "right",
-            showButtons: ["previous", "next"],
+            showButtons: ["next"],
         },
         disableActiveInteraction: true,
     },
     {
-        element: "#graphview-panel",
+        element: "#client-display-viewer",
         popover: {
             title: "Try it out!",
             description: "Go ahead have fun! You built it! Click next whenever you're ready.",
@@ -597,7 +606,7 @@ export const tutorialSteps: TutorialStep[] = [
             title: "Workflow Nodes",
             description: "This is a list of each workflow node executed because of the initiator.",
             position: "left",
-            showButtons: ["previous", "next"],
+            showButtons: ["next"],
         },
         disableActiveInteraction: true,
     },

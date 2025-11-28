@@ -47,26 +47,26 @@ function DirectorNode({ data }: { data: DirectorNodeData }) {
                                 </span>
                             </div>
                         </div>
-
-                        <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-amber-500" />
-
-                        {/* Plus button when then is missing */}
-                        {!director.then && (
-                            <div 
-                                className={`absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 transition-opacity ${isNodeHovered || isPlusButtonHovered ? 'opacity-100' : 'opacity-0'}`}
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    openCreateMenu?.(node.nodeId);
-                                }}
-                                onMouseEnter={() => setIsPlusButtonHovered(true)}
-                                onMouseLeave={() => setIsPlusButtonHovered(false)}
-                            >
-                                <div className="w-6 h-6 rounded-full bg-slate-300 border border-slate-200 flex items-center justify-center cursor-pointer hover:scale-110 transition-transform">
-                                    +
-                                </div>
-                            </div>
-                        )}
                     </div>
+
+                    <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-amber-500" />
+
+                    {/* Plus button when then is missing */}
+                    {!director.then && (
+                        <div 
+                            className={`absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 transition-opacity ${isNodeHovered || isPlusButtonHovered ? 'opacity-100' : 'opacity-0'}`}
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                openCreateMenu?.(node.nodeId);
+                            }}
+                            onMouseEnter={() => setIsPlusButtonHovered(true)}
+                            onMouseLeave={() => setIsPlusButtonHovered(false)}
+                        >
+                            <div className="w-6 h-6 rounded-full bg-slate-300 border border-slate-200 flex items-center justify-center cursor-pointer hover:scale-110 transition-transform">
+                                +
+                            </div>
+                        </div>
+                    )}
                 </div>
             </TooltipTrigger>
             <TooltipContent>

@@ -27,6 +27,7 @@ import { isDisplayNodeType, isNodeType } from "../utils";
 import { FrontendScopeItem, BuildFrontendDeclarationString } from "./frontend/scope";
 import { AddFrontendScopeItemsDialog } from "./frontend/addscope";
 import { GenerateFrontendScopeItems } from "./frontend/references";
+import { useTutorialContext } from "../tutorial/provider";
 
 // Helper function to get all codes from a node
 function getAllCodes(node: WorkspaceNode) {
@@ -239,7 +240,15 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
     const [scopeItems, setScopeItems] = useState<ScopeItem[]>([]);
     const [frontendScopeItems, setFrontendScopeItems] = useState<FrontendScopeItem[]>([]);
     const [addNodesDialogOpen, setAddNodesDialogOpen] = useState(false);
-    
+    const { onMovePrevious, onMoveCurrent } = useTutorialContext();
+
+    onMovePrevious("display-onclick-add-scope-item", () => {
+        setAddNodesDialogOpen(false);
+    });
+    onMoveCurrent("display-onclick-add-scope-item", () => {
+        setAddNodesDialogOpen(true);
+    });
+
     // Helper function to get the current code, handling both direct lookup and currentNode lookup
     const getCurrentCode = useCallback((): WorkspaceCode | null => {
         // If selectedCodeUuid is provided, try to get it directly from state.codes first

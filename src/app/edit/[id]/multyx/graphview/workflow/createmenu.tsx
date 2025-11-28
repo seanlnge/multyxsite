@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { useEditor } from "../../reducer/provider";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "~/app/components/ui/dialog";
@@ -21,6 +21,7 @@ import {
     getNodeInfo
 } from "../../nodes/nodeInfo";
 import { getPreviousContextBlocks } from "./workflowUtils";
+import { useTutorialContext } from "../../tutorial/provider";
 
 interface CreateMenuProps {
     sourceNodeId: string;
@@ -36,10 +37,18 @@ type NodeSelection =
 
 export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, open }: CreateMenuProps) {
     const { state, editor } = useEditor();
+    const { onMoveCurrent, onMovePrevious } = useTutorialContext();
     const [step, setStep] = useState(1);
     const [selection, setSelection] = useState<NodeSelection | null>(null);
     const [workflowSearch, setWorkflowSearch] = useState("");
     const [basisSearch, setBasisSearch] = useState("");
+
+    const workflowSearchInputRef = useRef<HTMLInputElement>(null);
+
+    onMoveCurrent("create-menu-node", () => {
+        setStep(1);
+        workflowSearchInputRef.current?.blur();
+    });
     
     // Step 2 config
     const [selectedFunction, setSelectedFunction] = useState("");
@@ -357,6 +366,7 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
                             <div className="flex items-center justify-between">
                                 <h3 className="text-sm font-medium text-gray-900 dark:text-gray-100">Workflow Nodes</h3>
                                 <Input
+                                    ref={workflowSearchInputRef}
                                     placeholder="Search..."
                                     value={workflowSearch}
                                     onChange={(e) => setWorkflowSearch(e.target.value)}
@@ -377,7 +387,7 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
                                                         key={nodeType}
                                                         onSelect={() => handleWorkflowNodeSelect(nodeType)}
                                                         onMouseLeave={() => setSelection(null)}
-                                                        className="cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700"
+                                                        className="cursor-pointer data-[selected=true]:bg-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700"
                                                     >
                                                         <Icon className="h-4 w-4 text-gray-700 dark:text-gray-300" />
                                                         <div className="flex-1">

@@ -31,7 +31,7 @@ export function PlayerGamePopup({ game }: { game: Game }) {
         <DialogTrigger asChild>
             <div className="relative bg-[url(/gradient_purple.png)] bg-cover bg-center aspect-square shadow-xl hover:shadow-2xl hover:shadow-m-accent/20 dark:shadow-m-white/10 dark:hover:shadow-m-white/20 transition-all duration-300 hover:cursor-pointer flex flex-col overflow-hidden group">
                 <Image src={imageUrl ?? "/gradient_purple.png"} alt="Game preview" fill className="object-cover z-10 transition-transform duration-500 group-hover:scale-105" />
-                <div className="flex z-20 bg-m-white/90 border border-b-0 border-m-primary dark:bg-m-primary-blueshift/90 backdrop-blur-sm px-6 py-4 translate-y-0 transition-transform duration-300">
+                <div className="flex z-20 bg-m-white/90 dark:bg-m-primary-blueshift/90 backdrop-blur-sm px-6 py-4 translate-y-0 transition-transform duration-300">
                     <h1 className="text-lg mr-auto text-m-black dark:text-m-white font-bold truncate pr-2">{game.name}</h1>
                     <HoverCard>
                         <HoverCardTrigger asChild>
@@ -69,12 +69,12 @@ export function PlayerGamePopup({ game }: { game: Game }) {
 
             <div className="flex flex-row gap-6">
                 {/* Left side - Main details */}
-                <div className="space-y-4 w-80 bg-m-primary-ultralight/20 dark:bg-m-black/20 p-6 rounded-xl border border-m-black/5 dark:border-m-white/5">
+                <div className="space-y-4 w-80 bg-m-white/20 dark:bg-m-black/20 p-6 rounded-xl">
                     <div className="space-y-2">
                         <div className="flex items-center gap-2">
                             <h2 className="text-xl font-bold tracking-tight">{game.name}</h2>
                         </div>
-                        <p className="text-muted-foreground line-clamp-3 text-sm leading-relaxed">{game.tagline}</p>
+                        <p className="text-slate-800 line-clamp-3 text-sm leading-relaxed">{game.tagline}</p>
                     </div>
                     
                     {/* Game preview image */}
@@ -83,7 +83,7 @@ export function PlayerGamePopup({ game }: { game: Game }) {
                     </div>
 
                     <div className="flex flex-row gap-2">
-                        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Created: {DateToString(game.createdAt)}</p>
+                        <p className="text-xs font-medium uppercase tracking-wider text-slate-800">Created: {DateToString(game.createdAt)}</p>
                     </div>
                 </div>
 
@@ -102,8 +102,8 @@ export function PlayerGamePopup({ game }: { game: Game }) {
 
                     {/* Player count */}
                     <div className="space-y-2 p-3 rounded-lg bg-m-primary-ultralight/5 dark:bg-m-white/5">
-                        <h3 className="font-medium text-sm uppercase tracking-wider text-muted-foreground">Players</h3>
-                        <p className="text-2xl font-bold">{deployment?.players ?? 0}{(deployment?.maxPlayers ?? 0) != 0 ? " / " + (deployment?.maxPlayers ?? 0) : ""} <span className="text-base font-normal text-muted-foreground">online</span></p>
+                        <h3 className="font-medium text-sm uppercase tracking-wider text-slate-800">Players</h3>
+                        <p className="text-2xl font-bold">{deployment?.players ?? 0}{(deployment?.maxPlayers ?? 0) != 0 ? " / " + (deployment?.maxPlayers ?? 0) : ""} <span className="text-base font-normal text-slate-800">online</span></p>
                     </div>
                     
                     {/* Action buttons */}
@@ -249,7 +249,7 @@ export function OwnerGamePopup({ game }: { game: Game }) {
 
     return <Dialog>
         <DialogTrigger asChild>
-            <div className="relative bg-[url(/gradient_purple.png)] border-0 border-m-primary/50 bg-cover bg-center aspect-square shadow-xl hover:shadow-2xl hover:shadow-m-accent/20 dark:shadow-m-white/10 dark:hover:shadow-m-white/20 transition-all duration-300 hover:cursor-pointer flex flex-col overflow-hidden group roudned-lg">
+            <div className="relative bg-[url(/gradient_purple.png)] bg-cover bg-center aspect-square shadow-xl hover:shadow-2xl hover:shadow-m-accent/20 dark:shadow-m-white/10 dark:hover:shadow-m-white/20 transition-all duration-300 hover:cursor-pointer flex flex-col overflow-hidden group roudned-lg">
                 <Image src={imageUrl ?? "/gradient_purple.png"} alt="Game preview" fill className="object-cover z-10 transition-transform duration-500 group-hover:scale-105" />
                 <div className="flex z-20 bg-m-white/90 dark:bg-m-primary-blueshift/90 backdrop-blur-sm px-6 py-4 translate-y-0 transition-transform duration-300">
                     <h1 className="text-lg mr-auto text-m-black dark:text-m-white font-bold truncate pr-2">{name}</h1>
@@ -290,7 +290,7 @@ export function OwnerGamePopup({ game }: { game: Game }) {
 
             <div className="flex flex-row gap-6">
                 {/* Left side - Main details */}
-                <div className="space-y-4 w-80 bg-m-primary-ultralight/20 dark:bg-m-black/20 p-6 rounded-xl border border-m-black/5 dark:border-m-white/5">
+                <div className="space-y-4 w-80 bg-m-white/20 dark:bg-m-black/20 p-6 rounded-xl">
                     <div className="space-y-2">
                         <div className="flex items-center gap-2">
                             {isRenaming ? (
@@ -364,7 +364,7 @@ export function OwnerGamePopup({ game }: { game: Game }) {
                                 </DropdownMenu>
                             )}
                         </div>
-                        <p className="text-muted-foreground line-clamp-3 text-sm leading-relaxed">{game.tagline}</p>
+                        <p className="text-slate-800 line-clamp-3 text-sm leading-relaxed">{game.tagline}</p>
                     </div>
                     
                     {/* Game preview image */}
@@ -378,7 +378,7 @@ export function OwnerGamePopup({ game }: { game: Game }) {
                     </div>
 
                     <div className="flex flex-row gap-2">
-                        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Created: {DateToString(game.createdAt)}</p>
+                        <p className="text-xs font-medium uppercase tracking-wider text-slate-800">Created: {DateToString(game.createdAt)}</p>
                     </div>
                 </div>
 
@@ -397,29 +397,29 @@ export function OwnerGamePopup({ game }: { game: Game }) {
 
                     {/* Player count */}
                     <div className="space-y-2 p-3 rounded-lg">
-                        <h3 className="font-medium text-sm uppercase tracking-wider text-muted-foreground">Players</h3>
-                        <p className="text-2xl font-bold">{deployment?.players ?? 0}{(deployment?.maxPlayers ?? 0) != 0 ? " / " + (deployment?.maxPlayers ?? 0) : ""} <span className="text-base font-normal text-muted-foreground">online</span></p>
+                        <h3 className="font-medium text-sm uppercase tracking-wider text-slate-800">Players</h3>
+                        <p className="text-2xl font-bold">{deployment?.players ?? 0}{(deployment?.maxPlayers ?? 0) != 0 ? " / " + (deployment?.maxPlayers ?? 0) : ""} <span className="text-base font-normal text-slate-800">online</span></p>
                     </div>
 
                     {/* Deployment settings (for owners) */}
                     {status == "running" && deployment && (
                         <div className="space-y-2 p-3 rounded-lg bg-m-primary-ultralight/5 dark:bg-m-white/5">
-                            <h3 className="font-medium text-sm uppercase tracking-wider text-muted-foreground mb-3">Deployment Specs</h3>
+                            <h3 className="font-medium text-sm uppercase tracking-wider text-slate-800 mb-3">Deployment Specs</h3>
                             <div className="grid grid-cols-2 gap-4 text-sm">
                                 <div>
-                                    <p className="text-muted-foreground text-xs uppercase tracking-wider">vCPUs</p>
+                                    <p className="text-slate-800 text-xs uppercase tracking-wider">vCPUs</p>
                                     <p className="font-medium">{deployment.vcpu} vCPU{deployment.vcpu == "1" ? "" : "s"}</p>
                                 </div>
                                 <div>
-                                    <p className="text-muted-foreground text-xs uppercase tracking-wider">Memory</p>
+                                    <p className="text-slate-800 text-xs uppercase tracking-wider">Memory</p>
                                     <p className="font-medium">{deployment.gbram} GB{deployment.gbram == "1" ? "" : "s"}</p>
                                 </div>
                                 <div>
-                                    <p className="text-muted-foreground text-xs uppercase tracking-wider">Termination</p>
+                                    <p className="text-slate-800 text-xs uppercase tracking-wider">Termination</p>
                                     <p className="font-medium">{deployment.terminationMinutes == 0 ? "Always On" : deployment.terminationMinutes + " min inactivity"}</p>
                                 </div>
                                 <div>
-                                    <p className="text-muted-foreground text-xs uppercase tracking-wider">Access</p>
+                                    <p className="text-slate-800 text-xs uppercase tracking-wider">Access</p>
                                     <p className="font-medium">{deployment.forceSignIn ? "Signed In Only" : "Public"}</p>
                                 </div>
                             </div>
