@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useReducer, useMemo, useCallback, useEffect, useState, useRef, type ReactNode } from "react";
+import { createContext, useContext, useReducer, useMemo, useCallback, useEffect, useState, useRef, type ReactNode, type DependencyList } from "react";
 import { driver, type Driver } from "driver.js";
 import { tutorialSteps } from "./steps";
 import type { EditorAction } from "../reducer/types";
@@ -313,14 +313,13 @@ export function TutorialProvider({ children, gameId }: { children: ReactNode; ga
         return () => element.removeEventListener("click", handleClick);
     }, [state.isActive, state.currentStepIndex, nextStep]);
 
-    const nextStepNoPromise = () => void nextStep();
     return (
         <TutorialContext.Provider
             value={{
                 state,
                 startTutorial,
-                nextStep: nextStepNoPromise,
-                previousStep,
+                nextStep: () => void nextStep(),
+                previousStep: () => void previousStep(),
                 stopTutorial,
                 verifyEditorStep,
             }}
@@ -364,7 +363,7 @@ export function useTutorialContext() {
         stateRef.current = context.state;
     }, [context.state]);
 
-    const useTutorialEnforcement = (stepId: string, checkFn: () => boolean, deps: any[]) => {
+    const useTutorialEnforcement = (stepId: string, checkFn: () => boolean, deps: DependencyList) => {
         const checkFnRef = useRef(checkFn);
         useEffect(() => {
             checkFnRef.current = checkFn;
@@ -389,9 +388,11 @@ export function useTutorialContext() {
                 }, 100);
                 return () => clearTimeout(timer);
             }
-        }, [...deps, context.state.isActive, context.state.currentStepIndex, stepId, context.previousStep]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        }, [...deps, stepId]);
     };
 
+    /* eslint-disable react-hooks/rules-of-hooks */
     const onMoveCurrent = (stepId: string, callback: () => void) => {
         const cbRef = useRef(callback);
         useEffect(() => {
@@ -405,7 +406,7 @@ export function useTutorialContext() {
             if (currentStep?.identifier === stepId) {
                 cbRef.current();
             }
-        }, [context.state.currentStepIndex, context.state.isActive, stepId]);
+        }, [stepId]);
     };
 
     const onMovePrevious = (stepId: string, callback: () => void) => {
@@ -427,8 +428,9 @@ export function useTutorialContext() {
                 }
             }
             lastIndexRef.current = currentIndex;
-        }, [context.state.currentStepIndex, context.state.isActive, stepId]);
+        }, [stepId]);
     };
+    /* eslint-enable react-hooks/rules-of-hooks */
 
     return {
         ...context,

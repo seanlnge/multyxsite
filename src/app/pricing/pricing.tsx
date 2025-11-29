@@ -1,13 +1,13 @@
 "use client";
 
-import { loadStripe, type Stripe } from "@stripe/stripe-js";
+import { loadStripe } from "@stripe/stripe-js";
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
 import { Button } from "../components/ui/button";
 import { api } from "~/trpc/react";
 import { useRef, useState, useEffect } from "react";
 import { redirect } from "next/navigation";
 import { BubbleBackground } from "../components/aesthetic/bubble";
-import { Creator } from "~/server/db/schema";
+import type { Creator } from "~/server/db/schema";
 import { Trophy, Globe, Rocket, Users, Book, User, Share } from "lucide-react";
 import { ScrollArea, ScrollBar } from "../components/ui/scroll-area";
 import { DialogContent, Dialog, DialogTrigger, DialogTitle, DialogHeader } from "../components/ui/dialog";
@@ -111,10 +111,10 @@ export default function Pricing({ user }: { user: Creator | null }) {
                     <div className="flex flex-col gap-4 items-start mt-auto mb-8">
                         <div className="flex flex-row gap-2 items-center">
                             <Share className="w-4 h-4" />
-                            <p className="text-m-primary-black/80">Share your game's link with friends.</p>
+                            <p className="text-m-primary-black/80">Share your game&apos;s link with friends.</p>
                         </div>
                         <div className="flex flex-row gap-2 items-center">
-                            <Users className="w-4 h-4" />
+                            <User className="w-4 h-4" />
                             <p className="text-m-primary-black/80">Handle up to 5 users at once.</p>
                         </div>
                         <div className="flex flex-row gap-2 items-center">

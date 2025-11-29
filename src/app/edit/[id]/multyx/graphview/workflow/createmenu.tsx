@@ -37,7 +37,7 @@ type NodeSelection =
 
 export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, open }: CreateMenuProps) {
     const { state, editor } = useEditor();
-    const { onMoveCurrent, onMovePrevious } = useTutorialContext();
+    const { onMoveCurrent } = useTutorialContext();
     const [step, setStep] = useState(1);
     const [selection, setSelection] = useState<NodeSelection | null>(null);
     const [workflowSearch, setWorkflowSearch] = useState("");
