@@ -4,9 +4,9 @@ frontend:
     preBuild:
       commands:
         # Install dependencies
-        - npm ci --cache .npm --prefer-offline --include=dev
         - npm uninstall @stripe/stripe-js @stripe/react-stripe-js || true
         - npm install @stripe/stripe-js@latest @stripe/react-stripe-js@latest --force
+        - npm ci --cache .npm --prefer-offline --include=dev
 
     build:
       commands:
