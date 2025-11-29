@@ -339,8 +339,7 @@ export function SignedInNavigation(props: { user: Session['user'], transparent?:
 
     return (<><nav className={`fixed w-full !z-50 h-12 p-4 flex justify-between items-center transition-colors duration-300 ${bgColor}`}>
         <Button variant="ghost" className={textColor} onClick={() => router.push("/")}>
-            <Image src="/multyx_logo.png" alt="Multyx Logo" width={32} height={32} />
-            <span className="text-lg font-bold"> Multyx<span className="text-m-accent">Create</span></span>
+            <Image src="/logo.png" alt="Multyx Logo" width={144} height={36} />
         </Button>
 
         <div className="gap-6 mr-auto">

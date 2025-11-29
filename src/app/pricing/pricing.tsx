@@ -1,65 +1,167 @@
 "use client";
 
-import { loadStripe } from "@stripe/stripe-js";
+import { loadStripe, type Stripe } from "@stripe/stripe-js";
+import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
 import { Button } from "../components/ui/button";
 import { api } from "~/trpc/react";
-import { useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import { redirect } from "next/navigation";
+import { BubbleBackground } from "../components/aesthetic/bubble";
+import { Creator } from "~/server/db/schema";
+import { Trophy, Globe, Rocket, Users, Book, User, Share } from "lucide-react";
+import { ScrollArea, ScrollBar } from "../components/ui/scroll-area";
+import { DialogContent, Dialog, DialogTrigger, DialogTitle, DialogHeader } from "../components/ui/dialog";
 
-function PriceCard({ tokens, price, loggedIn }: { tokens: number, price: string, loggedIn: boolean }) {
-    const [disabled, setDisabled] = useState(false);
+const STRIPE_PUBLIC_KEY = "pk_test_51Qz8WDQNJm6fSQ4qjO8Jl5FKLoBlIvyzV0omfW1FOzfgvs9iHjiEBwNtAKMVEtjNL7BweohhSviPpPPR4ctu8qwe002a7tg2Sx";
+
+function EmbeddedCheckoutComponent({ tier }: { tier: "standard" | "premium" }) {
     const { mutate: createCheckout } = api.stripe.createCheckoutSession.useMutation();
-
-    function makePayment() {
-        setDisabled(true);
-        if(!loggedIn) redirect("/login");
-
-        void (async () => {
-            const stripe = await loadStripe("pk_test_51Qz8WDQNJm6fSQ4qjO8Jl5FKLoBlIvyzV0omfW1FOzfgvs9iHjiEBwNtAKMVEtjNL7BweohhSviPpPPR4ctu8qwe002a7tg2Sx");
-            
-            createCheckout({ package: tokens.toString() as "500" | "1600" | "4000" }, {
-                onSuccess: id => stripe?.redirectToCheckout({ sessionId: id }) as void,
-                onError: () => setDisabled(false)
-            });
-        })();
-    }
+    const [loading, setLoading] = useState(true);
     
-    return <div className="rounded-lg flex flex-col bg-white/80 h-[30vw] w-[20vw] p-8 shadow-2xl shadow-black/70 hover:shadow-black/40 hover:-translate-y-1 transition-transform">
-        <div className="flex flex-row gap-4 items-center mb-16">
-            <h2 className="text-3xl">{price}</h2>
-            <p className="ml-auto"><span className="text-m-accent-dark font-bold">{tokens}</span> deploy tokens</p>
-        </div>
-        
-        <div className="mt-auto flex flex-col gap-6">
-            <p className="text-center font-medium font-header">With {tokens} tokens you can run a server continuously for</p>
-            <div className="flex flex-row items-center gap-4">
-                <p className="mr-auto">Basic</p>
-                <h5 className="text-lg">{Math.round(tokens/12)} Days</h5>
-            </div>
-            <div className="flex flex-row items-center gap-4">
-                <p className="mr-auto">Standard</p>
-                <h5 className="text-lg">{Math.round(tokens/48)} Days</h5>
-            </div>
-            <div className="flex flex-row items-center gap-4">
-                <p className="mr-auto">Large</p>
-                <h5 className="text-lg">{Math.round(tokens/96)} Days</h5>
-            </div>
-        </div>
+    const stripePromise = loadStripe(STRIPE_PUBLIC_KEY);
+    const clientSecret = useRef<string | null>(null);
 
-        <Button disabled={disabled} onClick={() => {
-            void makePayment();
-        }} className="mt-16 w-full bg-[url(/gradient_dream.png)] bg-fixed font-semibold text-lg shadow-lg transition-shadow hover:shadow-sm">Buy</Button>
-    </div>;
+    useEffect(() => {
+        createCheckout({ tier }, {
+            onSuccess: secret => {
+                if(!secret) return void setLoading(false);
+                clientSecret.current = secret;
+                void setLoading(false);
+            },
+            onError: () => void setLoading(false)
+        });
+    }, [tier, createCheckout]);
+
+    return (
+        <div className="bg-white h-[calc(100vh-128px)]">
+            {clientSecret.current ?
+                <ScrollArea className="h-full">
+                    <EmbeddedCheckoutProvider stripe={stripePromise} options={{ clientSecret: clientSecret.current }}>
+                        <EmbeddedCheckout />
+                    </EmbeddedCheckoutProvider>
+                    <ScrollBar orientation="vertical" width="w-1" height="h-1" />
+                </ScrollArea>
+            : loading ?
+                <div className="h-full flex justify-center items-center">
+                    <p className="text-m-primary-black/80">Loading...</p>
+                </div>
+            :
+                <div className="h-full flex justify-center items-center">
+                    <p className="text-m-primary-black/80">Error creating checkout session</p>
+                </div>
+            }
+        </div>
+    );
 }
 
-export default function Pricing(props: { loggedIn: boolean }) {
-    return <div className="bg-[url(/gradient_purple.png)] bg-cover bg-center bg-fixed h-[calc(100svh-72px)] flex flex-col justify-center items-center gap-16">
-        <h1 className="text-5xl font-bold">Pricing</h1>
+
+function PriceCard({ tier, loggedIn, children, selected }: { tier: "free" | "standard" | "premium", loggedIn: boolean, children: React.ReactNode, selected: boolean }) {
+    function preVerifyPayment() {
+        if(!loggedIn) return redirect("/login?redirect=/pricing");
+    }
+
+    return (
+    <div>
+        <div className={`${tier == "standard" ? "ring-m-accent shadow-white/70" : tier == "premium" ? "ring-m-primary-light/60" : "ring-slate-500/60"} h-[30vw] rounded-lg ring-4 flex flex-col bg-m-primary-white/70 backdrop-blur-sm w-[25vw] p-8 gap-4 shadow-2xl ${tier != "free" ? "hover:ring-8" : ""} duration-300`}>
+            <div className="flex flex-row gap-4 items-center">
+                <h1 className="text-3xl text-center font-extrabold">{tier.charAt(0).toUpperCase() + tier.slice(1)}</h1>
+                <div className="flex ml-auto flex-col gap-0 items-end">
+                    <h2 className="text-2xl text-m-primary-dark font-bold">${tier == "standard" ? 7 : tier == "premium" ? 17 : 0}</h2>
+                    <p className="text-m-primary-black/80 text-sm">per token/month</p>
+                </div>
+            </div>
+
+            <div className="w-full h-0.5 rounded-full bg-slate-300"></div>
+
+            {children}
+            
+            <Dialog>
+                <DialogTrigger asChild>
+                    <Button disabled={selected} onClick={() => {
+                        void preVerifyPayment();
+                    }} className="mt-auto w-full bg-m-primary bg-fixed font-semibold text-lg shadow-lg transition duration-300 hover:shadow-sm">
+                        {selected ? "Selected" : "Select"}
+                        {tier == "standard" && <Rocket className="w-4 h-4" />}
+                        {tier == "premium" && <Trophy className="w-4 h-4" />}
+                    </Button>
+                </DialogTrigger>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Purchase Deploy Tokens</DialogTitle>
+                    </DialogHeader>
+                    { tier != "free" && <EmbeddedCheckoutComponent tier={tier} /> }
+                </DialogContent>
+            </Dialog>
+        </div>
+    </div>);
+}
+
+export default function Pricing({ user }: { user: Creator | null }) {
+    return <div className="bg-m-primary-black h-screen flex flex-col justify-center items-center gap-8 relative">
+        <BubbleBackground interactive={true} className="h-full w-full opacity-50 absolute top-0 left-0 z-10" />
+        <div className="flex flex-col gap-2 items-center">
+            <h1 className="text-3xl font-bold text-m-white z-20">Deploy your game with Multyx<span className="text-m-accent">Create</span></h1>
+            <p className="text-m-white/80 text-sm">Purchase deploy tokens that attach to a game and give it superpowers.</p>
+        </div>
         
-        <div className="flex flex-row gap-16">
-            <PriceCard {...props} tokens={500} price="$8" />
-            <PriceCard {...props} tokens={1600} price="$24" />
-            <PriceCard {...props} tokens={4000} price="$56" />
+        <div className="flex flex-row gap-12 z-20">
+            <PriceCard selected={true} tier="free" loggedIn={user != null}>
+                <div className="flex flex-col gap-4 h-full">
+                    <p className="text-m-primary-black/80">Learn to make multiplayer games.</p>
+                    <div className="flex flex-col gap-4 items-start mt-auto mb-8">
+                        <div className="flex flex-row gap-2 items-center">
+                            <Share className="w-4 h-4" />
+                            <p className="text-m-primary-black/80">Share your game's link with friends.</p>
+                        </div>
+                        <div className="flex flex-row gap-2 items-center">
+                            <Users className="w-4 h-4" />
+                            <p className="text-m-primary-black/80">Handle up to 5 users at once.</p>
+                        </div>
+                        <div className="flex flex-row gap-2 items-center">
+                            <Book className="w-4 h-4" />
+                            <p className="text-m-primary-black/80">Get access to all documentation.</p>
+                        </div>
+                    </div>
+                </div>
+            </PriceCard>
+            <PriceCard selected={false} tier="standard" loggedIn={user != null}>
+                <div className="flex flex-col gap-4 h-full">
+                    <p className="text-m-primary-black/80">Share your game with the world.</p>
+                    <div className="flex flex-col gap-4 items-start mt-auto mb-8">
+                        <div className="flex flex-row gap-2 items-center">
+                            <Globe className="w-4 h-4" />
+                            <p className="text-m-primary-black/80">Share game on the <span className="font-bold text-m-primary">explore page</span>.</p>
+                        </div>
+                        <div className="flex flex-row gap-2 items-center">
+                            <Users className="w-4 h-4" />
+                            <p className="text-m-primary-black/80">Handle up to <span className="font-semibold text-m-primary">25 Players</span> at once.</p>
+                        </div>
+                        <div className="flex flex-row gap-2 items-center">
+                            <Book className="w-4 h-4" />
+                            <p className="text-m-primary-black/80">Get access to <span className="font-bold text-m-primary">user-made templates</span>.</p>
+                        </div>
+                    </div>
+                </div>
+            </PriceCard>
+            <PriceCard selected={false} tier="premium" loggedIn={user != null}>
+                <div className="flex flex-col gap-4 h-full">
+                    <p className="text-m-primary-black/80">Take your games to the next level.</p>
+                    <div className="flex flex-col gap-4 items-start mt-auto mb-8">
+                        <div className="flex flex-row gap-2 items-center">
+                            <Globe className="w-4 h-4" />
+                            <p className="text-m-primary-black/80">Share game on the <span className="font-bold text-m-primary">explore page</span>.</p>
+                        </div>
+                        <div className="flex flex-row gap-2 items-center">
+                            <Users className="w-4 h-4" />
+                            <p className="text-m-primary-black/80">Handle up to <span className="font-bold text-m-primary">100 players</span> at once.</p>
+                        </div>
+                        <div className="flex flex-row gap-2 items-center">
+                            <Book className="w-4 h-4" />
+                            <p className="text-m-primary-black/80">Get access to <span className="font-bold text-m-primary">user-made templates</span>.</p>
+                        </div>
+                    </div>
+                </div>
+            </PriceCard>
         </div>
     </div>;
 }

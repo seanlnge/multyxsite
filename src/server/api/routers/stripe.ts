@@ -9,35 +9,31 @@ import { db } from "~/server/db";
 
 const stripe = new Stripe(env.STRIPE_SECRET_KEY);
 
-const PriceIdMap = {
-    "500": "price_1QzkamQNJm6fSQ4qlrEbU5yr",
-    "1600": "price_1QzkdEQNJm6fSQ4qhcMPECeL",
-    "4000": "price_1QzkeMQNJm6fSQ4qyFMoYict",
-    "price_1QzkamQNJm6fSQ4qlrEbU5yr": 500,
-    "price_1QzkdEQNJm6fSQ4qhcMPECeL": 1600,
-    "price_1QzkeMQNJm6fSQ4qyFMoYict": 4000
-};
+const PRICE_ID_MAP = {
+    "standard": "price_1SYaSRQ25yZIN2QVLGEvOVAB",
+    "premium": "price_",
+    "price_1SYaSRQ25yZIN2QVLGEvOVAB": "standard",
+    "price_": "premium"
+} as const;
 
 export const stripeRouter = createTRPCRouter({
     createCheckoutSession: protectedProcedure
         .input(z.object({
-            package: z.enum(["500", "1600", "4000"]),
+            tier: z.enum(["standard", "premium"])
         }))
         .mutation(async ({ ctx, input }) => {
-            const priceId = PriceIdMap[input.package];
-
             const checkoutSession = await stripe.checkout.sessions.create({
                 payment_method_types: ["card"],
-                mode: "payment",
+                mode: "subscription",
+                ui_mode: "embedded",
                 line_items: [
                     {
                         adjustable_quantity: { enabled: true },
-                        price: priceId,
+                        price: PRICE_ID_MAP[input.tier],
                         quantity: 1,
                     },
                 ],
-                success_url: `${ctx.headers.get('origin')}/success?id={CHECKOUT_SESSION_ID}`,
-                cancel_url: `${ctx.headers.get('origin')}/pricing`,
+                return_url: `${ctx.headers.get('origin')}/success?id={CHECKOUT_SESSION_ID}`,
             });
 
             await db.insert(checkoutSessions).values({
@@ -45,7 +41,7 @@ export const stripeRouter = createTRPCRouter({
                 status: "open"
             });
             
-            return checkoutSession.id;
+            return checkoutSession.client_secret;
         }),
 
     redeemTokens: protectedProcedure
@@ -78,7 +74,7 @@ export const stripeRouter = createTRPCRouter({
             const listItems = await stripe.checkout.sessions.listLineItems(input.checkoutId);
             const tokens = listItems.data.reduce((a, item) => {
                 if(!item.price?.id) return 0;
-                const tokens = PriceIdMap[item.price.id as keyof typeof PriceIdMap];
+                const tokens = item.quantity;
                 if(typeof tokens !== "number") return 0;
                 return a + tokens;
             }, 0);
@@ -94,7 +90,7 @@ export const stripeRouter = createTRPCRouter({
             await db.insert(notifications).values({
                 userId: creator.id,
                 title: "Tokens Redeemed",
-                message: `You have redeemed ${tokens} tokens`
+                message: `You have redeemed ${tokens} deploy tokens`
             });
             return { status: "success", tokenTotal: creator.deployTokens + tokens }
         })
