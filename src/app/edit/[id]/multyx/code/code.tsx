@@ -84,8 +84,8 @@ function setupMultyxMarkerFilter(editor: editor.IStandaloneCodeEditor, monaco: M
     
     function filterTsMarkersForModel(m: editor.ITextModel) {
         const all = monaco.editor.getModelMarkers({ resource: m.uri });
-        const keptTs = all.filter((mk) => (mk as { owner?: string }).owner === TS_OWNER && !shouldDrop(mk));
-        const keptOthers = all.filter((mk) => (mk as { owner?: string }).owner !== TS_OWNER);
+        const keptTs = all.filter((mk: editor.IMarkerData) => (mk as { owner?: string }).owner === TS_OWNER && !shouldDrop(mk));
+        const keptOthers = all.filter((mk: editor.IMarkerData) => (mk as { owner?: string }).owner !== TS_OWNER);
 
         // Replace TS markers with the filtered list
         monaco.editor.setModelMarkers(m, TS_OWNER, keptTs);

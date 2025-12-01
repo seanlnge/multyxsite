@@ -11,8 +11,7 @@ import {
 import { games, deployments, workspaces, creators, notifications } from "~/server/db/schema";
 import { aws } from "~/server/aws";
 import type { DeploymentConfiguration } from "~/server/aws";
-import { GetRunningGameData, UpdateRunningGame } from "~/server/aws/redis";
-import { v4 as uuidv4 } from 'uuid';
+import { GetRunningGameData } from "~/server/aws/redis";
 import type { Workspace } from "~/server/db/schema";
 
 export const deployRouter = createTRPCRouter({
@@ -87,7 +86,7 @@ export const deployRouter = createTRPCRouter({
                 terminationMinutes: input.terminationMinutes ?? previousDeployment?.terminationMinutes ?? 10,
                 maxPlayers: input.maxPlayers ?? previousDeployment?.maxPlayers ?? 100,
                 forceSignIn: input.forceSignIn ?? previousDeployment?.forceSignIn ?? false,
-                version: uuidv4()
+                version: crypto.randomUUID()
             };
 
             if(previousDeployment) {
@@ -141,7 +140,7 @@ export const deployRouter = createTRPCRouter({
                 message: "Please wait for current deployment to stop before redeploying"
             });
 
-            const version = uuidv4();
+            const version = crypto.randomUUID();
             await ctx.db.update(deployments).set({ version: version }).where(eq(deployments.gameId, input.gameId));
 
             // Get game code

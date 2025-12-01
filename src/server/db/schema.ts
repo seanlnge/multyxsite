@@ -160,7 +160,7 @@ export const ideTypes = pgEnum("ide_type", ["multyx"]);
 export const workspaces = createTable("workspace", {
     gameId: integer("game_id").references(() => games.id).notNull().primaryKey(),
     createdById: varchar("created_by", { length: 256 }).notNull().references(() => creators.id),
-    template: templateTypes("template").notNull().default("empty"),
+    template: templateTypes("template").default("empty"),
     ide: ideTypes("ide").notNull(),
     codes: jsonb("codes").notNull().$type<string[]>().default([]),
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull()
