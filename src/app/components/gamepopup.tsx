@@ -230,23 +230,6 @@ export function OwnerGamePopup({ game }: { game: Game }) {
         void refetchImageUrl();
     }, [isImageUploadOpen, refetchImageUrl]);
 
-    // Wait for the game to be stopped, failed, or undeployed before redeploying
-    const [redeploying, setRedeploying] = useState(false);
-    useEffect(() => {
-        if(!redeploying) return;
-        if(status != "stopped" && status != "failed" && status != "undeployed") return;
-
-        setRedeploying(false);
-        void deployMutation.mutateAsync({ gameId: game.id }).then(() => {
-            toast({
-                title: "Success!",
-                description: "Your game is being deployed",
-                duration: 3000,
-                className: "bg-green-300",
-            });
-        });
-    }, [deployMutation, game.id, status, toast, redeploying]);
-
     return <Dialog>
         <DialogTrigger asChild>
             <div className="relative bg-[url(/gradient_purple.png)] bg-cover bg-center aspect-square shadow-xl hover:shadow-2xl hover:shadow-m-accent/20 dark:shadow-m-white/10 dark:hover:shadow-m-white/20 transition-all duration-300 hover:cursor-pointer flex flex-col overflow-hidden group roudned-lg">
@@ -350,7 +333,7 @@ export function OwnerGamePopup({ game }: { game: Game }) {
                                             )}
                                         </DropdownMenuItem>
                                         { status === "running" && (
-                                            <DropdownMenuItem className="cursor-pointer hover:bg-m-primary-ultralight/50 focus:bg-m-primary-ultralight/50" onClick={() => setRedeploying(true)}>
+                                            <DropdownMenuItem className="cursor-pointer hover:bg-m-primary-ultralight/50 focus:bg-m-primary-ultralight/50" onClick={() => deployMutation.mutate({ gameId: game.id })}>
                                                 <RefreshCw className="h-4 w-4 mr-2" />
                                                 Redeploy
                                             </DropdownMenuItem>
@@ -406,14 +389,6 @@ export function OwnerGamePopup({ game }: { game: Game }) {
                         <div className="space-y-2 p-3 rounded-lg bg-m-primary-ultralight/5 dark:bg-m-white/5">
                             <h3 className="font-medium text-sm uppercase tracking-wider text-slate-800 mb-3">Deployment Specs</h3>
                             <div className="grid grid-cols-2 gap-4 text-sm">
-                                <div>
-                                    <p className="text-slate-800 text-xs uppercase tracking-wider">vCPUs</p>
-                                    <p className="font-medium">{deployment.vcpu} vCPU{deployment.vcpu == "1" ? "" : "s"}</p>
-                                </div>
-                                <div>
-                                    <p className="text-slate-800 text-xs uppercase tracking-wider">Memory</p>
-                                    <p className="font-medium">{deployment.gbram} GB{deployment.gbram == "1" ? "" : "s"}</p>
-                                </div>
                                 <div>
                                     <p className="text-slate-800 text-xs uppercase tracking-wider">Termination</p>
                                     <p className="font-medium">{deployment.terminationMinutes == 0 ? "Always On" : deployment.terminationMinutes + " min inactivity"}</p>

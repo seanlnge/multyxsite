@@ -26,7 +26,10 @@ export type DeploymentCache = {
     maxPlayers: number,
     terminationMinutes: number,
     forceSignIn: boolean,
-    tokensUsed: number
+    tokensUsed: number,
+    ip: string,
+    port: number,
+    arn: string
 };
 
 export async function GetRunningGameData(gameId: number) {
@@ -48,6 +51,7 @@ export async function GetRunningGameData(gameId: number) {
         terminationMinutes: parseInt(gameAsString.terminationMinutes ?? "0"),
         tokensUsed: parseFloat(gameAsString.tokensUsed ?? "0"),
         ip: gameAsString.ip ?? "",
+        port: parseInt(gameAsString.port ?? "0"),
         arn: gameAsString.arn ?? ""
     };    
 }

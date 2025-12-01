@@ -3,6 +3,16 @@ import { env } from "~/env";
 import type { DeploymentConfiguration } from ".";
 import { GetRunningGameData, client, ConnectRedis } from "./redis";
 import type { Workspace } from "../db/schema";
+import type { WorkspaceNode } from "../workspace/nodes";
+
+type DeployFlowInput = DeploymentConfiguration & {
+    nodes: WorkspaceNode[];
+    codes: string[];
+    undeployFirst?: boolean;
+    undeployArn?: string;
+    vCPU: number;
+    gbRAM: number;
+};
 
 const stepFunctionClient = new SFNClient({
     region: "us-east-2",
@@ -28,19 +38,22 @@ async function DeleteExecutionArn(gameId: number) {
 }
 
 export async function StartDeployFlow(config: DeploymentConfiguration, workspace: Workspace) {
-    const gameData = await GetRunningGameData(config.gameId);
-    if(gameData) await StartUndeployFlow(config.gameId, true, "Restarting game with new deployment");
-
-    const sfnInput = {
+    const sfnInput: DeployFlowInput = {
         gameId: config.gameId,
-        vCPU: config.vCPU,
-        gbRAM: config.gbRAM,
+        vCPU: 128,
+        gbRAM: 256,
         terminationMinutes: config.terminationMinutes,
         maxPlayers: config.maxPlayers,
         forceSignIn: config.forceSignIn,
         version: config.version,
-        nodes: workspace.nodes,
+        nodes: workspace.nodes ?? [],
         codes: workspace.codes,
+    };
+    
+    const gameData = await GetRunningGameData(config.gameId);
+    if(gameData) {
+        sfnInput.undeployFirst = true;
+        sfnInput.undeployArn = gameData.arn;
     };
 
     const exec = await stepFunctionClient.send(new StartExecutionCommand({

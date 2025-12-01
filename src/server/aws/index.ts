@@ -3,12 +3,9 @@ import * as sfn from "./sfn";
 import * as redis from "./redis";
 import * as lambda from './lambda';
 import * as cloudwatch from './cloudwatch';
-import type { VCPUOptions } from "../db/schema";
 
 export type DeploymentConfiguration = {
     gameId: number;
-    vCPU: typeof VCPUOptions[number];
-    gbRAM: string;
     terminationMinutes: number;
     maxPlayers: number;
     forceSignIn: boolean;

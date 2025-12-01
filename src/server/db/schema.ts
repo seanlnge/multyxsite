@@ -178,15 +178,11 @@ export const workspaceNodes = createTable("workspace_node", {
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull(),
 });
 
-export const deploymentVCPU = pgEnum("vcpu", ["0.125", "0.25", "0.5", "1", "2"]);
-
 export const deployments = createTable("deployment", {
     gameId: integer("game_id").references(() => games.id).primaryKey(),
     createdById: varchar("created_by", { length: 256 }).notNull().references(() => creators.id),
     createdAt: timestamp("created_at", { withTimezone: true }).default(sql`CURRENT_TIMESTAMP`).notNull(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull(),
-    vCPU: deploymentVCPU("vcpu").notNull(),
-    gbRAM: varchar("gbram", { length: 16 }).notNull(),
     terminationMinutes: integer("termination_minutes").notNull(),
     maxPlayers: integer("max_players").notNull(),
     forceSignIn: boolean("force_sign_in").notNull(),
@@ -282,6 +278,5 @@ export type Game = Merge<typeof games.$inferSelect & { deployment?: Deployment, 
 export type Workspace = Merge<typeof workspaces.$inferSelect & { game?: Game, nodes?: WorkspaceNode[] }>;
 export type NodeFlow = Record<string, string[]>;
 export type Deployment = Merge<typeof deployments.$inferSelect & { game?: Game }>;
-export const VCPUOptions = deploymentVCPU.enumValues;
 export type CheckoutSession = typeof checkoutSessions.$inferSelect;
 export const CheckoutStatusOptions = checkoutStatus.enumValues;
