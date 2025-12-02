@@ -4,7 +4,7 @@ frontend:
     preBuild:
       commands:
         # Install dependencies
-        - npm ci --cache .npm --prefer-offline --include=dev
+        - npm ci --cache .npm --prefer-offline
     build:
       commands:
         # Normalize CRLF
