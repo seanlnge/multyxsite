@@ -17,7 +17,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "~/app/components/ui/ta
 import { Badge } from "~/app/components/ui/badge";
 
 import { type Deployment, type Game } from "~/server/db/schema";
-import { type DeploymentCache } from "~/server/aws/redis";
+import type { ClientDeploymentCache } from "~/app/game/types";
 import { CalculateTokensPerHour, UnixToHourString } from "~/lib/utils";
 
 // Merged deployment type that combines savedDeployment and currentDeployment
@@ -142,7 +142,7 @@ const settingsReducer = (state: SettingsState, action: SettingsAction): Settings
     }
 };
 
-export function Settings({ game, savedDeployment, currentDeployment }: { game: Game, savedDeployment: Deployment | null, currentDeployment: DeploymentCache | null }) {
+export function Settings({ game, savedDeployment, currentDeployment }: { game: Game, savedDeployment: Deployment | null, currentDeployment: ClientDeploymentCache | null }) {
     const { toast } = useToast();
     const router = useRouter();
     const { data: status } = api.game.getStatus.useQuery({ gameId: game.id }, { refetchInterval: 1000 });
@@ -189,8 +189,6 @@ export function Settings({ game, savedDeployment, currentDeployment }: { game: G
 
         await updateDeployment.mutateAsync({
             gameId: game.id,
-            vCPU: savedDeployment.vCPU,
-            gbRAM: savedDeployment.gbRAM,
             terminationMinutes: state.hasTermination ? state.terminationMinutes : 0,
             maxPlayers: state.hasMaxPlayers ? state.maxPlayers : 0,
             forceSignIn: state.forceSignIn,
@@ -292,8 +290,6 @@ export function Settings({ game, savedDeployment, currentDeployment }: { game: G
     const deployment: MergedDeployment = { ...currentDeployment };
     if (savedDeployment) {
         // Merge savedDeployment properties into deployment
-        if (savedDeployment.vCPU) deployment.vcpu = savedDeployment.vCPU;
-        if (savedDeployment.gbRAM) deployment.gbram = savedDeployment.gbRAM;
         if (savedDeployment.terminationMinutes !== undefined) deployment.terminationMinutes = savedDeployment.terminationMinutes;
         if (savedDeployment.maxPlayers !== undefined) deployment.maxPlayers = savedDeployment.maxPlayers;
         if (savedDeployment.forceSignIn !== undefined) deployment.forceSignIn = savedDeployment.forceSignIn;
@@ -357,16 +353,6 @@ export function Settings({ game, savedDeployment, currentDeployment }: { game: G
                         </div>
                         
                         <div className="flex flex-col gap-2">
-                            <div className="flex justify-between items-center">
-                                <span className="text-sm">vCPUs</span>
-                                <span className="font-mono">{deployment?.vcpu ?? "-"}</span>
-                            </div>
-
-                            <div className="flex justify-between items-center">
-                                <span className="text-sm">Memory (RAM)</span>
-                                <span className="font-mono">{deployment?.gbram ?? "-"} GB</span>
-                            </div>
-
                             <div className="flex justify-between items-center">
                                 <span className="text-sm">Max Players</span>
                                 <span className="font-mono">{deployment?.maxPlayers ?? "∞"}</span>

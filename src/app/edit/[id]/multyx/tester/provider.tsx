@@ -42,10 +42,10 @@ type TesterContextType = {
     clientHistoryIndices: Map<string, number>;
     
     // Refs
-    serverIframeRef: RefObject<HTMLIFrameElement>;
+    serverIframeRef: RefObject<HTMLIFrameElement | null>;
     clientIframeRefs: RefObject<Map<string, HTMLIFrameElement>>;
     clientWindowMap: RefObject<Map<Window, string>>;
-    consoleScrollAreaRef: RefObject<HTMLDivElement>;
+    consoleScrollAreaRef: RefObject<HTMLDivElement | null>;
     clientConsoleScrollAreaRefs: RefObject<Map<string, HTMLDivElement>>;
     
     // Methods

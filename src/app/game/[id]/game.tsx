@@ -14,7 +14,9 @@ import { api } from "~/trpc/react";
 import { useState } from "react";
 import Image from "next/image";
 
-export function GamePage({ game, owner, deployment }: { game: Game, owner: boolean, deployment: DeploymentCache | null }) {
+type ClientDeploymentCache = Omit<DeploymentCache, "ip" | "arn">;
+
+export function GamePage({ game, owner, deployment }: { game: Game, owner: boolean, deployment: ClientDeploymentCache | null }) {
     const router = useRouter();
     const { data: imageUrl } = api.game.getPresignedImageGetUrl.useQuery({ gameId: game.id });
     const [showFullDescription, setShowFullDescription] = useState(false);
@@ -73,21 +75,6 @@ export function GamePage({ game, owner, deployment }: { game: Game, owner: boole
                                 </Button>
                             </div>
                         </div>
-                    </div>
-
-                    <div className="p-4 flex flex-wrap gap-4 items-center justify-end text-m-white text-sm">
-                        {deployment && (
-                            <div className="flex gap-4">
-                                <div className="flex items-center gap-2">
-                                    <Cpu className="size-4" />
-                                    <span>{deployment.vcpu} vCPUs</span>
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <MemoryStick className="size-4" />
-                                    <span>{deployment.gbram} GB RAM</span>
-                                </div>
-                            </div>
-                        )}
                     </div>
                 </div>
             </div>

@@ -16,7 +16,7 @@ const AlertDialogTrigger = React.forwardRef<
   const wrappedChildren = React.isValidElement(children) && suppressHydrationWarning && props.asChild
     ? React.cloneElement(children as React.ReactElement, { 
         suppressHydrationWarning: true,
-        ...(children as React.ReactElement).props 
+        ...(children as React.ReactElement).props as React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Trigger>
       } as React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Trigger>)
     : children
 
