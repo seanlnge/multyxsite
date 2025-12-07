@@ -4,7 +4,7 @@ import { Editor } from "@monaco-editor/react";
 import type { Monaco } from "@monaco-editor/react";
 import type { Uri, editor } from "monaco-editor";
 import nightOwl from "../../nightowl.json";
-import { useEffect, useState, useRef, useMemo, useCallback } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import { Button } from "~/app/components/ui/button";
 import { PlusIcon, SettingsIcon } from "lucide-react";
@@ -249,6 +249,20 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
         setAddNodesDialogOpen(true);
     });
 
+    // Stop other global key listeners (e.g., preview/tester listeners) from swallowing spaces
+    useEffect(() => {
+        const handleSpace = (event: KeyboardEvent) => {
+            if (event.code !== "Space" && event.key !== " ") return;
+            if (!editorRef.current) return;
+            if (!editorRef.current.hasTextFocus?.()) return;
+            event.stopPropagation();
+        };
+
+        // Capture phase so we block downstream listeners that might call preventDefault
+        document.addEventListener("keydown", handleSpace, true);
+        return () => document.removeEventListener("keydown", handleSpace, true);
+    }, []);
+
     // Helper function to get the current code, handling both direct lookup and currentNode lookup
     const getCurrentCode = useCallback((): WorkspaceCode | null => {
         // If selectedCodeUuid is provided, try to get it directly from state.codes first
@@ -338,23 +352,23 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
     }, [state.nodes, state.currentNode, params, selectedCodeUuid, state.codes, frontend, getCurrentCode]);
 
     // Create a dependency that captures schema content of all scoped nodes
-    const scopedNodeSchemas = useMemo(() => {
-        const schemas: string[] = [];
-        
-        for (const item of scopeItems) {
-            if (!item.uuid) continue;
+    const scopedNodeSchemas = scopeItems
+        .map(item => {
+            if (!item.uuid) return "";
             const node = state.nodes[item.uuid];
-            if (!node) continue;
-            
+            if (!node) return "";
+
             if (node.nodeType === "team" && "schema" in node.node) {
-                schemas.push(node.node.schema ?? "");
-            } else if (node.nodeType === "client" && "schema" in node.node) {
-                schemas.push(node.node.schema ?? "");
+                return node.node.schema ?? "";
             }
-        }
-        
-        return schemas.join("|");
-    }, [scopeItems, state.nodes]);
+
+            if (node.nodeType === "client" && "schema" in node.node) {
+                return node.node.schema ?? "";
+            }
+
+            return "";
+        })
+        .join("|");
 
     // Rebuild the type definitions when the scope items or scoped node schemas change
     useEffect(() => {

@@ -1,9 +1,9 @@
 "use client";
 
 import { Button } from "~/app/components/ui/button";
-import { Trash2, Plus } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import type { WorkspaceNode } from "~/app/edit/[id]/multyx/reducer/types";
-import { useMemo } from "react";
+import { useMemo, useEffect } from "react";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -27,6 +27,7 @@ import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
 import NodeNameEditor from "~/app/components/editor/nodenameeditor";
 import SingleLineCodeEditor from "~/app/components/editor/SingleLineCodeEditor";
 import { getPreviousContextBlocks, getInitiatorForNode } from "../../graphview/workflow/workflowUtils";
+import { ACTION_PARAMETERS } from "../../nodes/nodeInfo";
 
 export default function ActionModal({ node }: { node: WorkspaceNode<"action"> }) {
     const { state, editor } = useEditor();
@@ -44,50 +45,46 @@ export default function ActionModal({ node }: { node: WorkspaceNode<"action"> })
         return getPreviousContextBlocks(node.nodeId, state.nodes, initiatorId);
     }, [node.nodeId, state.nodes]);
 
-    // Check if this action requires Client type checking
-    const requiresClientType = node.node.action.actionType === "addClient" || node.node.action.actionType === "removeClient";
+    const actionParams = ACTION_PARAMETERS[node.node.action.actionType];
 
-    const addArgument = () => {
-        const newArgument = {
-            name: "",
-            value: ""
-        };
-        
-        editor.updateNode(node.nodeId, {
-            node: {
-                action: {
-                    arguments: [...node.node.action.arguments, newArgument]
+    // Ensure context type matches the definition
+    useEffect(() => {
+        if (actionParams?.context && node.node.context?.type !== actionParams.context.type) {
+            // Update context type if it doesn't match
+             editor.updateNode<"action">(node.nodeId, {
+                node: {
+                    ...node.node,
+                    context: {
+                        name: node.node.context?.name || "result",
+                        type: actionParams.context.type
+                    }
                 }
-            }
-        } as Partial<WorkspaceNode<"action">>);
+            });
+        }
+    }, [actionParams, node.node.context?.type, node.node.context?.name, node.nodeId, editor, node.node]);
+
+
+    const getArgumentValue = (name: string) => {
+        return node.node.action.arguments?.find(a => a.name === name)?.value || "";
     };
 
-    const removeArgument = (index: number) => {
-        const newArguments = node.node.action.arguments.filter((_, i) => i !== index);
+    const setArgumentValue = (name: string, value: string) => {
+        const currentArgs = node.node.action.arguments || [];
+        const existingIndex = currentArgs.findIndex(a => a.name === name);
+        
+        let newArgs;
+        if (existingIndex >= 0) {
+            newArgs = [...currentArgs];
+            newArgs[existingIndex] = { name, value };
+        } else {
+            newArgs = [...currentArgs, { name, value }];
+        }
         
         editor.updateNode<"action">(node.nodeId, {
             node: {
                 action: {
-                    arguments: newArguments
+                    arguments: newArgs
                 }
-            }
-        });
-    };
-
-    const updateArgument = (index: number, field: "name" | "value", value: string) => {
-        const newArguments = [...node.node.action.arguments];
-        const arg = newArguments[index];
-        if (arg) {
-            newArguments[index] = { 
-                ...arg,
-                [field]: value 
-            };
-        }
-        editor.updateNode<"action">(node.nodeId, { 
-            node: { 
-                action: { 
-                    arguments: newArguments 
-                } 
             }
         });
     };
@@ -144,7 +141,7 @@ export default function ActionModal({ node }: { node: WorkspaceNode<"action"> })
 
             <div className="flex flex-col gap-4">
                 <div className="text-sm text-gray-600">
-                    An action node performs an operation on a basis node (Team, Display, Function, or Signal).
+                    {actionParams?.description || "An action node performs an operation on a basis node."}
                 </div>
 
                 <div className="flex flex-col gap-4">
@@ -197,102 +194,86 @@ export default function ActionModal({ node }: { node: WorkspaceNode<"action"> })
                     <div>
                         <div className="flex items-center justify-between mb-3">
                             <h3 className="text-lg font-semibold">Arguments</h3>
-                            <Button onClick={addArgument} size="sm">
-                                <Plus className="w-4 h-4 mr-2" />
-                                Add Argument
-                            </Button>
                         </div>
 
-                        {node.node.action.arguments.length === 0 ? (
+                        {!actionParams?.parameters || actionParams.parameters.length === 0 ? (
                             <div className="p-4 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg text-center">
                                 <p className="text-gray-500 text-sm">No Arguments</p>
                                 <p className="text-xs text-gray-400 mt-1">
-                                    This action does not have any parameters
+                                    This action does not require any parameters
                                 </p>
                             </div>
                         ) : (
                             <div className="space-y-3">
-                                {node.node.action.arguments.map((arg, index) => (
-                                    <div key={index} className="p-3 border rounded-lg bg-gray-50 dark:bg-gray-800 flex items-center justify-between">
-                                        <div className="grid grid-cols-2 gap-3 flex-1">
-                                            <div>
-                                                <label className="text-xs text-gray-600 mb-1 block">Name</label>
-                                                <Input
-                                                    value={arg.name}
-                                                    onChange={(e) => updateArgument(index, "name", e.target.value)}
-                                                    placeholder="Argument name"
-                                                />
+                                {actionParams.parameters.map((param) => (
+                                    <div key={param.name} className="p-3 border rounded-lg bg-gray-50 dark:bg-gray-800">
+                                        <div className="flex flex-col gap-2">
+                                            <div className="flex justify-between items-center">
+                                                <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                                                    {param.name}
+                                                    {param.description && (
+                                                        <span className="ml-2 text-xs font-normal text-gray-500">
+                                                            - {param.description}
+                                                        </span>
+                                                    )}
+                                                </label>
+                                                <span className="text-xs px-2 py-0.5 rounded bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300 font-mono">
+                                                    {param.type}
+                                                </span>
                                             </div>
                                             
-                                            <div>
-                                                <label className="text-xs text-gray-600 mb-1 block">Value</label>
-                                                {requiresClientType ? (
-                                                    <div className="border border-gray-300 dark:border-gray-700 rounded-md overflow-hidden">
-                                                        <SingleLineCodeEditor
-                                                            value={arg.value}
-                                                            language="ts"
-                                                            onChange={(value) => updateArgument(index, "value", value)}
-                                                            allowedNodeIds={Object.keys(state.nodes)}
-                                                            nodesMap={state.nodes}
-                                                            contextBlocks={contextBlocks}
-                                                            expressionType="Client | Client[]"
-                                                        />
-                                                    </div>
-                                                ) : (
-                                                    <Input
-                                                        value={arg.value}
-                                                        onChange={(e) => updateArgument(index, "value", e.target.value)}
-                                                        placeholder="Argument value"
-                                                    />
-                                                )}
+                                            <div className="border border-gray-300 dark:border-gray-700 rounded-md overflow-hidden">
+                                                <SingleLineCodeEditor
+                                                    value={getArgumentValue(param.name)}
+                                                    language="ts"
+                                                    onChange={(value) => setArgumentValue(param.name, value)}
+                                                    allowedNodeIds={Object.keys(state.nodes)}
+                                                    nodesMap={state.nodes}
+                                                    contextBlocks={contextBlocks}
+                                                    expressionType={param.type}
+                                                />
                                             </div>
                                         </div>
-                                        <Button
-                                            variant="ghost"
-                                            size="icon"
-                                            className="ml-2 hover:bg-red-500/10"
-                                            onClick={() => removeArgument(index)}
-                                        >
-                                            <Trash2 className="w-4 h-4 text-red-500" />
-                                        </Button>
                                     </div>
                                 ))}
                             </div>
                         )}
                     </div>
 
-                    {node.node.context && (
+                    {actionParams?.context && (
                         <div>
                             <label className="text-sm font-medium mb-2 block">Context Block</label>
-                            <div className="grid grid-cols-2 gap-3">
-                                <div>
-                                    <label className="text-xs text-gray-600 mb-1 block">Context Name</label>
-                                    <Input
-                                        defaultValue={node.node.context.name}
-                                        onBlur={(e) => editor.updateNode<"action">(node.nodeId, {
-                                            node: {
-                                                ...node.node,
-                                                context: {
-                                                    name: e.target.value,
-                                                    type: node.node.context?.type ?? "any"
-                                                }
-                                            }
-                                        })}
-                                        placeholder="result"
-                                    />
+                            <div className="p-4 border rounded-lg bg-gray-50 dark:bg-gray-800 space-y-3">
+                                <div className="text-sm text-gray-600 mb-2">
+                                    {actionParams.context.description}
                                 </div>
-                                <div>
-                                    <label className="text-xs text-gray-600 mb-1 block">Context Type</label>
-                                    <Input
-                                        value={node.node.context.type}
-                                        disabled
-                                        className="bg-gray-100 dark:bg-gray-800 cursor-not-allowed"
-                                    />
+                                <div className="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label className="text-xs text-gray-600 mb-1 block">Context Name</label>
+                                        <Input
+                                            defaultValue={node.node.context?.name || "result"}
+                                            onBlur={(e) => editor.updateNode<"action">(node.nodeId, {
+                                                node: {
+                                                    ...node.node,
+                                                    context: {
+                                                        name: e.target.value,
+                                                        type: actionParams.context?.type || "any"
+                                                    }
+                                                }
+                                            })}
+                                            placeholder="result"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="text-xs text-gray-600 mb-1 block">Context Type</label>
+                                        <Input
+                                            value={actionParams.context.type}
+                                            disabled
+                                            className="bg-gray-100 dark:bg-gray-800 cursor-not-allowed"
+                                        />
+                                    </div>
                                 </div>
                             </div>
-                            <p className="text-xs text-gray-500 mt-1">
-                                Data returned by the action (type is determined by the action)
-                            </p>
                         </div>
                     )}
 
@@ -301,4 +282,3 @@ export default function ActionModal({ node }: { node: WorkspaceNode<"action"> })
         </div>
     );
 }
-

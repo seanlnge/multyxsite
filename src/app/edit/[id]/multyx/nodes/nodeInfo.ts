@@ -348,6 +348,63 @@ export const ACTIONS_BY_TYPE: Partial<Record<WorkspaceNodeType, string[]>> = {
     signal: ["sendTo"],
 };
 
+export interface ActionParameterInfo {
+    parameters: {
+        name: string;
+        type: string;
+        description: string;
+    }[];
+    context?: {
+        type: string;
+        description: string;
+    };
+    description: string;
+}
+
+export const ACTION_PARAMETERS: Record<string, ActionParameterInfo> = {
+    addClient: {
+        parameters: [
+            { name: "client", type: "Client", description: "The client to add to the team" }
+        ],
+        description: "Add a client to the team"
+    },
+    removeClient: {
+        parameters: [
+            { name: "client", type: "Client", description: "The client to remove from the team" }
+        ],
+        description: "Remove a client from the team"
+    },
+    getClient: {
+        parameters: [
+            { name: "clientId", type: "string", description: "The ID of the client to retrieve" }
+        ],
+        context: {
+            type: "Client",
+            description: "The retrieved client object"
+        },
+        description: "Get a client from the team by ID"
+    },
+    addPublic: {
+        parameters: [
+            { name: "item", type: "MultyxItem", description: "The item to make public" }
+        ],
+        description: "Make a client item public to other team members"
+    },
+    removePublic: {
+        parameters: [
+            { name: "item", type: "MultyxItem", description: "The item to make private" }
+        ],
+        description: "Make a client item private"
+    },
+    sendTo: {
+        parameters: [
+            { name: "value", type: "any", description: "The signal data to send" },
+            { name: "targets", type: "Client | Client[]", description: "The target client(s) to send the signal to (optional)" }
+        ],
+        description: "Send a signal to specific clients"
+    }
+};
+
 // Helper functions to get node info
 export function getNodeInfo(nodeType: WorkspaceNodeType): NodeInfo {
     return NODE_INFO[nodeType];
@@ -395,4 +452,3 @@ export const BASIS_NODE_TYPES_FOR_CREATE: ("team" | "display" | "function" | "si
     "function",
     "signal"
 ];
-

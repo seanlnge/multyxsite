@@ -15,6 +15,7 @@ import { TRPCClientError } from "@trpc/client";
 import { getTableColumns } from "drizzle-orm";
 import { GenerateTemplate, TemplateNames } from "~/server/workspace/templates";
 import { CheckDeployFlowStatus } from "~/server/aws/sfn";
+import { GetRunningGameData } from "~/server/aws/redis";
 
 export const gameRouter = createTRPCRouter({
     get: publicProcedure
@@ -129,6 +130,14 @@ export const gameRouter = createTRPCRouter({
                     return "failed";
                 }
                 return "stopping";
+            }
+
+            if(status[0]?.status == "running") {
+                const gameData = await GetRunningGameData(input.gameId);
+                if(!gameData) {
+                    await ctx.db.update(games).set({ status: "stopped" }).where(eq(games.id, input.gameId));
+                    return "stopped";
+                }
             }
 
             return status[0]?.status;
