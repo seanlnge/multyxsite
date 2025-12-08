@@ -23,7 +23,6 @@ import OrphanedNodeCreator from "./components/orphanednodecreator";
 import BasisNodeCreator from "./components/basisnodecreator";
 import { NODE_INFO } from "./nodes/nodeInfo";
 import { Separator } from "~/app/components/ui/separator";
-import GameTester from "./tester/gametester";
 import ControlPanel from "./controlpanel";
 import { useTutorialContext } from "./tutorial/provider";
 
@@ -283,7 +282,7 @@ export function MainEditor() {
                     </div>
                     <div className="h-full flex flex-col bg-m-primary/50 w-full overflow-hidden">
                         {/* Node Info Bar - Above content */}
-                        {state.currentNode && state.activeComponentId !== "tester" && (
+                        {state.currentNode && (
                             <div className="w-full px-4 py-2 bg-gradient-to-r from-m-primary/40 to-m-primary/60 dark:from-m-primary-black/40 dark:to-m-primary-black/60 border-b border-purple-200/50 dark:border-purple-900/50 flex items-center justify-between">
                                 <div className="flex items-center gap-3">
                                     <div 
@@ -351,14 +350,7 @@ export function MainEditor() {
                         )}
                         
                         <div id="modal-panel" className="flex-1 min-h-0 bg-m-white dark:bg-slate-900 overflow-hidden">
-                            {/* Always render GameTester but it will be hidden when not active */}
-                            <GameTester />
-                            
                             {(() => {
-                                // Don't show other content when tester is active
-                                if (state.activeComponentId === "tester") {
-                                    return null;
-                                }
                                 // Check if activeComponentId is a code uuid
                                 if (state.activeComponentId && state.codes[state.activeComponentId]) {
                                     const code = state.codes[state.activeComponentId];
@@ -394,8 +386,7 @@ export function MainEditor() {
                         </div>
 
                         {/* Bottom Viewer - Display Actions or Basis Nodes */}
-                        {state.activeComponentId !== "tester" && (
-                            <div className="flex-shrink-0 border-t border-m-primary-light/50 bg-m-primary/50">
+                        <div className="flex-shrink-0 border-t border-m-primary-light/50 bg-m-primary/50">
                                 <div className="flex items-center gap-2 p-2">
                                     {(() => {
                                         // Determine active tab type
@@ -533,7 +524,6 @@ export function MainEditor() {
                                     })()}
                                 </div>
                             </div>
-                        )}
                     </div>
                 </ResizablePanel>
             </ResizablePanelGroup>

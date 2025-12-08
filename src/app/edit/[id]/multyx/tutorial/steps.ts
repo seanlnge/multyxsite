@@ -509,52 +509,23 @@ export const tutorialSteps: TutorialStep[] = [
         disableActiveInteraction: true,
     },
     {
-        element: "#view-tester-button",
-        wait: true,
-        clickElement: "#view-tester-button",
-        popover: {
-            title: "Test The Game",
-            description: "Click the View Tester button to open the tester.",
-            position: "left",
-            showButtons: ["previous"],
-        },
-    },
-    {
         element: "#run-game-button",
+        wait: true,
         clickElement: "#run-game-button",
         popover: {
-            title: "Run Game",
-            description: "Click the Run Game button to start the game.",
-            position: "left",
+            title: "Test The Game",
+            description: "Click the Run Game button in the footer to start testing your game.",
+            position: "top",
             showButtons: ["previous"],
         },
     },
     {
-        element: "#modal-panel",
+        element: "#client-display-viewer",
+        wait: true,
         popover: {
-            title: "Tester",
-            description: "This is the tester. It shows you the game's logs, errors, and runtime.",
-            position: "left",
-            showButtons: ["next"],
-        },
-        disableActiveInteraction: true,
-    },
-    {
-        element: "#client-view-button",
-        clickElement: "#client-view-button",
-        popover: {
-            title: "Client View",
-            description: "Click the Client View button to open the client view.",
-            position: "left",
-            showButtons: ["previous"],
-        },
-    },
-    {
-        element: "#graphview-panel",
-        popover: {
-            title: "Client View",
-            description: "This is the client view. This is where you can playtest your game.",
-            position: "right",
+            title: "Tester Panel",
+            description: "The footer panel shows your game tester with server console and client views.",
+            position: "top",
             showButtons: ["next"],
         },
         disableActiveInteraction: true,
@@ -564,7 +535,7 @@ export const tutorialSteps: TutorialStep[] = [
         popover: {
             title: "Try it out!",
             description: "Go ahead have fun! You built it! Click next whenever you're ready.",
-            position: "right",
+            position: "top",
             showButtons: ["previous", "next"],
         },
     },
@@ -573,8 +544,8 @@ export const tutorialSteps: TutorialStep[] = [
         clickElement: "#workflow-log-button",
         popover: {
             title: "Workflow Log",
-            description: "Click the workflow log button.",
-            position: "left",
+            description: "Click the workflow log button to see execution details.",
+            position: "top",
             showButtons: ["previous"],
         },
     },
@@ -584,7 +555,7 @@ export const tutorialSteps: TutorialStep[] = [
         popover: {
             title: "Workflow Log",
             description: "This is the workflow log. It shows you what workflows have been executed.",
-            position: "left",
+            position: "top",
             showButtons: ["previous", "next"],
         },
         disableActiveInteraction: true,
@@ -595,7 +566,7 @@ export const tutorialSteps: TutorialStep[] = [
         popover: {
             title: "Workflow Initiator",
             description: "Click the workflow initiator to view the workflow nodes.",
-            position: "left",
+            position: "top",
             showButtons: ["previous"],
         },
     },
@@ -605,7 +576,7 @@ export const tutorialSteps: TutorialStep[] = [
         popover: {
             title: "Workflow Nodes",
             description: "This is a list of each workflow node executed because of the initiator.",
-            position: "left",
+            position: "top",
             showButtons: ["next"],
         },
         disableActiveInteraction: true,
