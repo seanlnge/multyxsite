@@ -33,7 +33,6 @@ type TesterContextType = {
     historyIndex: number;
     selectedTriggerId: string | null;
     displayedNodeCount: number;
-    clientDisplayOpen: boolean;
     runtimeErrors: RuntimeError[];
     clientConsoleMessages: ClientConsoleMessages;
     clientConsoleOpen: ClientConsoleOpen;
@@ -63,7 +62,6 @@ type TesterContextType = {
     handleConsoleSubmit: (value: string, isRunning: boolean) => void;
     handleArrowUp: () => void;
     handleArrowDown: () => void;
-    setClientDisplayOpen: (open: boolean) => void;
     addRuntimeError: (error: RuntimeError) => void;
     clearRuntimeErrors: () => void;
     refreshClient: (clientId: string, frontendCode: string) => void;
@@ -96,7 +94,6 @@ export function TesterProvider({ children }: { children: ReactNode }) {
     const [historyIndex, setHistoryIndex] = useState<number>(-1);
     const [selectedTriggerId, setSelectedTriggerId] = useState<string | null>(null);
     const [displayedNodeCount, setDisplayedNodeCount] = useState<number>(100);
-    const [clientDisplayOpen, setClientDisplayOpen] = useState<boolean>(false);
     const [runtimeErrors, setRuntimeErrors] = useState<RuntimeError[]>([]);
     const [clientConsoleMessages, setClientConsoleMessages] = useState<ClientConsoleMessages>(new Map());
     const [clientConsoleOpen, setClientConsoleOpen] = useState<ClientConsoleOpen>(new Map());
@@ -673,7 +670,6 @@ export function TesterProvider({ children }: { children: ReactNode }) {
         historyIndex,
         selectedTriggerId,
         displayedNodeCount,
-        clientDisplayOpen,
         runtimeErrors,
         clientConsoleMessages,
         clientConsoleOpen,
@@ -703,7 +699,6 @@ export function TesterProvider({ children }: { children: ReactNode }) {
         handleConsoleSubmit,
         handleArrowUp,
         handleArrowDown,
-        setClientDisplayOpen,
         addRuntimeError,
         clearRuntimeErrors,
         refreshClient,

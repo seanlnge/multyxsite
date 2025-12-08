@@ -15,7 +15,7 @@ import {
 } from "~/app/components/ui/dropdown-menu";
 import compile from "./compiler/index";
 
-export default function ClientDisplay() {
+export default function ClientDisplayContent() {
     const tester = useTester();
     const { state } = useEditor();
     const containerRef = useRef<HTMLDivElement>(null);
@@ -138,7 +138,7 @@ export default function ClientDisplay() {
     }, [gridCols]);
 
     return (
-        <div id="client-display-viewer" ref={containerRef} className={`h-[calc(100%-40px)] w-full bg-slate-100 dark:bg-slate-900 flex flex-col ${tester.clientDisplayOpen ? '' : 'hidden'}`}>
+        <div id="client-display-viewer" ref={containerRef} className="h-full w-full bg-slate-100 dark:bg-slate-900 flex flex-col">
             {/* Control Panel */}
             <div className="flex items-center justify-between px-4 py-2 bg-slate-200 dark:bg-slate-800 border-b border-slate-300 dark:border-slate-700">
                 <div className="flex gap-2">
