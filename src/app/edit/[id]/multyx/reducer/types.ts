@@ -10,6 +10,8 @@ import type { Workspace as WorkspaceModel } from "~/server/db/schema";
 
 export * from "~/server/workspace/nodes";
 
+export type NodeTabType = "events" | "control" | "loops" | "other" | "objects";
+
 export type WorkspaceTriggerCondition = {
     uuid: string;
     state: string;
@@ -100,6 +102,7 @@ export type EditorState = {
     tabs: Record<string, Tab>; // tabId to Tab
     activeTab: string; // the active tab ID
     pinnedTabIds: string[]; // list of tabIds that are pinned
+    activeNodeTab: NodeTabType; // the active node palette tab
 
     modalOpen: boolean; // true if the modal overlay is open
 
@@ -171,6 +174,7 @@ export type EditorStateAPI = {
     
     // Tab actions
     setActiveTab: (tabId: string) => void;
+    setActiveNodeTab: (tab: NodeTabType) => void;
     pinTab: (tabId: string) => void;
     unpinTab: (tabId: string) => void;
     togglePinTab: (tabId: string) => void;
@@ -223,6 +227,7 @@ export type EditorAction =
     | { type: "setCamera"; payload: { x: number; y: number; zoom: number } }
 
     | { type: "setActiveTab"; payload: string }
+    | { type: "setActiveNodeTab"; payload: NodeTabType }
     | { type: "pinTab"; payload: string }
     | { type: "unpinTab"; payload: string }
     | { type: "togglePinTab"; payload: string }

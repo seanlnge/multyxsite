@@ -1,13 +1,13 @@
-import { 
-    Braces, 
+import {
+    Braces,
     Timer,
-    SquareFunction, 
-    Monitor, 
-    Users, 
-    Database, 
-    Zap, 
-    Radio, 
-    Repeat, 
+    SquareFunction,
+    Monitor,
+    Users,
+    Database,
+    Zap,
+    Radio,
+    Repeat,
     Box,
     Dice5,
     DiamondMinus,
@@ -19,15 +19,21 @@ import {
     Gamepad2,
     SquareDashed,
     TextCursorInput,
-    ClipboardList
+    ClipboardList,
+    Shapes,
+    Sparkles,
+    SlidersHorizontal,
+    Repeat2,
+    MoreHorizontal,
 } from "lucide-react";
-import type { WorkflowNodeType, WorkspaceNodeType } from "../reducer/types";
+import type { WorkflowNodeType, WorkspaceNodeType, NodeTabType } from "../reducer/types";
 
 export interface NodeInfo {
     label: string;
     shortDescription: string;
     longDescription: string;
     icon: typeof SquareFunction;
+    nodeTab: NodeTabType;
     borderColor: string; // Tailwind class
     bgColor: string; // Tailwind class
     textColor: string; // Tailwind class
@@ -36,6 +42,39 @@ export interface NodeInfo {
     actions?: string[];
 }
 
+export const NODE_TABS: Record<NodeTabType, { label: string; color: string; textColor: string; icon: typeof SquareFunction }> = {
+    events: {
+        label: "Events",
+        color: "bg-fuchsia-500",
+        textColor: "text-fuchsia-50",
+        icon: Sparkles,
+    },
+    control: {
+        label: "Control",
+        color: "bg-sky-500",
+        textColor: "text-white",
+        icon: SlidersHorizontal,
+    },
+    loops: {
+        label: "Loops",
+        color: "bg-emerald-500",
+        textColor: "text-white",
+        icon: Repeat2,
+    },
+    other: {
+        label: "Other",
+        color: "bg-slate-500",
+        textColor: "text-white",
+        icon: MoreHorizontal,
+    },
+    objects: {
+        label: "Objects",
+        color: "bg-amber-500",
+        textColor: "text-white",
+        icon: Shapes,
+    },
+};
+
 export const NODE_INFO: Record<WorkspaceNodeType, NodeInfo> = {
     /* Basis Nodes */
     team: {
@@ -43,6 +82,7 @@ export const NODE_INFO: Record<WorkspaceNodeType, NodeInfo> = {
         shortDescription: "Group of clients",
         longDescription: "A team node represents a group of clients that can be managed together",
         icon: Users,
+        nodeTab: "objects",
         borderColor: "border-emerald-500",
         bgColor: "bg-emerald-500",
         textColor: "text-emerald-500",
@@ -55,6 +95,7 @@ export const NODE_INFO: Record<WorkspaceNodeType, NodeInfo> = {
         shortDescription: "Information to access later",
         longDescription: "A state node stores persistent data that can be accessed by functions",
         icon: Database,
+        nodeTab: "objects",
         borderColor: "border-orange-500",
         bgColor: "bg-orange-500",
         textColor: "text-orange-500",
@@ -66,6 +107,7 @@ export const NODE_INFO: Record<WorkspaceNodeType, NodeInfo> = {
         shortDescription: "Reusable code block",
         longDescription: "A function node defines executable code that can be called in workflows",
         icon: SquareFunction,
+        nodeTab: "objects",
         borderColor: "border-stone-500",
         bgColor: "bg-stone-500",
         textColor: "text-stone-500",
@@ -77,6 +119,7 @@ export const NODE_INFO: Record<WorkspaceNodeType, NodeInfo> = {
         shortDescription: "Client representation",
         longDescription: "A client node represents an individual user or client in the system",
         icon: Users,
+        nodeTab: "objects",
         borderColor: "border-cyan-500",
         bgColor: "bg-cyan-500",
         textColor: "text-cyan-500",
@@ -90,6 +133,7 @@ export const NODE_INFO: Record<WorkspaceNodeType, NodeInfo> = {
         shortDescription: "Custom communication to clients",
         longDescription: "A signal node enables communication between different parts of the system",
         icon: Zap,
+        nodeTab: "other",
         borderColor: "border-slate-400",
         bgColor: "bg-slate-400",
         textColor: "text-slate-400",
@@ -103,6 +147,7 @@ export const NODE_INFO: Record<WorkspaceNodeType, NodeInfo> = {
         shortDescription: "Start workflow when conditions met",
         longDescription: "A trigger node starts a workflow when certain conditions are met",
         icon: ListEnd,
+        nodeTab: "events",
         borderColor: "border-fuchsia-500",
         bgColor: "bg-fuchsia-500",
         textColor: "text-fuchsia-500",
@@ -114,6 +159,7 @@ export const NODE_INFO: Record<WorkspaceNodeType, NodeInfo> = {
         shortDescription: "Custom communication from clients",
         longDescription: "A receiver node starts a workflow when a signal is received",
         icon: Radio,
+        nodeTab: "events",
         borderColor: "border-red-500",
         bgColor: "bg-red-500",
         textColor: "text-red-500",
@@ -125,6 +171,7 @@ export const NODE_INFO: Record<WorkspaceNodeType, NodeInfo> = {
         shortDescription: "Execute a function",
         longDescription: "A call node executes a function and optionally stores its return value in context",
         icon: SquareFunction,
+        nodeTab: "other",
         borderColor: "border-green-500",
         bgColor: "bg-green-500",
         textColor: "text-green-500",
@@ -136,6 +183,7 @@ export const NODE_INFO: Record<WorkspaceNodeType, NodeInfo> = {
         shortDescription: "Continue workflow based on fastest function",
         longDescription: "A race node executes multiple branches concurrently and proceeds with the first one to complete",
         icon: Timer,
+        nodeTab: "other",
         borderColor: "border-orange-500",
         bgColor: "bg-orange-500",
         textColor: "text-orange-500",
@@ -147,6 +195,7 @@ export const NODE_INFO: Record<WorkspaceNodeType, NodeInfo> = {
         shortDescription: "Branch workflow based on condition",
         longDescription: "A switch node branches execution based on the value of an expression",
         icon: ArrowDown01,
+        nodeTab: "control",
         borderColor: "border-indigo-500",
         bgColor: "bg-indigo-500",
         textColor: "text-indigo-500",
@@ -158,6 +207,7 @@ export const NODE_INFO: Record<WorkspaceNodeType, NodeInfo> = {
         shortDescription: "Repeat workflow for items in alist",
         longDescription: "A loop node iterates over an iterable expression and executes a body for each element",
         icon: Repeat,
+        nodeTab: "loops",
         borderColor: "border-red-500",
         bgColor: "bg-red-500",
         textColor: "text-red-500",
@@ -169,6 +219,7 @@ export const NODE_INFO: Record<WorkspaceNodeType, NodeInfo> = {
         shortDescription: "Branch on a truthy expression",
         longDescription: "An if node conditionally executes a branch based on whether an expression is truthy",
         icon: DiamondMinus,
+        nodeTab: "control",
         borderColor: "border-purple-500",
         bgColor: "bg-purple-500",
         textColor: "text-purple-500",
@@ -180,6 +231,7 @@ export const NODE_INFO: Record<WorkspaceNodeType, NodeInfo> = {
         shortDescription: "Set the display",
         longDescription: "A director node sets which display should be shown to the user",
         icon: Monitor,
+        nodeTab: "other",
         borderColor: "border-amber-500",
         bgColor: "bg-amber-500",
         textColor: "text-amber-500",
@@ -191,6 +243,7 @@ export const NODE_INFO: Record<WorkspaceNodeType, NodeInfo> = {
         shortDescription: "Randomly select a branch",
         longDescription: "A random node randomly selects one of multiple branches to execute",
         icon: Dice5,
+        nodeTab: "other",
         borderColor: "border-teal-500",
         bgColor: "bg-teal-500",
         textColor: "text-teal-500",
@@ -202,6 +255,7 @@ export const NODE_INFO: Record<WorkspaceNodeType, NodeInfo> = {
         shortDescription: "Inline script code",
         longDescription: "A script node executes inline JavaScript/TypeScript code",
         icon: Braces,
+        nodeTab: "other",
         borderColor: "border-rose-400",
         bgColor: "bg-rose-400",
         textColor: "text-rose-400",
@@ -213,6 +267,7 @@ export const NODE_INFO: Record<WorkspaceNodeType, NodeInfo> = {
         shortDescription: "Perform an action",
         longDescription: "An action node performs an action on a basis node (e.g., add client to team)",
         icon: Box,
+        nodeTab: "other",
         borderColor: "border-emerald-500",
         bgColor: "bg-emerald-500",
         textColor: "text-emerald-500",
@@ -224,6 +279,7 @@ export const NODE_INFO: Record<WorkspaceNodeType, NodeInfo> = {
         shortDescription: "Race case branch",
         longDescription: "A race case represents one branch in a race node",
         icon: Timer,
+        nodeTab: "other",
         borderColor: "border-orange-500",
         bgColor: "bg-orange-500",
         textColor: "text-orange-500",
@@ -235,6 +291,7 @@ export const NODE_INFO: Record<WorkspaceNodeType, NodeInfo> = {
         shortDescription: "Switch case branch",
         longDescription: "A switch case represents one branch in a switch node",
         icon: ArrowDown01,
+        nodeTab: "other",
         borderColor: "border-indigo-500",
         bgColor: "bg-indigo-500",
         textColor: "text-indigo-500",
@@ -248,6 +305,7 @@ export const NODE_INFO: Record<WorkspaceNodeType, NodeInfo> = {
         shortDescription: "Display interface",
         longDescription: "A display node represents a UI interface that can be shown to users",
         icon: Monitor,
+        nodeTab: "objects",
         borderColor: "border-amber-500",
         bgColor: "bg-amber-500",
         textColor: "text-amber-500",
@@ -260,6 +318,7 @@ export const NODE_INFO: Record<WorkspaceNodeType, NodeInfo> = {
         shortDescription: "Interactive drawing surface",
         longDescription: "A canvas element provides an HTML5 canvas for custom rendering, animations, and interactive graphics. Perfect for games, data visualizations, and creative interactive experiences.",
         icon: Wallpaper,
+        nodeTab: "objects",
         borderColor: "border-violet-500",
         bgColor: "bg-violet-500",
         textColor: "text-violet-500",
@@ -271,6 +330,7 @@ export const NODE_INFO: Record<WorkspaceNodeType, NodeInfo> = {
         shortDescription: "Display text content",
         longDescription: "A text element displays static or dynamic text content with customizable styling. Use it for labels, headings, paragraphs, and any textual information in your interface.",
         icon: CaseSensitive,
+        nodeTab: "objects",
         borderColor: "border-sky-500",
         bgColor: "bg-sky-500",
         textColor: "text-sky-500",
@@ -282,6 +342,7 @@ export const NODE_INFO: Record<WorkspaceNodeType, NodeInfo> = {
         shortDescription: "Interactive button element",
         longDescription: "A button element that users can click to trigger actions and events. Buttons can execute workflows, update state, or perform any custom interaction defined in their action handlers.",
         icon: Gamepad2,
+        nodeTab: "objects",
         borderColor: "border-blue-500",
         bgColor: "bg-blue-500",
         textColor: "text-blue-500",
@@ -293,6 +354,7 @@ export const NODE_INFO: Record<WorkspaceNodeType, NodeInfo> = {
         shortDescription: "Display image content",
         longDescription: "An image element displays static or dynamic images from URLs or uploaded assets. Supports various image formats and can be styled with borders, scaling, and positioning options.",
         icon: Image,
+        nodeTab: "objects",
         borderColor: "border-pink-500",
         bgColor: "bg-pink-500",
         textColor: "text-pink-500",
@@ -304,6 +366,7 @@ export const NODE_INFO: Record<WorkspaceNodeType, NodeInfo> = {
         shortDescription: "Container for layout",
         longDescription: "A box element serves as a container for organizing and grouping other display elements. Use boxes to create layouts, apply backgrounds, borders, and control spacing between elements.",
         icon: SquareDashed,
+        nodeTab: "objects",
         borderColor: "border-lime-500",
         bgColor: "bg-lime-500",
         textColor: "text-lime-500",
@@ -315,6 +378,7 @@ export const NODE_INFO: Record<WorkspaceNodeType, NodeInfo> = {
         shortDescription: "Text input field",
         longDescription: "An input element allows users to enter text, numbers, or other data. Input values can be captured via actions and used in workflows to create interactive forms and data collection interfaces.",
         icon: TextCursorInput,
+        nodeTab: "objects",
         borderColor: "border-yellow-500",
         bgColor: "bg-yellow-500",
         textColor: "text-yellow-500",

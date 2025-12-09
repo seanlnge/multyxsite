@@ -5,7 +5,7 @@ import type {
     EditorAction, EditorState, EditorStateAPI,
     WorkspaceCode, WorkspaceNode, WorkspaceNodeType, Tab,
     BasisNodeType, WorkflowNodeType, DisplayNodeType,
-    WorkflowNodeConfig, ActionNodeConfig, RecursivePartial,
+    WorkflowNodeConfig, ActionNodeConfig, RecursivePartial, NodeTabType,
 } from "./types";
 
 import { addDeletion, createNodeHash, createCodeHash } from "./changes";
@@ -68,8 +68,8 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 Object.values(updatedNodes).forEach(node => {
                     if (node && "then" in node.node && (node.node as { then?: string }).then === caseNodeId) {
                         (node.node as { then?: string }).then = undefined;
-                    }
-                });
+                                }
+                            });
                     }
                     
                     // Delete the case node
@@ -187,7 +187,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             // Create the workflow initiator node (trigger or receiver)
             const node = createWorkflowNode(nodeType, state.gameId, undefined, nodeName);
             if(!node) return state;
-
+            
             const groupId = providedGroupId ?? randomUUID();
             const existingGroup = state.tabs[groupId];
             const groupTab: Tab = existingGroup && existingGroup.type === "workflowGroup"
@@ -204,7 +204,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                     type: "workflowGroup",
                     headIds: [node.nodeId],
                     headPositions: { [node.nodeId]: { x: 0, y: 0 } },
-                };
+            };
             
             // Add to nodes and groups
             const updatedNodes = { ...state.nodes, [node.nodeId]: node as WorkspaceNode };
@@ -1347,6 +1347,10 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
         case "setActiveTab": {
             return { ...state, activeTab: action.payload };
         }
+
+        case "setActiveNodeTab": {
+            return { ...state, activeNodeTab: action.payload };
+        }
         
         case "updateNodeName": {
             const { nodeId, nodeName } = action.payload;
@@ -1395,6 +1399,7 @@ export function useEditorState(
         tabs,
         pinnedTabIds: [],
         activeTab: "basis",
+        activeNodeTab: "events",
 
         saving: false,
         opening: false,
@@ -1568,6 +1573,8 @@ export function useEditorState(
         // Tab actions
         setActiveTab: (tabId: string) => 
             dispatch({ type: "setActiveTab", payload: tabId }),
+        setActiveNodeTab: (tab: NodeTabType) =>
+            dispatch({ type: "setActiveNodeTab", payload: tab }),
         
         // Trigger actions
         updateTriggerCondition: (nodeId: string, conditionPath: string[], uuid: string, state: string, positive?: boolean) => 
@@ -1681,7 +1688,7 @@ export function useEditorState(
                     deletions.push(nodeId);
                 }
             });
-
+            
             const workflowGroups = Object.values(currentState.tabs)
                 .filter((tab): tab is Tab & { type: "workflowGroup" } => tab.type === "workflowGroup")
                 .map(tab => ({
@@ -1693,6 +1700,40 @@ export function useEditorState(
             const currentGroupHash = createNodeHash(JSON.stringify(workflowGroups));
             const groupsChanged = !currentState.groupHash || currentState.groupHash !== currentGroupHash;
             
+            const allowedNodeTypes = new Set([
+                "team",
+                "state",
+                "function",
+                "client",
+                "display",
+                "canvas",
+                "text",
+                "button",
+                "image",
+                "box",
+                "input",
+                "race",
+                "switch",
+                "trigger",
+                "call",
+                "receiver",
+                "raceCase",
+                "switchCase",
+                "random",
+                "loop",
+                "if",
+                "director",
+                "script",
+                "action",
+                "signal",
+            ]);
+            const invalidNodes = changedNodes.filter((n) => !allowedNodeTypes.has(n.nodeType));
+            if (invalidNodes.length > 0) {
+                console.error("Invalid node types detected while saving:", invalidNodes.map((n) => ({ nodeId: n.nodeId, nodeType: n.nodeType })));
+                dispatch({ type: "error", payload: `Cannot save: invalid node types ${invalidNodes.map((n) => n.nodeType).join(", ")}` });
+                return;
+            }
+
             if (changedNodes.length === 0 && deletions.length === 0 && codeUpdates.length === 0 && !groupsChanged) {
                 return; // Nothing to save
             }

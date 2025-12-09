@@ -6,21 +6,17 @@ import { Input } from "~/app/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/app/components/ui/select";
 import {
     NODE_INFO,
+    NODE_TABS,
     WORKFLOW_NODE_TYPES_FOR_CREATE,
-    getNodeBgColor,
-    getNodeBorderColor,
-    getNodeTextColor,
 } from "../nodes/nodeInfo";
-import type { WorkflowNodeConfig, WorkflowNodeType } from "../reducer/types";
+import type { NodeTabType, WorkflowNodeConfig, WorkflowNodeType } from "../reducer/types";
 import { WORKFLOW_TEMPLATE_DRAG_TYPE } from "../constants/dragTypes";
 import { useEditor } from "../reducer/provider";
 import SingleLineCodeEditor from "~/app/components/editor/SingleLineCodeEditor";
+import { isWorkflowNodeType } from "../utils";
 
-const WORKFLOW_TEMPLATE_TYPES: WorkflowNodeType[] = [
-    "trigger",
-    "receiver",
-    ...WORKFLOW_NODE_TYPES_FOR_CREATE,
-];
+const WORKFLOW_TEMPLATE_TYPES: WorkflowNodeType[] = ["trigger", "receiver", ...WORKFLOW_NODE_TYPES_FOR_CREATE];
+const TAB_ORDER: NodeTabType[] = ["events", "control", "loops", "other", "objects"];
 
 type TemplateValues = {
     nodeName: string;
@@ -58,13 +54,6 @@ function buildConfig(type: WorkflowNodeType, values: TemplateValues): WorkflowNo
     switch (type) {
         case "trigger":
             return {
-                condition: {
-                    uuid: "multyx",
-                    state: values.triggerEvent || "update",
-                    positive: true,
-                    and: null,
-                    or: null,
-                },
                 condition: {
                     uuid: values.triggerSource || "multyx",
                     state: values.triggerEvent || "update",
@@ -476,8 +465,16 @@ function TemplateCard({ nodeType, values, updateValues }: TemplateCardProps) {
 
 export default function WorkflowTemplatePanel() {
     const [values, setValues] = useState<TemplateValues>(initialValues);
+    const { state, editor } = useEditor();
 
-    const templates = useMemo(() => WORKFLOW_TEMPLATE_TYPES, []);
+    const templates = useMemo(
+        () =>
+            WORKFLOW_TEMPLATE_TYPES.filter(
+                (nodeType) =>
+                    isWorkflowNodeType(nodeType) && NODE_INFO[nodeType]?.nodeTab === state.activeNodeTab
+            ),
+        [state.activeNodeTab]
+    );
 
     return (
         <div className="h-full flex flex-col bg-white dark:bg-slate-900">
@@ -491,14 +488,20 @@ export default function WorkflowTemplatePanel() {
             </div>
             <ScrollArea className="flex-1">
                 <div className="p-4 grid gap-3">
-                    {templates.map((type) => (
-                        <TemplateCard
-                            key={type}
-                            nodeType={type}
-                            values={values}
-                            updateValues={(next) => setValues((prev) => ({ ...prev, ...next }))}
-                        />
-                    ))}
+                    {templates.length === 0 ? (
+                        <div className="rounded-md border border-dashed border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500">
+                            No templates for this tab.
+                        </div>
+                    ) : (
+                        templates.map((type) => (
+                            <TemplateCard
+                                key={type}
+                                nodeType={type}
+                                values={values}
+                                updateValues={(next) => setValues((prev) => ({ ...prev, ...next }))}
+                            />
+                        ))
+                    )}
                 </div>
             </ScrollArea>
         </div>

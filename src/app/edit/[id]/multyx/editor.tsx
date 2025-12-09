@@ -132,7 +132,7 @@ export function MainEditor() {
                 if(tab?.type === "display") {
                 setNewNodeType("canvas");
                 } else if(tab?.type === "workflowGroup") {
-                    setNewNodeType("call");
+                setNewNodeType("call");
                 }
             }
         }
