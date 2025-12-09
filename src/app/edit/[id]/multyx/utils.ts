@@ -85,7 +85,7 @@ export const isBasisNodeType = (nodeType: string): nodeType is BasisNodeType => 
     return ["team", "state", "function", "client"].includes(nodeType);
 };
 export const isWorkflowNodeType = (nodeType: string): nodeType is WorkflowNodeType => {
-    return ["trigger", "receiver", "race", "switch", "call", "raceCase", "switchCase", "random", "loop", "if", "director", "script", "action", "signal", "sequential"].includes(nodeType);
+    return ["trigger", "receiver", "race", "switch", "call", "raceCase", "switchCase", "random", "loop", "if", "director", "script", "action", "signal"].includes(nodeType);
 };
 export const isDisplayNodeType = (nodeType: string): nodeType is DisplayNodeType => {
     return ["display", "canvas", "text", "button", "image", "box", "input"].includes(nodeType);

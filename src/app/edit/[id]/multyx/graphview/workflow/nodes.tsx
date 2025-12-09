@@ -6,8 +6,6 @@ import ReceiverNode from "./receivernode";
 import RaceCaseNode from "./racecasenode";
 import SwitchCaseNode from "./switchcasenode";
 import RandomNode from "./randomnode";
-import SequentialNode from "./sequentialnode";
-import ContextBlockNode from "./contextblocknode";
 import LoopNode from "./loopnode";
 import IfNode from "./ifnode";
 import DirectorNode from "./directornode";
@@ -23,11 +21,9 @@ export const nodeTypes = {
     raceCase: RaceCaseNode,
     switchCase: SwitchCaseNode,
     randomNode: RandomNode,
-    sequentialNode: SequentialNode,
     loopNode: LoopNode,
     ifNode: IfNode,
     directorNode: DirectorNode,
     scriptNode: ScriptNode,
     actionNode: ActionNode,
-    contextBlock: ContextBlockNode
 };

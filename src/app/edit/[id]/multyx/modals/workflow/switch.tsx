@@ -6,20 +6,10 @@ import type { WorkspaceNode } from "~/app/edit/[id]/multyx/reducer/types";
 import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
 import NodeNameEditor from "~/app/components/editor/nodenameeditor";
 import { Input } from "~/app/components/ui/input";
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from "~/app/components/ui/alert-dialog";
 import { useState, useMemo } from "react";
 import SingleLineCodeEditor from "~/app/components/editor/SingleLineCodeEditor";
 import { getPreviousContextBlocks, getInitiatorForNode } from "../../graphview/workflow/workflowUtils";
+import { NODE_INFO } from "../../nodes/nodeInfo";
 
 export default function SwitchModal({ node }: { node: WorkspaceNode<"switch"> }) {
     const { editor, state } = useEditor();
@@ -62,131 +52,63 @@ export default function SwitchModal({ node }: { node: WorkspaceNode<"switch"> })
     };
 
     return (
-        <div className="flex flex-col h-full w-full gap-4 p-4">
-            <div className="flex flex-row gap-2 items-center justify-between h-18">
-                <h1 className="flex flex-row gap-2 items-center truncate">
-                    <NodeNameEditor 
-                        nodeId={node.nodeId} 
-                        nodeName={node.nodeName ?? ""} 
-                    >
-                        <span className="text-2xl font-semibold">
-                            {node.nodeName}
-                        </span>
-                    </NodeNameEditor>
-                    <span className="px-2 py-1 rounded-md text-xs font-medium bg-indigo-500/20 text-indigo-700 dark:text-indigo-300">Switch</span>
-                </h1>
-                <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                        <Button variant="ghost" size="icon" className="hover:bg-red-500/10">
-                            <Trash2 className="w-4 h-4 text-red-500" />
-                        </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                        <AlertDialogHeader>
-                            <AlertDialogTitle>Delete Node</AlertDialogTitle>
-                            <AlertDialogDescription>
-                                Are you sure you want to delete this Switch node? This action cannot be undone.
-                            </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction 
-                                onClick={() => editor.delete(node.nodeId)}
-                                className="bg-red-500 hover:bg-red-600"
-                            >
-                                Delete
-                            </AlertDialogAction>
-                        </AlertDialogFooter>
-                    </AlertDialogContent>
-                </AlertDialog>
+        <div className="flex flex-col gap-3 p-3 w-full text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
+            <div className="flex items-start justify-between">
+                <div className="flex flex-col gap-1">
+                    <div className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">Editing Switch Node</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">{NODE_INFO.switch.shortDescription}</div>
+                </div>
             </div>
 
-            <div className="flex flex-col gap-4">
-                <div className="flex flex-col gap-2">
-                    <label className="text-sm font-medium">Switch Expression</label>
-                    <SingleLineCodeEditor
-                        value={node.node.expression || ""}
-                        language="ts"
-                        onChange={updateExpression}
-                        allowedNodeIds={Object.keys(state.nodes)}
-                        nodesMap={state.nodes}
-                        contextBlocks={contextBlocks}
+            <div className="grid gap-2">
+                <label className="text-xs text-slate-500 dark:text-slate-400">Switch expression</label>
+                <SingleLineCodeEditor
+                    value={node.node.expression || ""}
+                    language="ts"
+                    onChange={updateExpression}
+                    allowedNodeIds={Object.keys(state.nodes)}
+                    nodesMap={state.nodes}
+                    contextBlocks={contextBlocks}
+                />
+            </div>
+
+            <div className="grid gap-2">
+                <label className="text-xs text-slate-500 dark:text-slate-400">Add case</label>
+                <div className="flex gap-2">
+                    <Input
+                        className="h-8"
+                        placeholder="Case value"
+                        value={newCaseValue}
+                        onChange={(e) => setNewCaseValue(e.target.value)}
                     />
-                    <p className="text-xs text-gray-500">
-                        Enter a TypeScript expression evaluated for matching cases (e.g., Client.self.role, Team.self.id).
-                    </p>
+                    <Button size="sm" onClick={addCase} disabled={!newCaseValue.trim()}>
+                        <Plus className="w-4 h-4 mr-1" /> Add
+                    </Button>
                 </div>
+            </div>
 
-                <div className="flex flex-col gap-2">
-                    <label className="text-sm font-medium">Cases</label>
-                    <div className="flex gap-2">
-                        <Input
-                            placeholder="Case value (e.g., 'success', '1', 'true')"
-                            value={newCaseValue}
-                            onChange={(e) => setNewCaseValue(e.target.value)}
-                        />
-                        <Button onClick={addCase} disabled={!newCaseValue}>
-                            <Plus className="w-4 h-4 mr-2" /> Add Case
-                        </Button>
-                    </div>
-                    <p className="text-xs text-gray-500">
-                        Define cases to match against the switch source&apos;s value.
-                    </p>
-                </div>
-
-                {caseNodes.filter(c => !c.node.isDefault).length === 0 ? (
-                    <div className="p-4 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg text-center">
-                        <p className="text-gray-500 text-sm">
-                            Add cases for this switch node
-                        </p>
-                    </div>
-                ) : (
-                    <div className="space-y-3">
-                        {caseNodes.filter(c => !c.node.isDefault).map((caseNode) => (
-                            <div key={caseNode.nodeId} className="p-3 border rounded-lg bg-gray-50 dark:bg-gray-800">
-                                <div className="flex items-center justify-between mb-3">
-                                    <span className="text-sm font-medium">Case: {caseNode.node.caseValue}</span>
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        className="text-red-500 hover:bg-red-500/10"
-                                        onClick={() => removeCase(caseNode.nodeId)}
-                                    >
-                                        <X className="w-4 h-4" />
-                                    </Button>
-                                </div>
-                                <div className="flex flex-col gap-2">
-                                    <label className="text-xs font-medium text-gray-600 dark:text-gray-400">Case Value</label>
-                                    <Input
-                                        value={caseNode.node.caseValue ?? ""}
-                                        onChange={(e) => updateCaseValue(caseNode.nodeId, e.target.value)}
-                                        placeholder="Case value"
-                                    />
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                )}
-
-                <div className="flex flex-col gap-2 p-3 border rounded-lg bg-gray-50 dark:bg-gray-800">
-                    <label className="text-sm font-medium">Default Case</label>
-                    <p className="text-xs text-gray-500 mb-2">
-                        The workflow will proceed here if no cases match. If undefined, the workflow finishes.
-                    </p>
-                    {defaultCaseNode && <div className="flex flex-col gap-2">
+            <div className="grid gap-2">
+                {caseNodes.filter(c => !c.node.isDefault).map((caseNode) => (
+                    <div key={caseNode.nodeId} className="p-2 border border-slate-200 dark:border-slate-700 rounded bg-slate-50 dark:bg-slate-800">
                         <div className="flex items-center justify-between">
-                            <span className="text-sm font-medium">Default Case</span>
+                            <span className="text-xs text-slate-600 dark:text-slate-300">Case</span>
                             <Button
                                 variant="ghost"
                                 size="icon"
                                 className="text-red-500 hover:bg-red-500/10"
-                                onClick={() => removeCase(defaultCaseNode.nodeId)}
+                                onClick={() => removeCase(caseNode.nodeId)}
                             >
                                 <X className="w-4 h-4" />
                             </Button>
                         </div>
-                    </div>}
-                </div>
+                        <Input
+                            className="h-8 mt-2"
+                            value={caseNode.node.caseValue ?? ""}
+                            onChange={(e) => updateCaseValue(caseNode.nodeId, e.target.value)}
+                            placeholder="Case value"
+                        />
+                    </div>
+                ))}
             </div>
         </div>
     );

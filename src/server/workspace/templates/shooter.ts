@@ -80,7 +80,8 @@ export const ShooterTemplate = {
           "async": false,
           "language": "ts",
           "references": []
-        }
+        },
+        "then": "e38fd1de-f81b-4286-9336-1e078ce27c90"
       },
       "createdAt": "2025-11-18T01:59:04.927Z",
       "updatedAt": "2025-11-18T01:59:04.927Z"
@@ -195,7 +196,7 @@ export const ShooterTemplate = {
           "language": "ts",
           "references": []
         },
-        "then": "d492e27e-5c5c-434b-87ad-76f96d27503e"
+        "then": "e958144c-cee4-4436-8e6b-42a959c64608"
       },
       "createdAt": "2025-11-18T01:59:04.927Z",
       "updatedAt": "2025-11-18T08:19:45.244Z"
@@ -215,20 +216,6 @@ export const ShooterTemplate = {
       },
       "createdAt": "2025-11-18T01:59:04.927Z",
       "updatedAt": "2025-11-18T08:19:45.255Z"
-    },
-    {
-      "workspaceId": 61,
-      "nodeId": "84ad64ff-7bbb-4bec-a930-0405fe027130",
-      "nodeType": "sequential",
-      "nodeName": "Game Logic",
-      "node": {
-        "then": [
-          "d02415ac-7936-4a68-9675-e5594855cdf4",
-          "e38fd1de-f81b-4286-9336-1e078ce27c90"
-        ]
-      },
-      "createdAt": "2025-11-18T01:59:04.927Z",
-      "updatedAt": "2025-11-18T08:19:45.267Z"
     },
     {
       "workspaceId": 61,
@@ -997,7 +984,7 @@ export const ShooterTemplate = {
       "nodeType": "trigger",
       "nodeName": "Update",
       "node": {
-        "then": "84ad64ff-7bbb-4bec-a930-0405fe027130",
+        "then": "d02415ac-7936-4a68-9675-e5594855cdf4",
         "condition": {
           "or": null,
           "and": null,
@@ -1009,7 +996,6 @@ export const ShooterTemplate = {
         "workflowNodes": [
           "e38fd1de-f81b-4286-9336-1e078ce27c90",
           "4a7b4f60-ad97-4c32-b978-80fd789e9190",
-          "84ad64ff-7bbb-4bec-a930-0405fe027130",
           "01d149c8-63ff-48ef-9dc3-abd2b092d90a",
           "d02415ac-7936-4a68-9675-e5594855cdf4",
           "9984d64b-4624-4872-a9fe-4ca5b33f4589",
@@ -1021,7 +1007,6 @@ export const ShooterTemplate = {
           "e1153e4b-04d2-41d0-a016-685986ca59a6",
           "23d882b5-1f9d-428a-ad2f-f22787350c29",
           "49879443-233a-464a-aafa-f45124b3a40b",
-          "d492e27e-5c5c-434b-87ad-76f96d27503e",
           "524a396e-ce32-4b86-8962-23295f90d3ea",
           "6c34a6ae-2175-42e0-b3e8-901034800dba",
           "7756770d-1496-466e-94a2-ecb7199be61e"
@@ -1029,20 +1014,6 @@ export const ShooterTemplate = {
       },
       "createdAt": "2025-11-18T01:59:04.927Z",
       "updatedAt": "2025-11-18T08:19:45.327Z"
-    },
-    {
-      "workspaceId": 61,
-      "nodeId": "d492e27e-5c5c-434b-87ad-76f96d27503e",
-      "nodeType": "sequential",
-      "nodeName": "Bullet Logic",
-      "node": {
-        "then": [
-          "e958144c-cee4-4436-8e6b-42a959c64608",
-          "524a396e-ce32-4b86-8962-23295f90d3ea"
-        ]
-      },
-      "createdAt": "2025-11-18T08:19:45.340Z",
-      "updatedAt": "2025-11-18T08:19:45.340Z"
     },
     {
       "workspaceId": 61,

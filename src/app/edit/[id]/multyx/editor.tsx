@@ -25,6 +25,7 @@ import { NODE_INFO } from "./nodes/nodeInfo";
 import { Separator } from "~/app/components/ui/separator";
 import ControlPanel from "./controlpanel";
 import { useTutorialContext } from "./tutorial/provider";
+import WorkflowTemplatePanel from "./components/workflowtemplatepanel";
 
 // Helper function to format trigger condition as a readable string (node names only)
 function formatTriggerCondition(
@@ -365,11 +366,22 @@ export function MainEditor() {
                                         return <CodeEditor selectedCodeUuid={codeUuid} frontend={false} />;
                                     }
                                 }
-                                // Otherwise show the modal content if there's a current node
+                                const activeTabType = (() => {
+                                    if (state.activeTab === "basis") return "basis";
+                                    const activeNode = state.nodes[state.activeTab];
+                                    if (activeNode && isDisplayNodeType(activeNode.nodeType)) {
+                                        return "display";
+                                    }
+                                    return "workflow";
+                                })();
+
+                                if (activeTabType === "workflow") {
+                                    return <WorkflowTemplatePanel />;
+                                }
+
                                 if (state.currentNode) {
                                     return <ModalContent node={state.currentNode} />;
                                 }
-                                // Default welcome screen
                                 return (
                                     <div className="flex-1 flex items-center h-full justify-center bg-gradient-to-br from-purple-50/30 to-white dark:from-purple-950/10 dark:to-slate-800">
                                         <div className="text-center p-8">

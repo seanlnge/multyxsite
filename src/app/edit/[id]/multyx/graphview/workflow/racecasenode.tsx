@@ -31,7 +31,7 @@ function RaceCaseNode({ data }: { data: RaceCaseNodeData } & NodeProps) {
                 <div className="w-[160px] h-[40px]"
                     onMouseEnter={() => setIsNodeHovered(true)}
                     onMouseLeave={() => setIsNodeHovered(false)}>
-                    <Handle type="target" position={Position.Top} id="case" className="w-3 h-3 bg-white" />
+                    <Handle type="target" position={Position.Top} id="case" className="w-3 h-3 bg-white" style={{ left: 20 }} />
                     
                     <div className={`flex flex-row h-full w-full bg-slate-500/10 rounded-lg border-2 ${TypeToBorderColor("RaceCase")}`}>
                         <div className={`w-14 flex items-center justify-center ${TypeToBgColor("RaceCase")}`}>
@@ -47,7 +47,7 @@ function RaceCaseNode({ data }: { data: RaceCaseNodeData } & NodeProps) {
                         </div>
                     </div>
                     
-                    <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white" />
+                    <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white" style={{ left: 20 }} />
                     
                     {isCaseOrphaned && (
                         <div 

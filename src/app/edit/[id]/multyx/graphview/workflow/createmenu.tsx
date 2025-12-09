@@ -133,9 +133,9 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
             setContextName("element");
             setContextType("any");
         } else if (nodeType === "script") {
-            setContextEnabled(true);
-            setContextName("Result");
-            setContextType("any");
+            setContextEnabled(false);
+            setContextName("");
+            setContextType("");
         }
         
         setStep(2);
@@ -152,10 +152,9 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
         if (!selection) return false;
         if (selection.type === "workflow") {
             const nodeType = selection.nodeType;
-            // Skip context for: director, if, trigger, receiver, sequential, random, switch, race
+            // Skip context for: director, if, trigger, receiver, random, switch, race
             // trigger and receiver are not in this list since they're created differently
-            // sequential nodes don't have context
-            return !["director", "if", "switch", "race", "random", "sequential"].includes(nodeType);
+            return !["director", "if", "switch", "race", "random", "script"].includes(nodeType);
         }
         // Action nodes can have context
         return true;
@@ -234,12 +233,6 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
                     editor.createDisplayNode("display", newDisplayName.trim(), undefined, displayId);
                 }
                 config.displayId = displayId;
-            } else if (nodeType === "script") {
-                if (contextEnabled && contextName && contextType) {
-                    config.context = { name: contextName, type: contextType };
-                } else if (!contextEnabled) {
-                    config.context = undefined;
-                }
             } else if (nodeType === "race") {
                 if (contextName && contextType) {
                     config.context = { name: contextName, type: contextType };
@@ -262,9 +255,6 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
                     editor.createWorkflowNode(nodeType, undefined, initiatorId, sourceNodeId, undefined, config);
                 } else if (nodeType === "random") {
                     // For random nodes, create with one action connected to target
-                    editor.createWorkflowNode(nodeType, targetNodeId, initiatorId, sourceNodeId, undefined, config);
-                } else if (nodeType === "sequential") {
-                    // For sequential nodes, pass targetNodeId as the then parameter to add it to the array
                     editor.createWorkflowNode(nodeType, targetNodeId, initiatorId, sourceNodeId, undefined, config);
                 } else {
                     // For other nodes, insert between source and target

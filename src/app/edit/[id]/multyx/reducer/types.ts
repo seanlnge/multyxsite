@@ -65,8 +65,13 @@ export type WorkflowNodeConfig = {
     expression?: string;
     displayId?: string;
     iterableExpression?: string;
+    body?: string;
     context?: { name: string; type: string } | null;
     initialRaceFunction?: string;
+    condition?: WorkspaceTriggerCondition;
+    triggerOn?: "change" | "frame";
+    signalName?: string;
+    sendExpression?: string;
 };
 
 export type ActionNodeConfig = {
@@ -128,7 +133,7 @@ export type EditorStateAPI = {
     delete: (nodeId: string) => void;
     closeNode: (nodeId: string) => void;
     createBasisNode: (nodeType: BasisNodeType, nodeName: string, nodeId?: string) => void;
-    createWorkflowNode: (nodeType: WorkflowNodeType, then: string | undefined, initiatorId: string, from?: string, insertBetween?: { sourceId: string, targetId: string }, config?: WorkflowNodeConfig) => void;
+    createWorkflowNode: (nodeType: WorkflowNodeType, then: string | undefined, initiatorId: string, from?: string, insertBetween?: { sourceId: string, targetId: string }, config?: WorkflowNodeConfig, nodeName?: string) => void;
     createWorkflowInitiator: (nodeType: "trigger" | "receiver", nodeName: string) => void;
     createActionNode: (basisType: "team" | "display" | "function" | "signal", basisNode: string, actionType: string, initiatorId: string, config?: ActionNodeConfig, from?: string) => void;
     createDisplayNode: (nodeType: DisplayNodeType, nodeName: string, parentDisplayId?: string, nodeId?: string) => void;
@@ -189,7 +194,7 @@ export type EditorAction =
     | { type: "saved" }
     | { type: "delete"; payload: string }
     | { type: "createBasisNode"; payload: { nodeType: BasisNodeType; nodeName: string; nodeId?: string } }
-    | { type: "createWorkflowNode"; payload: { nodeType: WorkflowNodeType; then: string | undefined; initiatorId: string; from?: string; insertBetween?: { sourceId: string; targetId: string }; config?: WorkflowNodeConfig } }
+    | { type: "createWorkflowNode"; payload: { nodeType: WorkflowNodeType; then: string | undefined; initiatorId: string; from?: string; insertBetween?: { sourceId: string; targetId: string }; config?: WorkflowNodeConfig; nodeName?: string } }
     | { type: "createWorkflowInitiator"; payload: { nodeType: "trigger" | "receiver"; nodeName: string } }
     | { type: "createActionNode"; payload: { basisType: "team" | "display" | "function" | "signal"; basisNode: string; actionType: string; initiatorId: string; config?: ActionNodeConfig; from?: string } }
     | { type: "createDisplayNode"; payload: { nodeType: DisplayNodeType; nodeName: string; parentDisplayId?: string; nodeId?: string } }

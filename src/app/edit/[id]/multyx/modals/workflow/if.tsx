@@ -2,12 +2,12 @@
 
 import { useMemo } from "react";
 import { Button } from "~/app/components/ui/button";
-import { Trash2 } from "lucide-react";
 import type { WorkspaceNode } from "../../reducer/types";
 import { useEditor } from "../../reducer/provider";
 import NodeNameEditor from "~/app/components/editor/nodenameeditor";
 import SingleLineCodeEditor from "~/app/components/editor/SingleLineCodeEditor";
 import { getPreviousContextBlocks, getInitiatorForNode } from "../../graphview/workflow/workflowUtils";
+import { NODE_INFO } from "../../nodes/nodeInfo";
 
 export default function IfModal({ node }: { node: WorkspaceNode<"if"> }) {
     const { editor, state } = useEditor();
@@ -25,26 +25,16 @@ export default function IfModal({ node }: { node: WorkspaceNode<"if"> }) {
     };
 
     return (
-        <div className="flex flex-col h-full w-full gap-4 p-4">
-            <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                    <NodeNameEditor 
-                        nodeId={node.nodeId} 
-                        nodeName={node.nodeName ?? ""} 
-                    >
-                        <h1 className="text-2xl font-semibold">
-                            {node.nodeName}
-                        </h1>
-                    </NodeNameEditor>
-                    <span className="px-2 py-1 rounded-md text-xs font-medium bg-blue-500/20 text-blue-700 dark:text-blue-300">If</span>
+        <div className="flex flex-col gap-3 p-3 w-full text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
+            <div className="flex items-start justify-between">
+                <div className="flex flex-col gap-1">
+                    <div className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">Editing If Node</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">{NODE_INFO.if.shortDescription}</div>
                 </div>
-                <Button variant="ghost" size="icon" className="hover:bg-red-500/10" onClick={() => editor.delete(node.nodeId)}>
-                    <Trash2 className="w-4 h-4 text-red-500" />
-                </Button>
             </div>
 
-            <div className="flex flex-col gap-3">
-                <label className="text-sm font-medium">Expression</label>
+            <div className="grid gap-2">
+                <label className="text-xs text-slate-500 dark:text-slate-400">Expression</label>
                 <SingleLineCodeEditor
                     value={ifNode.expression || ""}
                     language="ts"
@@ -53,7 +43,6 @@ export default function IfModal({ node }: { node: WorkspaceNode<"if"> }) {
                     nodesMap={state.nodes}
                     contextBlocks={contextBlocks}
                 />
-                <p className="text-xs text-gray-500">Truthy values continue the workflow through the then connection.</p>
             </div>
         </div>
     );

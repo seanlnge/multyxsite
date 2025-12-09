@@ -5,9 +5,9 @@ import { Handle, Position } from '@xyflow/react';
 import { Plus } from "lucide-react";
 import type { NodeProps } from '@xyflow/react';
 import type { WorkspaceNode } from "../../reducer/types";
-import { TypeToBgColor, TypeToBorderColor } from "../../utils";
+import { Popover, PopoverContent, PopoverTrigger } from "~/app/components/ui/popover";
+import CallModal from "../../modals/workflow/call";
 import { NODE_INFO } from "../../nodes/nodeInfo";
-import { Tooltip, TooltipContent, TooltipTrigger } from "~/app/components/ui/tooltip";
 
 interface CallNodeData {
     node: WorkspaceNode<"call">;
@@ -23,78 +23,69 @@ function CallNode({ data }: NodeProps) {
     const [isNodeHovered, setIsNodeHovered] = useState(false);
     const [isPlusButtonHovered, setIsPlusButtonHovered] = useState(false);
     
-    // Check if handle is orphaned (no "then" connection)
     const isOrphaned = !callNode.then;
-    
-    // Get function name
     const functionUuid = callNode.functionUuid;
     const incompleteIssues: string[] = [];
     if (!functionUuid) incompleteIssues.push("Function not set");
-    
+
+    const funcName = functionUuid && allNodes[functionUuid] ? (allNodes[functionUuid] as WorkspaceNode<"function">).nodeName : "function";
+    const args = callNode.arguments?.map(arg => arg.value || arg.name || "").filter(Boolean) ?? [];
+    const argsText = args.join(", ");
+    const contextName = callNode.context?.name;
+
     return (
-        <Tooltip>
-            <TooltipTrigger asChild>
+        <Popover>
+            <PopoverTrigger asChild>
                 <div
-                    className={`w-[200px] h-[40px] relative`}
+                    className="relative inline-flex"
                     onClick={() => onNodeClick?.(node.nodeId)}
                     onMouseEnter={() => setIsNodeHovered(true)}
                     onMouseLeave={() => setIsNodeHovered(false)}
                 >
-                    <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white" />
-                    
-                    <div className={`flex w-full h-full bg-slate-500/10 rounded-lg border-2 ${TypeToBorderColor("Call")}`}>
-                        {/* Part 1: Node name (left, colored) */}
-                        <div className={`min-w-14 flex items-center justify-center cursor-pointer transition-all hover:shadow-xl ${TypeToBgColor("Call")} ${TypeToBorderColor("Call")}`}>
-                            {(() => {
-                                const Icon = NODE_INFO.call.icon;
-                                return <Icon className={`w-5 h-5 ${NODE_INFO.call.iconColor ?? ""}`} />;
-                            })()}
-                        </div>
-                        
-                        {/* Part 2: Name and arguments preview (10% opacity) */}
-                        <div className="flex items-center px-2 bg-green-500/10 flex-1 gap-2">
-                            {functionUuid && allNodes[functionUuid] && (
-                                <span className={`text-[10px] px-1.5 py-0.5 rounded-sm border ${TypeToBorderColor("Function")} ${TypeToBgColor("Function")} text-black/80 dark:text-white/90 truncate`}>
-                                    {(allNodes[functionUuid] as WorkspaceNode<"function">).nodeName}
-                                </span>
-                            )}
-                        </div>
-                    </div>
-                    
-                    {/* Context handle (hidden, non-interactive) */}
-                    <Handle type="source" position={Position.Right} id="context" className="invisible pointer-events-none" />
-                    
-                    {/* Incomplete warning */}
-                    {(!functionUuid || functionUuid === "") && (
-                        <div title={incompleteIssues.join(", ")}
-                            className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-yellow-400 text-black flex items-center justify-center text-xs font-bold">
-                            !
-                        </div>
-                    )}
-                    
-                    <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white" />
-                    
-                    {isOrphaned && (
-                        <div 
-                            className={`absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 transition-opacity ${isNodeHovered || isPlusButtonHovered ? 'opacity-100' : 'opacity-0'}`}
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                openCreateMenu?.(node.nodeId);
-                            }}
-                            onMouseEnter={() => setIsPlusButtonHovered(true)}
-                            onMouseLeave={() => setIsPlusButtonHovered(false)}
-                        >
-                            <div className="w-6 h-6 rounded-full bg-slate-300 border border-slate-200 flex items-center justify-center cursor-pointer hover:scale-110 transition-transform">
-                                <Plus className="w-4 h-4 text-gray-700" />
+                    <div className={`inline-flex items-center gap-2 rounded-lg ${NODE_INFO.call.bgColor} text-white shadow-md px-4 py-2 font-semibold whitespace-nowrap`}>
+                        <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white border border-white/60" style={{ left: 20 }} />
+
+                        <span className="text-[11px] tracking-wide">Call</span>
+                        <span className="font-mono text-sm px-2 py-1 rounded bg-white/10">{funcName}({argsText})</span>
+                        {contextName && (
+                            <>
+                                <span className="text-[11px] tracking-wide">and store result to</span>
+                                <span className="font-mono text-sm px-2 py-1 rounded bg-white/10">{contextName}</span>
+                            </>
+                        )}
+
+                        <Handle type="source" position={Position.Right} id="context" className="invisible pointer-events-none" />
+                        <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white border border-green-200" style={{ left: 20 }} />
+
+                        {isOrphaned && (
+                            <div 
+                                className={`absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 transition-opacity ${isNodeHovered || isPlusButtonHovered ? 'opacity-100' : 'opacity-0'}`}
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    openCreateMenu?.(node.nodeId);
+                                }}
+                                onMouseEnter={() => setIsPlusButtonHovered(true)}
+                                onMouseLeave={() => setIsPlusButtonHovered(false)}
+                            >
+                                <div className="w-6 h-6 rounded-full bg-white text-green-700 border border-green-200 flex items-center justify-center cursor-pointer hover:scale-110 transition-transform">
+                                    <Plus className="w-4 h-4" />
+                                </div>
                             </div>
-                        </div>
-                    )}
+                        )}
+
+                        {(!functionUuid || functionUuid === "") && (
+                            <div title={incompleteIssues.join(", ")}
+                                className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-yellow-400 text-black flex items-center justify-center text-xs font-bold">
+                                !
+                            </div>
+                        )}
+                    </div>
                 </div>
-            </TooltipTrigger>
-            <TooltipContent>
-                <p>{NODE_INFO.call.shortDescription}</p>
-            </TooltipContent>
-        </Tooltip>
+            </PopoverTrigger>
+            <PopoverContent className="w-96 max-w-[95vw] p-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-lg">
+                <CallModal node={node as WorkspaceNode<"call">} />
+            </PopoverContent>
+        </Popover>
     );
 }
 

@@ -105,7 +105,7 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
         }, 100);
         
         return () => clearTimeout(timer);
-    }, [state.nodes, fitView]);
+    }, [state.nodes, state.codes, fitView]);
     
     if (!initiatorNode) {
         return <div className="flex items-center justify-center h-full">Initiator not found</div>;
@@ -144,66 +144,7 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
     });
     
     // Use vertical layout algorithm
-    let nodes = getVerticalWorkflowLayout(allWorkflowNodes, nodeData);
-    
-    // Create context block nodes and position them to the right of their owner nodes
-    const contextBlocks = allWorkflowNodes.map(ownerNode => {
-        if(!("context" in ownerNode.node && ownerNode.node.context !== undefined)) return null;
-        const ownerPosition = nodes.find(n => n.id === ownerNode.nodeId)?.position;
-        if (!ownerPosition) return null;
-        
-        const contextId = `${ownerNode.nodeId}-context`;
-        const ownerWidth = 200; // Standard workflow node width
-        const context = ownerNode.node.context;
-        
-        return {
-            id: contextId,
-            type: 'contextBlock',
-            position: { 
-                x: ownerPosition.x + ownerWidth, // No gap - directly next to workflow node
-                y: ownerPosition.y 
-            },
-            draggable: false,
-            selectable: false,
-            data: {
-                name: context.name,
-                type: context.type,
-                ownerNodeId: ownerNode.nodeId
-            }
-        };
-    }).filter((node): node is NonNullable<typeof node> => node !== null);
-
-    // Add additional context block nodes for receiver nodes (clientContext)
-    const receiverNodes = allWorkflowNodes.filter(node => isNodeType(node, "receiver"));
-    const receiverContextBlocks = receiverNodes.map(ownerNode => {
-        const ownerPosition = nodes.find(n => n.id === ownerNode.nodeId)?.position;
-        if (!ownerPosition) return null;
-        
-        const clientContextId = `${ownerNode.nodeId}-clientContext`;
-        const ownerWidth = 200; // Standard workflow node width
-        const contextBlockWidth = 56; // Context block width
-        const ownerNodeData = ownerNode.node;
-        const clientContext = ownerNodeData.clientContext;
-        
-        return {
-            id: clientContextId,
-            type: 'contextBlock',
-            position: { 
-                x: ownerPosition.x + ownerWidth + contextBlockWidth, // Position to the right of signal context block
-                y: ownerPosition.y 
-            },
-            draggable: false,
-            selectable: false,
-            data: {
-                name: clientContext.name,
-                type: clientContext.type,
-                ownerNodeId: ownerNode.nodeId
-            }
-        };
-    }).filter(node => node !== null);
-    
-    // Add context block nodes to the nodes array
-    nodes = [...nodes, ...contextBlocks, ...receiverContextBlocks];
+    let nodes = getVerticalWorkflowLayout(allWorkflowNodes, nodeData, state.codes);
     
     // Generate edges for workflow
     const edges = extractWorkflowEdges(allWorkflowNodes, openCreateMenu, isDarkMode);
@@ -216,8 +157,9 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
     });
 
     // Handle node connections
-    const onConnect = (params: { source: string; target: string }) => {
-        const { source, target } = params;
+    const onConnect = (params: { source?: string | null; target?: string | null; sourceHandle?: string | null; targetHandle?: string | null }) => {
+        const { source, target, sourceHandle } = params;
+        if (!source || !target) return;
         const sourceNode = state.nodes[source];
         const targetNode = state.nodes[target];
         
@@ -244,10 +186,14 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
         
         // Handle regular connections
         if (sourceNode) {
-            // For sequential and random nodes, push to the array
-            if (isNodeType(sourceNode, "sequential")) {
-                editor.updateNode(source, { node: { then: [...sourceNode.node.then, target] } });
-            } else if (isNodeType(sourceNode, "random")) {
+            // Body connections for structured nodes
+            if (sourceHandle === "body" && (isNodeType(sourceNode, "loop") || isNodeType(sourceNode, "if") || isNodeType(sourceNode, "switchCase"))) {
+                editor.updateNode(source, { node: { body: target } });
+                return;
+            }
+            
+            // For random nodes, push to the array
+            if (isNodeType(sourceNode, "random")) {
                 editor.updateNode(source, { node: { cases: [...sourceNode.node.cases, target], weight: [...sourceNode.node.weight, 1] } });
             } else {
                 // For regular nodes, set then as a string
@@ -259,11 +205,6 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
     // Handle node context menu
     const onNodeContextMenu = (event: React.MouseEvent, node: { id: string; type?: string }) => {
         event.preventDefault();
-        
-        // Don't show context menu for context block nodes
-        if (node.type === 'contextBlock') {
-            return;
-        }
         
         // Use screen coordinates for fixed positioning
         setContextMenuState({

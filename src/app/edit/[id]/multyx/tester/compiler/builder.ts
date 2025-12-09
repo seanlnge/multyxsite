@@ -86,8 +86,6 @@ export class BuilderSuite {
 
             if(isNodeType(node, "switch") || isNodeType(node, "race") || isNodeType(node, "random")) {
                 for(const caseUuid of node.node.cases) getNodesInWorkflow(caseUuid, nodes);
-            } else if(isNodeType(node, "sequential")) {
-                for(const thenUuid of node.node.then) getNodesInWorkflow(thenUuid, nodes);
             } else if(!isNodeType(node, "signal")){
                 if("then" in node.node && typeof node.node.then === "string") getNodesInWorkflow(node.node.then, nodes);
             }
@@ -222,14 +220,6 @@ export class BuilderSuite {
             if(!node) return "";
             const first = `await _multyx.continue("${node.nodeId}", "${triggerId}", "${parentId}", ${depth});\n`;
             
-            /**
-             * Run each next in order
-             */
-            if(isNodeType(node, "sequential")) return first + node.node.then.reduce((a, c) => {
-                const next = recurseWorkflow.call(this, nodes.get(c), triggerId, node.nodeId, depth + 1);
-                return a + "\n" +next;
-            }, "");
-
             /**
              * Generate switch statement with cases, call next on the case that matches the expression
              */

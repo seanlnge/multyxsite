@@ -1,11 +1,11 @@
 "use client";
 
-import { memo, useMemo } from "react";
+import { memo } from "react";
 import { Handle, Position } from '@xyflow/react';
 import type { WorkspaceNode } from "../../reducer/types";
-import { TypeToBgColor, TypeToBorderColor } from "../../utils";
 import { NODE_INFO } from "../../nodes/nodeInfo";
-import { Tooltip, TooltipContent, TooltipTrigger } from "~/app/components/ui/tooltip";
+import { Popover, PopoverContent, PopoverTrigger } from "~/app/components/ui/popover";
+import SwitchModal from "../../modals/workflow/switch";
 
 interface SwitchNodeData {
     node: WorkspaceNode<"switch">;
@@ -16,65 +16,52 @@ function SwitchNode({ data }: { data: SwitchNodeData }) {
     const { node, onNodeClick } = data;
     const switchNode = node.node;
 
-    const expressionPreview = useMemo(() => switchNode.expression, [switchNode.expression]);
-
     const isIncomplete = !switchNode.expression || (Array.isArray(switchNode.cases) ? switchNode.cases.length === 0 : true);
     const incompleteIssues: string[] = [];
     if (!switchNode.expression) incompleteIssues.push("Expression not set");
     if (!switchNode.cases || switchNode.cases.length === 0) incompleteIssues.push("Add at least one case");
+
+    const expression = switchNode.expression ?? "(expression)";
+    const caseCount = switchNode.cases?.length ?? 0;
     
     return (
-        <Tooltip>
-            <TooltipTrigger asChild>
-        <div className="relative">
-            {/* Main Switch Node */}
-            <div
-                className={`w-[200px] h-[40px]`}
-                onClick={() => onNodeClick?.(node.nodeId)}
-            >
-                <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white" />
-                
-                <div className={`flex flex-row h-full w-full bg-slate-500/10 rounded-lg border-2 ${TypeToBorderColor("Switch")}`}>
-                    {/* Part 1: Node name (left, colored) */}
-                    <div className={`min-w-14 flex items-center justify-center cursor-pointer transition-all hover:shadow-xl ${TypeToBgColor("Switch")} ${TypeToBorderColor("Switch")}`}>
-                        {(() => {
-                            const Icon = NODE_INFO.switch.icon;
-                            return <Icon className={`w-5 h-5 ${NODE_INFO.switch.iconColor ?? ""}`} />;
-                        })()}
-                    </div>
-                    
-                    {/* Part 2: Expression preview (10% opacity) */}
-                    <div className="flex items-center px-2 bg-indigo-500/10 flex-1 gap-2">
-                        {!!expressionPreview && (
-                            <span className={`text-[10px] px-1.5 py-0.5 rounded-sm border ${TypeToBorderColor("Switch")} ${TypeToBgColor("Switch")} text-black/80 dark:text-white/90 truncate`}>
-                                {expressionPreview}
-                            </span>
-                        )}
-                    </div>
-                </div>
-                {/* Context handle (hidden, non-interactive) */}
-                <Handle type="source" position={Position.Right} id="context" className="invisible pointer-events-none" />
-                
-                <Handle
-                    type="source"
-                    position={Position.Bottom}
-                    id="case"
-                    className="w-3 h-3 bg-indigo-500"
-                />
-            </div>
+        <Popover>
+            <PopoverTrigger asChild>
+                <div className="relative inline-flex" style={{ minWidth: 140 }}>
+                    <div
+                        className={`inline-flex min-w-[140px] items-center gap-2 rounded-lg ${NODE_INFO.switch.bgColor} text-white shadow-md px-4 py-2 font-semibold whitespace-nowrap`}
+                        onClick={() => onNodeClick?.(node.nodeId)}
+                    >
+                        <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white border border-white/60" style={{ left: 20 }} />
+                        
+                        <span className="text-[11px] tracking-wide">Switch on</span>
+                        <span className="font-mono text-sm px-2 py-1 rounded bg-white/10">{expression}</span>
+                        <span className="text-[11px] tracking-wide">cases:</span>
+                        <span className="font-mono text-sm px-2 py-1 rounded bg-white/10">{caseCount}</span>
 
-            {/* Incomplete warning */}
-            {isIncomplete && (
-                <div title={incompleteIssues.join(", ")}
-                    className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-yellow-400 text-black flex items-center justify-center text-xs font-bold">!
+                        <Handle type="source" position={Position.Right} id="context" className="invisible pointer-events-none" />
+                        
+                        <Handle
+                            type="source"
+                            position={Position.Bottom}
+                            id="case"
+                            className="w-3 h-3 bg-white border border-indigo-200"
+                            style={{ left: 120 }}
+                        />
+                    </div>
+
+                    {isIncomplete && (
+                        <div title={incompleteIssues.join(", ")}
+                            className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-yellow-400 text-black flex items-center justify-center text-xs font-bold">
+                            !
+                        </div>
+                    )}
                 </div>
-            )}
-        </div>
-            </TooltipTrigger>
-            <TooltipContent>
-                <p>{NODE_INFO.switch.shortDescription}</p>
-            </TooltipContent>
-        </Tooltip>
+            </PopoverTrigger>
+            <PopoverContent className="w-96 max-w-[95vw] p-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-lg">
+                <SwitchModal node={node as WorkspaceNode<"switch">} />
+            </PopoverContent>
+        </Popover>
     );
 }
 

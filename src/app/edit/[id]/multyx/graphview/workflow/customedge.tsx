@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, type DragEvent } from 'react';
 import type { EdgeProps } from '@xyflow/react';
-import { BaseEdge, getBezierPath, EdgeLabelRenderer } from '@xyflow/react';
+import { BaseEdge, getStraightPath, EdgeLabelRenderer } from '@xyflow/react';
 import { Plus } from 'lucide-react';
 import { useEditor } from '../../reducer/provider';
+import type { WorkflowNodeConfig, WorkflowNodeType } from '../../reducer/types';
+import { WORKFLOW_TEMPLATE_DRAG_TYPE } from '../../constants/dragTypes';
 
 interface CustomEdgeData {
     openCreateMenu?: (sourceNodeId: string, targetNodeId?: string) => void;
@@ -21,31 +23,67 @@ export function CustomEdge({
     targetY,
     sourcePosition,
     targetPosition,
+    sourceHandleId,
+    targetHandleId,
     style = {},
     data,
     markerEnd
 }: EdgeProps) {
     const [hovered, setHovered] = useState(false);
-    const { state } = useEditor();
+    const { state, editor } = useEditor();
     
-    const [edgePath, labelX, labelY] = getBezierPath({
+    const [edgePath, labelX, labelY] = getStraightPath({
         sourceX,
         sourceY,
-        sourcePosition,
         targetX,
         targetY,
-        targetPosition,
     });
     
     const edgeData = data as CustomEdgeData;
     const { openCreateMenu, sourceNodeId, targetNodeId, order } = edgeData || {};
     
+    const isBodyEdge = sourceHandleId === "body" || targetHandleId === "body";
+
     const handlePlusClick = useCallback((e: React.MouseEvent) => {
         e.stopPropagation();
         if (openCreateMenu && sourceNodeId) {
             openCreateMenu(sourceNodeId, targetNodeId);
         }
     }, [openCreateMenu, sourceNodeId, targetNodeId]);
+
+    const allowDrop = useCallback((event: DragEvent) => {
+        if (event.dataTransfer.types?.includes(WORKFLOW_TEMPLATE_DRAG_TYPE)) {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "move";
+        }
+    }, []);
+
+    const handleDrop = useCallback(
+        (event: DragEvent) => {
+            if (!sourceNodeId || !targetNodeId) return;
+            const raw = event.dataTransfer.getData(WORKFLOW_TEMPLATE_DRAG_TYPE);
+            if (!raw) return;
+            event.preventDefault();
+
+            try {
+                const payload = JSON.parse(raw) as { nodeType: WorkflowNodeType; config?: WorkflowNodeConfig; nodeName?: string };
+                if (!payload?.nodeType) return;
+
+                editor.createWorkflowNode(
+                    payload.nodeType,
+                    undefined,
+                    state.activeTab,
+                    sourceNodeId,
+                    { sourceId: sourceNodeId, targetId: targetNodeId },
+                    payload.config,
+                    payload.nodeName
+                );
+            } catch {
+                // ignore malformed drops
+            }
+        },
+        [editor, sourceNodeId, state.activeTab, targetNodeId]
+    );
 
     // Don't put plus button on node -> nodecase edges (race/switch nodes)
     const isTargetCase = useMemo(() =>
@@ -70,6 +108,8 @@ export function CustomEdge({
                 onMouseEnter={() => setHovered(true)}
                 onMouseLeave={() => setHovered(false)}
                 style={{ cursor: 'pointer' }}
+                onDragOver={allowDrop}
+                onDrop={handleDrop}
             />
             <EdgeLabelRenderer>
                 <div
@@ -82,6 +122,8 @@ export function CustomEdge({
                     className="nodrag nopan"
                     onMouseEnter={() => setHovered(true)}
                     onMouseLeave={() => setHovered(false)}
+                    onDragOver={allowDrop}
+                    onDrop={handleDrop}
                 >
                     {order !== undefined && (
                         <div className="bg-purple-500 text-white px-2 py-1 rounded-full text-xs font-semibold shadow-lg flex items-center justify-center">

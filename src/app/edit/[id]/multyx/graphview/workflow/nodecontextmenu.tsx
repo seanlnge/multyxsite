@@ -62,10 +62,6 @@ export function NodeContextMenu({ nodeId, position, onClose }: NodeContextMenuPr
             if (n.node.cases.includes(nodeId)) parentNodes.push(n);
         }
         
-        // Check sequential then array connections
-        if (isNodeType(n, "sequential")) {
-            if (n.node.then.includes(nodeId)) parentNodes.push(n);
-        }
     });
 
     // Find child nodes (nodes this node points to)
@@ -82,11 +78,6 @@ export function NodeContextMenu({ nodeId, position, onClose }: NodeContextMenuPr
         childNodes.push(...node.node.cases.map(id => state.nodes[id]).filter(x => x !== undefined));
     }
     
-    // Check sequential then array
-    if (isNodeType(node, "sequential")) {
-        childNodes.push(...node.node.then.map(id => state.nodes[id]).filter(x => x !== undefined));
-    }
-
     const hasParent = parentNodes.length > 0;
     const hasChild = childNodes.length > 0;
 
@@ -109,13 +100,6 @@ export function NodeContextMenu({ nodeId, position, onClose }: NodeContextMenuPr
                     cases.splice(index, 1);
                     editor.updateNode(parent.nodeId, { node: { cases } });
                 }
-            } else if (isNodeType(parent, "sequential")) {
-                const thenArray = [...parent.node.then];
-                const index = thenArray.indexOf(nodeId);
-                if (index !== -1) {
-                    thenArray.splice(index, 1);
-                    editor.updateNode(parent.nodeId, { node: { then: thenArray } });
-                }
             }
         });
         onClose();
@@ -127,9 +111,6 @@ export function NodeContextMenu({ nodeId, position, onClose }: NodeContextMenuPr
         }
         if (isNodeType(node, "random")) {
             editor.updateNode(nodeId, { node: { cases: [] } });
-        }
-        if (isNodeType(node, "sequential")) {
-            editor.updateNode(nodeId, { node: { then: [] } });
         }
         onClose();
     };
@@ -156,14 +137,6 @@ export function NodeContextMenu({ nodeId, position, onClose }: NodeContextMenuPr
                         if (index !== -1) {
                             cases.splice(index, 1);
                             editor.updateNode(parent.nodeId, { node: { cases } });
-                        }
-                    } else if (isNodeType(parent, "sequential")) {
-                        // If parent is sequential, replace this node with child in then array
-                        const thenArray = [...parent.node.then];
-                        const index = thenArray.indexOf(nodeId);
-                        if (index !== -1) {
-                            thenArray.splice(index, 1);
-                            editor.updateNode(parent.nodeId, { node: { then: thenArray } });
                         }
                     }
                 });

@@ -1,6 +1,5 @@
 import type { Node } from '@xyflow/react';
-import type { WorkflowNodeType, WorkspaceNode } from '../../reducer/types';
-import dagre from 'dagre';
+import type { WorkflowNodeType, WorkspaceNode, WorkspaceCode } from '../../reducer/types';
 
 interface WorkflowNodeData {
     node: WorkspaceNode;
@@ -11,44 +10,108 @@ interface WorkflowNodeData {
 
 // Calculate node dimensions based on type and content
 // Returns width that accounts for context block if present
-function getNodeDimensions(node: WorkspaceNode): { width: number; height: number } {
-    let baseWidth = 200;
-    const height = 40;
+function getScriptDimensions(node: WorkspaceNode<"script">, codes?: Record<string, WorkspaceCode>): { width: number; height: number } {
+    const codeUuid = node.node.code?.uuid;
+    const codeText = (codeUuid && codes?.[codeUuid]?.code) ?? "";
+    const lines = codeText.split("\n");
+    const longestLine = lines.reduce((m: number, l: string) => Math.max(m, l.length), 0);
+    const charWidth = 8; // approximate monospace width
+    const lineHeight = 20;
+    const padding = 16; // matches editor padding top+bottom
+
+    const width = longestLine * charWidth + 32;
+
+    const contentHeight = Math.max(1, lines.length) * lineHeight;
+    const height = Math.max(40, contentHeight + padding);
+
+    return { width, height };
+}
+
+function estimateTextWidth(text: string, charWidth = 8, padding = 40) {
+    return text.length * charWidth + padding;
+}
+
+function summarizeTrigger(node: WorkspaceNode<"trigger">): string {
+    const cond = node.node.condition;
+    if (!cond) return "When (condition)";
+    if (typeof cond === "string") return `When ${cond}`;
+    if (typeof cond === "object" && "state" in cond) {
+        const name = (cond as { uuid?: string }).uuid ?? "Client";
+        const evtRaw = (cond as { state?: string }).state ?? "event";
+        const evt = evtRaw.trim().toLowerCase() === "truthy" ? "" : evtRaw;
+        return evt ? `When ${name} does ${evt}` : `When ${name}`;
+    }
+    return "When (condition)";
+}
+
+function getNodeDimensions(node: WorkspaceNode, codes?: Record<string, WorkspaceCode>): { width: number; height: number } {
+    let width = 200;
+    let height = 44; // single-line height target
     
     switch (node.nodeType) {
+        case 'script': {
+            return getScriptDimensions(node as WorkspaceNode<"script">, codes);
+        }
+        case 'loop': {
+            const loopNode = node as WorkspaceNode<"loop">;
+            const elementName = loopNode.node.context?.name ?? "item";
+            const iterable = loopNode.node.iterableExpression ?? "(iterable)";
+            width = Math.max(140, estimateTextWidth(`Loop over each ${elementName} in ${iterable}`));
+            break;
+        }
+        case 'if': {
+            const ifNode = node as WorkspaceNode<"if">;
+            const expr = ifNode.node.expression ?? "(condition)";
+            width = Math.max(140, estimateTextWidth(`If ${expr}`));
+            break;
+        }
+        case 'switch': {
+            const switchNode = node as WorkspaceNode<"switch">;
+            const expr = switchNode.node.expression ?? "(expression)";
+            const cases = Array.isArray(switchNode.node.cases) ? switchNode.node.cases.length : 0;
+            width = Math.max(140, estimateTextWidth(`Switch on ${expr} cases: ${cases}`));
+            break;
+        }
+        case 'trigger': {
+            const trigNode = node as WorkspaceNode<"trigger">;
+            width = estimateTextWidth(summarizeTrigger(trigNode));
+            break;
+        }
         case 'race':
-        case 'switch':
-        case 'sequential':
-        case 'loop':
-        case 'if':
-        case 'director':
-        case 'script':
+            width = estimateTextWidth("Race");
+            break;
+        case 'director': {
+            const directorNode = node as WorkspaceNode<"director">;
+            const sendExpr = directorNode.node.sendExpression ?? "Client";
+            const display = directorNode.node.displayId ?? "display";
+            width = estimateTextWidth(`Send ${sendExpr} to display ${display}`);
+            break;
+        }
+        case 'call': {
+            const callNode = node as WorkspaceNode<"call">;
+            const funcName = callNode.node.functionUuid || "function";
+            const args = callNode.node.arguments?.map(arg => arg.value || arg.name || "").filter(Boolean).join(", ") ?? "";
+            const contextName = callNode.node.context?.name;
+            const base = `Call ${funcName}(${args})`;
+            width = estimateTextWidth(contextName ? `${base} and store result to ${contextName}` : base);
+            break;
+        }
         case 'action':
-        case 'trigger':
         case 'receiver':
-        case 'call':
-            baseWidth = 200;
+            width = estimateTextWidth(node.nodeType);
             break;
         case 'raceCase':
         case 'switchCase':
-            baseWidth = 160;
+            width = 160;
             break;
         case 'random':
-        case 'sequential':
-            baseWidth = 120;
+            width = 140;
             break;
         default:
-            baseWidth = 150;
+            width = 160;
     }
-    
-    // Check if node has a context block and add extra width
-    const nodeData = node.node as Record<string, unknown>;
-    if (nodeData.context && typeof nodeData.context === 'object' && nodeData.context !== null && 'name' in nodeData.context) {
-        // Context block is 50px wide + 10px gap
-        baseWidth += 60;
-    }
-    
-    return { width: baseWidth, height };
+
+    return { width, height };
 }
 
 // Helper function to get target node IDs for a given node (for edge building)
@@ -59,31 +122,41 @@ function getTargetNodeIds(node: WorkspaceNode): string[] {
         case 'trigger':
         case 'receiver':
         case 'call':
-        case 'raceCase':
-        case 'switchCase':
-        case 'if':
         case 'director':
         case 'script':
-        case 'action':
-        case 'loop':
-            const simpleNode = (node as WorkspaceNode<Exclude<WorkflowNodeType, "race" | "switch" | "random" | "sequential" | "signal">>).node;
-            if (simpleNode.then && typeof simpleNode.then === 'string') {
-                targetIds.push(simpleNode.then);
-            }
+        case 'action': {
+            const simpleNode = node as WorkspaceNode<"trigger" | "receiver" | "call" | "director" | "script" | "action">;
+            const next = (simpleNode.node as { then?: string | undefined }).then;
+            if (typeof next === 'string') targetIds.push(next);
             break;
-        
-        case 'sequential':
-            const sequentialNode = (node as WorkspaceNode<"sequential">).node;
-            targetIds.push(...sequentialNode.then);
+        }
+        case 'loop': {
+            const loopNode = node as WorkspaceNode<"loop">;
+            if (loopNode.node.body) targetIds.push(loopNode.node.body);
+            if (loopNode.node.then) targetIds.push(loopNode.node.then);
             break;
-            
+        }
+        case 'if': {
+            const ifNode = node as WorkspaceNode<"if">;
+            if (ifNode.node.body) targetIds.push(ifNode.node.body);
+            if (ifNode.node.then) targetIds.push(ifNode.node.then);
+            break;
+        }
+        case 'switchCase': {
+            const caseNode = node as WorkspaceNode<"switchCase">;
+            if (caseNode.node.body) targetIds.push(caseNode.node.body);
+            if (caseNode.node.then) targetIds.push(caseNode.node.then);
+            break;
+        }
         case 'race':
         case 'switch':
-        case 'random':
-            // Race and switch nodes connect to their case nodes
-            const parentNode = (node as WorkspaceNode<"race" | "switch">).node;
-            targetIds.push(...parentNode.cases);
+        case 'random': {
+            const parentNode = (node as WorkspaceNode<"race" | "switch" | "random">).node;
+            if ("cases" in parentNode && Array.isArray(parentNode.cases)) {
+                targetIds.push(...parentNode.cases);
+            }
             break;
+        }
     }
     
     return targetIds;
@@ -119,198 +192,131 @@ function findConnectedNodes(
 
 export function getWorkflowLayout(
     nodes: WorkspaceNode[], 
-    nodeData: Record<string, WorkflowNodeData>
+    nodeData: Record<string, WorkflowNodeData>,
+    codes?: Record<string, WorkspaceCode>
 ): Node[] {
-    return getDagreLayout(nodes, nodeData);
+    return getIndentedLayout(nodes, nodeData, codes);
 }
 
 export function getVerticalWorkflowLayout(
     nodes: WorkspaceNode[], 
-    nodeData: Record<string, WorkflowNodeData>
+    nodeData: Record<string, WorkflowNodeData>,
+    codes?: Record<string, WorkspaceCode>
 ): Node[] {
-    return getDagreLayout(nodes, nodeData);
+    return getIndentedLayout(nodes, nodeData, codes);
 }
 
-// Main dagre-based layout function
-function getDagreLayout(
+const INDENT_X = 100;
+const VERTICAL_GAP = 80;
+
+// Manual layout that indents body chains by INDENT_X and places "then" below bodies
+function getIndentedLayout(
     nodes: WorkspaceNode[], 
-    nodeData: Record<string, WorkflowNodeData>
+    nodeData: Record<string, WorkflowNodeData>,
+    codes?: Record<string, WorkspaceCode>
 ): Node[] {
     if (nodes.length === 0) return [];
-    
-    // Build nodes map for fast lookup
+
     const nodesMap = new Map<string, WorkspaceNode>();
     nodes.forEach(node => nodesMap.set(node.nodeId, node));
-    
-    // Find all initiator nodes (triggers and receivers)
+
+    // initiators drive reachability
     const initiatorNodes = nodes.filter(n => n.nodeType === 'trigger' || n.nodeType === 'receiver');
     const initiatorIds = initiatorNodes.map(n => n.nodeId);
-    
-    // Find all nodes connected to initiators
     const connectedNodeIds = findConnectedNodes(initiatorIds, nodesMap);
     const connectedNodes = nodes.filter(n => connectedNodeIds.has(n.nodeId));
-    const orphanedNodes = nodes.filter(n => !connectedNodeIds.has(n.nodeId));
-    
-    // Create dagre graph for connected nodes
-    const g = new dagre.graphlib.Graph();
-    g.setDefaultEdgeLabel(() => ({}));
-    g.setGraph({ 
-        rankdir: 'TB', // Top to bottom
-        nodesep: 100,  // 100px horizontal spacing between nodes
-        ranksep: 100,  // 100px vertical spacing between nodes (layers)
-    });
-    
-    // Add nodes to dagre graph
-    connectedNodes.forEach(node => {
-        const nodeDataItem = nodeData[node.nodeId];
-        if (nodeDataItem) {
-            const { width, height } = getNodeDimensions(nodeDataItem.node);
-            g.setNode(node.nodeId, { width, height });
-        }
-    });
-    
-    // Add edges to dagre graph (only workflow edges, not context block edges)
-    connectedNodes.forEach(node => {
-        const targetIds = getTargetNodeIds(node);
-        targetIds.forEach(targetId => {
-            // Only add edge if target is in our graph
-            if (nodesMap.has(targetId) && connectedNodeIds.has(targetId)) {
-                g.setEdge(node.nodeId, targetId);
-            }
-        });
-    });
-    
-    // Run dagre layout
-    dagre.layout(g);
-    
-    // Extract positions from dagre graph
+
+    // place nodes in order of initiators, stacking vertically
     const positionedNodes: Node[] = [];
-    
-    connectedNodes.forEach(node => {
-        const nodeDataItem = nodeData[node.nodeId];
-        if (nodeDataItem) {
-            const dagreNode = g.node(node.nodeId);
-            if (dagreNode) {
-                // dagre returns x, y as center points, but ReactFlow expects top-left
-                // We also need to account for the fact that we're positioning from center
-                positionedNodes.push({
-                    id: node.nodeId,
-                    type: getNodeType(node.nodeType),
-                    position: { 
-                        x: dagreNode.x - dagreNode.width / 2, 
-                        y: dagreNode.y - dagreNode.height / 2 
-                    },
-                    data: nodeDataItem
-                });
+    const placed = new Map<string, { bottom: number }>();
+
+    const layoutSubtree = (nodeId: string, x: number, y: number): number => {
+        if (placed.has(nodeId)) {
+            const existing = placed.get(nodeId)!;
+            return existing.bottom + VERTICAL_GAP;
+        }
+
+        const node = nodesMap.get(nodeId);
+        const nodeDataItem = nodeData[nodeId];
+        if (!node || !nodeDataItem) return y;
+
+        const { width, height } = getNodeDimensions(node, codes);
+        (nodeDataItem as Record<string, unknown>).measuredWidth = width;
+        (nodeDataItem as Record<string, unknown>).measuredHeight = height;
+
+        positionedNodes.push({
+            id: nodeId,
+            type: getNodeType(node.nodeType),
+            position: { x, y },
+            data: { ...nodeDataItem, measuredWidth: width, measuredHeight: height }
+        });
+
+        let cursorY = y + height + VERTICAL_GAP;
+        const visitChild = (childId: string | undefined, childX: number) => {
+            if (childId && connectedNodeIds.has(childId) && nodesMap.has(childId)) {
+                cursorY = layoutSubtree(childId, childX, cursorY);
             }
+        };
+
+        switch (node.nodeType) {
+            case 'loop': {
+                const loopNode = node as WorkspaceNode<"loop">;
+                visitChild(loopNode.node.body, x + INDENT_X);
+                visitChild(loopNode.node.then, x);
+                break;
+            }
+            case 'if': {
+                const ifNode = node as WorkspaceNode<"if">;
+                visitChild(ifNode.node.body, x + INDENT_X);
+                visitChild(ifNode.node.then, x);
+                break;
+            }
+            case 'switchCase': {
+                const caseNode = node as WorkspaceNode<"switchCase">;
+                visitChild(caseNode.node.body, x + INDENT_X);
+                visitChild(caseNode.node.then, x);
+                break;
+            }
+            case 'switch': {
+                const switchNode = node as WorkspaceNode<"switch">;
+                switchNode.node.cases.forEach(caseId => visitChild(caseId, x + INDENT_X));
+                break;
+            }
+            case 'race': {
+                const raceNode = node as WorkspaceNode<"race">;
+                raceNode.node.cases.forEach(caseId => visitChild(caseId, x + INDENT_X));
+                break;
+            }
+            case 'random': {
+                const randomNode = node as WorkspaceNode<"random">;
+                randomNode.node.cases.forEach(caseId => visitChild(caseId, x + INDENT_X));
+                break;
+            }
+            default: {
+                const targetIds = getTargetNodeIds(node);
+                targetIds.forEach(targetId => visitChild(targetId, x));
+                break;
+            }
+        }
+
+        placed.set(nodeId, { bottom: cursorY - VERTICAL_GAP });
+        return cursorY;
+    };
+
+    let currentY = 0;
+    initiatorIds.forEach(initiatorId => {
+        if (connectedNodeIds.has(initiatorId)) {
+            currentY = layoutSubtree(initiatorId, 0, currentY);
         }
     });
-    
-    // Handle orphaned nodes - position them to the side
-    // First, check if orphaned nodes form disconnected subgraphs
-    if (orphanedNodes.length > 0) {
-        // Find all disconnected subgraphs among orphaned nodes
-        const orphanedMap = new Map<string, WorkspaceNode>();
-        orphanedNodes.forEach(node => orphanedMap.set(node.nodeId, node));
-        
-        const processedOrphaned = new Set<string>();
-        const orphanedSubgraphs: WorkspaceNode[][] = [];
-        
-        orphanedNodes.forEach(node => {
-            if (processedOrphaned.has(node.nodeId)) return;
-            
-            // Find all nodes connected to this orphaned node
-            const subgraphNodeIds = findConnectedNodes([node.nodeId], orphanedMap);
-            const subgraphNodes = Array.from(subgraphNodeIds)
-                .map(id => orphanedMap.get(id))
-                .filter((n): n is WorkspaceNode => n !== undefined);
-            
-            subgraphNodes.forEach(n => processedOrphaned.add(n.nodeId));
-            if (subgraphNodes.length > 0) {
-                orphanedSubgraphs.push(subgraphNodes);
-            }
-        });
-        
-        // Calculate the rightmost x position of the main graph
-        let maxX = 0;
-        if (positionedNodes.length > 0) {
-            positionedNodes.forEach(node => {
-                const dagreNode = g.node(node.id);
-                if (dagreNode) {
-                    // Calculate right edge: position.x + width (since position is top-left)
-                    const nodeRight = node.position.x + dagreNode.width;
-                    maxX = Math.max(maxX, nodeRight);
-                }
-            });
+
+    // place any remaining connected nodes (defensive)
+    connectedNodes.forEach(node => {
+        if (!placed.has(node.nodeId)) {
+            currentY = layoutSubtree(node.nodeId, 0, currentY);
         }
-        
-        let currentXOffset = maxX + 200;
-        
-        // Layout each orphaned subgraph using dagre
-        orphanedSubgraphs.forEach((subgraph) => {
-            if (subgraph.length === 0) return;
-            
-            // Create a dagre graph for this subgraph
-            const orphanedGraph = new dagre.graphlib.Graph();
-            orphanedGraph.setDefaultEdgeLabel(() => ({}));
-            orphanedGraph.setGraph({ 
-                rankdir: 'TB',
-                nodesep: 100,
-                ranksep: 100,
-            });
-            
-            // Add nodes
-            subgraph.forEach(node => {
-                const nodeDataItem = nodeData[node.nodeId];
-                if (nodeDataItem) {
-                    const { width, height } = getNodeDimensions(nodeDataItem.node);
-                    orphanedGraph.setNode(node.nodeId, { width, height });
-                }
-            });
-            
-            // Add edges within this subgraph
-            subgraph.forEach(node => {
-                const targetIds = getTargetNodeIds(node);
-                targetIds.forEach(targetId => {
-                    if (orphanedMap.has(targetId)) {
-                        orphanedGraph.setEdge(node.nodeId, targetId);
-                    }
-                });
-            });
-            
-            // Layout this subgraph
-            dagre.layout(orphanedGraph);
-            
-            // Extract positions and offset them to the side
-            subgraph.forEach(node => {
-                const nodeDataItem = nodeData[node.nodeId];
-                if (nodeDataItem) {
-                    const dagreNode = orphanedGraph.node(node.nodeId);
-                    if (dagreNode) {
-                        positionedNodes.push({
-                            id: node.nodeId,
-                            type: getNodeType(node.nodeType),
-                            position: { 
-                                x: currentXOffset + dagreNode.x - dagreNode.width / 2,
-                                y: dagreNode.y - dagreNode.height / 2
-                            },
-                            data: nodeDataItem
-                        });
-                    }
-                }
-            });
-            
-            // Update x offset for next subgraph (add width of this subgraph + spacing)
-            const subgraphWidth = Math.max(...subgraph.map(node => {
-                const nodeDataItem = nodeData[node.nodeId];
-                if (!nodeDataItem) return 0;
-                const dagreNode = orphanedGraph.node(node.nodeId);
-                return dagreNode ? dagreNode.x + dagreNode.width / 2 : 0;
-            }), 0);
-            currentXOffset += subgraphWidth + 300; // 300px spacing between subgraphs
-        });
-    }
-    
+    });
+
     return positionedNodes;
 }
 
@@ -343,8 +349,6 @@ function getNodeType(nodeType: string): string {
             return 'scriptNode';
         case 'action':
             return 'actionNode';
-        case 'sequential':
-            return 'sequentialNode';
         default:
             return 'custom';
     }

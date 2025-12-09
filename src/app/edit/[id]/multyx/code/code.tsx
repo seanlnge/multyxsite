@@ -231,6 +231,234 @@ export function setupMultyxMonaco(
     };
 }
 
+export function InlineCodeEditor({ codeUuid }: { codeUuid: string }) {
+    const { state, editor } = useEditor();
+    const darkModeRef = useRef(false);
+    const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
+    const monacoRef = useRef<Monaco | null>(null);
+    const [scopeItems, setScopeItems] = useState<ScopeItem[]>([]);
+    const [containerWidth, setContainerWidth] = useState(200);
+    const [containerHeight, setContainerHeight] = useState(64);
+    const isDarkMode = useDarkMode();
+
+    const currentCode = state.codes[codeUuid];
+
+    // Stop other global key listeners (e.g., preview/tester listeners) from swallowing spaces
+    useEffect(() => {
+        const handleSpace = (event: KeyboardEvent) => {
+            if (event.code !== "Space" && event.key !== " ") return;
+            if (!editorRef.current) return;
+            if (!editorRef.current.hasTextFocus?.()) return;
+            event.stopPropagation();
+        };
+
+        document.addEventListener("keydown", handleSpace, true);
+        return () => document.removeEventListener("keydown", handleSpace, true);
+    }, []);
+
+    // Load code if not yet loaded
+    useEffect(() => {
+        if (currentCode && currentCode.code === null) {
+            void editor.load(codeUuid);
+        }
+        if (!currentCode) {
+            void editor.load(codeUuid);
+        }
+    }, [currentCode, codeUuid, editor]);
+
+    // Track theme changes
+    useEffect(() => {
+        const updateTheme = () => {
+            darkModeRef.current = document.documentElement.classList.contains("dark");
+            if (monacoRef.current) {
+                monacoRef.current.editor.setTheme(darkModeRef.current ? "nightowl" : "vs");
+            }
+        };
+        const observer = new MutationObserver(updateTheme);
+        observer.observe(document.documentElement, { attributes: true });
+        updateTheme();
+        return () => observer.disconnect();
+    }, []);
+
+    // Compute scope items for this script (includes previous context blocks)
+    useEffect(() => {
+        setScopeItems(GenerateScopeItems(codeUuid, state.nodes));
+    }, [codeUuid, state.nodes]);
+
+    // Helper to (re)inject declarations for scope/context
+    const refreshExtraLibs = useCallback(() => {
+        if (!monacoRef.current) return;
+        const declarationString = BuildDeclarationString(scopeItems, state.nodes);
+        const multyxFilePath = `file:///multyx${Math.random().toString(36).substring(2, 15)}.d.ts`;
+        const globalsFilePath = `file:///globals${Math.random().toString(36).substring(2, 15)}.d.ts`;
+
+        monacoRef.current.languages.typescript.typescriptDefaults.setExtraLibs([
+            { content: MultyxTypeDeclaration, filePath: multyxFilePath },
+            { content: declarationString, filePath: globalsFilePath }
+        ]);
+    }, [scopeItems, state.nodes]);
+
+    useEffect(() => {
+        refreshExtraLibs();
+    }, [refreshExtraLibs]);
+
+    // Update diagnostics for async/return use
+    useEffect(() => {
+        if (!monacoRef.current || !currentCode) return;
+        if (currentCode.language !== "ts") return;
+        const ignoreCodes = [1108]; // allow return outside function
+        if (currentCode.async) {
+            ignoreCodes.push(1375, 1378); // allow await outside async
+        }
+        monacoRef.current.languages.typescript.typescriptDefaults.setDiagnosticsOptions({
+            diagnosticCodesToIgnore: ignoreCodes
+        });
+    }, [currentCode]);
+
+    // Resize based on content width/height
+    const measureSize = useCallback(() => {
+        const instance = editorRef.current;
+        const monaco = monacoRef.current;
+
+        const codeText = currentCode?.code ?? "";
+        const lines = codeText.split("\n");
+        const longestLineChars = lines.reduce((max, line) => Math.max(max, line.length), 0);
+
+        const charWidth = (() => {
+            if (!instance || !monaco) return 8;
+            const fontInfo = instance.getOption(monaco.editor.EditorOption.fontInfo) as { typicalHalfwidthCharacterWidth?: number } | undefined;
+            return fontInfo?.typicalHalfwidthCharacterWidth ?? 8;
+        })();
+
+        const contentWidth = instance?.getContentWidth?.() ?? longestLineChars * charWidth;
+        const fallbackWidth = Math.max(longestLineChars * charWidth, contentWidth);
+        const nextWidth = Math.min(800, Math.max(200, fallbackWidth + 32));
+
+        const contentHeight = instance?.getContentHeight?.() ?? Math.max(1, lines.length) * 20;
+        const paddingTopBottom = 16; // matches editor padding top+bottom
+        const nextHeight = Math.max(40, contentHeight + paddingTopBottom);
+
+        setContainerWidth(nextWidth);
+        setContainerHeight(nextHeight);
+
+        if (instance) {
+            instance.layout({ width: nextWidth, height: nextHeight });
+        }
+    }, [currentCode?.code]);
+
+    useEffect(() => {
+        measureSize();
+    }, [measureSize, currentCode?.code]);
+
+    const monacoMount = (editorInstance: editor.IStandaloneCodeEditor, monaco: Monaco) => {
+        const code = state.codes[codeUuid];
+
+        monaco.editor.defineTheme('nightowl', nightOwl as editor.IStandaloneThemeData);
+        darkModeRef.current = document.documentElement.classList.contains("dark");
+        monaco.editor.setTheme(darkModeRef.current ? "nightowl" : "vs");
+
+        monacoRef.current = monaco;
+        editorRef.current = editorInstance;
+
+        monaco.languages.typescript.javascriptDefaults.setCompilerOptions({
+            allowJs: true,
+            checkJs: true,
+            allowNonTsExtensions: true,
+            target: monaco.languages.typescript.ScriptTarget.ES2020,
+            module: monaco.languages.typescript.ModuleKind.ESNext,
+        });
+
+        if (code?.language === "ts") {
+            const ignoreCodes = [1108];
+            if (code.async) ignoreCodes.push(1375, 1378);
+            monaco.languages.typescript.typescriptDefaults.setDiagnosticsOptions({ diagnosticCodesToIgnore: ignoreCodes });
+            setupMultyxMarkerFilter(editorInstance, monaco);
+        }
+
+        // Style adjustments for inline usage
+        const domNode = editorInstance.getDomNode();
+        if (domNode) {
+            domNode.style.borderRadius = "0.5rem";
+            domNode.style.overflow = "hidden";
+            domNode.style.paddingLeft = "8px";
+            domNode.style.paddingRight = "8px";
+        }
+
+        editorInstance.updateOptions({
+            padding: { top: 8, bottom: 8 },
+        });
+
+        refreshExtraLibs();
+        measureSize();
+
+        const contentListener = editorInstance.onDidContentSizeChange(() => {
+            measureSize();
+        });
+
+        return () => contentListener.dispose();
+    };
+
+    if (!currentCode || currentCode.code === null) {
+        return (
+            <div
+                className="flex items-center justify-center rounded-md border border-slate-200/60 dark:border-slate-700/60 bg-white/60 dark:bg-slate-900/40"
+                style={{ minWidth: 200, maxWidth: 1000, width: containerWidth }}
+            >
+                <Spinner size={20} className="text-m-primary" />
+            </div>
+        );
+    }
+
+    return (
+        <div
+            className="rounded-md border border-slate-200/70 dark:border-slate-700/70 bg-white dark:bg-slate-950 shadow-sm"
+            style={{ minWidth: 200, maxWidth: 800, width: containerWidth }}
+        >
+            <Editor
+                className="shadow-transparent !z-0 w-full h-full"
+                height={containerHeight}
+                path={`file:///scripts/${codeUuid}.ts`}
+                theme={darkModeRef.current ? "nightowl" : "vs"}
+                options={{
+                    minimap: { enabled: false },
+                    lineNumbers: "off",
+                    glyphMargin: false,
+                    folding: false,
+                    renderLineHighlight: "none",
+                    scrollBeyondLastLine: false,
+                    wordWrap: "off",
+                    automaticLayout: true,
+                    overviewRulerLanes: 0,
+                    padding: { top: 8, bottom: 8 },
+                    scrollbar: {
+                        vertical: "hidden",
+                        horizontal: containerWidth >= 800 ? "auto" : "hidden",
+                        verticalScrollbarSize: 0,
+                        horizontalScrollbarSize: 6,
+                        useShadows: false,
+                    },
+                    lineDecorationsWidth: 0,
+                    lineNumbersMinChars: 0,
+                }}
+                language={
+                    currentCode.language === "ts" ? "typescript"
+                        : currentCode.language === "js" ? "javascript"
+                        : currentCode.language === "html" ? "html"
+                        : "css"
+                }
+                value={currentCode.code ?? ""}
+                onMount={monacoMount}
+                onChange={(code) => {
+                    if (currentCode && code !== undefined) {
+                        currentCode.code = code;
+                        measureSize();
+                    }
+                }}
+            />
+        </div>
+    );
+}
+
 export default function CodeEditor({ selectedCodeUuid, frontend = false }: { selectedCodeUuid: string; frontend?: boolean }) {
     const { state, editor } = useEditor();
     const darkModeRef = useRef(false); // Theme of the editor
@@ -240,14 +468,6 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
     const [scopeItems, setScopeItems] = useState<ScopeItem[]>([]);
     const [frontendScopeItems, setFrontendScopeItems] = useState<FrontendScopeItem[]>([]);
     const [addNodesDialogOpen, setAddNodesDialogOpen] = useState(false);
-    const { onMovePrevious, onMoveCurrent } = useTutorialContext();
-
-    onMovePrevious("display-onclick-add-scope-item", () => {
-        setAddNodesDialogOpen(false);
-    });
-    onMoveCurrent("display-onclick-add-scope-item", () => {
-        setAddNodesDialogOpen(true);
-    });
 
     // Stop other global key listeners (e.g., preview/tester listeners) from swallowing spaces
     useEffect(() => {

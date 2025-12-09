@@ -2,13 +2,12 @@
 
 import { useMemo } from "react";
 import { Button } from "~/app/components/ui/button";
-import { Input } from "~/app/components/ui/input";
-import { Trash2 } from "lucide-react";
 import type { WorkspaceNode } from "../../reducer/types";
 import { useEditor } from "../../reducer/provider";
 import NodeNameEditor from "~/app/components/editor/nodenameeditor";
 import SingleLineCodeEditor from "~/app/components/editor/SingleLineCodeEditor";
 import { getPreviousContextBlocks, getInitiatorForNode } from "../../graphview/workflow/workflowUtils";
+import { NODE_INFO } from "../../nodes/nodeInfo";
 
 export default function LoopModal({ node }: { node: WorkspaceNode<"loop"> }) {
     const { editor, state } = useEditor();
@@ -40,26 +39,16 @@ export default function LoopModal({ node }: { node: WorkspaceNode<"loop"> }) {
     };
 
     return (
-        <div className="flex flex-col h-full w-full gap-4 p-4">
-            <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                    <NodeNameEditor 
-                        nodeId={node.nodeId} 
-                        nodeName={node.nodeName ?? ""} 
-                    >
-                        <h1 className="text-2xl font-semibold">
-                            {node.nodeName}
-                        </h1>
-                    </NodeNameEditor>
-                    <span className="px-2 py-1 rounded-md text-xs font-medium bg-purple-500/20 text-purple-700 dark:text-purple-300">Loop</span>
+        <div className="flex flex-col gap-3 p-3 w-full text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
+            <div className="flex items-start justify-between">
+                <div className="flex flex-col gap-1">
+                    <div className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">Editing Loop Node</div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">{NODE_INFO.loop.shortDescription}</div>
                 </div>
-                <Button variant="ghost" size="icon" className="hover:bg-red-500/10" onClick={() => editor.delete(node.nodeId)}>
-                    <Trash2 className="w-4 h-4 text-red-500" />
-                </Button>
             </div>
 
-            <div className="flex flex-col gap-3">
-                <label className="text-sm font-medium">Iterable Expression</label>
+            <div className="grid gap-2">
+                <label className="text-xs text-slate-500 dark:text-slate-400">Iterable expression</label>
                 <SingleLineCodeEditor
                     value={loop.iterableExpression || ""}
                     language="ts"
@@ -68,24 +57,30 @@ export default function LoopModal({ node }: { node: WorkspaceNode<"loop"> }) {
                     nodesMap={state.nodes}
                     contextBlocks={contextBlocks}
                 />
-                <p className="text-xs text-gray-500">TypeScript expression that evaluates to an iterable (e.g., Client.self.items, Team.clients).</p>
             </div>
 
-            <div className="flex flex-col gap-3">
-                <label className="text-sm font-medium">Element Context</label>
-                <div className="grid grid-cols-2 gap-2">
-                    <Input 
-                        placeholder="name" 
-                        defaultValue={loop.context?.name ?? "element"} 
-                        onBlur={(e) => updateContextName(e.target.value)} 
-                    />
-                    <Input 
-                        placeholder="type" 
-                        defaultValue={loop.context?.type ?? "any"} 
-                        onBlur={(e) => updateContextType(e.target.value)} 
-                    />
-                </div>
-                <p className="text-xs text-gray-500">Used for the loop&apos;s context block (default: element: any).</p>
+            <div className="grid gap-2">
+                <label className="text-xs text-slate-500 dark:text-slate-400">Context name</label>
+                <SingleLineCodeEditor
+                    value={loop.context?.name ?? "element"}
+                    language="ts"
+                    onChange={updateContextName}
+                    allowedNodeIds={Object.keys(state.nodes)}
+                    nodesMap={state.nodes}
+                    contextBlocks={contextBlocks}
+                />
+            </div>
+
+            <div className="grid gap-2">
+                <label className="text-xs text-slate-500 dark:text-slate-400">Context type</label>
+                <SingleLineCodeEditor
+                    value={loop.context?.type ?? "any"}
+                    language="ts"
+                    onChange={updateContextType}
+                    allowedNodeIds={Object.keys(state.nodes)}
+                    nodesMap={state.nodes}
+                    contextBlocks={contextBlocks}
+                />
             </div>
         </div>
     );

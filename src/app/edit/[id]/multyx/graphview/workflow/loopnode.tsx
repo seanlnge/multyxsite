@@ -1,11 +1,11 @@
 "use client";
 
-import { memo, useMemo, useState } from "react";
+import { memo, useState } from "react";
 import { Handle, Position } from '@xyflow/react';
 import type { WorkspaceNode } from "../../reducer/types";
-import { TypeToBgColor, TypeToBorderColor } from "../../utils";
 import { NODE_INFO } from "../../nodes/nodeInfo";
-import { Tooltip, TooltipContent, TooltipTrigger } from "~/app/components/ui/tooltip";
+import { Popover, PopoverContent, PopoverTrigger } from "~/app/components/ui/popover";
+import LoopModal from "../../modals/workflow/loop";
 
 interface LoopNodeData {
     node: WorkspaceNode<"loop">;
@@ -16,39 +16,49 @@ interface LoopNodeData {
 function LoopNode({ data }: { data: LoopNodeData }) {
     const { node, onNodeClick, openCreateMenu } = data;
     const loop = node.node;
-    const expr = useMemo(() => loop.iterableExpression || "", [loop.iterableExpression]);
+
     const [isNodeHovered, setIsNodeHovered] = useState(false);
     const [isPlusButtonHovered, setIsPlusButtonHovered] = useState(false);
 
+    const elementName = loop.context?.name ?? "item";
+    const iterableExpression = loop.iterableExpression ?? "(iterable)";
+
     return (
-        <Tooltip>
-            <TooltipTrigger asChild>
-                <div className="relative">
-                    <div className={`w-[200px] h-[40px]`} onClick={() => onNodeClick?.(node.nodeId)}
+        <Popover>
+            <PopoverTrigger asChild>
+                <div className="relative inline-flex" style={{ minWidth: 140 }}>
+                    <div
+                        className={`inline-flex min-w-[140px] items-center gap-2 rounded-lg ${NODE_INFO.loop.bgColor} text-white shadow-md px-4 py-2 font-semibold whitespace-nowrap`}
+                        onClick={() => onNodeClick?.(node.nodeId)}
                         onMouseEnter={() => setIsNodeHovered(true)}
-                        onMouseLeave={() => setIsNodeHovered(false)}>
-                        <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white" />
+                        onMouseLeave={() => setIsNodeHovered(false)}
+                    >
+                        <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white border border-white/60" style={{ left: 20 }} />
 
-                        <div className={`flex flex-row h-full w-full bg-slate-500/10 rounded-lg border-2 ${TypeToBorderColor("Loop")}`}>
-                            <div className={`min-w-14 flex items-center justify-center ${TypeToBgColor("Loop")} ${TypeToBorderColor("Loop")}`}>
-                                {(() => {
-                                    const Icon = NODE_INFO.loop.icon;
-                                    return <Icon className={`w-5 h-5 ${NODE_INFO.loop.iconColor ?? ""}`} />;
-                                })()}
+                        <span className="text-[11px] tracking-wide">Loop over each</span>
+                        <span className="font-mono text-sm px-2 py-1 rounded bg-white/10">{elementName}</span>
+                        <span className="text-[11px] tracking-wide">in</span>
+                        <span className="font-mono text-sm px-2 py-1 rounded bg-white/10">{iterableExpression}</span>
+
+                        <Handle type="source" position={Position.Bottom} id="body" className="w-3 h-3 bg-white border border-red-200" style={{ left: 120 }} />
+                        <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white border border-red-200" style={{ left: 20 }} />
+
+                        {!loop.body && (
+                            <div 
+                                className={`absolute bottom-0 left-[120px] translate-y-1/2 -translate-x-1/2 transition-opacity ${isNodeHovered || isPlusButtonHovered ? 'opacity-100' : 'opacity-0'}`}
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    openCreateMenu?.(node.nodeId);
+                                }}
+                                onMouseEnter={() => setIsPlusButtonHovered(true)}
+                                onMouseLeave={() => setIsPlusButtonHovered(false)}
+                            >
+                                <div className="w-6 h-6 rounded-full bg-white text-red-600 border border-red-200 flex items-center justify-center cursor-pointer hover:scale-110 transition-transform">
+                                    +
+                                </div>
                             </div>
-                            <div className="flex items-center px-2 bg-orange-500/10 flex-1 gap-2 overflow-hidden">
-                                {!!expr && (
-                                    <span className={`text-[10px] px-1.5 py-0.5 rounded-sm border ${TypeToBorderColor("Loop")} ${TypeToBgColor("Loop")} text-black/80 dark:text-white/90 truncate`}>
-                                        {expr}
-                                    </span>
-                                )}
-                            </div>
-                        </div>
+                        )}
 
-                        {/* Then output */}
-                        <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-red-500" />
-
-                        {/* Plus button when then is missing */}
                         {!loop.then && (
                             <div 
                                 className={`absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 transition-opacity ${isNodeHovered || isPlusButtonHovered ? 'opacity-100' : 'opacity-0'}`}
@@ -59,21 +69,20 @@ function LoopNode({ data }: { data: LoopNodeData }) {
                                 onMouseEnter={() => setIsPlusButtonHovered(true)}
                                 onMouseLeave={() => setIsPlusButtonHovered(false)}
                             >
-                                <div className="w-6 h-6 rounded-full bg-slate-300 border border-slate-200 flex items-center justify-center cursor-pointer hover:scale-110 transition-transform">
+                                <div className="w-6 h-6 rounded-full bg-white text-red-600 border border-red-200 flex items-center justify-center cursor-pointer hover:scale-110 transition-transform">
                                     +
                                 </div>
                             </div>
                         )}
                     </div>
                 </div>
-            </TooltipTrigger>
-            <TooltipContent>
-                <p>{NODE_INFO.loop.shortDescription}</p>
-            </TooltipContent>
-        </Tooltip>
+            </PopoverTrigger>
+            <PopoverContent className="w-96 max-w-[95vw] p-0 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-lg">
+                <LoopModal node={node as WorkspaceNode<"loop">} />
+            </PopoverContent>
+        </Popover>
     );
 }
 
 export default memo(LoopNode);
-
 

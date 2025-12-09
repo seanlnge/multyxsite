@@ -142,6 +142,7 @@ export function createSwitchCaseNode(
             parentSwitchId,
             caseValue,
             isDefault,
+            body: undefined,
             then: undefined,
         }
     };
@@ -159,7 +160,7 @@ export function createWorkflowNode<T extends WorkflowNodeType>(nodeType: T, work
                 nodeName: nodeName ?? "Call",
                 workspaceId,
                 node: {
-                    functionUuid: callConfig?.functionUuid ?? "",
+                    functionUuid: callConfig?.functionUuid ?? (config as any)?.functionUuid ?? "",
                     arguments: [],
                     context: callConfig?.context ?? { type: "any", name: "Return" },
                     then: then
@@ -195,24 +196,28 @@ export function createWorkflowNode<T extends WorkflowNodeType>(nodeType: T, work
             } as WorkspaceNode<T>;
         }
 
-        case "trigger": return {
-            nodeId,
-            nodeType,
-            nodeName: nodeName ?? "Trigger",
-            workspaceId,
-            node: {
-                condition: {
-                    uuid: "multyx",
-                    state: "update",
-                    positive: true,
-                    and: null,
-                    or: null
-                },
-                triggerOn: "frame" as const,
-                then: then,
-                workflowNodes: []
-            }
-        } as WorkspaceNode<T>;
+        case "trigger": {
+            const triggerConfig = config as Partial<WorkspaceNode<"trigger">["node"]> | undefined;
+            return {
+                nodeId,
+                nodeType,
+                nodeName: nodeName ?? "Trigger",
+                workspaceId,
+                node: {
+                    condition: triggerConfig?.condition ?? {
+                        uuid: "multyx",
+                        state: "update",
+                        positive: true,
+                        and: null,
+                        or: null
+                    },
+                    triggerOn: triggerConfig?.triggerOn ?? "frame",
+                    then: then,
+                    workflowNodes: [],
+                    context: triggerConfig?.context
+                }
+            } as WorkspaceNode<T>;
+        }
 
         case "receiver": {
             const receiverConfig = config as Partial<WorkspaceNode<"receiver">["node"]> | undefined;
@@ -223,8 +228,8 @@ export function createWorkflowNode<T extends WorkflowNodeType>(nodeType: T, work
                 workspaceId,
                 node: {
                     signalName: receiverConfig?.signalName ?? "",
-                    clientContext: { name: receiverConfig?.clientContext?.name ?? "Client", type: "Client" },
-                    context: { type: receiverConfig?.context?.type ?? "any", name: receiverConfig?.context?.name ?? "Signal" },
+                    clientContext: receiverConfig?.clientContext ?? { name: "Client", type: "Client" },
+                    context: receiverConfig?.context ?? { type: "any", name: "Signal" },
                     then: then,
                     workflowNodes: []
                 }
@@ -242,16 +247,6 @@ export function createWorkflowNode<T extends WorkflowNodeType>(nodeType: T, work
             }
         } as WorkspaceNode<T>;
 
-        case "sequential": return {
-            nodeId,
-            nodeType,
-            nodeName: nodeName ?? "Sequential",
-            workspaceId,
-            node: {
-                then: then ? [then] : []
-            }
-        } as WorkspaceNode<T>;
-
         case "loop": {
             const loopConfig = config as Partial<WorkspaceNode<"loop">["node"]> | undefined;
             return {
@@ -262,6 +257,7 @@ export function createWorkflowNode<T extends WorkflowNodeType>(nodeType: T, work
                 node: {
                     iterableExpression: loopConfig?.iterableExpression ?? "",
                     context: loopConfig?.context ?? { name: "element", type: "any" },
+                    body: loopConfig?.body,
                     then: then,
                 }
             } as WorkspaceNode<T>;
@@ -276,6 +272,7 @@ export function createWorkflowNode<T extends WorkflowNodeType>(nodeType: T, work
                 workspaceId,
                 node: {
                     expression: ifConfig?.expression ?? "",
+                    body: ifConfig?.body,
                     then: then,
                 }
             } as WorkspaceNode<T>;
@@ -290,6 +287,7 @@ export function createWorkflowNode<T extends WorkflowNodeType>(nodeType: T, work
                 workspaceId,
                 node: {
                     displayId: directorConfig?.displayId ?? "",
+                    sendExpression: directorConfig?.sendExpression ?? "",
                     then: then,
                 }
             } as WorkspaceNode<T>;

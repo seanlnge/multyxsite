@@ -6,6 +6,7 @@ import type { WorkspaceNode } from "../../reducer/types";
 import { TypeToBgColor, TypeToBorderColor } from "../../utils";
 import { NODE_INFO } from "../../nodes/nodeInfo";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/app/components/ui/tooltip";
+import { InlineCodeEditor } from "../../code/code";
 
 interface ScriptNodeData {
     node: WorkspaceNode<"script">;
@@ -20,37 +21,31 @@ function ScriptNode({ data }: { data: ScriptNodeData }) {
     const [isPlusButtonHovered, setIsPlusButtonHovered] = useState(false);
 
     const isOrphaned = !scriptNode.then;
+    const codeUuid = scriptNode.code?.uuid;
 
     return (
         <Tooltip>
             <TooltipTrigger asChild>
                 <div
                     id="script-node-button"
-                    className={`w-[200px] h-[40px] relative`}
-                    onClick={() => onNodeClick?.(node.nodeId)}
+                    className="relative inline-flex flex-col gap-2 min-w-[200px] max-w-[800px]"
                     onMouseEnter={() => setIsNodeHovered(true)}
                     onMouseLeave={() => setIsNodeHovered(false)}
+                    onClick={() => onNodeClick?.(node.nodeId)}
                 >
-                    <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white" />
+                    <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white" style={{ left: 20 }} />
 
-                    <div className={`flex w-full h-full bg-slate-500/10 rounded-lg border-2 ${TypeToBorderColor("Script")}`}>
-                        {/* Left colored icon strip */}
-                        <div className={`min-w-14 flex items-center justify-center ${TypeToBgColor("Script")} ${TypeToBorderColor("Script")}`}>
-                            {(() => {
-                                const Icon = NODE_INFO.script.icon;
-                                return <Icon className={`w-5 h-5 ${NODE_INFO.script.iconColor ?? ""}`} />;
-                            })()}
-                        </div>
-                        {/* Right transparent content */}
-                        <div className="flex items-center px-2 bg-rose-400/10 flex-1 gap-2">
-                            <span className="text-[10px] px-1.5 py-0.5 rounded-sm border border-rose-400/40 bg-rose-400/10 text-black/80 dark:text-white/90 truncate max-w-[100px]">
-                                {node.nodeName}
-                            </span>
+                    <div className="rounded-lg border-2 border-slate-700 dark:border-slate-300 bg-slate-500/10 shadow-sm overflow-hidden">
+                        <div className="flex">
+                            {codeUuid ? (
+                                <InlineCodeEditor codeUuid={codeUuid} />
+                            ) : (
+                                <div className="text-xs text-gray-500 dark:text-gray-400">Script code not found</div>
+                            )}
                         </div>
                     </div>
 
-                    <Handle type="source" position={Position.Right} id="context" className="invisible pointer-events-none" />
-                    <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white" />
+                    <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white" style={{ left: 20 }} />
 
                     {isOrphaned && (
                         <div 

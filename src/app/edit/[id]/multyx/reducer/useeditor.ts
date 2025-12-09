@@ -222,11 +222,11 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
         }
         
         case "createWorkflowNode": {
-            const { nodeType, then, initiatorId, from, insertBetween, config } = action.payload;
+            const { nodeType, then, initiatorId, from, insertBetween, config, nodeName: providedNodeName } = action.payload;
             
             // Get the active tab to count existing nodes of this type
             const activeTab = state.tabs[state.activeTab ?? ""];
-            let nodeName = nodeType.charAt(0).toUpperCase() + nodeType.slice(1);
+            let generatedName = providedNodeName ?? nodeType.charAt(0).toUpperCase() + nodeType.slice(1);
             
             if (activeTab) {
                 // Count existing nodes of this type in the tab
@@ -234,12 +234,12 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                     .filter(node => isNodeType(node, nodeType));
                 
                 if (existingNodes.length > 0) {
-                    nodeName = `${nodeName}${existingNodes.length + 1}`;
+                    generatedName = `${generatedName}${existingNodes.length + 1}`;
                 }
             }
             
             // Create the new node based on type
-            const node = createWorkflowNode(nodeType, state.gameId, then, nodeName, config);
+            const node = createWorkflowNode(nodeType, state.gameId, then, generatedName, config);
             if(!node) return state;
 
             if(nodeType == "switch") {
@@ -286,10 +286,8 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 const sourceNode = state.nodes[sourceId];
                 if(sourceNode) {
                     const updatedSourceNode = { ...sourceNode } as typeof sourceNode;
-                    // For sequential/random nodes, push to array; for others, set as string
-                    if (isNodeType(updatedSourceNode, "sequential")) {
-                        updatedSourceNode.node = { ...updatedSourceNode.node, then: [...updatedSourceNode.node.then, node.nodeId] };
-                    } else if (isNodeType(updatedSourceNode, "random")) {
+                    // For random nodes, push to array; for others, set as string
+                    if (isNodeType(updatedSourceNode, "random")) {
                         updatedSourceNode.node = { ...updatedSourceNode.node, cases: [...updatedSourceNode.node.cases, node.nodeId], weight: [...updatedSourceNode.node.weight, 1] };
                     } else if("then" in updatedSourceNode.node) {
                         updatedSourceNode.node = { ...updatedSourceNode.node };
@@ -299,12 +297,8 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 }
                 // The new node points to the target
                 const updatedNewNode = { ...node };
-                // For sequential nodes, add to the then array; for others, set as a string
-                if (isNodeType(updatedNewNode, "sequential")) {
-                    updatedNewNode.node.then = [targetId];
-                } else {
-                    (updatedNewNode.node as object & { then: string }).then = targetId;
-                }
+                // For nodes with then, set as a string
+                (updatedNewNode.node as object & { then: string }).then = targetId;
                 updatedNodes[node.nodeId] = updatedNewNode as WorkspaceNode;
                 
                 // Register the node with the workflow if initiatorId is provided
@@ -351,10 +345,8 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 const fromNode = state.nodes[from];
                 if(fromNode) {
                     const updatedFromNode = { ...fromNode };
-                    // For sequential/random nodes, push to array; for others, set as string
-                    if (isNodeType(updatedFromNode, "sequential")) {
-                        updatedFromNode.node = { ...updatedFromNode.node, then: [...updatedFromNode.node.then, node.nodeId] };
-                    } else if (isNodeType(updatedFromNode, "random")) {
+                    // For random nodes, push to array; for others, set as string
+                    if (isNodeType(updatedFromNode, "random")) {
                         updatedFromNode.node = {
                             ...updatedFromNode.node,
                             cases: [...updatedFromNode.node.cases, node.nodeId],
@@ -433,10 +425,8 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 const fromNode = state.nodes[from];
                 if (fromNode) {
                     const updatedFromNode = { ...fromNode };
-                    // For sequential/random nodes, push to array; for others, set as string
-                    if (isNodeType(updatedFromNode, "sequential")) {
-                        updatedFromNode.node = { ...updatedFromNode.node, then: [...updatedFromNode.node.then, node.nodeId] };
-                    } else if (isNodeType(updatedFromNode, "random")) {
+                    // For random nodes, push to array; for others, set as string
+                    if (isNodeType(updatedFromNode, "random")) {
                         updatedFromNode.node = {
                             ...updatedFromNode.node,
                             cases: [...updatedFromNode.node.cases, node.nodeId],
@@ -1450,8 +1440,8 @@ export function useEditorState(
         },
         createBasisNode: (nodeType: BasisNodeType, nodeName: string, nodeId?: string) => 
             dispatch({ type: "createBasisNode", payload: { nodeType, nodeName, nodeId } }),
-        createWorkflowNode: (nodeType: WorkflowNodeType, then: string | undefined, initiatorId: string, from?: string, insertBetween?: { sourceId: string, targetId: string }, config?: WorkflowNodeConfig) => 
-            dispatch({ type: "createWorkflowNode", payload: { nodeType, then, initiatorId, from, insertBetween, config } }),
+        createWorkflowNode: (nodeType: WorkflowNodeType, then: string | undefined, initiatorId: string, from?: string, insertBetween?: { sourceId: string, targetId: string }, config?: WorkflowNodeConfig, nodeName?: string) => 
+            dispatch({ type: "createWorkflowNode", payload: { nodeType, then, initiatorId, from, insertBetween, config, nodeName } }),
         createWorkflowInitiator: (nodeType: "trigger" | "receiver", nodeName: string) => 
             dispatch({ type: "createWorkflowInitiator", payload: { nodeType, nodeName } }),
         createActionNode: (basisType: "team" | "display" | "function" | "signal", basisNode: string, actionType: string, initiatorId: string, config?: ActionNodeConfig, from?: string) => 

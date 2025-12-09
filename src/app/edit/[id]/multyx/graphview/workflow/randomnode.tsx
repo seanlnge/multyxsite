@@ -30,7 +30,7 @@ export default function RandomNode({ data }: { data: RandomNodeData }) {
                         onMouseEnter={() => setIsNodeHovered(true)}
                         onMouseLeave={() => setIsNodeHovered(false)}
                     >
-                        <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white" />
+                        <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white" style={{ left: 20 }} />
                         
                         <div className={`flex flex-row h-full bg-slate-500/10 rounded-lg border-2 ${TypeToBorderColor("Random")}`}>
                             {/* Part 1: Node name (left, colored) */}
@@ -53,6 +53,7 @@ export default function RandomNode({ data }: { data: RandomNodeData }) {
                             position={Position.Bottom}
                             id="case"
                             className="w-3 h-3 bg-teal-500"
+                            style={{ left: 20 }}
                         />
 
                         {/* Plus button if no cases */}

@@ -1,21 +1,10 @@
 "use client";
 
 import { Button } from "~/app/components/ui/button";
-import { Trash2, Plus } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import type { WorkspaceNode } from "~/app/edit/[id]/multyx/reducer/types";
 import { useMemo } from "react";
 import { Input } from "~/app/components/ui/input";
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from "~/app/components/ui/alert-dialog";
 import {
     Select,
     SelectContent,
@@ -25,7 +14,6 @@ import {
 } from "~/app/components/ui/select";
 import { useEditor } from "~/app/edit/[id]/multyx/reducer/provider";
 import { isWorkflowNodeType } from "../../utils";
-import NodeNameEditor from "~/app/components/editor/nodenameeditor";
 
 export default function RandomModal({ node }: { node: WorkspaceNode<"random"> }) {
     const { state, editor } = useEditor();
@@ -70,106 +58,57 @@ export default function RandomModal({ node }: { node: WorkspaceNode<"random"> })
     }
 
     return (
-        <div className="flex flex-col gap-4 p-4 h-full w-full">
-            <div className="flex flex-row gap-2 items-center justify-between h-18">
-                <div className="flex flex-row gap-2 items-center">
-                    <NodeNameEditor 
-                        nodeId={node.nodeId} 
-                        nodeName={node.nodeName ?? ""} 
-                    >
-                        <span className="text-2xl font-semibold">
-                            {node.nodeName}
-                        </span>
-                    </NodeNameEditor>
-                    <span className="px-2 py-1 rounded-md text-xs font-medium bg-teal-500/20 text-teal-700 dark:text-teal-300">Random</span>
-                </div>
-                <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                        <Button variant="ghost" size="icon" className="hover:bg-red-500/10">
-                            <Trash2 className="w-4 h-4 text-red-500" />
-                        </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                        <AlertDialogHeader>
-                            <AlertDialogTitle>Delete Node</AlertDialogTitle>
-                            <AlertDialogDescription>
-                                Are you sure you want to delete this race node? This action cannot be undone.
-                            </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction 
-                                onClick={() => editor.delete(node.nodeId)}
-                                className="bg-red-500 hover:bg-red-600"
+        <div className="flex flex-col gap-3 p-3 w-full text-sm bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
+            <div className="flex flex-col gap-1">
+                <div className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">Editing Random Node</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">Pick exactly one target using weights</div>
+            </div>
+
+            <div className="flex items-center justify-between">
+                <div className="text-xs text-slate-500 dark:text-slate-400">Cases</div>
+                <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={addCase}>
+                    <Plus className="w-3 h-3 mr-1" /> Add
+                </Button>
+            </div>
+
+            {caseEntries.length === 0 ? (
+                <div className="text-xs text-slate-500 dark:text-slate-400">No cases yet.</div>
+            ) : (
+                <div className="flex flex-col gap-2">
+                    {caseEntries.map((entry, index) => (
+                        <div key={index} className="grid grid-cols-[auto,1fr,auto] gap-2 items-center border border-slate-200 dark:border-slate-800 rounded-sm p-2">
+                            <div className="text-xs text-slate-500 dark:text-slate-400">Case {index + 1}</div>
+                            <div className="flex flex-col gap-2">
+                                <Input
+                                    type="number"
+                                    value={entry.weight}
+                                    onChange={(e) => updateWeight(index, parseFloat(e.target.value))}
+                                    className="h-8"
+                                    aria-label={`Weight ${index + 1}`}
+                                />
+                                <Select value={entry.targetId} onValueChange={(v) => updateTarget(index, v)}>
+                                    <SelectTrigger className="h-8">
+                                        <SelectValue placeholder="Select a node" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {workflowNodes.map((n) => (
+                                            <SelectItem key={n.nodeId} value={n.nodeId}>{n.nodeName} ({n.nodeType})</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 hover:bg-red-500/10 text-red-500"
+                                onClick={() => removeCase(index)}
                             >
-                                Delete
-                            </AlertDialogAction>
-                        </AlertDialogFooter>
-                    </AlertDialogContent>
-                </AlertDialog>
-            </div>
-
-            <div className="flex flex-col gap-4">
-                <div className="text-sm text-gray-600">Randomly chooses exactly one target path according to weights.</div>
-
-                <div className="flex flex-col gap-4">
-                    <div className="flex items-center justify-between">
-                        <h3 className="text-lg font-semibold">Actions</h3>
-                        <Button onClick={addCase} size="sm">
-                            <Plus className="w-4 h-4 mr-2" />
-                            Add Case
-                        </Button>
-                    </div>
-
-                    {caseEntries.length === 0 ? (
-                        <div className="p-4 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-lg text-center">
-                            <p className="text-gray-500 text-sm">No actions added yet</p>
-                            <p className="text-xs text-gray-400 mt-1">
-                                Add actions to create a randomized path
-                            </p>
+                                <X className="w-4 h-4" />
+                            </Button>
                         </div>
-                    ) : (
-                        <div className="space-y-3">
-                            {caseEntries.map((entry, index) => (
-                                <div key={index} className="p-3 border rounded-lg bg-gray-50 dark:bg-gray-800">
-                                    <div className="flex items-center justify-between mb-3">
-                                        <span className="text-sm font-medium">Case {index + 1}</span>
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            onClick={() => removeCase(index)}
-                                            className="hover:bg-red-500/10 text-red-500"
-                                        >
-                                            <Trash2 className="w-4 h-4" />
-                                        </Button>
-                                    </div>
-                                    <div className="grid grid-cols-3 gap-2 items-center">
-                                        <div className="text-xs text-gray-500">Weight</div>
-                                        <Input
-                                            type="number"
-                                            value={entry.weight}
-                                            onChange={(e) => updateWeight(index, parseFloat(e.target.value))}
-                                        />
-                                        <div />
-                                        <div className="text-xs text-gray-500 col-span-1">Target</div>
-                                        <Select value={entry.targetId} onValueChange={(v) => updateTarget(index, v)}>
-                                            <SelectTrigger>
-                                                <SelectValue placeholder="Select a node" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {workflowNodes.map((n) => (
-                                                    <SelectItem key={n.nodeId} value={n.nodeId}>{n.nodeName} ({n.nodeType})</SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                        <div />
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
+                    ))}
                 </div>
-            </div>
+            )}
         </div>
     );
 }

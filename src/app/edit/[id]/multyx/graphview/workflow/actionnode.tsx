@@ -53,7 +53,7 @@ function ActionNode({ data }: { data: ActionNodeData }) {
                     onMouseEnter={() => setIsNodeHovered(true)}
                     onMouseLeave={() => setIsNodeHovered(false)}
                 >
-                    <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white" />
+                    <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white" style={{ left: 20 }} />
                     
                     <div className={`flex w-full h-full bg-slate-500/10 rounded-lg border-2 ${getBorderColor()}`}>
                         {/* Part 1: Node icon (left, colored) */}
@@ -82,7 +82,7 @@ function ActionNode({ data }: { data: ActionNodeData }) {
                         </div>
                     )}
                     
-                    <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white" />
+                    <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white" style={{ left: 20 }} />
                     
                     {isOrphaned && (
                         <div 
