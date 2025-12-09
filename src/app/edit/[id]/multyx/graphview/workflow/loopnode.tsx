@@ -6,11 +6,12 @@ import type { WorkspaceNode } from "../../reducer/types";
 import { NODE_INFO } from "../../nodes/nodeInfo";
 import { Popover, PopoverContent, PopoverTrigger } from "~/app/components/ui/popover";
 import LoopModal from "../../modals/workflow/loop";
+import { hasIncomingConnection } from "./workflowUtils";
 
 interface LoopNodeData {
     node: WorkspaceNode<"loop">;
     onNodeClick?: (nodeId: string) => void;
-    openCreateMenu?: (sourceNodeId: string) => void;
+    openCreateMenu?: (sourceNodeId: string, targetNodeId?: string, targetField?: "then" | "body") => void;
 }
 
 function LoopNode({ data }: { data: LoopNodeData }) {
@@ -19,6 +20,8 @@ function LoopNode({ data }: { data: LoopNodeData }) {
 
     const [isNodeHovered, setIsNodeHovered] = useState(false);
     const [isPlusButtonHovered, setIsPlusButtonHovered] = useState(false);
+    const allNodes = (data as any).allNodes ?? {};
+    const incoming = hasIncomingConnection(node.nodeId, allNodes);
 
     const elementName = loop.context?.name ?? "item";
     const iterableExpression = loop.iterableExpression ?? "(iterable)";
@@ -33,22 +36,24 @@ function LoopNode({ data }: { data: LoopNodeData }) {
                         onMouseEnter={() => setIsNodeHovered(true)}
                         onMouseLeave={() => setIsNodeHovered(false)}
                     >
-                        <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white border border-white/60" style={{ left: 20 }} />
+                        <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white border border-white/60" style={{ left: 20, visibility: incoming ? "hidden" : "visible" }} />
 
                         <span className="text-[11px] tracking-wide">Loop over each</span>
                         <span className="font-mono text-sm px-2 py-1 rounded bg-white/10">{elementName}</span>
                         <span className="text-[11px] tracking-wide">in</span>
                         <span className="font-mono text-sm px-2 py-1 rounded bg-white/10">{iterableExpression}</span>
 
-                        <Handle type="source" position={Position.Bottom} id="body" className="w-3 h-3 bg-white border border-red-200" style={{ left: 120 }} />
-                        <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white border border-red-200" style={{ left: 20 }} />
+                        <Handle type="source" position={Position.Bottom} id="body" className="w-3 h-3 bg-white border border-red-200" style={{ left: 120, visibility: loop.body ? "hidden" : "visible" }} />
+                        <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white border border-red-200" style={{ left: 20, visibility: loop.then ? "hidden" : "visible" }} />
 
                         {!loop.body && (
                             <div 
-                                className={`absolute bottom-0 left-[120px] translate-y-1/2 -translate-x-1/2 transition-opacity ${isNodeHovered || isPlusButtonHovered ? 'opacity-100' : 'opacity-0'}`}
+                                className={`absolute bottom-0 transition-opacity ${isNodeHovered || isPlusButtonHovered ? 'opacity-100' : 'opacity-0'}`}
+                                style={{ left: 120, transform: 'translate(-50%, 50%)' }}
+                                title="Create the body for this loop node"
                                 onClick={(e) => {
                                     e.stopPropagation();
-                                    openCreateMenu?.(node.nodeId);
+                                    openCreateMenu?.(node.nodeId, undefined, "body");
                                 }}
                                 onMouseEnter={() => setIsPlusButtonHovered(true)}
                                 onMouseLeave={() => setIsPlusButtonHovered(false)}
@@ -61,10 +66,12 @@ function LoopNode({ data }: { data: LoopNodeData }) {
 
                         {!loop.then && (
                             <div 
-                                className={`absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 transition-opacity ${isNodeHovered || isPlusButtonHovered ? 'opacity-100' : 'opacity-0'}`}
+                                className={`absolute bottom-0 transition-opacity ${isNodeHovered || isPlusButtonHovered ? 'opacity-100' : 'opacity-0'}`}
+                                style={{ left: 20, transform: 'translate(-50%, 50%)' }}
+                                title="Add a node after this one completes"
                                 onClick={(e) => {
                                     e.stopPropagation();
-                                    openCreateMenu?.(node.nodeId);
+                                    openCreateMenu?.(node.nodeId, undefined, "then");
                                 }}
                                 onMouseEnter={() => setIsPlusButtonHovered(true)}
                                 onMouseLeave={() => setIsPlusButtonHovered(false)}

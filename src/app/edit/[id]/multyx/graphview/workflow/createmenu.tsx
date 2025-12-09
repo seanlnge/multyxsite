@@ -26,6 +26,7 @@ import { useTutorialContext } from "../../tutorial/provider";
 interface CreateMenuProps {
     sourceNodeId: string;
     targetNodeId: string | null;
+    targetField?: "then" | "body";
     onClose: () => void;
     initiatorId: string;
     open: boolean;
@@ -35,7 +36,7 @@ type NodeSelection =
     | { type: "workflow"; nodeType: WorkflowNodeType }
     | { type: "basis"; basisType: BasisNodeType; basisNodeId: string };
 
-export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, open }: CreateMenuProps) {
+export function CreateMenu({ sourceNodeId, targetNodeId, targetField = "then", onClose, initiatorId, open }: CreateMenuProps) {
     const { state, editor } = useEditor();
     const { onMoveCurrent } = useTutorialContext();
     const [step, setStep] = useState(1);
@@ -252,19 +253,19 @@ export function CreateMenu({ sourceNodeId, targetNodeId, onClose, initiatorId, o
             if (targetNodeId) {
                 if (nodeType === "switch" || nodeType === "race") {
                     // For switch/race nodes, orphan the target node (don't connect it)
-                    editor.createWorkflowNode(nodeType, undefined, initiatorId, sourceNodeId, undefined, config);
+                    editor.createWorkflowNode(nodeType, undefined, initiatorId, sourceNodeId, undefined, config, undefined, targetField);
                 } else if (nodeType === "random") {
                     // For random nodes, create with one action connected to target
-                    editor.createWorkflowNode(nodeType, targetNodeId, initiatorId, sourceNodeId, undefined, config);
+                    editor.createWorkflowNode(nodeType, targetNodeId, initiatorId, sourceNodeId, undefined, config, undefined, targetField);
                 } else {
                     // For other nodes, insert between source and target
                     editor.createWorkflowNode(nodeType, undefined, initiatorId, undefined, { 
                         sourceId: sourceNodeId, 
                         targetId: targetNodeId 
-                    }, config);
+                    }, config, undefined, targetField);
                 }
             } else {
-                editor.createWorkflowNode(nodeType, undefined, initiatorId, sourceNodeId, undefined, config);
+                editor.createWorkflowNode(nodeType, undefined, initiatorId, sourceNodeId, undefined, config, undefined, targetField);
             }
         } else {
             // Basis node - create action

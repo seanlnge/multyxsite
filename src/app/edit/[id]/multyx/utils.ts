@@ -1,12 +1,5 @@
-import type { BasisNodeType, DisplayNodeType, WorkflowNodeType, Tab, WorkspaceNode, WorkspaceNodeType } from "./reducer/types";
+import type { BasisNodeType, DisplayNodeType, WorkflowNodeType, WorkspaceNode, WorkspaceNodeType } from "./reducer/types";
 import { getNodeBorderColor, getNodeBgColor, getNodeTextColor } from "./nodes/nodeInfo";
-
-export function findTabFromNode(node: WorkspaceNode, tabs: Tab[]) {
-    for(const tab of tabs) {
-        if(tab.nodes.find(n => n.nodeId === node.nodeId)) return tab;
-    }
-    return null;
-}
 
 export function randomUUID(): string {
     return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {

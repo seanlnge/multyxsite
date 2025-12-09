@@ -6,6 +6,7 @@ import { Plus } from "lucide-react";
 import type { WorkspaceNode } from "../../reducer/types";
 import { NODE_INFO, getNodeInfo } from "../../nodes/nodeInfo";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/app/components/ui/tooltip";
+import { hasIncomingConnection } from "./workflowUtils";
 
 interface ActionNodeData {
     node: WorkspaceNode<"action">;
@@ -18,6 +19,8 @@ function ActionNode({ data }: { data: ActionNodeData }) {
     const actionNode = node.node;
     const [isNodeHovered, setIsNodeHovered] = useState(false);
     const [isPlusButtonHovered, setIsPlusButtonHovered] = useState(false);
+    const allNodes = (data as any).allNodes ?? {};
+    const incoming = hasIncomingConnection(node.nodeId, allNodes);
     
     // Check if handle is orphaned (no "then" connection)
     const isOrphaned = !actionNode.then;
@@ -53,7 +56,7 @@ function ActionNode({ data }: { data: ActionNodeData }) {
                     onMouseEnter={() => setIsNodeHovered(true)}
                     onMouseLeave={() => setIsNodeHovered(false)}
                 >
-                    <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white" style={{ left: 20 }} />
+                    <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white" style={{ left: 20, visibility: incoming ? "hidden" : "visible" }} />
                     
                     <div className={`flex w-full h-full bg-slate-500/10 rounded-lg border-2 ${getBorderColor()}`}>
                         {/* Part 1: Node icon (left, colored) */}
@@ -82,11 +85,13 @@ function ActionNode({ data }: { data: ActionNodeData }) {
                         </div>
                     )}
                     
-                    <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white" style={{ left: 20 }} />
+                    <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white" style={{ left: 20, visibility: actionNode.then ? "hidden" : "visible" }} />
                     
                     {isOrphaned && (
                         <div 
-                            className={`absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 transition-opacity ${isNodeHovered || isPlusButtonHovered ? 'opacity-100' : 'opacity-0'}`}
+                            className={`absolute bottom-0 transition-opacity ${isNodeHovered || isPlusButtonHovered ? 'opacity-100' : 'opacity-0'}`}
+                            style={{ left: 20, transform: 'translate(-50%, 50%)' }}
+                            title="Add a node after this one completes"
                             onClick={(e) => {
                                 e.stopPropagation();
                                 openCreateMenu?.(node.nodeId);

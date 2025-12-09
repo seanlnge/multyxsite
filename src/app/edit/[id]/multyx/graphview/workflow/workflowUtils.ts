@@ -140,3 +140,20 @@ export function getInitiatorForNode(
     return null;
 }
 
+/**
+ * Returns true if any node points to the given nodeId via then/body/cases.
+ */
+export function hasIncomingConnection(
+    nodeId: string,
+    nodes: Record<string, WorkspaceNode>
+): boolean {
+    for (const node of Object.values(nodes)) {
+        const data = node.node as any;
+        if (typeof data?.then === "string" && data.then === nodeId) return true;
+        if (Array.isArray(data?.then) && data.then.includes(nodeId)) return true;
+        if (Array.isArray(data?.cases) && data.cases.includes(nodeId)) return true;
+        if (typeof data?.body === "string" && data.body === nodeId) return true;
+    }
+    return false;
+}
+

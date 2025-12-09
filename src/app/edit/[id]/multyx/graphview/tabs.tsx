@@ -3,11 +3,11 @@
 import { Button } from "@/components/ui/button";
 import { useEditor } from "../reducer/provider";
 import { isNodeType } from "../utils";
-import { EllipsisVertical, Pin, Pencil, Trash, Box, Filter } from "lucide-react";
+import { EllipsisVertical, Pin, Pencil, Trash, Box, Filter, Plus } from "lucide-react";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "~/app/components/ui/dropdown-menu";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
-import type { WorkspaceNode } from "../reducer/types";
-import { useState } from "react";
+import type { WorkspaceNode, WorkflowGroupTab, Tab } from "../reducer/types";
+import { useEffect, useState } from "react";
 
 interface Tab {
     id: string;
@@ -24,26 +24,28 @@ interface GraphTabsProps {
 export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
     const { state, editor } = useEditor();
     const [tabFilter, setTabFilter] = useState<"all" | "workflow" | "display">("all");
+    const [hoverTab, setHoverTab] = useState<string | null>(null);
 
-    // Create workflow initiator tabs
-    const workflowInitiators = Object.values(state.nodes).filter(node => 
-        isNodeType(node, "trigger") || isNodeType(node, "receiver")
+    useEffect(() => {
+        const handleHover = (e: Event) => {
+            const detail = (e as CustomEvent<{ tabId?: string | null }>).detail;
+            setHoverTab(detail?.tabId ?? null);
+        };
+        const handleEnd = () => setHoverTab(null);
+        window.addEventListener("head-drag-hover", handleHover as EventListener);
+        window.addEventListener("head-drag-end", handleEnd);
+        return () => {
+            window.removeEventListener("head-drag-hover", handleHover as EventListener);
+            window.removeEventListener("head-drag-end", handleEnd);
+        };
+    }, []);
+
+    const workflowTabs = Object.values(state.tabs).filter(
+        (tab): tab is WorkflowGroupTab => tab.type === "workflowGroup"
     );
-    
-    const workflowTabs: Tab[] = workflowInitiators.map(node => ({
-        id: node.nodeId,
-        label: node.nodeName,
-        type: "workflow",
-        nodes: node.node.workflowNodes.map(id => state.nodes[id]).filter((node): node is WorkspaceNode => node !== undefined)
-    }));
 
     // Create display tabs
-    const displayTabs: Tab[] = Object.values(state.nodes).filter(node => isNodeType(node, "display")).map(node => ({
-        id: node.nodeId,
-        label: node.nodeName,
-        type: "display",
-        nodes: node.node.children.map(id => state.nodes[id]).filter((node): node is WorkspaceNode => node !== undefined)
-    }));
+    const displayTabs: Tab[] = Object.values(state.tabs).filter(tab => tab.type === "display");
     
     // Combine workflow and display tabs, then filter based on tabFilter
     const scrollableTabs = [...workflowTabs, ...displayTabs].filter(tab => {
@@ -53,8 +55,8 @@ export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
 
     // Sort tabs: pinned tabs first, then unpinned
     const sortedTabs = [...scrollableTabs].sort((a, b) => {
-        const aIsPinned = a.type === "workflow" && state.pinnedTabIds?.includes(a.id);
-        const bIsPinned = b.type === "workflow" && state.pinnedTabIds?.includes(b.id);
+        const aIsPinned = a.type === "workflowGroup" && state.pinnedTabIds?.includes(a.id);
+        const bIsPinned = b.type === "workflowGroup" && state.pinnedTabIds?.includes(b.id);
         
         if (aIsPinned && !bIsPinned) return -1;
         if (!aIsPinned && bIsPinned) return 1;
@@ -82,18 +84,31 @@ export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
                 <div className="flex items-center">
                     {sortedTabs.map((tab) => {
                         const isActive = activeTab === tab.id;
-                        const isPinned = tab.type === "workflow" && state.pinnedTabIds?.includes(tab.id);
+                        const isPinned = tab.type === "workflowGroup" && state.pinnedTabIds?.includes(tab.id);
+                        const headNames = tab.type === "workflowGroup"
+                            ? tab.headIds.map(id => state.nodes[id]?.nodeName ?? id).filter(Boolean).join(", ")
+                            : undefined;
                         
                         return (
                             <div
                                 key={tab.id}
+                                data-tab-id={tab.id}
                                 id={tab.label == "Enter Username" ? "enter-username-tab" : tab.label == "Join" ? "join-tab" : tab.label == "User Clicks" ? "user-clicks-tab" : ""}
                                 className={`flex items-center justify-between w-36 h-10 group border-r-2 border-gray-100 dark:border-gray-800 cursor-pointer transition-colors ${
                                     isActive
                                         ? "bg-white dark:bg-gray-900 border-b-2 border-m-accent"
                                         : "hover:bg-gray-50 dark:hover:bg-gray-700"
-                                }`}
+                                } ${hoverTab === tab.id ? "ring-2 ring-m-accent/40" : ""}`}
                                 onClick={() => onTabChange(tab.id)}
+                                onDragOver={(e) => {
+                                    e.preventDefault();
+                                    setHoverTab(tab.id);
+                                }}
+                                onDragLeave={() => setHoverTab(null)}
+                                onDrop={(e) => {
+                                    e.preventDefault();
+                                    setHoverTab(null);
+                                }}
                             >
                                 <div className="flex items-center justify-center gap-1 flex-1 px-2">
                                     <span className={`truncate font-header max-w-20 text-sm ${
@@ -102,6 +117,11 @@ export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
                                             : "text-gray-600 dark:text-gray-300"
                                     }`}>
                                         {tab.label}
+                                        {headNames && (
+                                            <span className="block text-[11px] text-gray-500 dark:text-gray-400 font-normal truncate">
+                                                {headNames}
+                                            </span>
+                                        )}
                                     </span>
                                     {isPinned && (
                                         <Pin className={`ml-1 w-3 h-3 shrink-0 ${
@@ -123,13 +143,13 @@ export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
                                         </button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent className="dark:bg-m-primary-blueshift font-header dark:text-m-white">
-                                        {tab.type === "workflow" ? (
+                                        {tab.type === "workflowGroup" ? (
                                             <>
                                                 <DropdownMenuItem
                                                     onClick={() => {
-                                                        const newName = prompt("Rename workflow initiator", tab.label);
+                                                        const newName = prompt("Rename workflow group", tab.label);
                                                         if (newName?.trim()) {
-                                                            editor.updateNodeName(tab.id, newName.trim());
+                                                            editor.renameGroup(tab.id, newName.trim());
                                                         }
                                                     }}
                                                 >
@@ -138,14 +158,29 @@ export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
                                                 </DropdownMenuItem>
                                                 <DropdownMenuItem
                                                     onClick={() => {
-                                                        if (confirm("Delete this workflow and all its nodes?")) {
-                                                            editor.deleteTab(tab.id);
+                                                        const availableHeads = Object.values(state.nodes).filter(n =>
+                                                            (isNodeType(n, "trigger") || isNodeType(n, "receiver")) && !tab.headIds.includes(n.nodeId)
+                                                        );
+                                                        const choice = prompt(`Add head by node id:\n${availableHeads.map(h => `${h.nodeId} (${h.nodeName})`).join("\n")}`);
+                                                        const targetId = choice?.trim();
+                                                        if (targetId && state.nodes[targetId]) {
+                                                            editor.addHeadToGroup(tab.id, targetId);
+                                                        }
+                                                    }}
+                                                >
+                                                    <Box className="w-4 h-4" />
+                                                    Add Head
+                                                </DropdownMenuItem>
+                                                <DropdownMenuItem
+                                                    onClick={() => {
+                                                        if (confirm("Delete this workflow group? Heads remain available.")) {
+                                                            editor.deleteGroup(tab.id);
                                                             onTabChange("basis");
                                                         }
                                                     }}
                                                 >
                                                     <Trash className="w-4 h-4" />
-                                                    Delete Workflow
+                                                    Delete Group
                                                 </DropdownMenuItem>
                                                 <DropdownMenuItem
                                                     onClick={() => editor.togglePinTab(tab.id)}
@@ -167,6 +202,20 @@ export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
                 </div>
                 <ScrollBar orientation="horizontal" className="h-1" />
             </ScrollArea>
+
+            {/* Create Workflow Group */}
+            <Button
+                variant="ghost"
+                size="icon"
+                className="h-10 w-10 rounded-none border-l border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-300"
+                onClick={() => {
+                    const name = prompt("New workflow group name", "Workflow Group");
+                    const id = editor.createWorkflowGroup(name ?? "Workflow Group");
+                    onTabChange(id);
+                }}
+            >
+                <Plus className="w-5 h-5" />
+            </Button>
 
             {/* Fixed Filter Button */}
             <DropdownMenu>

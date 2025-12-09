@@ -12,14 +12,17 @@ import {
     getNodeBgColor,
     getNodeBorderColor
 } from "../nodes/nodeInfo";
-import type { WorkflowNodeType } from "../reducer/types";
+import type { WorkflowNodeType, WorkflowGroupTab } from "../reducer/types";
 
 export default function OrphanedNodeCreator() {
     const { state, editor } = useEditor();
     
     const handleWorkflowNodeClick = (nodeType: WorkflowNodeType) => {
         if (!state.activeTab) return;
-        editor.createWorkflowNode(nodeType, undefined, state.activeTab, undefined);
+        const tab = state.tabs[state.activeTab] as WorkflowGroupTab | undefined;
+        const headId = tab?.type === "workflowGroup" ? tab.headIds[0] : undefined;
+        if (!headId) return;
+        editor.createWorkflowNode(nodeType, undefined, headId, undefined);
     };
     
     return (

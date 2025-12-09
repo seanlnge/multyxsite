@@ -5,6 +5,7 @@ interface WorkflowNodeData {
     node: WorkspaceNode;
     onNodeClick?: (nodeId: string) => void;
     onHoverCondition?: (nodeId: string | null) => void;
+    openCreateMenu?: (sourceNodeId: string, targetNodeId?: string, targetField?: "then" | "body") => void;
     [key: string]: unknown; // Allow additional properties for case nodes
 }
 
@@ -193,27 +194,30 @@ function findConnectedNodes(
 export function getWorkflowLayout(
     nodes: WorkspaceNode[], 
     nodeData: Record<string, WorkflowNodeData>,
-    codes?: Record<string, WorkspaceCode>
+    codes?: Record<string, WorkspaceCode>,
+    headPositions?: Record<string, { x: number; y: number }>
 ): Node[] {
-    return getIndentedLayout(nodes, nodeData, codes);
+    return getIndentedLayout(nodes, nodeData, codes, headPositions);
 }
 
 export function getVerticalWorkflowLayout(
     nodes: WorkspaceNode[], 
     nodeData: Record<string, WorkflowNodeData>,
-    codes?: Record<string, WorkspaceCode>
+    codes?: Record<string, WorkspaceCode>,
+    headPositions?: Record<string, { x: number; y: number }>
 ): Node[] {
-    return getIndentedLayout(nodes, nodeData, codes);
+    return getIndentedLayout(nodes, nodeData, codes, headPositions);
 }
 
 const INDENT_X = 100;
-const VERTICAL_GAP = 80;
+const VERTICAL_GAP = 40;
 
 // Manual layout that indents body chains by INDENT_X and places "then" below bodies
 function getIndentedLayout(
     nodes: WorkspaceNode[], 
     nodeData: Record<string, WorkflowNodeData>,
-    codes?: Record<string, WorkspaceCode>
+    codes?: Record<string, WorkspaceCode>,
+    headPositions: Record<string, { x: number; y: number }> = {}
 ): Node[] {
     if (nodes.length === 0) return [];
 
@@ -306,7 +310,9 @@ function getIndentedLayout(
     let currentY = 0;
     initiatorIds.forEach(initiatorId => {
         if (connectedNodeIds.has(initiatorId)) {
-            currentY = layoutSubtree(initiatorId, 0, currentY);
+            const seed = headPositions[initiatorId];
+            const nextY = layoutSubtree(initiatorId, seed?.x ?? 0, seed?.y ?? currentY);
+            currentY = Math.max(currentY, nextY);
         }
     });
 

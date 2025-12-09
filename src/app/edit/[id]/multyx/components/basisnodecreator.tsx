@@ -18,7 +18,7 @@ import { useTutorialContext } from "../tutorial/provider";
 type CreatableNodeType = BasisNodeType | "trigger" | "receiver" | "display";
 
 export default function BasisNodeCreator() {
-    const { editor } = useEditor();
+    const { state, editor } = useEditor();
     const { addTutorialEnforcement, onMovePrevious } = useTutorialContext();
     const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
     const [selectedNodeType, setSelectedNodeType] = useState<CreatableNodeType | null>(null);
@@ -33,7 +33,10 @@ export default function BasisNodeCreator() {
         if (!selectedNodeType || !nodeName.trim()) return;
         
         if (selectedNodeType === "trigger" || selectedNodeType === "receiver") {
-            editor.createWorkflowInitiator(selectedNodeType, nodeName.trim());
+            const groupId = state.tabs?.[state.activeTab]?.type === "workflowGroup"
+                ? state.activeTab
+                : undefined;
+            editor.createWorkflowInitiator(selectedNodeType, nodeName.trim(), groupId);
         } else if (selectedNodeType === "display") {
             editor.createDisplayNode("display", nodeName.trim());
         } else {

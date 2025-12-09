@@ -9,7 +9,7 @@ import {
 import { workspaceNodes, workspaces } from "~/server/db/schema";
 import { TRPCError } from "@trpc/server";
 import { aws } from "~/server/aws";
-import { WorkspaceNodeSchema } from "~/server/workspace/nodes";
+import { WorkspaceNodeSchema, WorkspaceWorkflowGroupSchema } from "~/server/workspace/nodes";
 
 export const workspaceRouter = createTRPCRouter({
     get: protectedProcedure
@@ -48,6 +48,7 @@ export const workspaceRouter = createTRPCRouter({
             additions: z.array(WorkspaceNodeSchema),
             deletions: z.array(z.string()),
             codeUpdates: z.array(z.string()),
+            workflowGroups: z.array(WorkspaceWorkflowGroupSchema)
         }))
         .mutation(async ({ ctx, input }) => {
             // Verify workspace ownership
@@ -119,7 +120,7 @@ export const workspaceRouter = createTRPCRouter({
             // Update workspace codes array
             const updatedCodes = Array.from(codesSet);
             await ctx.db.update(workspaces)
-                .set({ codes: updatedCodes })
+                .set({ codes: updatedCodes, workflowGroups: input.workflowGroups })
                 .where(eq(workspaces.gameId, input.workspaceId));
 
             // Create presigned URLs for code updates

@@ -29,13 +29,11 @@ export default function GraphView() {
     // Determine the active tab type
     const getActiveTabType = () => {
         if (state.activeTab === "basis") return "basis";
-        
-        const activeNode = state.nodes[state.activeTab];
-        if (activeNode && isDisplayNodeType(activeNode.nodeType)) {
-            return "display";
-        }
-        
-        return "workflow";
+        const tab = state.tabs[state.activeTab];
+        if (!tab) return "basis";
+        if (tab.type === "display") return "display";
+        if (tab.type === "workflowGroup") return "workflow";
+        return "basis";
     };
 
     const activeTabType = getActiveTabType();
@@ -56,7 +54,7 @@ export default function GraphView() {
                     ) : activeTabType === "display" ? (
                         <DisplayNodeflow />
                     ) : (
-                        <WorkflowNodeflow initiatorId={state.activeTab} />
+                        <WorkflowNodeflow groupId={state.activeTab} />
                     )}
                 </div>
             </div>

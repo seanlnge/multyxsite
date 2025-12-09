@@ -6,11 +6,12 @@ import type { WorkspaceNode } from "../../reducer/types";
 import { NODE_INFO } from "../../nodes/nodeInfo";
 import { Popover, PopoverContent, PopoverTrigger } from "~/app/components/ui/popover";
 import IfModal from "../../modals/workflow/if";
+import { hasIncomingConnection } from "./workflowUtils";
 
 interface IfNodeData {
     node: WorkspaceNode<"if">;
     onNodeClick?: (nodeId: string) => void;
-    openCreateMenu?: (sourceNodeId: string) => void;
+    openCreateMenu?: (sourceNodeId: string, targetNodeId?: string, targetField?: "then" | "body") => void;
 }
 
 function IfNode({ data }: { data: IfNodeData }) {
@@ -18,6 +19,8 @@ function IfNode({ data }: { data: IfNodeData }) {
     const ifNode = node.node;
     const [isNodeHovered, setIsNodeHovered] = useState(false);
     const [isPlusButtonHovered, setIsPlusButtonHovered] = useState(false);
+    const allNodes = (data as any).allNodes ?? {};
+    const incoming = hasIncomingConnection(node.nodeId, allNodes);
 
     const expression = ifNode.expression ?? "(condition)";
 
@@ -31,20 +34,22 @@ function IfNode({ data }: { data: IfNodeData }) {
                         onMouseEnter={() => setIsNodeHovered(true)}
                         onMouseLeave={() => setIsNodeHovered(false)}
                     >
-                        <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white border border-white/60" style={{ left: 20 }} />
+                        <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white border border-white/60" style={{ left: 20, visibility: incoming ? "hidden" : "visible" }} />
 
                         <span className="text-[11px] tracking-wide">If</span>
                         <span className="font-mono text-sm px-2 py-1 rounded bg-white/10">{expression}</span>
 
-                        <Handle type="source" position={Position.Bottom} id="body" className="w-3 h-3 bg-white border border-purple-200" style={{ left: 120 }} />
-                        <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white border border-purple-200" style={{ left: 20 }} />
+                        <Handle type="source" position={Position.Bottom} id="body" className="w-3 h-3 bg-white border border-purple-200" style={{ left: 120, visibility: ifNode.body ? "hidden" : "visible" }} />
+                        <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white border border-purple-200" style={{ left: 20, visibility: ifNode.then ? "hidden" : "visible" }} />
 
                         {!ifNode.body && (
                             <div 
-                                className={`absolute bottom-0 left-[120px] translate-y-1/2 -translate-x-1/2 transition-opacity ${isNodeHovered || isPlusButtonHovered ? 'opacity-100' : 'opacity-0'}`}
+                                className={`absolute bottom-0 transition-opacity ${isNodeHovered || isPlusButtonHovered ? 'opacity-100' : 'opacity-0'}`}
+                                style={{ left: 120, transform: 'translate(-50%, 50%)' }}
+                                title="Create the body for this if node"
                                 onClick={(e) => {
                                     e.stopPropagation();
-                                    openCreateMenu?.(node.nodeId);
+                                    openCreateMenu?.(node.nodeId, undefined, "body");
                                 }}
                                 onMouseEnter={() => setIsPlusButtonHovered(true)}
                                 onMouseLeave={() => setIsPlusButtonHovered(false)}
@@ -57,10 +62,12 @@ function IfNode({ data }: { data: IfNodeData }) {
 
                         {!ifNode.then && (
                             <div 
-                                className={`absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 transition-opacity ${isNodeHovered || isPlusButtonHovered ? 'opacity-100' : 'opacity-0'}`}
+                                className={`absolute bottom-0 transition-opacity ${isNodeHovered || isPlusButtonHovered ? 'opacity-100' : 'opacity-0'}`}
+                                style={{ left: 20, transform: 'translate(-50%, 50%)' }}
+                                title="Add a node after this one completes"
                                 onClick={(e) => {
                                     e.stopPropagation();
-                                    openCreateMenu?.(node.nodeId);
+                                    openCreateMenu?.(node.nodeId, undefined, "then");
                                 }}
                                 onMouseEnter={() => setIsPlusButtonHovered(true)}
                                 onMouseLeave={() => setIsPlusButtonHovered(false)}

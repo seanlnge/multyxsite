@@ -127,10 +127,13 @@ export function MainEditor() {
         if(isCreateNodeDialogOpen) {
             if(state.activeTab === "basis") {
                 setNewNodeType("function");
-            } else if(state.activeTab === "display") {
+            } else {
+                const tab = state.tabs[state.activeTab];
+                if(tab?.type === "display") {
                 setNewNodeType("canvas");
-            } else if(state.activeTab === "workflow") {
-                setNewNodeType("call");
+                } else if(tab?.type === "workflowGroup") {
+                    setNewNodeType("call");
+                }
             }
         }
     }, [isCreateNodeDialogOpen, state.activeTab]);
@@ -201,11 +204,10 @@ export function MainEditor() {
                             // Determine active tab type
                             const getActiveTabType = () => {
                                 if (state.activeTab === "basis") return "basis";
-                                const activeNode = state.nodes[state.activeTab];
-                                if (activeNode && isDisplayNodeType(activeNode.nodeType)) {
-                                    return "display";
-                                }
-                                return "workflow";
+                                const tab = state.tabs[state.activeTab];
+                                if (tab?.type === "display") return "display";
+                                if (tab?.type === "workflowGroup") return "workflow";
+                                return "basis";
                             };
                             
                             const activeTabType = getActiveTabType();

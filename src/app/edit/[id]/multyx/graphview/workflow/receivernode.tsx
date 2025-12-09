@@ -8,6 +8,7 @@ import type { WorkspaceNode } from "../../reducer/types";
 import { NODE_INFO } from "../../nodes/nodeInfo";
 import { Popover, PopoverContent, PopoverTrigger } from "~/app/components/ui/popover";
 import ReceiverModal from "../../modals/workflow/receive";
+import { hasIncomingConnection } from "./workflowUtils";
 
 interface ReceiverNodeData {
     node: WorkspaceNode<"receiver">;
@@ -22,6 +23,8 @@ function ReceiverNode({ data }: NodeProps) {
     const receiverNode = node.node;
     const [isNodeHovered, setIsNodeHovered] = useState(false);
     const [isPlusButtonHovered, setIsPlusButtonHovered] = useState(false);
+    const allNodes = (data as any).allNodes ?? {};
+    const incoming = hasIncomingConnection(node.nodeId, allNodes);
     
     const isOrphaned = !receiverNode.then;
     const signalName = receiverNode.signalName || "signal";
@@ -39,7 +42,7 @@ function ReceiverNode({ data }: NodeProps) {
                     onMouseLeave={() => setIsNodeHovered(false)}
                 >
                     <div className={`inline-flex items-center gap-2 rounded-lg ${NODE_INFO.receiver.bgColor} text-white shadow-md px-4 py-2 font-semibold whitespace-nowrap`}>
-                        <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white border border-white/60" style={{ left: 20 }} />
+                        <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white border border-white/60" style={{ left: 20, visibility: incoming ? "hidden" : "visible" }} />
                         
                         <span className="text-[11px] tracking-wide">When</span>
                         <span className="font-mono text-sm px-2 py-1 rounded bg-white/10">{clientName}</span>
@@ -54,11 +57,13 @@ function ReceiverNode({ data }: NodeProps) {
 
                         <Handle type="source" position={Position.Right} id="clientContext" className="invisible pointer-events-none" />
                         <Handle type="source" position={Position.Right} id="context" className="invisible pointer-events-none" />
-                        <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white border border-red-200" style={{ left: 20 }} />
+                        <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white border border-red-200" style={{ left: 20, visibility: receiverNode.then ? "hidden" : "visible" }} />
                         
                         {isOrphaned && (
                             <div 
-                                className={`absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 transition-opacity ${isNodeHovered || isPlusButtonHovered ? 'opacity-100' : 'opacity-0'}`}
+                                className={`absolute bottom-0 transition-opacity ${isNodeHovered || isPlusButtonHovered ? 'opacity-100' : 'opacity-0'}`}
+                                style={{ left: 20, transform: 'translate(-50%, 50%)' }}
+                                title="Add a node after this one completes"
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     openCreateMenu?.(node.nodeId);

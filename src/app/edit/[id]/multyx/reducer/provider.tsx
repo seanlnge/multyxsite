@@ -6,6 +6,7 @@ import type { EditorState, EditorStateAPI, WorkspaceCode, WorkspaceNode, Tab, Di
 import { useEditorState } from "./useeditor";
 import { isNodeType, isDisplayNodeType } from "../utils";
 import type { Workspace as WorkspaceModel } from "~/server/db/schema";
+import type { WorkspaceWorkflowGroup } from "~/server/workspace/extras";
 
 // Context for the editor state
 type EditorContextType = {
@@ -22,7 +23,7 @@ export function ClientEditorProvider({
     codes 
 }: { 
     children: ReactNode;
-    workspace: { nodes: WorkspaceNode[]; gameId: number; template: WorkspaceModel["template"] };
+    workspace: { nodes: WorkspaceNode[]; gameId: number; template: WorkspaceModel["template"]; workflowGroups?: WorkspaceWorkflowGroup[] };
     codes: Record<string, string>;
 }) {
     // Turn list of nodes into { [nodeId]: WorkspaceNode }
@@ -128,17 +129,36 @@ export function ClientEditorProvider({
         return acc;
     }, {} as Record<string, WorkspaceCode>);
 
-    // Compute workflows from triggers and receivers
+    // Build tabs from workflow groups and displays
     const tabs: Record<string, Tab> = {};
-    Object.values(parsedNodes).forEach(node => {
-        if (isNodeType(node, "trigger") || isNodeType(node, "receiver")) {
-            tabs[node.nodeId] = {
-                id: node.nodeId,
-                label: node.nodeName,
-                type: "workflow",
-                nodes: node.node.workflowNodes.map(id => parsedNodes[id]).filter(node => node !== undefined)
+
+    const workflowGroups = workspace.workflowGroups ?? [];
+    if (workflowGroups.length > 0) {
+        workflowGroups.forEach(group => {
+            tabs[group.id] = {
+                id: group.id,
+                label: group.label,
+                type: "workflowGroup",
+                headIds: group.headIds,
+                headPositions: group.headPositions ?? {},
             };
-        }
+        });
+    } else {
+        // Backward compatibility: create one group per initiator
+        Object.values(parsedNodes).forEach(node => {
+            if (isNodeType(node, "trigger") || isNodeType(node, "receiver")) {
+                tabs[node.nodeId] = {
+                    id: node.nodeId,
+                    label: node.nodeName,
+                    type: "workflowGroup",
+                    headIds: [node.nodeId],
+                    headPositions: { [node.nodeId]: { x: 0, y: 0 } },
+                };
+            }
+        });
+    }
+
+    Object.values(parsedNodes).forEach(node => {
         if(isNodeType(node, "display")) {
             tabs[node.nodeId] = {
                 id: node.nodeId,

@@ -8,16 +8,19 @@ import type { WorkspaceNode } from "../../reducer/types";
 import { TypeToBgColor, TypeToBorderColor } from "../../utils";
 import { NODE_INFO } from "../../nodes/nodeInfo";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/app/components/ui/tooltip";
+import { hasIncomingConnection } from "./workflowUtils";
 
 interface SwitchCaseNodeData {
     node: WorkspaceNode<"switchCase">;
-    openCreateMenu?: (sourceNodeId: string) => void;
+    openCreateMenu?: (sourceNodeId: string, targetNodeId?: string, targetField?: "then" | "body") => void;
 }
 
 function SwitchCaseNode({ data }: { data: SwitchCaseNodeData } & NodeProps) {
     const { node, openCreateMenu } = data;
     const [isNodeHovered, setIsNodeHovered] = useState(false);
     const [isPlusButtonHovered, setIsPlusButtonHovered] = useState(false);
+    const allNodes = (data as any).allNodes ?? {};
+    const incoming = hasIncomingConnection(node.nodeId, allNodes);
     
     const caseValue = node.node.isDefault ? "Default" : node.node.caseValue ?? "Case";
     const isCaseOrphaned = !node.node.then;
@@ -28,7 +31,7 @@ function SwitchCaseNode({ data }: { data: SwitchCaseNodeData } & NodeProps) {
                 <div className="w-[160px] h-[40px]"
                     onMouseEnter={() => setIsNodeHovered(true)}
                     onMouseLeave={() => setIsNodeHovered(false)}>
-                    <Handle type="target" position={Position.Top} id="case" className="w-3 h-3 bg-white" style={{ left: 20 }} />
+                    <Handle type="target" position={Position.Top} id="case" className="w-3 h-3 bg-white" style={{ left: 20, visibility: incoming ? "hidden" : "visible" }} />
                     
                     <div className={`flex flex-row h-full bg-slate-500/10 rounded-lg border-2 ${TypeToBorderColor("SwitchCase")}`}>
                         <div className={`min-w-14 flex items-center justify-center ${TypeToBgColor("SwitchCase")}`}>
@@ -44,15 +47,17 @@ function SwitchCaseNode({ data }: { data: SwitchCaseNodeData } & NodeProps) {
                         </div>
                     </div>
                     
-                    <Handle type="source" position={Position.Bottom} id="body" className="w-3 h-3 bg-white" style={{ left: 120 }} />
-                    <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white" style={{ left: 20 }} />
+                    <Handle type="source" position={Position.Bottom} id="body" className="w-3 h-3 bg-white" style={{ left: 120, visibility: node.node.body ? "hidden" : "visible" }} />
+                    <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white" style={{ left: 20, visibility: node.node.then ? "hidden" : "visible" }} />
                     
                     { !node.node.body && (
                         <div 
-                            className={`absolute bottom-0 left-[120px] -translate-x-1/2 translate-y-1/2 transition-opacity ${isNodeHovered || isPlusButtonHovered ? 'opacity-100' : 'opacity-0'}`}
+                            className={`absolute bottom-0 transition-opacity ${isNodeHovered || isPlusButtonHovered ? 'opacity-100' : 'opacity-0'}`}
+                            style={{ left: 120, transform: 'translate(-50%, 50%)' }}
+                            title="Create the body for this switch case"
                             onClick={(e) => {
                                 e.stopPropagation();
-                                openCreateMenu?.(node.nodeId);
+                                openCreateMenu?.(node.nodeId, undefined, "body");
                             }}
                             onMouseEnter={() => setIsPlusButtonHovered(true)}
                             onMouseLeave={() => setIsPlusButtonHovered(false)}
@@ -65,10 +70,12 @@ function SwitchCaseNode({ data }: { data: SwitchCaseNodeData } & NodeProps) {
 
                     {isCaseOrphaned && (
                         <div 
-                            className={`absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 transition-opacity ${isNodeHovered || isPlusButtonHovered ? 'opacity-100' : 'opacity-0'}`}
+                            className={`absolute bottom-0 transition-opacity ${isNodeHovered || isPlusButtonHovered ? 'opacity-100' : 'opacity-0'}`}
+                            style={{ left: 20, transform: 'translate(-50%, 50%)' }}
+                            title="Add a node after this one completes"
                             onClick={(e) => {
                                 e.stopPropagation();
-                                openCreateMenu?.(node.nodeId);
+                                openCreateMenu?.(node.nodeId, undefined, "then");
                             }}
                             onMouseEnter={() => setIsPlusButtonHovered(true)}
                             onMouseLeave={() => setIsPlusButtonHovered(false)}

@@ -2,7 +2,6 @@ import type { ChangeTracker } from "./changes";
 import type {
     WorkspaceNode as ServerWorkspaceNode,
     WorkspaceNodeType,
-
     BasisNodeType,
     WorkflowNodeType,
     DisplayNodeType,
@@ -26,12 +25,22 @@ type WorkspaceNodeBase = {
     workspaceId: number;
 }
 
-export type Tab = {
+export type WorkflowGroupTab = {
     id: string;
     label: string;
-    type: "basis" | "workflow" | "display";
+    type: "workflowGroup";
+    headIds: string[];
+    headPositions: Record<string, { x: number; y: number }>;
+};
+
+export type DisplayTab = {
+    id: string;
+    label: string;
+    type: "display";
     nodes: WorkspaceNode[];
-}
+};
+
+export type Tab = WorkflowGroupTab | DisplayTab;
 
 // WorkspaceNode with specific type parameter
 export type WorkspaceNode<T extends WorkspaceNodeType = WorkspaceNodeType> = WorkspaceNodeBase & {
@@ -113,6 +122,7 @@ export type EditorState = {
     nodeHashes: Map<string, string>; // nodeId to hash
     codeHashes: Map<string, string>; // codeUuid to hash (initial hash when code was loaded)
     nodeDeletions: Set<string>; // node IDs that have been deleted
+    groupHash?: string; // hash of workflow groups
 };
 
 export type RecursivePartial<T> = {
@@ -133,12 +143,20 @@ export type EditorStateAPI = {
     delete: (nodeId: string) => void;
     closeNode: (nodeId: string) => void;
     createBasisNode: (nodeType: BasisNodeType, nodeName: string, nodeId?: string) => void;
-    createWorkflowNode: (nodeType: WorkflowNodeType, then: string | undefined, initiatorId: string, from?: string, insertBetween?: { sourceId: string, targetId: string }, config?: WorkflowNodeConfig, nodeName?: string) => void;
-    createWorkflowInitiator: (nodeType: "trigger" | "receiver", nodeName: string) => void;
+    createWorkflowNode: (nodeType: WorkflowNodeType, then: string | undefined, initiatorId: string, from?: string, insertBetween?: { sourceId: string, targetId: string }, config?: WorkflowNodeConfig, nodeName?: string, targetField?: "then" | "body", nodeId?: string) => void;
+    createWorkflowInitiator: (nodeType: "trigger" | "receiver", nodeName: string, groupId?: string) => void;
     createActionNode: (basisType: "team" | "display" | "function" | "signal", basisNode: string, actionType: string, initiatorId: string, config?: ActionNodeConfig, from?: string) => void;
     createDisplayNode: (nodeType: DisplayNodeType, nodeName: string, parentDisplayId?: string, nodeId?: string) => void;
     updateNode<T extends WorkspaceNodeType>(nodeId: string, node: RecursivePartial<WorkspaceNode<T>>): void;
     updateNodeName: (nodeId: string, nodeName: string) => void;
+
+    // Workflow groups
+    createWorkflowGroup: (label?: string) => string;
+    addHeadToGroup: (groupId: string, headId: string) => void;
+    removeHeadFromGroup: (groupId: string, headId: string) => void;
+    updateHeadPosition: (groupId: string, headId: string, x: number, y: number) => void;
+    renameGroup: (groupId: string, label: string) => void;
+    deleteGroup: (groupId: string) => void;
 
     // Code actions
     openCode: (codeUuid: string) => void;
@@ -194,8 +212,8 @@ export type EditorAction =
     | { type: "saved" }
     | { type: "delete"; payload: string }
     | { type: "createBasisNode"; payload: { nodeType: BasisNodeType; nodeName: string; nodeId?: string } }
-    | { type: "createWorkflowNode"; payload: { nodeType: WorkflowNodeType; then: string | undefined; initiatorId: string; from?: string; insertBetween?: { sourceId: string; targetId: string }; config?: WorkflowNodeConfig; nodeName?: string } }
-    | { type: "createWorkflowInitiator"; payload: { nodeType: "trigger" | "receiver"; nodeName: string } }
+    | { type: "createWorkflowNode"; payload: { nodeType: WorkflowNodeType; then: string | undefined; initiatorId: string; from?: string; insertBetween?: { sourceId: string; targetId: string }; config?: WorkflowNodeConfig; nodeName?: string; targetField?: "then" | "body"; nodeId?: string } }
+    | { type: "createWorkflowInitiator"; payload: { nodeType: "trigger" | "receiver"; nodeName: string; groupId?: string } }
     | { type: "createActionNode"; payload: { basisType: "team" | "display" | "function" | "signal"; basisNode: string; actionType: string; initiatorId: string; config?: ActionNodeConfig; from?: string } }
     | { type: "createDisplayNode"; payload: { nodeType: DisplayNodeType; nodeName: string; parentDisplayId?: string; nodeId?: string } }
     | { type: "openNode"; payload: { nodeId?: string; autoOpenCodeIfApplicable?: boolean } }
@@ -209,6 +227,12 @@ export type EditorAction =
     | { type: "unpinTab"; payload: string }
     | { type: "togglePinTab"; payload: string }
     | { type: "deleteTab"; payload: string }
+    | { type: "createWorkflowGroup"; payload: { id: string; label: string } }
+    | { type: "addHeadToGroup"; payload: { groupId: string; headId: string } }
+    | { type: "removeHeadFromGroup"; payload: { groupId: string; headId: string } }
+    | { type: "updateHeadPosition"; payload: { groupId: string; headId: string; x: number; y: number } }
+    | { type: "renameGroup"; payload: { groupId: string; label: string } }
+    | { type: "deleteGroup"; payload: { groupId: string } }
 
     | { type: "clearChanges" }
     | { type: "markSaved" }

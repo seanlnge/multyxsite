@@ -6,6 +6,7 @@ import type { WorkspaceNode } from "../../reducer/types";
 import { TypeToBgColor, TypeToBorderColor } from "../../utils";
 import { NODE_INFO } from "../../nodes/nodeInfo";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/app/components/ui/tooltip";
+import { hasIncomingConnection } from "./workflowUtils";
 
 interface RandomNodeData {
     node: WorkspaceNode<"random">;
@@ -18,6 +19,8 @@ export default function RandomNode({ data }: { data: RandomNodeData }) {
     const randomNode = node.node;
     const [isNodeHovered, setIsNodeHovered] = useState(false);
     const [isPlusButtonHovered, setIsPlusButtonHovered] = useState(false);
+    const allNodes = (data as any).allNodes ?? {};
+    const incoming = hasIncomingConnection(node.nodeId, allNodes);
 
     return (
         <Tooltip>
@@ -30,7 +33,7 @@ export default function RandomNode({ data }: { data: RandomNodeData }) {
                         onMouseEnter={() => setIsNodeHovered(true)}
                         onMouseLeave={() => setIsNodeHovered(false)}
                     >
-                        <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white" style={{ left: 20 }} />
+                        <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white" style={{ left: 20, visibility: incoming ? "hidden" : "visible" }} />
                         
                         <div className={`flex flex-row h-full bg-slate-500/10 rounded-lg border-2 ${TypeToBorderColor("Random")}`}>
                             {/* Part 1: Node name (left, colored) */}
@@ -53,13 +56,15 @@ export default function RandomNode({ data }: { data: RandomNodeData }) {
                             position={Position.Bottom}
                             id="case"
                             className="w-3 h-3 bg-teal-500"
-                            style={{ left: 20 }}
+                            style={{ left: 20, visibility: (randomNode.cases?.length ?? 0) > 0 ? "hidden" : "visible" }}
                         />
 
                         {/* Plus button if no cases */}
                         {(!randomNode.cases || randomNode.cases.length === 0) && (
                             <div 
-                                className={`absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 transition-opacity ${isNodeHovered || isPlusButtonHovered ? 'opacity-100' : 'opacity-0'}`}
+                                className={`absolute bottom-0 transition-opacity ${isNodeHovered || isPlusButtonHovered ? 'opacity-100' : 'opacity-0'}`}
+                                style={{ left: 20, transform: 'translate(-50%, 50%)' }}
+                                title="Add a node after this one completes"
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     openCreateMenu?.(node.nodeId);

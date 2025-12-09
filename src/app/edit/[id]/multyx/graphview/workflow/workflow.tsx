@@ -19,40 +19,48 @@ const edgeTypes = {
 };
 
 interface WorkflowNodeflowProps {
-    initiatorId: string;
+    groupId: string;
 }
 
-export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps) {
+export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
     const { state, editor } = useEditor();
     const { fitView, setViewport } = useReactFlow();
     const isDarkMode = useDarkMode();
     const { onMovePrevious, addTutorialEnforcement } = useTutorialContext();
+    const [dragOffset, setDragOffset] = useState<{ headId: string | null; start: { x: number; y: number }; delta: { x: number; y: number } }>({
+        headId: null,
+        start: { x: 0, y: 0 },
+        delta: { x: 0, y: 0 },
+    });
     
     // Create menu state
     const [createMenuState, setCreateMenuState] = useState<{
         visible: boolean;
         sourceNodeId: string | null;
         targetNodeId: string | null;
+        targetField: "then" | "body";
     }>({
         visible: false,
         sourceNodeId: null,
         targetNodeId: null,
+        targetField: "then",
     });
     
-    const openCreateMenu = (sourceNodeId: string, targetNodeId?: string) => {
+    const openCreateMenu = (sourceNodeId: string, targetNodeId?: string, targetField: "then" | "body" = "then") => {
         setCreateMenuState({ 
             visible: true,
             sourceNodeId: sourceNodeId,
-            targetNodeId: targetNodeId ?? null
+            targetNodeId: targetNodeId ?? null,
+            targetField,
         });
     };
     
     const closeCreateMenu = () => {
-        setCreateMenuState({ visible: false, sourceNodeId: null, targetNodeId: null });
+        setCreateMenuState({ visible: false, sourceNodeId: null, targetNodeId: null, targetField: "then" });
     };
     
     onMovePrevious("create-menu-node", () => {
-        setCreateMenuState({ visible: false, sourceNodeId: null, targetNodeId: null });
+        setCreateMenuState({ visible: false, sourceNodeId: null, targetNodeId: null, targetField: "then" });
     });
 
     addTutorialEnforcement("create-menu-node", () => {
@@ -76,8 +84,11 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
         setContextMenuState({ nodeId: null, position: null });
     };
     
-    // Get the initiator node
-    const initiatorNode = state.nodes[initiatorId] as WorkspaceNode<"trigger" | "receiver">;
+    // Resolve workflow group tab and heads
+    const tab = state.tabs[groupId];
+    const headNodes = tab?.type === "workflowGroup"
+        ? tab.headIds.map(id => state.nodes[id]).filter((n): n is WorkspaceNode<"trigger" | "receiver"> => Boolean(n))
+        : [];
     
     // Set camera position when component mounts or camera changes 
     useEffect(() => {
@@ -107,20 +118,25 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
         return () => clearTimeout(timer);
     }, [state.nodes, state.codes, fitView]);
     
-    if (!initiatorNode) {
-        return <div className="flex items-center justify-center h-full">Initiator not found</div>;
+    if (!tab || tab.type !== "workflowGroup") {
+        return <div className="flex items-center justify-center h-full">Workflow group not found</div>;
+    }
+    if (headNodes.length === 0) {
+        return <div className="flex items-center justify-center h-full">Add a workflow head to this group</div>;
     }
         
-    // Get workflow nodes from initiator's workflowNodes array
-    const workflowNodes = Object.values(state.nodes).filter(x => initiatorNode.node.workflowNodes.includes(x.nodeId));
+    // Get workflow nodes from each head's workflowNodes array
+    const workflowNodes = headNodes.flatMap(head =>
+        head.node.workflowNodes.map(id => state.nodes[id]).filter((n): n is WorkspaceNode => Boolean(n))
+    );
     
     // Get all case nodes for race and switch nodes
     const caseNodes = Object.values(state.nodes).filter(x => 
         x.nodeType === 'raceCase' || x.nodeType === 'switchCase'
     );
     
-    // Include the initiator node at the top
-    const allWorkflowNodes = [initiatorNode, ...workflowNodes, ...caseNodes];
+    // Include the head nodes at the top
+    const allWorkflowNodes = [...headNodes, ...workflowNodes, ...caseNodes];
     
     // Create node data for layout algorithm
     const nodeData: Record<string, {
@@ -143,8 +159,17 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
         };
     });
     
-    // Use vertical layout algorithm
-    let nodes = getVerticalWorkflowLayout(allWorkflowNodes, nodeData, state.codes);
+    // Use vertical layout algorithm with head position seeds
+    let nodes = getVerticalWorkflowLayout(allWorkflowNodes, nodeData, state.codes, tab.headPositions);
+    if (dragOffset.headId) {
+        nodes = nodes.map(n => ({
+            ...n,
+            position: {
+                x: n.position.x + dragOffset.delta.x,
+                y: n.position.y + dragOffset.delta.y,
+            }
+        }));
+    }
     
     // Generate edges for workflow
     const edges = extractWorkflowEdges(allWorkflowNodes, openCreateMenu, isDarkMode);
@@ -230,6 +255,44 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
                 closeContextMenu();
             }}
             onPaneClick={closeContextMenu}
+            onNodeDragStop={(event, node) => {
+                if (tab.headIds.includes(node.id)) {
+                    editor.updateHeadPosition(groupId, node.id, node.position.x, node.position.y);
+                    setDragOffset({ headId: null, start: { x: 0, y: 0 }, delta: { x: 0, y: 0 } });
+                    window.dispatchEvent(new CustomEvent("head-drag-end"));
+
+                    const element = document.elementFromPoint(event.clientX, event.clientY);
+                    const targetTab = element?.closest("[data-tab-id]") as HTMLElement | null;
+                    const targetTabId = targetTab?.dataset.tabId;
+                    if (targetTabId && targetTabId !== groupId) {
+                        editor.removeHeadFromGroup(groupId, node.id);
+                        editor.addHeadToGroup(targetTabId, node.id);
+                        editor.updateHeadPosition(targetTabId, node.id, node.position.x, node.position.y);
+                        editor.setActiveTab(targetTabId);
+                    }
+                } else {
+                    setDragOffset({ headId: null, start: { x: 0, y: 0 }, delta: { x: 0, y: 0 } });
+                }
+            }}
+            onNodeDragStart={(evt, node) => {
+                if (tab.headIds.includes(node.id)) {
+                    setDragOffset({ headId: node.id, start: { x: node.position.x, y: node.position.y }, delta: { x: 0, y: 0 } });
+                }
+            }}
+            onNodeDrag={(evt, node) => {
+                if (tab.headIds.includes(node.id) && dragOffset.headId === node.id) {
+                    const delta = {
+                        x: node.position.x - dragOffset.start.x,
+                        y: node.position.y - dragOffset.start.y,
+                    };
+                    setDragOffset({ headId: node.id, start: dragOffset.start, delta });
+
+                    const target = document.elementFromPoint(evt.clientX ?? 0, evt.clientY ?? 0);
+                    const targetTab = target?.closest("[data-tab-id]") as HTMLElement | null;
+                    const targetTabId = targetTab?.dataset.tabId ?? null;
+                    window.dispatchEvent(new CustomEvent("head-drag-hover", { detail: { tabId: targetTabId } }));
+                }
+            }}
             className="bg-gray-50 dark:bg-gray-900"
             proOptions={{ hideAttribution: true }}
             defaultViewport={{ x: 0, y: 0, zoom: 1 }}
@@ -248,9 +311,10 @@ export default function WorkflowNodeflow({ initiatorId }: WorkflowNodeflowProps)
         
         {/* Create Menu */}
         <CreateMenu
-            initiatorId={initiatorId}
+            initiatorId={headNodes[0]?.nodeId ?? ""}
             sourceNodeId={createMenuState.sourceNodeId ?? ""}
             targetNodeId={createMenuState.targetNodeId}
+            targetField={createMenuState.targetField}
             onClose={closeCreateMenu}
             open={createMenuState.visible && !!createMenuState.sourceNodeId}
         />

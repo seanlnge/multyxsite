@@ -148,8 +148,8 @@ export function createSwitchCaseNode(
     };
 }
 
-export function createWorkflowNode<T extends WorkflowNodeType>(nodeType: T, workspaceId: number, then?: string, nodeName?: string, config?: Partial<WorkspaceNode<T>["node"]>): WorkspaceNode<T> | undefined {
-    const nodeId = randomUUID();
+export function createWorkflowNode<T extends WorkflowNodeType>(nodeType: T, workspaceId: number, then?: string, nodeName?: string, config?: Partial<WorkspaceNode<T>["node"]>, nodeIdParam?: string): WorkspaceNode<T> | undefined {
+    const nodeId = nodeIdParam ?? randomUUID();
     
     switch(nodeType) {
         case "call": {
