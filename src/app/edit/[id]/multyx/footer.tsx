@@ -9,15 +9,15 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import type { Game } from "~/server/db/schema";
 import { cn } from "~/lib/utils";
 import { useEditor } from "./reducer/provider";
-import { useTester, type ServerNodeLogEntry } from "./tester/provider";
-import compile from "./tester/compiler/index";
+//import { useTester, type ServerNodeLogEntry } from "./tester/provider";
+//import compile from "./tester/compiler/index";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import { Separator } from "~/app/components/ui/separator";
 import { Badge } from "~/app/components/ui/badge";
 import { getNodeInfo } from "./nodes/nodeInfo";
 import type { WorkspaceNode } from "./reducer/types";
-import { isDisplayNodeType, isWorkflowInitiatorNodeType } from "./utils";
-import ClientDisplayContent from "./tester/clientdisplay";
+import { isWorkflowInitiatorNodeType } from "./utils";
+//import ClientDisplayContent from "./tester/clientdisplay";
 
 export function EditFooter(props: { game: Game }) {
     const router = useRouter();
@@ -25,7 +25,7 @@ export function EditFooter(props: { game: Game }) {
     const [open, setOpen] = useState(false);
     const [activeFooterTab, setActiveFooterTab] = useState<"tester" | "clients">("tester");
     const { state, editor } = useEditor();
-    const tester = useTester();
+    //const tester = useTester();
     const isRunning = state.testerRunning;
 
     // Tester-specific state
@@ -44,7 +44,7 @@ export function EditFooter(props: { game: Game }) {
     const handleReset = () => {
         editor.clearChanges();
     };
-
+/* 
     // Console key handler
     const handleServerConsoleKeyDown = useCallback((event: KeyboardEvent<HTMLInputElement>) => {
         if (event.key === "Enter") {
@@ -124,11 +124,11 @@ export function EditFooter(props: { game: Game }) {
                 }
             });
 
-            const { frontendCode, backendCode } = compile(
+            /* const { frontendCode, backendCode } = compile(
                 workspaceNodes,
                 codesMap,
                 state.gameId
-            );
+            ); *
 
             if (tester.serverIframeRef.current) {
                 const serverDoc = tester.serverIframeRef.current.contentDocument;
@@ -223,10 +223,10 @@ export function EditFooter(props: { game: Game }) {
 
     useEffect(() => {
         setExpandedNodeId(null);
-    }, [tester.selectedTriggerId]);
+    }, [tester.selectedTriggerId]); */
 
     // Helper function to format trigger condition details
-    const formatTriggerDetails = useCallback((initiatorNode: WorkspaceNode<"trigger" | "receiver">): string => {
+    /* const formatTriggerDetails = useCallback((initiatorNode: WorkspaceNode<"trigger" | "receiver">): string => {
         if (initiatorNode.nodeType === "trigger") {
             const condition = (initiatorNode as WorkspaceNode<"trigger">).node.condition;
             if (!condition) return "No condition";
@@ -389,7 +389,7 @@ export function EditFooter(props: { game: Game }) {
         } else {
             editor.openNode(node.nodeId);
         }
-    }, [state.nodes, editor]);
+    }, [state.nodes, editor]); */
 
     // Auto-open footer when starting the tester
     useEffect(() => {
@@ -402,7 +402,7 @@ export function EditFooter(props: { game: Game }) {
         <div className="h-12" />
         {/* Hidden server iframe - always rendered so it's available */}
         <iframe
-            ref={tester.serverIframeRef}
+            //ref={tester.serverIframeRef}
             className="hidden"
             title="Game Server"
         />
@@ -414,9 +414,9 @@ export function EditFooter(props: { game: Game }) {
                         router.push("/game/" + game.id);
                     }}>
                         <Dice5 /><span className="text-xl font-bold">{game.name}</span>
-                    </Button>
+                    </Button></div>
                     
-                    {/* Tester Controls */}
+                    {/* Tester Controls *}
                     <Separator orientation="vertical" className="h-6 mx-2" />
                     <div className="flex items-center gap-1" onClick={e => e.stopPropagation()}>
                         {isRunning ? (
@@ -491,7 +491,7 @@ export function EditFooter(props: { game: Game }) {
                             </Button>
                         )}
                     </div>
-                </div>
+                </div>*/}
                 <div className="flex flex-row gap-2 ml-auto mr-4 items-center">
                     {/* Save Button */}
                     <Button 
@@ -557,8 +557,8 @@ export function EditFooter(props: { game: Game }) {
                     {open ? <ChevronUp className="size-6" /> : <ChevronDown className="size-6" />}
                 </div>
             </div>
-            <div className={cn("bg-m-accent-ultrashallow dark:bg-m-black transition-all duration-300 border-t-2 border-m-black/15 dark:border-m-white/35 overflow-hidden", open ? "h-[calc(75vh-80px)] opacity-100" : "h-0 opacity-0")}>
-                {/* Tab Header */}
+            {/* <div className={cn("bg-m-accent-ultrashallow dark:bg-m-black transition-all duration-300 border-t-2 border-m-black/15 dark:border-m-white/35 overflow-hidden", open ? "h-[calc(75vh-80px)] opacity-100" : "h-0 opacity-0")}>
+                {/* Tab Header *}
                 <div className="flex border-b border-m-black/10 dark:border-m-white/20">
                     <button
                         onClick={() => setActiveFooterTab("tester")}
@@ -591,7 +591,7 @@ export function EditFooter(props: { game: Game }) {
                     </button>
                 </div>
                 
-                {/* Tab Content */}
+                {/* Tab Content *}
                 <div className="h-[calc(100%-41px)] overflow-hidden">
                     {activeFooterTab === "tester" ? (
                         <div className="h-full flex flex-col">
@@ -604,7 +604,7 @@ export function EditFooter(props: { game: Game }) {
                                 </div>
                             ) : (
                                 <>
-                                    {/* Runtime Error Display */}
+                                    {/* Runtime Error Display *}
                                     {tester.runtimeErrors.length > 0 && (
                                         <div className={`border-b border-red-500/50 bg-red-900/20 flex-shrink-0 ${errorsExpanded ? "bg-red-900/50" : ""}`}>
                                             <div
@@ -675,7 +675,7 @@ export function EditFooter(props: { game: Game }) {
                                         </div>
                                     )}
                                     
-                                    {/* Tester Sub-Tab Header */}
+                                    {/* Tester Sub-Tab Header *}
                                     <div className="w-full flex bg-slate-300 dark:bg-m-primary-dark/70 flex-shrink-0">
                                         <button
                                             onClick={() => setActiveTesterTab("server-console")}
@@ -700,7 +700,7 @@ export function EditFooter(props: { game: Game }) {
                                         </button>
                                     </div>
 
-                                    {/* Tab Content */}
+                                    {/* Tab Content *}
                                     <div className="flex-1 min-h-0 overflow-hidden">
                                         {activeTesterTab === "server-console" ? (
                                             <div className="text-green-400 font-mono text-sm border border-slate-800 dark:bg-m-primary-dark/10 flex flex-col h-full">
@@ -924,7 +924,7 @@ export function EditFooter(props: { game: Game }) {
                         <ClientDisplayContent />
                     )}
                 </div>
-            </div>
+            </div> */}
         </footer>
     </>;
 }

@@ -15,18 +15,43 @@ export const WorkspaceTeamSchema = z.object({
     schema: z.string().optional(),
 });
 
-export const WorkspaceStateSchema = z.object({
-    code: WorkspaceCodeSchema,
-    perClient: z.boolean().default(false),
+const WorkspaceObjectDisplaySchema = z.discriminatedUnion("type", [
+    z.object({
+        type: z.literal("shape"),
+        shape: z.enum(["square", "circle"]),
+        color: z.string(),
+    }),
+    z.object({
+        type: z.literal("image"),
+        url: z.string().default(""),
+    }),
+]);
+
+const WorkspaceObjectFieldSchema = z.object({
+    name: z.string(),
+    type: z.string(),
 });
 
-export const WorkspaceFunctionSchema = z.object({
-    code: WorkspaceCodeSchema,
-    parameters: z.array(z.object({
+const WorkspaceObjectLifecycleSchema = z.object({
+    create: WorkspaceCodeSchema,
+    update: WorkspaceCodeSchema,
+    destroy: WorkspaceCodeSchema,
+});
+
+const WorkspaceObjectMethodSchema = z.object({
+    parameters: z.object({
         name: z.string(),
-        typeString: z.string(),
-    })),
-    returnType: z.string(),
+        type: z.string(),
+    }),
+    code: WorkspaceCodeSchema,
+});
+
+export const WorkspaceObjectSchema = z.object({
+    name: z.string(),
+    fields: z.array(WorkspaceObjectFieldSchema),
+    display: WorkspaceObjectDisplaySchema,
+    lifecycle: WorkspaceObjectLifecycleSchema,
+    methods: z.record(WorkspaceObjectMethodSchema),
 });
 
 export const WorkspaceClientSchema = z.object({
@@ -35,18 +60,16 @@ export const WorkspaceClientSchema = z.object({
 });
 
 export type WorkspaceTeam = z.infer<typeof WorkspaceTeamSchema>;
-export type WorkspaceState = z.infer<typeof WorkspaceStateSchema>;
-export type WorkspaceFunction = z.infer<typeof WorkspaceFunctionSchema>;
+export type WorkspaceObject = z.infer<typeof WorkspaceObjectSchema>;
 export type WorkspaceClient = z.infer<typeof WorkspaceClientSchema>;
 
 export const BasisNodeSchemaUnion = z.discriminatedUnion("nodeType", [
     z.object({ nodeType: z.literal("team"), node: WorkspaceTeamSchema }),
-    z.object({ nodeType: z.literal("state"), node: WorkspaceStateSchema }),
-    z.object({ nodeType: z.literal("function"), node: WorkspaceFunctionSchema }),
+    z.object({ nodeType: z.literal("object"), node: WorkspaceObjectSchema }),
     z.object({ nodeType: z.literal("client"), node: WorkspaceClientSchema }),
 ]);
 
-export const BasisNodeTypes = ["team", "state", "function", "client"] as const;
+export const BasisNodeTypes = ["team", "object", "client"] as const;
 export type BasisNodeType = z.infer<typeof BasisNodeSchemaUnion>["nodeType"];
 
 /**

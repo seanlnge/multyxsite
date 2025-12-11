@@ -1,27 +1,25 @@
 import type { Node } from '@xyflow/react';
-import type { WorkflowNodeType, WorkspaceNode, WorkspaceCode } from '../../reducer/types';
+import type { WorkspaceNode, WorkspaceCode } from '../../reducer/types';
 
 interface WorkflowNodeData {
     node: WorkspaceNode;
     onNodeClick?: (nodeId: string) => void;
     onHoverCondition?: (nodeId: string | null) => void;
     openCreateMenu?: (sourceNodeId: string, targetNodeId?: string, targetField?: "then" | "body") => void;
-    [key: string]: unknown; // Allow additional properties for case nodes
+    [key: string]: unknown;
 }
 
 // Calculate node dimensions based on type and content
-// Returns width that accounts for context block if present
 function getScriptDimensions(node: WorkspaceNode<"script">, codes?: Record<string, WorkspaceCode>): { width: number; height: number } {
     const codeUuid = node.node.code?.uuid;
     const codeText = (codeUuid && codes?.[codeUuid]?.code) ?? "";
     const lines = codeText.split("\n");
     const longestLine = lines.reduce((m: number, l: string) => Math.max(m, l.length), 0);
-    const charWidth = 8; // approximate monospace width
+    const charWidth = 8;
     const lineHeight = 20;
-    const padding = 16; // matches editor padding top+bottom
+    const padding = 16;
 
     const width = longestLine * charWidth + 32;
-
     const contentHeight = Math.max(1, lines.length) * lineHeight;
     const height = Math.max(40, contentHeight + padding);
 
@@ -35,19 +33,18 @@ function estimateTextWidth(text: string, charWidth = 8, padding = 40) {
 function summarizeTrigger(node: WorkspaceNode<"trigger">): string {
     const cond = node.node.condition;
     if (!cond) return "When (condition)";
-    if (typeof cond === "string") return `When ${cond}`;
-    if (typeof cond === "object" && "state" in cond) {
-        const name = (cond as { uuid?: string }).uuid ?? "Client";
-        const evtRaw = (cond as { state?: string }).state ?? "event";
-        const evt = evtRaw.trim().toLowerCase() === "truthy" ? "" : evtRaw;
-        return evt ? `When ${name} does ${evt}` : `When ${name}`;
+    if (cond.name === "boolean" && "value" in cond) {
+        return cond.value ? "When true" : "When false";
+    }
+    if (cond.name === "number" && "value" in cond) {
+        return `When ${cond.value}`;
     }
     return "When (condition)";
 }
 
 function getNodeDimensions(node: WorkspaceNode, codes?: Record<string, WorkspaceCode>): { width: number; height: number } {
     let width = 200;
-    let height = 44; // single-line height target
+    const height = 44;
     
     switch (node.nodeType) {
         case 'script': {
@@ -55,22 +52,16 @@ function getNodeDimensions(node: WorkspaceNode, codes?: Record<string, Workspace
         }
         case 'loop': {
             const loopNode = node as WorkspaceNode<"loop">;
-            const elementName = loopNode.node.context?.name ?? "item";
-            const iterable = loopNode.node.iterableExpression ?? "(iterable)";
-            width = Math.max(140, estimateTextWidth(`Loop over each ${elementName} in ${iterable}`));
+            const count = loopNode.node.iterateCount;
+            const countStr = count && "value" in count ? String(count.value) : "N";
+            width = Math.max(140, estimateTextWidth(`Loop ${countStr} times`));
             break;
         }
         case 'if': {
             const ifNode = node as WorkspaceNode<"if">;
-            const expr = ifNode.node.expression ?? "(condition)";
-            width = Math.max(140, estimateTextWidth(`If ${expr}`));
-            break;
-        }
-        case 'switch': {
-            const switchNode = node as WorkspaceNode<"switch">;
-            const expr = switchNode.node.expression ?? "(expression)";
-            const cases = Array.isArray(switchNode.node.cases) ? switchNode.node.cases.length : 0;
-            width = Math.max(140, estimateTextWidth(`Switch on ${expr} cases: ${cases}`));
+            const expr = ifNode.node.expression;
+            const exprStr = expr && "value" in expr ? String(expr.value) : "(condition)";
+            width = Math.max(140, estimateTextWidth(`If ${exprStr}`));
             break;
         }
         case 'trigger': {
@@ -78,36 +69,12 @@ function getNodeDimensions(node: WorkspaceNode, codes?: Record<string, Workspace
             width = estimateTextWidth(summarizeTrigger(trigNode));
             break;
         }
-        case 'race':
-            width = estimateTextWidth("Race");
-            break;
-        case 'director': {
-            const directorNode = node as WorkspaceNode<"director">;
-            const sendExpr = directorNode.node.sendExpression ?? "Client";
-            const display = directorNode.node.displayId ?? "display";
-            width = estimateTextWidth(`Send ${sendExpr} to display ${display}`);
+        case 'action': {
+            const actionNode = node as WorkspaceNode<"action">;
+            const action = actionNode.node.action;
+            width = Math.max(140, estimateTextWidth(`${action.basisType}.${action.actionType}`));
             break;
         }
-        case 'call': {
-            const callNode = node as WorkspaceNode<"call">;
-            const funcName = callNode.node.functionUuid || "function";
-            const args = callNode.node.arguments?.map(arg => arg.value || arg.name || "").filter(Boolean).join(", ") ?? "";
-            const contextName = callNode.node.context?.name;
-            const base = `Call ${funcName}(${args})`;
-            width = estimateTextWidth(contextName ? `${base} and store result to ${contextName}` : base);
-            break;
-        }
-        case 'action':
-        case 'receiver':
-            width = estimateTextWidth(node.nodeType);
-            break;
-        case 'raceCase':
-        case 'switchCase':
-            width = 160;
-            break;
-        case 'random':
-            width = 140;
-            break;
         default:
             width = 160;
     }
@@ -121,12 +88,9 @@ function getTargetNodeIds(node: WorkspaceNode): string[] {
     
     switch (node.nodeType) {
         case 'trigger':
-        case 'receiver':
-        case 'call':
-        case 'director':
         case 'script':
         case 'action': {
-            const simpleNode = node as WorkspaceNode<"trigger" | "receiver" | "call" | "director" | "script" | "action">;
+            const simpleNode = node as WorkspaceNode<"trigger" | "script" | "action">;
             const next = (simpleNode.node as { then?: string | undefined }).then;
             if (typeof next === 'string') targetIds.push(next);
             break;
@@ -143,27 +107,12 @@ function getTargetNodeIds(node: WorkspaceNode): string[] {
             if (ifNode.node.then) targetIds.push(ifNode.node.then);
             break;
         }
-        case 'switchCase': {
-            const caseNode = node as WorkspaceNode<"switchCase">;
-            if (caseNode.node.body) targetIds.push(caseNode.node.body);
-            if (caseNode.node.then) targetIds.push(caseNode.node.then);
-            break;
-        }
-        case 'race':
-        case 'switch':
-        case 'random': {
-            const parentNode = (node as WorkspaceNode<"race" | "switch" | "random">).node;
-            if ("cases" in parentNode && Array.isArray(parentNode.cases)) {
-                targetIds.push(...parentNode.cases);
-            }
-            break;
-        }
     }
     
     return targetIds;
 }
 
-// Find all nodes reachable from initiator nodes (triggers and receivers)
+// Find all nodes reachable from initiator nodes (triggers)
 function findConnectedNodes(
     initiatorIds: string[],
     nodesMap: Map<string, WorkspaceNode>
@@ -179,7 +128,6 @@ function findConnectedNodes(
         const node = nodesMap.get(nodeId);
         if (!node) continue;
         
-        // Add target nodes to queue
         const targetIds = getTargetNodeIds(node);
         targetIds.forEach(targetId => {
             if (nodesMap.has(targetId) && !visited.has(targetId)) {
@@ -224,13 +172,12 @@ function getIndentedLayout(
     const nodesMap = new Map<string, WorkspaceNode>();
     nodes.forEach(node => nodesMap.set(node.nodeId, node));
 
-    // initiators drive reachability
-    const initiatorNodes = nodes.filter(n => n.nodeType === 'trigger' || n.nodeType === 'receiver');
+    // initiators drive reachability (only triggers now)
+    const initiatorNodes = nodes.filter(n => n.nodeType === 'trigger');
     const initiatorIds = initiatorNodes.map(n => n.nodeId);
     const connectedNodeIds = findConnectedNodes(initiatorIds, nodesMap);
     const connectedNodes = nodes.filter(n => connectedNodeIds.has(n.nodeId));
 
-    // place nodes in order of initiators, stacking vertically
     const positionedNodes: Node[] = [];
     const placed = new Map<string, { bottom: number }>();
 
@@ -275,27 +222,6 @@ function getIndentedLayout(
                 visitChild(ifNode.node.then, x);
                 break;
             }
-            case 'switchCase': {
-                const caseNode = node as WorkspaceNode<"switchCase">;
-                visitChild(caseNode.node.body, x + INDENT_X);
-                visitChild(caseNode.node.then, x);
-                break;
-            }
-            case 'switch': {
-                const switchNode = node as WorkspaceNode<"switch">;
-                switchNode.node.cases.forEach(caseId => visitChild(caseId, x + INDENT_X));
-                break;
-            }
-            case 'race': {
-                const raceNode = node as WorkspaceNode<"race">;
-                raceNode.node.cases.forEach(caseId => visitChild(caseId, x + INDENT_X));
-                break;
-            }
-            case 'random': {
-                const randomNode = node as WorkspaceNode<"random">;
-                randomNode.node.cases.forEach(caseId => visitChild(caseId, x + INDENT_X));
-                break;
-            }
             default: {
                 const targetIds = getTargetNodeIds(node);
                 targetIds.forEach(targetId => visitChild(targetId, x));
@@ -329,28 +255,12 @@ function getIndentedLayout(
 // Map node types to ReactFlow node component types
 function getNodeType(nodeType: string): string {
     switch (nodeType) {
-        case 'race':
-            return 'raceNode';
-        case 'switch':
-            return 'switchNode';
         case 'trigger':
             return 'triggerNode';
-        case 'call':
-            return 'callNode';
-        case 'receiver':
-            return 'receiverNode';
-        case 'raceCase':
-            return 'raceCase';
-        case 'switchCase':
-            return 'switchCase';
-        case 'random':
-            return 'randomNode';
         case 'loop':
             return 'loopNode';
         case 'if':
             return 'ifNode';
-        case 'director':
-            return 'directorNode';
         case 'script':
             return 'scriptNode';
         case 'action':

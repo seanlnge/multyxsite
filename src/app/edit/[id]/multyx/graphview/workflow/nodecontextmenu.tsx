@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { Pencil, Unlink, Unlink2, Trash2 } from "lucide-react";
 import { useEditor } from "../../reducer/provider";
 import type { WorkspaceNode } from "../../reducer/types";
-import { isNodeType, isWorkflowNodeType } from "../../utils";
+import { isWorkflowNodeType } from "../../utils";
 import { Button } from "~/app/components/ui/button";
 
 interface NodeContextMenuProps {
@@ -55,13 +55,7 @@ export function NodeContextMenu({ nodeId, position, onClose }: NodeContextMenuPr
         // Check regular "then" connections
         if ("then" in n.node && n.node.then === nodeId) {
             parentNodes.push(n);
-        }
-        
-        // Check random case connections
-        if (isNodeType(n, "random")) {
-            if (n.node.cases.includes(nodeId)) parentNodes.push(n);
-        }
-        
+        }        
     });
 
     // Find child nodes (nodes this node points to)
@@ -71,11 +65,6 @@ export function NodeContextMenu({ nodeId, position, onClose }: NodeContextMenuPr
         if (childNode) {
             childNodes.push(childNode);
         }
-    }
-
-    // Check random cases
-    if (isNodeType(node, "random")) {
-        childNodes.push(...node.node.cases.map(id => state.nodes[id]).filter(x => x !== undefined));
     }
     
     const hasParent = parentNodes.length > 0;
@@ -93,13 +82,6 @@ export function NodeContextMenu({ nodeId, position, onClose }: NodeContextMenuPr
         parentNodes.forEach(parent => {
             if ("then" in parent.node && parent.node.then === nodeId) {
                 editor.updateNode(parent.nodeId, { node: { then: undefined } });
-            } else if (isNodeType(parent, "random")) {
-                const cases = [...parent.node.cases];
-                const index = cases.indexOf(nodeId);
-                if (index !== -1) {
-                    cases.splice(index, 1);
-                    editor.updateNode(parent.nodeId, { node: { cases } });
-                }
             }
         });
         onClose();
@@ -108,9 +90,6 @@ export function NodeContextMenu({ nodeId, position, onClose }: NodeContextMenuPr
     const handleDisconnectFromChild = () => {
         if ("then" in node.node && typeof node.node.then === "string") {
             editor.updateNode(nodeId, { node: { then: undefined } });
-        }
-        if (isNodeType(node, "random")) {
-            editor.updateNode(nodeId, { node: { cases: [] } });
         }
         onClose();
     };
@@ -130,14 +109,6 @@ export function NodeContextMenu({ nodeId, position, onClose }: NodeContextMenuPr
                     // Connect parent to child
                     if ("then" in parent.node && parent.node.then === nodeId) {
                         editor.updateNode(parent.nodeId, { node: { then: child.nodeId } });
-                    } else if (isNodeType(parent, "random")) {
-                        // If parent is random, replace this node with child in cases array
-                        const cases = [...parent.node.cases];
-                        const index = cases.indexOf(nodeId);
-                        if (index !== -1) {
-                            cases.splice(index, 1);
-                            editor.updateNode(parent.nodeId, { node: { cases } });
-                        }
                     }
                 });
             }

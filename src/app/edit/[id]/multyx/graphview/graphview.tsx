@@ -7,10 +7,8 @@ import { useEditor } from "../reducer/provider";
 import '@xyflow/react/dist/style.css';
 import { customStyles } from "./styles"; 
 import { GraphTabs } from "./tabs";
-import BasisNodeflow from "./basis/basis";
+import WorkflowView from "./workflow/workflow";
 import WorkflowNodeflow from "./workflow/workflow";
-import DisplayNodeflow from "./display/display";
-import { isDisplayNodeType } from "../utils";
 
 export default function GraphView() {
     const { state, editor } = useEditor();
@@ -26,18 +24,6 @@ export default function GraphView() {
         };
     }, []);
 
-    // Determine the active tab type
-    const getActiveTabType = () => {
-        if (state.activeTab === "basis") return "basis";
-        const tab = state.tabs[state.activeTab];
-        if (!tab) return "basis";
-        if (tab.type === "display") return "display";
-        if (tab.type === "workflowGroup") return "workflow";
-        return "basis";
-    };
-
-    const activeTabType = getActiveTabType();
-
     return (
         <ReactFlowProvider>
             <div className="w-full h-full flex flex-col">
@@ -49,13 +35,7 @@ export default function GraphView() {
                 
                 {/* Graph View */}
                 <div className="flex-1 relative overflow-hidden">
-                    {activeTabType === "basis" ? (
-                        <BasisNodeflow />
-                    ) : activeTabType === "display" ? (
-                        <DisplayNodeflow />
-                    ) : (
-                        <WorkflowNodeflow groupId={state.activeTab} />
-                    )}
+                    <WorkflowNodeflow groupId={state.activeTab} />
                 </div>
             </div>
         </ReactFlowProvider>

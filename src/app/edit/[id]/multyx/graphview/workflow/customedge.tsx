@@ -73,7 +73,6 @@ export function CustomEdge({
                     payload.nodeType,
                     undefined,
                     state.activeTab,
-                    sourceNodeId,
                     { sourceId: sourceNodeId, targetId: targetNodeId },
                     payload.config,
                     payload.nodeName
@@ -84,11 +83,6 @@ export function CustomEdge({
         },
         [editor, sourceNodeId, state.activeTab, targetNodeId]
     );
-
-    // Don't put plus button on node -> nodecase edges (race/switch nodes)
-    const isTargetCase = useMemo(() =>
-        targetNodeId && (state.nodes[targetNodeId]?.nodeType === 'raceCase' || state.nodes[targetNodeId]?.nodeType === 'switchCase')
-    , [targetNodeId, state.nodes]);
 
     return (
         <>
@@ -130,7 +124,7 @@ export function CustomEdge({
                             {order}
                         </div>
                     )}
-                    {hovered && !isTargetCase && (
+                    {hovered && (
                         <button
                             onClick={handlePlusClick}
                             className="w-6 h-6 rounded-full bg-slate-300 border border-slate-200 shadow-lg flex items-center justify-center cursor-pointer hover:scale-110 transition-transform"

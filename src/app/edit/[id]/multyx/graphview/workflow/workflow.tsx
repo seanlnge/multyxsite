@@ -87,7 +87,7 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
     // Resolve workflow group tab and heads
     const tab = state.tabs[groupId];
     const headNodes = tab?.type === "workflowGroup"
-        ? tab.headIds.map(id => state.nodes[id]).filter((n): n is WorkspaceNode<"trigger" | "receiver"> => Boolean(n))
+        ? tab.headIds.map(id => state.nodes[id]).filter((n): n is WorkspaceNode<"trigger"> => Boolean(n))
         : [];
     
     // Set camera position when component mounts or camera changes 
@@ -119,24 +119,53 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
     }, [state.nodes, state.codes, fitView]);
     
     if (!tab || tab.type !== "workflowGroup") {
-        return <div className="flex items-center justify-center h-full">Workflow group not found</div>;
+        return <div className="flex items-center justify-center h-full text-gray-500">Workflow group not found</div>;
     }
     if (headNodes.length === 0) {
-        return <div className="flex items-center justify-center h-full">Add a workflow head to this group</div>;
+        return (
+            <div className="flex flex-col items-center justify-center h-full gap-4 text-center p-8">
+                <div className="text-gray-500 dark:text-gray-400">
+                    <h3 className="text-lg font-semibold mb-2">No triggers yet</h3>
+                    <p className="text-sm">Create a trigger to start building your workflow</p>
+                </div>
+                <button
+                    onClick={() => editor.createWorkflowInitiator("trigger", "New Trigger", groupId)}
+                    className="px-4 py-2 bg-fuchsia-500 hover:bg-fuchsia-600 text-white rounded-lg font-medium transition-colors"
+                >
+                    + Create Trigger
+                </button>
+            </div>
+        );
     }
         
-    // Get workflow nodes from each head's workflowNodes array
-    const workflowNodes = headNodes.flatMap(head =>
-        head.node.workflowNodes.map(id => state.nodes[id]).filter((n): n is WorkspaceNode => Boolean(n))
-    );
+    // Traverse workflow nodes by following `then` and `body` links from each head
+    const collectWorkflowNodes = (startNodeId: string | undefined, visited: Set<string>): WorkspaceNode[] => {
+        if (!startNodeId || visited.has(startNodeId)) return [];
+        const node = state.nodes[startNodeId];
+        if (!node) return [];
+        visited.add(startNodeId);
+        
+        const result: WorkspaceNode[] = [node];
+        
+        // Follow `then` link
+        if ("then" in node.node && typeof node.node.then === "string") {
+            result.push(...collectWorkflowNodes(node.node.then, visited));
+        }
+        
+        // Follow `body` link for loop/if nodes
+        if ("body" in node.node && typeof node.node.body === "string") {
+            result.push(...collectWorkflowNodes(node.node.body, visited));
+        }
+        
+        return result;
+    };
     
-    // Get all case nodes for race and switch nodes
-    const caseNodes = Object.values(state.nodes).filter(x => 
-        x.nodeType === 'raceCase' || x.nodeType === 'switchCase'
-    );
-    
-    // Include the head nodes at the top
-    const allWorkflowNodes = [...headNodes, ...workflowNodes, ...caseNodes];
+    const visited = new Set<string>();
+    const allWorkflowNodes = headNodes.flatMap(head => {
+        visited.add(head.nodeId);
+        const childNodes = collectWorkflowNodes(head.node.then, visited);
+        return [head, ...childNodes];
+    });
     
     // Create node data for layout algorithm
     const nodeData: Record<string, {
@@ -174,56 +203,21 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
     // Generate edges for workflow
     const edges = extractWorkflowEdges(allWorkflowNodes, openCreateMenu, isDarkMode);
     
-    // Update node data with edges for case nodes
-    allWorkflowNodes.forEach(node => {
-        if (isNodeType(node, "raceCase") || isNodeType(node, "switchCase")) {
-            nodeData[node.nodeId]!.edges = edges;
-        }
-    });
-
     // Handle node connections
     const onConnect = (params: { source?: string | null; target?: string | null; sourceHandle?: string | null; targetHandle?: string | null }) => {
         const { source, target, sourceHandle } = params;
         if (!source || !target) return;
         const sourceNode = state.nodes[source];
-        const targetNode = state.nodes[target];
         
-        // Prevent race/switch parent nodes from connecting directly
-        if (sourceNode && (isNodeType(sourceNode, "race") || isNodeType(sourceNode, "switch"))) {
-            console.error("Cannot connect from parent race/switch node. Connect from case nodes instead.");
-            return;
-        }
-        
-        // Validate case node connections
-        if (targetNode) {
-            if(isNodeType(targetNode, "raceCase")) {
-                if (source !== targetNode.node.parentRaceId) {
-                    console.error("Case nodes can only receive connections from their parent node.");
-                    return;
-                }
-            } else if(isNodeType(targetNode, "switchCase")) {
-                if (source !== targetNode.node.parentSwitchId) {
-                    console.error("Case nodes can only receive connections from their parent node.");
-                    return;
-                }
-            }
-        }
-        
-        // Handle regular connections
         if (sourceNode) {
-            // Body connections for structured nodes
-            if (sourceHandle === "body" && (isNodeType(sourceNode, "loop") || isNodeType(sourceNode, "if") || isNodeType(sourceNode, "switchCase"))) {
+            // Body connections for loop/if nodes
+            if (sourceHandle === "body" && (isNodeType(sourceNode, "loop") || isNodeType(sourceNode, "if"))) {
                 editor.updateNode(source, { node: { body: target } });
                 return;
             }
             
-            // For random nodes, push to the array
-            if (isNodeType(sourceNode, "random")) {
-                editor.updateNode(source, { node: { cases: [...sourceNode.node.cases, target], weight: [...sourceNode.node.weight, 1] } });
-            } else {
-                // For regular nodes, set then as a string
-                editor.updateNode(source, { node: { then: target } });
-            }
+            // For regular nodes, set then as a string
+            editor.updateNode(source, { node: { then: target } });
         }
     };
     
@@ -311,7 +305,6 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
         
         {/* Create Menu */}
         <CreateMenu
-            initiatorId={headNodes[0]?.nodeId ?? ""}
             sourceNodeId={createMenuState.sourceNodeId ?? ""}
             targetNodeId={createMenuState.targetNodeId}
             targetField={createMenuState.targetField}

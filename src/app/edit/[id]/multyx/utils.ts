@@ -1,4 +1,4 @@
-import type { BasisNodeType, DisplayNodeType, WorkflowNodeType, WorkspaceNode, WorkspaceNodeType } from "./reducer/types";
+import type { BasisNodeType, WorkflowNodeType, WorkspaceNode, WorkspaceNodeType } from "./reducer/types";
 import { getNodeBorderColor, getNodeBgColor, getNodeTextColor } from "./nodes/nodeInfo";
 
 export function randomUUID(): string {
@@ -29,8 +29,8 @@ export function TypeToBorderColor(type: string) {
     if(type === "Multyx") return "border-purple-500";
     
     const nodeType = type.toLowerCase();
-    if (isBasisNodeType(nodeType) || isWorkflowNodeType(nodeType) || isDisplayNodeType(nodeType)) {
-        return getNodeBorderColor(nodeType);
+    if (isBasisNodeType(nodeType) || isWorkflowNodeType(nodeType)) {
+        return getNodeBorderColor(nodeType as WorkspaceNodeType);
     }
     
     return "border-m-black dark:border-m-white";
@@ -43,8 +43,8 @@ export function TypeToBgColor(type: string) {
     
     // Map to NodeType if possible
     const nodeType = type.toLowerCase();
-    if (isBasisNodeType(nodeType) || isWorkflowNodeType(nodeType) || isDisplayNodeType(nodeType)) {
-        return getNodeBgColor(nodeType);
+    if (isBasisNodeType(nodeType) || isWorkflowNodeType(nodeType)) {
+        return getNodeBgColor(nodeType as WorkspaceNodeType);
     }
     
     return "bg-m-black dark:bg-m-white";
@@ -56,8 +56,8 @@ export function TypeToTextColor(type: string) {
     if(type === "Multyx") return "text-purple-500";
     
     const nodeType = type.toLowerCase();
-    if (isBasisNodeType(nodeType) || isWorkflowNodeType(nodeType) || isDisplayNodeType(nodeType)) {
-        return getNodeTextColor(nodeType);
+    if (isBasisNodeType(nodeType) || isWorkflowNodeType(nodeType)) {
+        return getNodeTextColor(nodeType as WorkspaceNodeType);
     }
     
     return "text-m-black dark:text-m-white";
@@ -75,38 +75,31 @@ export function MultyxTypeToColor(type: string, styles: string[]) {
 
 // Helper function to identify node types
 export const isBasisNodeType = (nodeType: string): nodeType is BasisNodeType => {
-    return ["team", "state", "function", "client"].includes(nodeType);
+    return ["team", "object", "client"].includes(nodeType);
 };
+
 export const isWorkflowNodeType = (nodeType: string): nodeType is WorkflowNodeType => {
-    return ["trigger", "receiver", "race", "switch", "call", "raceCase", "switchCase", "random", "loop", "if", "director", "script", "action", "signal"].includes(nodeType);
+    return ["trigger", "loop", "if", "script", "action"].includes(nodeType);
 };
-export const isDisplayNodeType = (nodeType: string): nodeType is DisplayNodeType => {
-    return ["display", "canvas", "text", "button", "image", "box", "input"].includes(nodeType);
-};
+
 export const isWorkflowInitiatorNodeType = (nodeType: string): boolean => {
-    return ["trigger", "receiver"].includes(nodeType);
+    return nodeType === "trigger";
 };
+
 export const isNodeType = <T extends WorkspaceNodeType>(node: WorkspaceNode, nodeType: T): node is WorkspaceNode<T> => {
     return node.nodeType === nodeType;
 }
 
 export function GetAllCodes(node: WorkspaceNode): string[] {
     const codes: string[] = [];
-    if(isNodeType(node, "function")) {
-        codes.push(node.node.code.uuid);
-    }
-    if(isNodeType(node, "state")) {
-        codes.push(node.node.code.uuid);
-    }
     if(isNodeType(node, "script")) {
         codes.push(node.node.code.uuid);
     }
-    if(isDisplayNodeType(node.nodeType)) {
-        const nodeData = (node as WorkspaceNode<DisplayNodeType>).node;
-        Object.values(nodeData.actions).forEach(action => {
-            // Display lifecycle codes may not be present
-            if(action && "uuid" in action && action.uuid) codes.push(action.uuid);
-        });
+    if(isNodeType(node, "object")) {
+        // Object lifecycle codes
+        if (node.node.lifecycle.create?.uuid) codes.push(node.node.lifecycle.create.uuid);
+        if (node.node.lifecycle.update?.uuid) codes.push(node.node.lifecycle.update.uuid);
+        if (node.node.lifecycle.destroy?.uuid) codes.push(node.node.lifecycle.destroy.uuid);
     }
     return codes;
 }

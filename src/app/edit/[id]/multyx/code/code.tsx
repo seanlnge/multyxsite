@@ -22,45 +22,16 @@ import { ScopeItem, BuildDeclarationString } from "./scope";
 import { GenerateScopeItems } from "./references";
 import { MultyxTypeDeclaration } from "../../declarations/multyx";
 import { MultyxClientTypeDeclaration } from "../../declarations/multyx-client";
-import type { DisplayNodeType, WorkspaceCode, WorkspaceCodeBase, WorkspaceNode } from "../reducer/types";
-import { isDisplayNodeType, isNodeType } from "../utils";
-import { FrontendScopeItem, BuildFrontendDeclarationString } from "./frontend/scope";
-import { AddFrontendScopeItemsDialog } from "./frontend/addscope";
-import { GenerateFrontendScopeItems } from "./frontend/references";
+import type { WorkspaceCode, WorkspaceCodeBase, WorkspaceNode } from "../reducer/types";
+import { isNodeType } from "../utils";
 import { useTutorialContext } from "../tutorial/provider";
 
 // Helper function to get all codes from a node
 function getAllCodes(node: WorkspaceNode) {
     const codes: WorkspaceCodeBase[] = [];
     
-    if (node.nodeType === "function" && "code" in node.node) {
+    if (node.nodeType === "script" && "code" in node.node) {
         codes.push(node.node.code);
-    } else if (node.nodeType === "state" && "code" in node.node) {
-        codes.push(node.node.code);
-    } else if (node.nodeType === "script" && "code" in node.node) {
-        codes.push(node.node.code);
-    } else if (isDisplayNodeType(node.nodeType)) {
-        // Handle display nodes with actions, initialize, and update
-        const displayNode = node as WorkspaceNode<DisplayNodeType>;
-        const nodeData = displayNode.node;
-        
-        // Add initialize and update codes
-        if (nodeData.initialize?.uuid) {
-            codes.push(nodeData.initialize);
-        }
-        if (nodeData.update?.uuid) {
-            codes.push(nodeData.update);
-        }
-        
-        // Add action codes
-        const actions = nodeData.actions;
-        if (actions) {
-            Object.values(actions).forEach(action => {
-                if (action?.uuid) {
-                    codes.push(action);
-                }
-            });
-        }
     }
     
     return codes;
@@ -161,14 +132,6 @@ export function setupMultyxMonaco(
             if (isNodeType(node, 'team')) {
                 const nodeName = node.nodeName ?? 'Team';
                 items.push({ name: nodeName, typeString: 'Team', uuid: node.nodeId });
-            } else if (isNodeType(node, 'state') && !node.node.perClient) {
-                items.push({ name: node.nodeName ?? 'State', typeString: 'State', uuid: node.nodeId });
-            } else if (isNodeType(node, 'function')) {
-                items.push({ name: node.nodeName ?? 'Function', typeString: 'Function', uuid: node.nodeId });
-            } else if (isNodeType(node, 'signal')) {
-                items.push({ name: node.nodeName ?? 'Signal', typeString: 'Signal', uuid: node.nodeId });
-            } else if (isNodeType(node, 'display')) {
-                items.push({ name: node.nodeName ?? 'Display', typeString: 'Display', uuid: node.nodeId });
             }
         }
         
@@ -459,15 +422,13 @@ export function InlineCodeEditor({ codeUuid }: { codeUuid: string }) {
     );
 }
 
-export default function CodeEditor({ selectedCodeUuid, frontend = false }: { selectedCodeUuid: string; frontend?: boolean }) {
+export default function CodeEditor({ selectedCodeUuid }: { selectedCodeUuid: string }) {
     const { state, editor } = useEditor();
     const darkModeRef = useRef(false); // Theme of the editor
     const isDarkMode = useDarkMode();
     const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
     const monacoRef = useRef<Monaco | null>(null);
     const [scopeItems, setScopeItems] = useState<ScopeItem[]>([]);
-    const [frontendScopeItems, setFrontendScopeItems] = useState<FrontendScopeItem[]>([]);
-    const [addNodesDialogOpen, setAddNodesDialogOpen] = useState(false);
 
     // Stop other global key listeners (e.g., preview/tester listeners) from swallowing spaces
     useEffect(() => {
@@ -542,34 +503,20 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
     }, [state.currentNode, editor, selectedCodeUuid, state.codes]);
     
     // When the code changes, update the scope items
-    const params = (state.currentNode as WorkspaceNode<"function">)?.node?.parameters;
     useEffect(() => {
         const currentCode = getCurrentCode();
         
         if (!currentCode) {
             setScopeItems([]);
-            setFrontendScopeItems([]);
             return;
         }
-
-        if (frontend) {
-            // Generate frontend scope items from code references
-            setFrontendScopeItems(GenerateFrontendScopeItems(
-                currentCode.uuid,
-                state.nodes,
-                state.codes
-            ));
-            setScopeItems([]);
-        } else {
-            // Generate backend scope items
-            setScopeItems(GenerateScopeItems(
-                currentCode.uuid,
-                state.nodes
-            ));
-            setFrontendScopeItems([]);
-        }
-
-    }, [state.nodes, state.currentNode, params, selectedCodeUuid, state.codes, frontend, getCurrentCode]);
+        
+        // Generate backend scope items
+        setScopeItems(GenerateScopeItems(
+            currentCode.uuid,
+            state.nodes
+        ));
+    }, [state.nodes, state.currentNode, selectedCodeUuid, state.codes, getCurrentCode]);
 
     // Create a dependency that captures schema content of all scoped nodes
     const scopedNodeSchemas = scopeItems
@@ -594,33 +541,17 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
     useEffect(() => {
         if(!monacoRef.current) return;
 
-        if (frontend) {
-            // For frontend code, inject Multyx client declaration and frontend scope items
-            const frontendDeclarationString = BuildFrontendDeclarationString(frontendScopeItems);
-            const multyxFilePath = `file:///multyx${Math.random().toString(36).substring(2, 15)}.d.ts`;
-            const globalsFilePath = `file:///globals${Math.random().toString(36).substring(2, 15)}.d.ts`;
-            
-            const extraLibs = [
-                { content: MultyxClientTypeDeclaration, filePath: multyxFilePath },
-                { content: frontendDeclarationString, filePath: globalsFilePath }
-            ];
-            
-            // Set for both JavaScript and TypeScript since frontend code can be either
-            monacoRef.current.languages.typescript.javascriptDefaults.setExtraLibs(extraLibs);
-            monacoRef.current.languages.typescript.typescriptDefaults.setExtraLibs(extraLibs);
-        } else {
-            // For backend code, inject both Multyx and scope declarations
-            const declarationString = BuildDeclarationString(scopeItems, state.nodes);
-            const multyxFilePath = `file:///multyx${Math.random().toString(36).substring(2, 15)}.d.ts`;
-            const globalsFilePath = `file:///globals${Math.random().toString(36).substring(2, 15)}.d.ts`;
-            
-            // Remove previous library
-            monacoRef.current.languages.typescript.typescriptDefaults.setExtraLibs([
-                { content: MultyxTypeDeclaration, filePath: multyxFilePath },
-                { content: declarationString, filePath: globalsFilePath }
-            ]);
-        }
-    }, [scopeItems, scopedNodeSchemas, state.nodes, frontend, frontendScopeItems]);
+        // For backend code, inject both Multyx and scope declarations
+        const declarationString = BuildDeclarationString(scopeItems, state.nodes);
+        const multyxFilePath = `file:///multyx${Math.random().toString(36).substring(2, 15)}.d.ts`;
+        const globalsFilePath = `file:///globals${Math.random().toString(36).substring(2, 15)}.d.ts`;
+        
+        // Remove previous library
+        monacoRef.current.languages.typescript.typescriptDefaults.setExtraLibs([
+            { content: MultyxTypeDeclaration, filePath: multyxFilePath },
+            { content: declarationString, filePath: globalsFilePath }
+        ]);
+    }, [scopeItems, scopedNodeSchemas, state.nodes]);
 
     // Update TypeScript diagnostics when async setting changes
     useEffect(() => {
@@ -666,18 +597,10 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
         // Generate scope items on mount
         const codeForScope = getCurrentCode();
         if(codeForScope) {
-            if (frontend) {
-                setFrontendScopeItems(GenerateFrontendScopeItems(
-                    codeForScope.uuid,
-                    state.nodes,
-                    state.codes
-                ));
-            } else {
             setScopeItems(GenerateScopeItems(
                 codeForScope.uuid,
                 state.nodes
             ));
-            }
         }
     }
 
@@ -696,113 +619,6 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
 
     // Render the sidebar
     return (<div id="code-editor" className="h-full w-full flex flex-col gap-0">
-        {/* Display the variables in scope */}
-        <div className="w-full h-10 bg-m-primary-light/20 border-b border-m-primary-light/50 overflow-hidden">
-            <div className="flex flex-row items-center h-full">
-                {/* Settings Button - Fixed on the left (only for backend) */}
-                {!frontend && (
-                    <div className="flex-shrink-0 px-2">
-                        <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button 
-                                    variant="ghost" 
-                                    size="sm" 
-                                    className="aspect-square hover:bg-m-primary-light/20"
-                                >
-                                    <SettingsIcon className="w-3 h-3" />
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="start">
-                                <DropdownMenuItem 
-                                    className="flex items-center justify-between cursor-pointer"
-                                    onClick={(e) => {
-                                        e.preventDefault();
-                                        const currentCode = getCurrentCode();
-                                        if (currentCode) {
-                                            // Update code directly in state (mutable reference)
-                                            currentCode.async = !currentCode.async;
-                                        }
-                                    }}
-                                >
-                                    <span>Async</span>
-                                    <Checkbox 
-                                        checked={getCurrentCode()?.async ?? false}
-                                    />
-                                </DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    </div>
-                )}
-                
-                {/* Scrollable references area */}
-                <ScrollArea id="code-editor-references" className="flex-1 min-w-0">
-                    <div className="flex flex-row items-center gap-2 px-2">
-                        {frontend ? (
-                            // Frontend scope items
-                            <>
-                                {frontendScopeItems.map((scopeItem, index) => (
-                                    <FrontendScopeItem 
-                                        key={index} 
-                                        item={scopeItem}
-                                        onRemove={scopeItem.removable ? () => {
-                                            // Remove from scope items
-                                            setFrontendScopeItems(prev => prev.filter((_, i) => i !== index));
-                                            
-                                            // Remove from code references
-                                            const currentCode = getCurrentCode();
-                                            if (currentCode && scopeItem.uuid) {
-                                                const newReferences = currentCode.references.filter(ref => ref !== scopeItem.uuid);
-                                                editor.updateCodeReferences(currentCode.uuid, newReferences);
-                                            }
-                                        } : undefined}
-                                    />
-                                ))}
-                                <Button 
-                                    id="add-frontend-scope-item-button"
-                                    variant="ghost" 
-                                    size="sm" 
-                                    className="hover:bg-m-primary-light/20"
-                                    onClick={() => setAddNodesDialogOpen(true)}
-                                >
-                                    <PlusIcon className="w-3 h-3" />
-                                </Button>
-                            </>
-                        ) : (
-                            // Backend scope items
-                            <>
-                                {scopeItems.map((scopeItem, index) => {
-                                    // Get current code to check references
-                                    const currentCode = getCurrentCode();
-                                    
-                                    // Check if this item is removable (has uuid and is in references)
-                                    const isRemovable = Boolean(scopeItem.uuid && currentCode?.references?.includes(scopeItem.uuid));
-                                    
-                                    return (
-                                        <ScopeItem 
-                                            key={index} 
-                                            item={scopeItem} 
-                                            isRemovable={isRemovable}
-                                            onRemove={isRemovable ? () => {
-                                                // Remove from scope items
-                                                setScopeItems(prev => prev.filter((_, i) => i !== index));
-                                                
-                                                // Remove from code references
-                                                if (currentCode && scopeItem.uuid) {
-                                                    const newReferences = currentCode.references.filter(ref => ref !== scopeItem.uuid);
-                                                    editor.updateCodeReferences(currentCode.uuid, newReferences);
-                                                }
-                                            } : undefined}
-                                        />
-                                    );
-                                })}
-                            </>
-                        )}
-                    </div>
-                    <ScrollBar orientation="horizontal" className="h-1" />
-                </ScrollArea>
-            </div>
-        </div>
-
         {/* Display the code editor */}
         {(() => {
             const currentCode = getCurrentCode();
@@ -843,26 +659,5 @@ export default function CodeEditor({ selectedCodeUuid, frontend = false }: { sel
                 </div>
             );
         })()}
-
-        {/* Add Nodes to Scope Dialog - only for frontend/display codes */}
-        {frontend && (
-            <AddFrontendScopeItemsDialog
-                isOpen={addNodesDialogOpen}
-                setIsOpen={setAddNodesDialogOpen}
-                scopeItems={frontendScopeItems}
-                onAddItem={(item) => {
-                    // Add to scope items
-                    setFrontendScopeItems(prev => [...prev, item]);
-                    
-                    // Add to code references if the item has a uuid
-                    if (item.uuid) {
-                    const currentCode = getCurrentCode();
-                        if (currentCode) {
-                            editor.updateCodeReferences(currentCode.uuid, [...currentCode.references, item.uuid]);
-                        }
-                    }
-                }}
-            />
-        )}
     </div>);
 }
