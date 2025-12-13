@@ -2,18 +2,18 @@
 
 import { useEffect, useRef } from "react";
 import { Pencil, Unlink, Unlink2, Trash2 } from "lucide-react";
-import { useEditor } from "../../reducer/provider";
-import type { WorkspaceNode } from "../../reducer/types";
-import { isWorkflowNodeType } from "../../utils";
+import { useEditor } from "@edit/reducer/provider";
+import type { WorkspaceNode } from "@edit/reducer/types";
+import { isWorkflowNodeType } from "@edit/utils";
 import { Button } from "~/app/components/ui/button";
 
-interface NodeContextMenuProps {
+interface ContextMenuProps {
     nodeId: string | null;
     position: { x: number; y: number } | null;
     onClose: () => void;
 }
 
-export function NodeContextMenu({ nodeId, position, onClose }: NodeContextMenuProps) {
+export function ContextMenu({ nodeId, position, onClose }: ContextMenuProps) {
     const { state, editor } = useEditor();
     const menuRef = useRef<HTMLDivElement>(null);
 

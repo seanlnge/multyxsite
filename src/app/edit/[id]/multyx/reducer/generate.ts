@@ -1,5 +1,5 @@
 import { randomUUID, variableName } from "../utils";
-import type { BasisNodeType, WorkflowNodeType, WorkspaceCode, WorkspaceNode, ParameterValue, WorkspaceAction } from "./types";
+import type { BasisNodeType, WorkflowNodeType, WorkspaceCode, WorkspaceNode, Value } from "./types";
 
 const GenerateCode = (code: string, fromNode: string, uuid: string, codeName: string, language: "ts" | "js" | "html" | "css" = "ts") => ({
     code,
@@ -14,9 +14,10 @@ const GenerateCode = (code: string, fromNode: string, uuid: string, codeName: st
     async: false
 });
 
-const defaultValueParam = (): ParameterValue => ({
+const defaultValueParam = (): Value => ({
     nodeType: "value",
-    name: "number",
+    type: "number",
+    isLiteral: true,
     value: 0
 });
 
@@ -148,7 +149,7 @@ export function createWorkflowNode<T extends WorkflowNodeType>(nodeType: T, work
             } as WorkspaceNode<T>;
         }
         case "action": {
-            const actionConfig = (config as any)?.action as WorkspaceAction["action"] | undefined;
+            const actionConfig = (config as any)?.action as { basisType: "team" | "object" | "client"; basisNode: string; actionType: string; arguments: Value[] } | undefined;
             return {
                 nodeId,
                 nodeType,

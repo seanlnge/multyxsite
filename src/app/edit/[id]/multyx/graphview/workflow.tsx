@@ -1,18 +1,17 @@
-import { ReactFlow, Background, BackgroundVariant, useReactFlow } from '@xyflow/react';
-import { CustomControls } from '../controls';
-import { useEditor } from '../../reducer/provider';
-import { useEffect, useState } from 'react';
+import { ReactFlow, Background, BackgroundVariant, useReactFlow, type NodeChange } from '@xyflow/react';
+import { CustomControls } from './controls';
+import { useEditor } from '@edit/reducer/provider';
+import { useCallback, useEffect, useState } from 'react';
 import { getVerticalWorkflowLayout } from './graphlayout';
-import { nodeTypes } from './nodes';
-import { CreateMenu } from "./createmenu";
+import { nodeTypes } from './nodes/workflow/nodes';
 import { extractWorkflowEdges } from './edges';
 import { CustomEdge } from './customedge';
 import { TooltipProvider } from "~/app/components/ui/tooltip";
-import { NodeContextMenu } from './nodecontextmenu';
-import { isNodeType } from '../../utils';
+import { ContextMenu } from './contextmenu';
+import { isNodeType } from '@edit/utils';
 import { useDarkMode } from '~/app/components/hooks/use-darkmode';
-import type { WorkspaceNode } from '../../reducer/types';
-import { useTutorialContext } from '../../tutorial/provider';
+import type { WorkspaceNode } from '@edit/reducer/types';
+//import { useTutorialContext } from '@edit/tutorial/provider';
 
 const edgeTypes = {
     custom: CustomEdge,
@@ -26,7 +25,7 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
     const { state, editor } = useEditor();
     const { fitView, setViewport } = useReactFlow();
     const isDarkMode = useDarkMode();
-    const { onMovePrevious, addTutorialEnforcement } = useTutorialContext();
+    //const { onMovePrevious, addTutorialEnforcement } = useTutorialContext();
     const [dragOffset, setDragOffset] = useState<{ headId: string | null; start: { x: number; y: number }; delta: { x: number; y: number } }>({
         headId: null,
         start: { x: 0, y: 0 },
@@ -59,17 +58,17 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
         setCreateMenuState({ visible: false, sourceNodeId: null, targetNodeId: null, targetField: "then" });
     };
     
-    onMovePrevious("create-menu-node", () => {
-        setCreateMenuState({ visible: false, sourceNodeId: null, targetNodeId: null, targetField: "then" });
-    });
+    //onMovePrevious("create-menu-node", () => {
+    //    setCreateMenuState({ visible: false, sourceNodeId: null, targetNodeId: null, targetField: "then" });
+    //});
 
-    addTutorialEnforcement("create-menu-node", () => {
-        return createMenuState.visible;
-    }, [createMenuState.visible]);
+    //addTutorialEnforcement("create-menu-node", () => {
+    //    return createMenuState.visible;
+    //}, [createMenuState.visible]);
 
-    addTutorialEnforcement("create-menu-node-director", () => {
-        return createMenuState.visible;
-    }, [createMenuState.visible]);
+    //addTutorialEnforcement("create-menu-node-director", () => {
+    //    return createMenuState.visible;
+    //}, [createMenuState.visible]);
 
     // Context menu state
     const [contextMenuState, setContextMenuState] = useState<{
@@ -83,6 +82,32 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
     const closeContextMenu = () => {
         setContextMenuState({ nodeId: null, position: null });
     };
+
+    // Track measured node dimensions coming from React Flow.
+    // We only care about height changes for vertical layout (Monaco width changes should not trigger relayout).
+    const [dimensionsById, setDimensionsById] = useState<Record<string, { width: number; height: number }>>({});
+    const onNodesChange = useCallback((changes: NodeChange[]) => {
+        setDimensionsById(prev => {
+            let next = prev;
+
+            for (const ch of changes) {
+                if (ch.type !== "dimensions") continue;
+                if (!ch.dimensions) continue;
+
+                const prevDims = prev[ch.id];
+                const nextHeight = ch.dimensions.height;
+                const nextWidth = ch.dimensions.width;
+
+                // Only update (and therefore relayout) when height actually changes.
+                if (prevDims && prevDims.height === nextHeight) continue;
+
+                if (next === prev) next = { ...prev };
+                next[ch.id] = { width: nextWidth, height: nextHeight };
+            }
+
+            return next;
+        });
+    }, []);
     
     // Resolve workflow group tab and heads
     const tab = state.tabs[groupId];
@@ -188,8 +213,8 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
         };
     });
     
-    // Use vertical layout algorithm with head position seeds
-    let nodes = getVerticalWorkflowLayout(allWorkflowNodes, nodeData, state.codes, tab.headPositions);
+    // Use vertical layout algorithm with head position seeds, using measured node heights from React Flow.
+    let nodes = getVerticalWorkflowLayout(allWorkflowNodes, nodeData, state.codes, tab.headPositions, dimensionsById);
     if (dragOffset.headId) {
         nodes = nodes.map(n => ({
             ...n,
@@ -242,6 +267,7 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
             edges={edges}
             nodeTypes={nodeTypes}
             edgeTypes={edgeTypes}
+            onNodesChange={onNodesChange}
             onConnect={onConnect}
             onNodeContextMenu={onNodeContextMenu}
             onPaneContextMenu={(e) => {
@@ -303,17 +329,8 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
         </ReactFlow>
         </TooltipProvider>
         
-        {/* Create Menu */}
-        <CreateMenu
-            sourceNodeId={createMenuState.sourceNodeId ?? ""}
-            targetNodeId={createMenuState.targetNodeId}
-            targetField={createMenuState.targetField}
-            onClose={closeCreateMenu}
-            open={createMenuState.visible && !!createMenuState.sourceNodeId}
-        />
-        
         {/* Context Menu */}
-        <NodeContextMenu
+        <ContextMenu
             nodeId={contextMenuState.nodeId}
             position={contextMenuState.position}
             onClose={closeContextMenu}

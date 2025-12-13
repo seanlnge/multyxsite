@@ -3,10 +3,10 @@
 import { memo, useState } from "react";
 import { Handle, Position } from '@xyflow/react';
 import { Plus } from "lucide-react";
-import type { WorkspaceNode } from "../../../reducer/types";
-import { NODE_INFO, getNodeInfo } from "../../../nodes/nodeInfo";
+import type { WorkspaceNode } from "@edit/reducer/types";
+import { NODE_INFO, getNodeInfo } from "@edit/nodes/nodeInfo";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/app/components/ui/tooltip";
-import { hasIncomingConnection } from "../../workflow/workflowUtils";
+import { hasIncomingConnection } from "../../utils";
 
 interface ActionNodeData {
     node: WorkspaceNode<"action">;

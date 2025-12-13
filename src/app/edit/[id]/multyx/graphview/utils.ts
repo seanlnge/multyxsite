@@ -1,5 +1,5 @@
-import type { WorkspaceNode } from "../../reducer/types";
-import { isNodeType } from "../../utils";
+import type { WorkspaceNode } from "@edit/reducer/types";
+import { isNodeType } from "@edit/utils";
 
 /**
  * Context block information from a workflow node

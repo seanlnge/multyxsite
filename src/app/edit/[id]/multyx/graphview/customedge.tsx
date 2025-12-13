@@ -4,9 +4,9 @@ import { useCallback, useMemo, useState, type DragEvent } from 'react';
 import type { EdgeProps } from '@xyflow/react';
 import { BaseEdge, getStraightPath, EdgeLabelRenderer } from '@xyflow/react';
 import { Plus } from 'lucide-react';
-import { useEditor } from '../../reducer/provider';
-import type { WorkflowNodeConfig, WorkflowNodeType } from '../../reducer/types';
-import { WORKFLOW_TEMPLATE_DRAG_TYPE } from '../../constants/dragTypes';
+import { useEditor } from '../reducer/provider';
+import type { WorkflowNodeConfig, WorkflowNodeType } from '../reducer/types';
+import { WORKFLOW_TEMPLATE_DRAG_TYPE } from '../constants/dragTypes';
 
 interface CustomEdgeData {
     openCreateMenu?: (sourceNodeId: string, targetNodeId?: string) => void;

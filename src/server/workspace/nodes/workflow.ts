@@ -1,7 +1,6 @@
 import { z } from "zod";
-import { WorkspaceCodeSchema } from "../code";
-import { ParameterValueSchema } from "./parameters/value";
-import { ParameterNodeSchema } from "./parameter";
+import { CodeSchema } from "../code";
+import { GenericValueSchema, ValueSchema } from "./value";
 
 
 /**
@@ -12,54 +11,54 @@ import { ParameterNodeSchema } from "./parameter";
  * along with including the nodeType -> schema mapping in the WorkflowNodeSchemaUnion export.
  */
 
-// Zod schemas for workspace types
-export const WorkspaceTriggerSchema = z.object({
-    condition: ParameterValueSchema,
+// Zod schemas for Workflow types
+export const WorkflowTriggerSchema = z.object({
+    condition: GenericValueSchema("boolean"),
     then: z.string().optional()
 });
 
 // New workflow node schemas
-export const WorkspaceLoopSchema = z.object({
-    iterateCount: ParameterValueSchema,
+export const WorkflowLoopSchema = z.object({
+    iterateCount: GenericValueSchema("number"),
     body: z.string().optional(), // node id for loop body
     then: z.string().optional(), // optional node after loop completes
 });
 
-export const WorkspaceIfSchema = z.object({
-    expression: ParameterValueSchema,
+export const WorkflowIfSchema = z.object({
+    expression: GenericValueSchema("boolean"),
     body: z.string().optional(), // node id for if body
     then: z.string().optional(), // then path after body
 });
 
-export const WorkspaceScriptSchema = z.object({
-    code: WorkspaceCodeSchema,
+export const WorkflowScriptSchema = z.object({
+    code: CodeSchema,
     then: z.string().nullish()
 });
 
-export const WorkspaceActionSchema = z.object({
+export const WorkflowActionSchema = z.object({
     action: z.object({
         basisType: z.enum(["team", "object", "client"]),
         basisNode: z.string(),
         actionType: z.string(),
-        arguments: z.array(ParameterNodeSchema),
+        arguments: z.array(ValueSchema),
     }),
     then: z.string().optional()
 });
 
-export type WorkspaceTrigger = z.infer<typeof WorkspaceTriggerSchema>;
-export type WorkspaceCode = z.infer<typeof WorkspaceCodeSchema>;
-export type WorkspaceLoop = z.infer<typeof WorkspaceLoopSchema>;
-export type WorkspaceIf = z.infer<typeof WorkspaceIfSchema>;
-export type WorkspaceScript = z.infer<typeof WorkspaceScriptSchema>;
-export type WorkspaceAction = z.infer<typeof WorkspaceActionSchema>;
+export type WorkflowTrigger = z.infer<typeof WorkflowTriggerSchema>;
+export type Code = z.infer<typeof CodeSchema>;
+export type WorkflowLoop = z.infer<typeof WorkflowLoopSchema>;
+export type WorkflowIf = z.infer<typeof WorkflowIfSchema>;
+export type WorkflowScript = z.infer<typeof WorkflowScriptSchema>;
+export type WorkflowAction = z.infer<typeof WorkflowActionSchema>;
 
 
 export const WorkflowNodeSchemaUnion = z.discriminatedUnion("nodeType", [
-    z.object({ nodeType: z.literal("trigger"), node: WorkspaceTriggerSchema }),
-    z.object({ nodeType: z.literal("loop"), node: WorkspaceLoopSchema }),
-    z.object({ nodeType: z.literal("if"), node: WorkspaceIfSchema }),
-    z.object({ nodeType: z.literal("script"), node: WorkspaceScriptSchema }),
-    z.object({ nodeType: z.literal("action"), node: WorkspaceActionSchema }),
+    z.object({ nodeType: z.literal("trigger"), node: WorkflowTriggerSchema }),
+    z.object({ nodeType: z.literal("loop"), node: WorkflowLoopSchema }),
+    z.object({ nodeType: z.literal("if"), node: WorkflowIfSchema }),
+    z.object({ nodeType: z.literal("script"), node: WorkflowScriptSchema }),
+    z.object({ nodeType: z.literal("action"), node: WorkflowActionSchema }),
 ]);
 
 export const WorkflowNodeTypes = ["trigger", "loop", "if", "script", "action"] as const;

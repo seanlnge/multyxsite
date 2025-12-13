@@ -5,7 +5,7 @@ import { WorkflowNodeSchemaUnion, WorkflowNodeTypes } from "./nodes/workflow";
 
 // Helper functions for node type classification
 export * from "./nodes/basis";
-export * from "./nodes/parameter";
+export * from "./nodes/value";
 export * from "./nodes/workflow";
 
 export const WorkspaceNodeSchema = z.union([

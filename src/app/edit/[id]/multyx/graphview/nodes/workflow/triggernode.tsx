@@ -2,10 +2,10 @@
 
 import { memo, useState } from 'react';
 import { Handle, Position } from '@xyflow/react';
-import type { WorkspaceNode, ParameterValue } from "../../../reducer/types";
-import { NODE_INFO } from "../../../nodes/nodeInfo";
+import type { WorkspaceNode, Value } from "@edit/reducer/types";
+import { NODE_INFO } from "@edit/nodes/nodeInfo";
 import { Popover, PopoverContent, PopoverTrigger } from "~/app/components/ui/popover";
-import { hasIncomingConnection } from "../../workflow/workflowUtils";
+import { hasIncomingConnection } from "../../utils";
 
 interface TriggerNodeData {
     node: WorkspaceNode<"trigger">;
@@ -16,17 +16,13 @@ interface TriggerNodeData {
 }
 
 // Helper to format ParameterValue as a display string
-function formatParameterValue(value: ParameterValue | undefined): string {
-    if (!value) return "(condition)";
-    switch (value.name) {
+function formatParameterValue(value: Value | undefined): string {
+    if (!value || value.isLiteral !== true) return "(condition)";
+    switch (value.type) {
         case "number":
         case "string":
         case "boolean":
             return String(value.value);
-        case "addition":
-            return `${formatParameterValue(value.parameters[0])} + ${formatParameterValue(value.parameters[1])}`;
-        case "subtraction":
-            return `${formatParameterValue(value.parameters[0])} - ${formatParameterValue(value.parameters[1])}`;
         default:
             return "(condition)";
     }

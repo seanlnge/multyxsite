@@ -1,11 +1,13 @@
 import type { WorkspaceNode } from "../nodes";
 import { EmptyTemplate } from "./empty";
 import { ShooterTemplate } from "./shooter";
+import { TestTemplate } from "./test";
 import { TutorialTemplate } from "./tutorial";
 
 export const Templates = {
     empty: EmptyTemplate,
     shooter: ShooterTemplate,
+    test: TestTemplate,
     tutorial: TutorialTemplate
 };
 

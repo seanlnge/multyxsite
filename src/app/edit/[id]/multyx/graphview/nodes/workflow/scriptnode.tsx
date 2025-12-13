@@ -2,12 +2,11 @@
 
 import { memo, useState } from "react";
 import { Handle, Position } from '@xyflow/react';
-import type { WorkspaceNode } from "../../reducer/types";
-import { TypeToBgColor, TypeToBorderColor } from "../../utils";
-import { NODE_INFO } from "../../nodes/nodeInfo";
+import type { WorkspaceNode } from "@edit/reducer/types";
+import { NODE_INFO } from "@edit/nodes/nodeInfo";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/app/components/ui/tooltip";
-import { InlineCodeEditor } from "../../code/code";
-import { hasIncomingConnection } from "./workflowUtils";
+import { InlineCodeEditor } from "@edit/code/code";
+import { hasIncomingConnection } from "../../utils";
 
 interface ScriptNodeData {
     node: WorkspaceNode<"script">;

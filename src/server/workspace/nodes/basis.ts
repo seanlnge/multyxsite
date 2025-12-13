@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { WorkspaceCodeSchema } from "../code";
+import { CodeSchema } from "../code";
 
 
 /**
@@ -11,11 +11,11 @@ import { WorkspaceCodeSchema } from "../code";
  */
 
 
-export const WorkspaceTeamSchema = z.object({
+export const TeamSchema = z.object({
     schema: z.string().optional(),
 });
 
-const WorkspaceObjectDisplaySchema = z.discriminatedUnion("type", [
+const ObjectDisplaySchema = z.discriminatedUnion("type", [
     z.object({
         type: z.literal("shape"),
         shape: z.enum(["square", "circle"]),
@@ -27,46 +27,46 @@ const WorkspaceObjectDisplaySchema = z.discriminatedUnion("type", [
     }),
 ]);
 
-const WorkspaceObjectFieldSchema = z.object({
+const ObjectFieldSchema = z.object({
     name: z.string(),
     type: z.string(),
 });
 
-const WorkspaceObjectLifecycleSchema = z.object({
-    create: WorkspaceCodeSchema,
-    update: WorkspaceCodeSchema,
-    destroy: WorkspaceCodeSchema,
+const ObjectLifecycleSchema = z.object({
+    create: CodeSchema,
+    update: CodeSchema,
+    destroy: CodeSchema,
 });
 
-const WorkspaceObjectMethodSchema = z.object({
+const ObjectMethodSchema = z.object({
     parameters: z.object({
         name: z.string(),
         type: z.string(),
     }),
-    code: WorkspaceCodeSchema,
+    code: CodeSchema,
 });
 
-export const WorkspaceObjectSchema = z.object({
+export const ObjectSchema = z.object({
     name: z.string(),
-    fields: z.array(WorkspaceObjectFieldSchema),
-    display: WorkspaceObjectDisplaySchema,
-    lifecycle: WorkspaceObjectLifecycleSchema,
-    methods: z.record(WorkspaceObjectMethodSchema),
+    fields: z.array(ObjectFieldSchema),
+    display: ObjectDisplaySchema,
+    lifecycle: ObjectLifecycleSchema,
+    methods: z.record(ObjectMethodSchema),
 });
 
-export const WorkspaceClientSchema = z.object({
+export const ClientSchema = z.object({
     controller: z.array(z.string()),
     schema: z.string().optional(),
 });
 
-export type WorkspaceTeam = z.infer<typeof WorkspaceTeamSchema>;
-export type WorkspaceObject = z.infer<typeof WorkspaceObjectSchema>;
-export type WorkspaceClient = z.infer<typeof WorkspaceClientSchema>;
+export type Team = z.infer<typeof TeamSchema>;
+export type Object = z.infer<typeof ObjectSchema>;
+export type Client = z.infer<typeof ClientSchema>;
 
 export const BasisNodeSchemaUnion = z.discriminatedUnion("nodeType", [
-    z.object({ nodeType: z.literal("team"), node: WorkspaceTeamSchema }),
-    z.object({ nodeType: z.literal("object"), node: WorkspaceObjectSchema }),
-    z.object({ nodeType: z.literal("client"), node: WorkspaceClientSchema }),
+    z.object({ nodeType: z.literal("team"), node: TeamSchema }),
+    z.object({ nodeType: z.literal("object"), node: ObjectSchema }),
+    z.object({ nodeType: z.literal("client"), node: ClientSchema }),
 ]);
 
 export const BasisNodeTypes = ["team", "object", "client"] as const;

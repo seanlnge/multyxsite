@@ -1,6 +1,7 @@
 import type { Edge } from '@xyflow/react';
-import type { WorkspaceNode } from '../../reducer/types';
+import type { WorkspaceNode, WorkflowNodeType } from '@edit/reducer/types';
 import { MarkerType } from '@xyflow/react';
+import { isWorkflowNodeType } from '@edit/utils';
 
 export function extractWorkflowEdges(
     nodes: WorkspaceNode[],
@@ -76,44 +77,21 @@ export function extractWorkflowEdges(
         });
     };
     
-    nodes.forEach(node => {
-        switch (node.nodeType) {
-            case 'trigger':
-            case 'script':
-            case 'action': {
-                const simpleNode = node as WorkspaceNode<"trigger" | "script" | "action">;
-                const edgeColor = bodyColorMap.get(node.nodeId) ?? defaultEdgeColor;
-                if (simpleNode.node.then) {
-                    createEdge(node.nodeId, simpleNode.node.then, edgeColor, 'then', 'then', openCreateMenu);
-                }
-                break;
-            }
-            case 'if': {
-                const ifNode = node as WorkspaceNode<"if">;
-                if (ifNode.node.body) {
-                    const color = bodyParentColor.if;
-                    markBodyChain(ifNode.node.body, color);
-                    createEdge(node.nodeId, ifNode.node.body, color, 'body', 'then', openCreateMenu);
-                }
-                const edgeColor = bodyColorMap.get(node.nodeId) ?? defaultEdgeColor;
-                if (ifNode.node.then) {
-                    createEdge(node.nodeId, ifNode.node.then, edgeColor, 'then', 'then', openCreateMenu);
-                }
-                break;
-            }
-            case 'loop': {
-                const loopNode = node as WorkspaceNode<"loop">;
-                if (loopNode.node.body) {
-                    const color = bodyParentColor.loop;
-                    markBodyChain(loopNode.node.body, color);
-                    createEdge(node.nodeId, loopNode.node.body, color, 'body', 'then', openCreateMenu);
-                }
-                const loopEdgeColor = bodyColorMap.get(node.nodeId) ?? defaultEdgeColor;
-                if (loopNode.node.then) {
-                    createEdge(node.nodeId, loopNode.node.then, loopEdgeColor, 'then', 'then', openCreateMenu);
-                }
-                break;
-            }
+    nodes.forEach(n => {
+        if (!isWorkflowNodeType(n.nodeType)) return;
+        const node = n.node as WorkspaceNode<WorkflowNodeType>["node"];
+        const nodeId = n.nodeId;
+        const nodeType = n.nodeType;
+
+        const edgeColor = bodyColorMap.get(nodeId) ?? defaultEdgeColor;
+        if (node.then) {
+            createEdge(nodeId, node.then, edgeColor, 'then', 'then', openCreateMenu);
+        }
+
+        if("body" in node && node.body !== undefined) {
+            const color = bodyParentColor[nodeType] ?? defaultEdgeColor;
+            markBodyChain(node.body, color);
+            createEdge(nodeId, node.body, color, 'body', 'then', openCreateMenu);
         }
     });
     

@@ -1,8 +1,8 @@
-import TriggerNode from "../nodes/workflow/triggernode";
-import LoopNode from "../nodes/workflow/loopnode";
-import IfNode from "../nodes/workflow/ifnode";
+import TriggerNode from "./triggernode";
+import LoopNode from "./loopnode";
+import IfNode from "./ifnode";
 import ScriptNode from "./scriptnode";
-import ActionNode from "../nodes/workflow/actionnode";
+import ActionNode from "./actionnode";
 
 export const nodeTypes = {
     triggerNode: TriggerNode,

@@ -113,6 +113,7 @@ function MultyxIDEStep({ dispatch }: { state: GameState; dispatch: React.Dispatc
                             <SelectContent>
                                 <SelectItem value="tutorial">Tutorial</SelectItem>
                                 <SelectItem value="empty">Empty</SelectItem>
+                                <SelectItem value="test">Test</SelectItem>
                                 <SelectItem value="shooter">Shooter</SelectItem>
                             </SelectContent>
                         </Select>

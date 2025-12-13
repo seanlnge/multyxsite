@@ -2,9 +2,10 @@
 
 import { memo, useState } from "react";
 import { Handle, Position } from '@xyflow/react';
-import type { WorkspaceNode } from "../../../reducer/types";
-import { NODE_INFO } from "../../../nodes/nodeInfo";   
-import { hasIncomingConnection } from "../../workflow/workflowUtils";
+import type { WorkspaceNode } from "@edit/reducer/types";
+import { NODE_INFO } from "@edit/nodes/nodeInfo";   
+import { hasIncomingConnection } from "../../utils";
+import { ValueComponent } from "../parameters/values";
 
 interface LoopNodeData {
     node: WorkspaceNode<"loop">;
@@ -32,7 +33,7 @@ function LoopNode({ data }: { data: LoopNodeData }) {
                 <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white border border-white/60" style={{ left: 20, visibility: incoming ? "hidden" : "visible" }} />
 
                 <span className="text-[11px] tracking-wide">Loop </span>
-                <span className="font-mono text-sm px-2 py-1 rounded bg-white/10">{String(node.node.iterateCount)}</span>
+                <span className="font-mono text-sm px-2 py-1 rounded bg-white/10"><ValueComponent value={loop.iterateCount} /></span>
                 <span className="text-[11px] tracking-wide">times</span>
 
                 <Handle type="source" position={Position.Bottom} id="body" className="w-3 h-3 bg-white border border-red-200" style={{ left: 120, visibility: loop.body ? "hidden" : "visible" }} />

@@ -1,5 +1,4 @@
 import { useReducer, useRef, useMemo, useEffect } from "react";
-import type { WorkspaceTrigger } from "./types";
 
 import type {
     EditorAction, EditorState, EditorStateAPI,

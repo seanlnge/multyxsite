@@ -2,7 +2,7 @@ import type { BasisNodeType, WorkspaceNode } from "../reducer/types";
 import type { ScopeItem } from "./scope";
 import { isBasisNodeType, isNodeType, variableName } from "../utils";
 import { MultyxTypeToColor } from "../utils";
-import { getPreviousContextBlocks, getInitiatorForNode } from "../graphview/workflow/workflowUtils";
+import { getPreviousContextBlocks, getInitiatorForNode } from "@edit/graphview/utils";
 
 export function TeamReferences(node: WorkspaceNode<"team">) {
     const varb = variableName(node.nodeName, true);
@@ -16,67 +16,6 @@ export function TeamReferences(node: WorkspaceNode<"team">) {
     return scopeItemList;
 }
 
-export function StateReferences(node: WorkspaceNode<"state">, clientUuid: string) {
-    const scopeItems = [
-        {
-            name: variableName(node.nodeName, true),
-            typeString: "State",
-            colorString: MultyxTypeToColor("State", ["text"]),
-            uuid: node.nodeId
-        }
-    ];
-
-    // Add Client to scope if perClient is true
-    if (node.node.perClient) {
-        scopeItems.push({
-            name: "Client",
-            typeString: "Client",
-            colorString: MultyxTypeToColor("Client", ["text"]),
-            uuid: clientUuid
-        });
-    }
-
-    return scopeItems;
-}
-
-export function FunctionReferences(node: WorkspaceNode<"function">, external = false) {
-    return [
-        {
-            name: variableName(node.nodeName, true),
-            typeString: "Function",
-            colorString: MultyxTypeToColor("Function", ["text"]),
-            uuid: node.nodeId
-        },
-        ...(external ? [] : node.node.parameters.map(parameter => ({
-            name: parameter.name,
-            typeString: parameter.typeString,
-            colorString: MultyxTypeToColor("Function", ["text"]),
-        })))
-    ];
-}
-
-export function DisplayReferences(node: WorkspaceNode<"display">) {
-    return [
-        {
-            name: variableName(node.nodeName, true),
-            typeString: "Display",
-            colorString: MultyxTypeToColor("Display", ["text"]),
-            uuid: node.nodeId
-        }
-    ];
-}
-
-export function SignalReferences(node: WorkspaceNode<"signal">) {
-    return [
-        {
-            name: variableName(node.nodeName, true),
-            typeString: "Signal",
-            colorString: MultyxTypeToColor("Signal", ["text"]),
-            uuid: node.nodeId
-        },
-    ];
-}
-
 export function ClientReferences(node: WorkspaceNode<"client">) {
     return [
         {
@@ -88,10 +27,8 @@ export function ClientReferences(node: WorkspaceNode<"client">) {
     ];
 }
 
-function ReferenceSplitter(node: WorkspaceNode<BasisNodeType>, clientUuid: string, external = false) {
+function ReferenceSplitter(node: WorkspaceNode, clientUuid: string, external = false) {
     if(node.nodeType === "team") return TeamReferences(node as WorkspaceNode<"team">);
-    if(node.nodeType === "state") return StateReferences(node as WorkspaceNode<"state">, clientUuid);
-    if(node.nodeType === "function") return FunctionReferences(node as WorkspaceNode<"function">, external);
     if(node.nodeType === "client") return ClientReferences(node as WorkspaceNode<"client">);
     return [];
 }
@@ -103,7 +40,6 @@ export function GenerateScopeItems(codeUuid: string, nodes: Record<string, Works
     const getAllBasisNodes = () => {
         return Object.values(nodes).filter(node => {
             if(!node || !isBasisNodeType(node.nodeType)) return false;
-            if(isNodeType(node, "state") && node.node.perClient) return false;
             if(isNodeType(node, "client")) return false;
             return true;
         }) as WorkspaceNode<BasisNodeType>[];
@@ -157,10 +93,10 @@ export function GenerateScopeItems(codeUuid: string, nodes: Record<string, Works
     // Otherwise, check for function or state nodes
     const nodeId = Object.keys(nodes).find(nodeId => {
         const node = nodes[nodeId];
-        if(!node || (!isNodeType(node, "function") && !isNodeType(node, "state"))) return false;
+        if(!node || !isNodeType(node, "script")) return false;
         return node.node.code?.uuid == codeUuid;
     }) ?? "";
-    const node = nodes[nodeId] as WorkspaceNode<"function" | "state">;
+    const node = nodes[nodeId] as WorkspaceNode<"script">;
 
     if(!node || !isBasisNodeType(node.nodeType)) return [];
 
@@ -171,7 +107,7 @@ export function GenerateScopeItems(codeUuid: string, nodes: Record<string, Works
     }];
 
     // Add referenced nodes provided by the node type (internal scope)
-    items.push(...ReferenceSplitter(node as WorkspaceNode<BasisNodeType>, clientUuid, false));
+    items.push(...ReferenceSplitter(node, clientUuid, false));
 
     // Automatically add all other basis nodes (external scope)
     const allBasisNodes = getAllBasisNodes();

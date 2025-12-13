@@ -36,6 +36,9 @@
       ],
       "@/*": [
         "./src/app/*"
+      ],
+      "@edit/*": [
+        "./src/app/edit/[id]/multyx/*"
       ]
     }
   },

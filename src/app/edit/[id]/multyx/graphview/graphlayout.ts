@@ -1,5 +1,5 @@
-import type { Node } from '@xyflow/react';
-import type { WorkspaceNode, WorkspaceCode } from '../../reducer/types';
+import type { Node, Dimensions } from '@xyflow/react';
+import type { WorkspaceNode, WorkspaceCode } from '@edit/reducer/types';
 
 interface WorkflowNodeData {
     node: WorkspaceNode;
@@ -9,77 +9,19 @@ interface WorkflowNodeData {
     [key: string]: unknown;
 }
 
-// Calculate node dimensions based on type and content
-function getScriptDimensions(node: WorkspaceNode<"script">, codes?: Record<string, WorkspaceCode>): { width: number; height: number } {
-    const codeUuid = node.node.code?.uuid;
-    const codeText = (codeUuid && codes?.[codeUuid]?.code) ?? "";
-    const lines = codeText.split("\n");
-    const longestLine = lines.reduce((m: number, l: string) => Math.max(m, l.length), 0);
-    const charWidth = 8;
-    const lineHeight = 20;
-    const padding = 16;
+type DimensionsById = Record<string, Dimensions | undefined>;
 
-    const width = longestLine * charWidth + 32;
-    const contentHeight = Math.max(1, lines.length) * lineHeight;
-    const height = Math.max(40, contentHeight + padding);
-
-    return { width, height };
+function clampMinHeight(height: number | undefined, min = 40): number {
+    if (typeof height !== "number" || !Number.isFinite(height)) return min;
+    return Math.max(min, height);
 }
 
-function estimateTextWidth(text: string, charWidth = 8, padding = 40) {
-    return text.length * charWidth + padding;
+function hasBodyField(node: WorkspaceNode): boolean {
+    return typeof node?.node === "object" && node.node !== null && "body" in node.node;
 }
 
-function summarizeTrigger(node: WorkspaceNode<"trigger">): string {
-    const cond = node.node.condition;
-    if (!cond) return "When (condition)";
-    if (cond.name === "boolean" && "value" in cond) {
-        return cond.value ? "When true" : "When false";
-    }
-    if (cond.name === "number" && "value" in cond) {
-        return `When ${cond.value}`;
-    }
-    return "When (condition)";
-}
-
-function getNodeDimensions(node: WorkspaceNode, codes?: Record<string, WorkspaceCode>): { width: number; height: number } {
-    let width = 200;
-    const height = 44;
-    
-    switch (node.nodeType) {
-        case 'script': {
-            return getScriptDimensions(node as WorkspaceNode<"script">, codes);
-        }
-        case 'loop': {
-            const loopNode = node as WorkspaceNode<"loop">;
-            const count = loopNode.node.iterateCount;
-            const countStr = count && "value" in count ? String(count.value) : "N";
-            width = Math.max(140, estimateTextWidth(`Loop ${countStr} times`));
-            break;
-        }
-        case 'if': {
-            const ifNode = node as WorkspaceNode<"if">;
-            const expr = ifNode.node.expression;
-            const exprStr = expr && "value" in expr ? String(expr.value) : "(condition)";
-            width = Math.max(140, estimateTextWidth(`If ${exprStr}`));
-            break;
-        }
-        case 'trigger': {
-            const trigNode = node as WorkspaceNode<"trigger">;
-            width = estimateTextWidth(summarizeTrigger(trigNode));
-            break;
-        }
-        case 'action': {
-            const actionNode = node as WorkspaceNode<"action">;
-            const action = actionNode.node.action;
-            width = Math.max(140, estimateTextWidth(`${action.basisType}.${action.actionType}`));
-            break;
-        }
-        default:
-            width = 160;
-    }
-
-    return { width, height };
+function getMinWidth(node: WorkspaceNode): number {
+    return hasBodyField(node) ? 140 : 40;
 }
 
 // Helper function to get target node IDs for a given node (for edge building)
@@ -143,18 +85,20 @@ export function getWorkflowLayout(
     nodes: WorkspaceNode[], 
     nodeData: Record<string, WorkflowNodeData>,
     codes?: Record<string, WorkspaceCode>,
-    headPositions?: Record<string, { x: number; y: number }>
+    headPositions?: Record<string, { x: number; y: number }>,
+    dimensionsById?: DimensionsById
 ): Node[] {
-    return getIndentedLayout(nodes, nodeData, codes, headPositions);
+    return getIndentedLayout(nodes, nodeData, codes, headPositions, dimensionsById);
 }
 
 export function getVerticalWorkflowLayout(
     nodes: WorkspaceNode[], 
     nodeData: Record<string, WorkflowNodeData>,
     codes?: Record<string, WorkspaceCode>,
-    headPositions?: Record<string, { x: number; y: number }>
+    headPositions?: Record<string, { x: number; y: number }>,
+    dimensionsById?: DimensionsById
 ): Node[] {
-    return getIndentedLayout(nodes, nodeData, codes, headPositions);
+    return getIndentedLayout(nodes, nodeData, codes, headPositions, dimensionsById);
 }
 
 const INDENT_X = 100;
@@ -165,7 +109,8 @@ function getIndentedLayout(
     nodes: WorkspaceNode[], 
     nodeData: Record<string, WorkflowNodeData>,
     codes?: Record<string, WorkspaceCode>,
-    headPositions: Record<string, { x: number; y: number }> = {}
+    headPositions: Record<string, { x: number; y: number }> = {},
+    dimensionsById: DimensionsById = {}
 ): Node[] {
     if (nodes.length === 0) return [];
 
@@ -191,15 +136,18 @@ function getIndentedLayout(
         const nodeDataItem = nodeData[nodeId];
         if (!node || !nodeDataItem) return y;
 
-        const { width, height } = getNodeDimensions(node, codes);
-        (nodeDataItem as Record<string, unknown>).measuredWidth = width;
-        (nodeDataItem as Record<string, unknown>).measuredHeight = height;
+        // Source of truth for height: actual DOM measurements coming from React Flow.
+        // If not measured yet, fall back to the minimum height so we can render once, then relayout after measuring.
+        const measured = dimensionsById[nodeId];
+        const height = clampMinHeight(measured?.height, 40);
+        const minWidth = getMinWidth(node);
 
         positionedNodes.push({
             id: nodeId,
             type: getNodeType(node.nodeType),
             position: { x, y },
-            data: { ...nodeDataItem, measuredWidth: width, measuredHeight: height }
+            style: { minWidth },
+            data: nodeDataItem
         });
 
         let cursorY = y + height + VERTICAL_GAP;

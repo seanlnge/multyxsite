@@ -4,6 +4,8 @@ import type {
     WorkspaceNodeType,
     BasisNodeType,
     WorkflowNodeType,
+    Value,
+    Code,
 } from "~/server/workspace/nodes";
 import type { Workspace as WorkspaceModel } from "~/server/db/schema";
 
@@ -58,11 +60,16 @@ export type WorkspaceCode = {
 export type WorkflowNodeConfig = {
     then?: string;
     body?: string;
-    condition?: import("~/server/workspace/nodes").ParameterValue;
-    expression?: import("~/server/workspace/nodes").ParameterValue;
-    iterateCount?: import("~/server/workspace/nodes").ParameterValue;
-    action?: import("~/server/workspace/nodes").WorkspaceAction["action"];
-    code?: import("~/server/workspace/nodes").WorkspaceCode;
+    condition?: Value;
+    expression?: Value;
+    iterateCount?: Value;
+    action?: {
+        basisType: "team" | "object" | "client";
+        basisNode: string;
+        actionType: string;
+        arguments: Value[];
+    };
+    code?: Code;
 };
 
 export type EditorState = {

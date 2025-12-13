@@ -2,27 +2,11 @@
 
 import { memo, useState } from "react";
 import { Handle, Position } from '@xyflow/react';
-import type { WorkspaceNode, ParameterValue } from "../../../reducer/types";
-import { NODE_INFO } from "../../../nodes/nodeInfo";
+import type { WorkspaceNode, Value } from "@edit/reducer/types";
+import { NODE_INFO } from "@edit/nodes/nodeInfo";
 import { Popover, PopoverContent, PopoverTrigger } from "~/app/components/ui/popover";
-import { hasIncomingConnection } from "../../workflow/workflowUtils";
-
-// Helper to format ParameterValue as a display string
-function formatParameterValue(value: ParameterValue | undefined): string {
-    if (!value) return "(condition)";
-    switch (value.name) {
-        case "number":
-        case "string":
-        case "boolean":
-            return String(value.value);
-        case "addition":
-            return `${formatParameterValue(value.parameters[0])} + ${formatParameterValue(value.parameters[1])}`;
-        case "subtraction":
-            return `${formatParameterValue(value.parameters[0])} - ${formatParameterValue(value.parameters[1])}`;
-        default:
-            return "(condition)";
-    }
-}
+import { hasIncomingConnection } from "../../utils";
+import { ValueComponent } from "../parameters/values";
 
 interface IfNodeData {
     node: WorkspaceNode<"if">;
@@ -38,8 +22,6 @@ function IfNode({ data }: { data: IfNodeData }) {
     const allNodes = (data as unknown as Record<string, unknown>).allNodes ?? {};
     const incoming = hasIncomingConnection(node.nodeId, allNodes as Record<string, WorkspaceNode>);
 
-    const expression = formatParameterValue(ifNode.expression);
-
     return (
         <div className="relative inline-flex" style={{ minWidth: 140 }}>
             <div
@@ -51,7 +33,7 @@ function IfNode({ data }: { data: IfNodeData }) {
                 <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white border border-white/60" style={{ left: 20, visibility: incoming ? "hidden" : "visible" }} />
 
                 <span className="text-[11px] tracking-wide">If</span>
-                <span className="font-mono text-sm px-2 py-1 rounded bg-white/10">{expression}</span>
+                <span className="font-mono text-sm px-2 py-1 rounded bg-white/10"><ValueComponent value={ifNode.expression} /></span>
 
                 <Handle type="source" position={Position.Bottom} id="body" className="w-3 h-3 bg-white border border-purple-200" style={{ left: 120, visibility: ifNode.body ? "hidden" : "visible" }} />
                 <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white border border-purple-200" style={{ left: 20, visibility: ifNode.then ? "hidden" : "visible" }} />
