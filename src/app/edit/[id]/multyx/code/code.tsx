@@ -529,7 +529,7 @@ export default function CodeEditor({ selectedCodeUuid }: { selectedCodeUuid: str
                 return node.node.schema ?? "";
             }
 
-            if (node.nodeType === "client" && "schema" in node.node) {
+            if (node.nodeType === "player" && "schema" in node.node) {
                 return node.node.schema ?? "";
             }
 

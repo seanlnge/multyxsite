@@ -48,12 +48,12 @@ function TriggerNode({ data }: { data: TriggerNodeData }) {
             onMouseEnter={() => setIsNodeHovered(true)}
             onMouseLeave={() => setIsPlusButtonHovered(false)}
         >
-            <div className={`inline-flex items-center gap-2 rounded-lg ${NODE_INFO.trigger.bgColor} text-white shadow-md min-h-22 px-4 py-2 font-semibold whitespace-nowrap`}>
+            <div className={`inline-flex items-center gap-2 rounded-t-lg ${NODE_INFO.trigger.bgColor} text-white shadow-md min-h-22 px-4 py-2 font-semibold whitespace-nowrap`}>
                 <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white border border-white/60 invisible" style={{ left: 20 }} />
 
                 <div className="flex font-mono items-center gap-4 tracking-wide text-xl">
                     <span>When</span>
-                    <ValueComponent value={triggerNode.condition} />
+                    <ValueComponent value={triggerNode.condition} inUse={true} ownerNodeId={node.nodeId} />
                     <span>is true</span>
                 </div>
 

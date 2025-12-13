@@ -34,7 +34,7 @@ function LoopNode({ data }: { data: LoopNodeData }) {
 
                 <div className="flex font-mono items-center gap-4 tracking-wide text-xl">
                     <span>Loop</span>
-                    <ValueComponent value={loop.iterateCount} />
+                    <ValueComponent value={loop.iterateCount} inUse={true} ownerNodeId={node.nodeId} />
                     <span>times</span>
                 </div>
 

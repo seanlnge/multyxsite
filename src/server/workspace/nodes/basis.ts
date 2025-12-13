@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CodeSchema } from "../code";
+import { ValueSchema } from "./value";
 
 
 /**
@@ -10,9 +11,12 @@ import { CodeSchema } from "../code";
  * along with including the nodeType -> schema mapping in the BasisNodeSchemaUnion export.
  */
 
+export const PlayerSchema = z.object({
+    schema: z.record(ValueSchema),
+});
 
 export const TeamSchema = z.object({
-    schema: z.string().optional(),
+    schema: z.record(ValueSchema),
 });
 
 const ObjectDisplaySchema = z.discriminatedUnion("type", [
@@ -52,11 +56,6 @@ export const ObjectSchema = z.object({
     display: ObjectDisplaySchema,
     lifecycle: ObjectLifecycleSchema,
     methods: z.record(ObjectMethodSchema),
-});
-
-export const ClientSchema = z.object({
-    controller: z.array(z.string()),
-    schema: z.string().optional(),
 });
 
 export type Team = z.infer<typeof TeamSchema>;

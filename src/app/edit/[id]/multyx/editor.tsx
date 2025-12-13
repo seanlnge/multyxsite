@@ -14,6 +14,7 @@ import type { WorkspaceNodeType, BasisNodeType } from "./reducer/types";
 import { Separator } from "~/app/components/ui/separator";
 //import { useTutorialContext } from "./tutorial/provider";
 import SelectorPanel from "./controller/controlpanel";
+import { ValueDropProvider } from "./graphview/nodes/parameters/valuedrop";
 
 export function MainEditor() {
     //const { startTutorial } = useTutorialContext();
@@ -129,17 +130,19 @@ export function MainEditor() {
                 </div>
             )}
             
-            <ResizablePanelGroup direction="horizontal" className="w-full h-full bg-m-white/80 dark:bg-m-black/80">
-                <ResizablePanel id="graphview-panel" className="h-full flex flex-row">
-                    <GraphView />
-                </ResizablePanel>
+            <ValueDropProvider>
+                <ResizablePanelGroup direction="horizontal" className="w-full h-full bg-m-white/80 dark:bg-m-black/80">
+                    <ResizablePanel id="graphview-panel" className="h-full flex flex-row">
+                        <GraphView />
+                    </ResizablePanel>
 
-                <ResizableHandle className="opacity-0" />
+                    <ResizableHandle className="opacity-0" />
 
-                <ResizablePanel className="h-full flex flex-row" minSize={Math.round(48 / width * 100)} defaultSize={50}>
-                    <SelectorPanel />
-                </ResizablePanel>
-            </ResizablePanelGroup>
+                    <ResizablePanel className="h-full flex flex-row" minSize={Math.round(48 / width * 100)} defaultSize={50}>
+                        <SelectorPanel />
+                    </ResizablePanel>
+                </ResizablePanelGroup>
+            </ValueDropProvider>
             
             {/* Create Node Dialog */}
             <Dialog open={isCreateNodeDialogOpen} onOpenChange={setIsCreateNodeDialogOpen}>

@@ -6,7 +6,7 @@ import type { EditorState, EditorStateAPI, WorkspaceCode, WorkspaceNode, Tab } f
 import { useEditorState } from "./useeditor";
 import { isNodeType, randomUUID } from "../utils";
 import type { Workspace as WorkspaceModel } from "~/server/db/schema";
-import type { WorkspaceWorkflowGroup } from "~/server/workspace/nodes";
+import type { WorkspaceGroup } from "~/server/workspace/nodes";
 
 // Context for the editor state
 type EditorContextType = {
@@ -26,7 +26,7 @@ export function ClientEditorProvider({
     codes 
 }: { 
     children: ReactNode;
-    workspace: { nodes: WorkspaceNode[]; gameId: number; template: WorkspaceModel["template"]; workflowGroups?: WorkspaceWorkflowGroup[] };
+    workspace: { nodes: WorkspaceNode[]; gameId: number; template: WorkspaceModel["template"]; workflowGroups?: WorkspaceGroup[] };
     codes: Record<string, string>;
 }) {
     // Turn list of nodes into { [nodeId]: WorkspaceNode }
@@ -71,7 +71,7 @@ export function ClientEditorProvider({
             tabs[group.id] = {
                 id: group.id,
                 label: group.label,
-                type: "workflowGroup",
+                type: "group",
                 headIds: group.headIds,
                 headPositions: group.headPositions ?? {},
             };
@@ -86,7 +86,7 @@ export function ClientEditorProvider({
                 tabs[node.nodeId] = {
                     id: node.nodeId,
                     label: node.nodeName,
-                    type: "workflowGroup",
+                    type: "group",
                     headIds: [node.nodeId],
                     headPositions: { [node.nodeId]: { x: 0, y: 0 } },
                 };
@@ -96,7 +96,7 @@ export function ClientEditorProvider({
             tabs[DEFAULT_WORKFLOW_GROUP_ID] = {
                 id: DEFAULT_WORKFLOW_GROUP_ID,
                 label: "Main Workflow",
-                type: "workflowGroup",
+                type: "group",
                 headIds: [],
                 headPositions: {},
             };

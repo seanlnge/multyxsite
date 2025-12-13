@@ -19,7 +19,7 @@ export const WorkspaceNodeSchema = z.union([
     workspaceId: z.number(),
 }));
 
-export const WorkspaceWorkflowGroupSchema = z.object({
+export const WorkspaceGroupSchema = z.object({
     id: z.string(),
     label: z.string(),
     headIds: z.array(z.string()),
@@ -28,7 +28,7 @@ export const WorkspaceWorkflowGroupSchema = z.object({
         .default({}),
 });
 
-export type WorkspaceWorkflowGroup = z.infer<typeof WorkspaceWorkflowGroupSchema>;
+export type WorkspaceGroup = z.infer<typeof WorkspaceGroupSchema>;
 export type WorkspaceNode<T extends WorkspaceNodeType = WorkspaceNodeType> = Extract<z.infer<typeof WorkspaceNodeSchema>, { nodeType: T }>;
 export type WorkspaceNodeType = z.infer<typeof WorkspaceNodeSchema>["nodeType"];
 export const WorkspaceNodeTypeList = [...BasisNodeTypes, ...WorkflowNodeTypes] as const;

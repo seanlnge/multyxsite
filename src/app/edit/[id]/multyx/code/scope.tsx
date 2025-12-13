@@ -45,10 +45,10 @@ export function BuildDeclarationString(scopeItems: ScopeItem[], nodes: Record<st
     const interfaceSet: Set<string> = new Set<string>();
     const interfaceNames: Record<string, string> = {};
 
-    const clientUuid = Object.values(nodes).find(node => isNodeType(node, "client"))?.nodeId;
+    const playerUuid = Object.values(nodes).find(node => isNodeType(node, "player"))?.nodeId;
     
     scopeItems.forEach(scopeItem => {
-        if(scopeItem.typeString == "Client" || scopeItem.typeString == "Client[]") scopeItem.uuid = clientUuid;
+        if(scopeItem.typeString == "Player" || scopeItem.typeString == "Player[]") scopeItem.uuid = playerUuid;
         if(!scopeItem.uuid) return;
         const node = nodes[scopeItem.uuid];
         if(!node || !("schema" in node.node)) return;
@@ -75,13 +75,13 @@ export function BuildDeclarationString(scopeItems: ScopeItem[], nodes: Record<st
             if(typeString == "Space") return `\tconst ${scopeItem.name}: string;`;
             if(typeString == "Signal") return `\tconst ${scopeItem.name}: string;`;
             
-            if(typeString == "Client[]") {
+            if(typeString == "Player[]") {
                 const interfaceName = interfaceNames[scopeItem.uuid ?? ""];
                 if(!interfaceName) return `\tconst ${scopeItem.name}: Multyx.Client[];`;
                 return `\tconst ${scopeItem.name}: (Multyx.Client & { self: Multyx.MultyxItem<globalThis.${interfaceName}['self']> })[];`;
             }
 
-            if(typeString == "Client") {
+            if(typeString == "Player") {
                 const interfaceName = interfaceNames[scopeItem.uuid ?? ""];
                 if(!interfaceName) return `\tconst ${scopeItem.name}: Multyx.Client;`;
                 return `\tconst ${scopeItem.name}: Multyx.Client & { self: Multyx.MultyxItem<globalThis.${interfaceName}['self']> };`;

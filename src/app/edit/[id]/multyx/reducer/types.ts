@@ -23,7 +23,7 @@ type WorkspaceNodeBase = {
 export type WorkflowGroupTab = {
     id: string;
     label: string;
-    type: "workflowGroup";
+    type: "group";
     headIds: string[];
     headPositions: Record<string, { x: number; y: number }>;
 };
@@ -131,7 +131,7 @@ export type EditorStateAPI = {
     createBasisNode: (nodeType: BasisNodeType, nodeName: string, nodeId?: string) => void;
     createWorkflowNode: (nodeType: WorkflowNodeType, then: string | undefined, from?: string, insertBetween?: { sourceId: string, targetId: string }, config?: WorkflowNodeConfig, nodeName?: string, targetField?: "then" | "body", nodeId?: string) => void;
     createWorkflowInitiator: (nodeType: "trigger", nodeName: string, groupId?: string) => void;
-    createActionNode: (basisType: "team" | "object" | "client", basisNode: string, actionType: string, config?: WorkflowNodeConfig, from?: string) => void;
+    createActionNode: (basisType: "team" | "object" | "player", basisNode: string, actionType: string, config?: WorkflowNodeConfig, from?: string) => void;
     updateNode<T extends WorkspaceNodeType>(nodeId: string, node: RecursivePartial<WorkspaceNode<T>>): void;
     updateNodeName: (nodeId: string, nodeName: string) => void;
 
@@ -179,7 +179,7 @@ export type EditorAction =
     | { type: "createBasisNode"; payload: { nodeType: BasisNodeType; nodeName: string; nodeId?: string } }
     | { type: "createWorkflowNode"; payload: { nodeType: WorkflowNodeType; then: string | undefined; from?: string; insertBetween?: { sourceId: string; targetId: string }; config?: WorkflowNodeConfig; nodeName?: string; targetField?: "then" | "body"; nodeId?: string } }
     | { type: "createWorkflowInitiator"; payload: { nodeType: "trigger"; nodeName: string; groupId?: string } }
-    | { type: "createActionNode"; payload: { basisType: "team" | "object" | "client"; basisNode: string; actionType: string; config?: WorkflowNodeConfig; from?: string } }
+    | { type: "createActionNode"; payload: { basisType: "team" | "object" | "player"; basisNode: string; actionType: string; config?: WorkflowNodeConfig; from?: string } }
     | { type: "openNode"; payload: { nodeId?: string; autoOpenCodeIfApplicable?: boolean } }
     | { type: "closeNode"; payload: string }
     | { type: "toggleModal"; payload?: boolean }

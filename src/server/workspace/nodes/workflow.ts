@@ -37,7 +37,7 @@ export const WorkflowScriptSchema = z.object({
 
 export const WorkflowActionSchema = z.object({
     action: z.object({
-        basisType: z.enum(["team", "object", "client"]),
+        basisType: z.enum(["team", "object", "player"]),
         basisNode: z.string(),
         actionType: z.string(),
         arguments: z.array(ValueSchema),

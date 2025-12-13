@@ -1,11 +1,11 @@
 "use client";
 
 import ControlTab from "./tabs/ControlTab";
-import ValuesTab from "./tabs/ValuesTab";
+import ValuesTab from "./tabs/values";
 import MethodsTab from "./tabs/MethodsTab";
 import ClientTab from "./tabs/ClientTab";
-import TeamsTab from "./tabs/TeamsTab";
-import ObjectsTab from "./tabs/ObjectsTab";
+import TeamsTab from "./tabs/teams";
+import ObjectsTab from "./tabs/objects";
 import { useControl } from "./reducer";
 import type { WorkspaceNode } from "../reducer/types";
 

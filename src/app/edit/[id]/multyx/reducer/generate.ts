@@ -42,7 +42,7 @@ export function createBasisNode(nodeType: BasisNodeType, nodeName: string, works
                     nodeName,
                     workspaceId,
                     node: {
-                        schema: `interface ${interfaceName}Schema {\n\tself: {\n\t\t// Define the schema for ${nodeName}.self\n\t};\n}`
+                        schema: {}
                     }
                 },
                 codes: []
@@ -71,21 +71,6 @@ export function createBasisNode(nodeType: BasisNodeType, nodeName: string, works
                     }
                 },
                 codes: [createCode.code, updateCode.code, destroyCode.code],
-            };
-        }
-        case "client": {
-            return {
-                node: {
-                    nodeId: actualNodeId,
-                    nodeType: "client" as const,
-                    nodeName,
-                    workspaceId,
-                    node: {
-                        controller: [],
-                        schema: undefined,
-                    }
-                },
-                codes: []
             };
         }
         default:
@@ -172,7 +157,7 @@ export function createWorkflowNode<T extends WorkflowNodeType>(nodeType: T, work
 }
 
 export function createActionNode(
-    basisType: "team" | "object" | "client",
+    basisType: "team" | "object" | "player",
     basisNodeId: string,
     basisNodeName: string,
     actionType: string,

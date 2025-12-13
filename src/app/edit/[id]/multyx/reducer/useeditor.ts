@@ -148,7 +148,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             
             const groupId = providedGroupId ?? randomUUID();
             const existingGroup = state.tabs[groupId];
-            const groupTab: Tab = existingGroup && existingGroup.type === "workflowGroup"
+            const groupTab: Tab = existingGroup && existingGroup.type === "group"
                 ? {
                     ...existingGroup,
                     headIds: existingGroup.headIds.includes(node.nodeId)
@@ -159,7 +159,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 : {
                     id: groupId,
                     label: existingGroup?.label ?? node.nodeName,
-                    type: "workflowGroup",
+                    type: "group",
                     headIds: [node.nodeId],
                     headPositions: { [node.nodeId]: { x: 0, y: 0 } },
             };
@@ -416,7 +416,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             const tabId = action.payload;
             const tab = state.tabs[tabId];
 
-            if(tab?.type === "workflowGroup") {
+            if(tab?.type === "group") {
                 const headId = tab.headIds[0];
                 state.currentNode = headId ? state.nodes[headId] : undefined;
                 state.activeComponentId = headId;
@@ -429,7 +429,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
         case "pinTab": {
             const tabId = action.payload;
             const tab = state.tabs[tabId];
-            if (!tab || tab.type !== "workflowGroup") return state;
+            if (!tab || tab.type !== "group") return state;
             if (state.pinnedTabIds?.includes(tabId)) return state;
             const pinnedTabIds = [...(state.pinnedTabIds ?? []), tabId];
             return { ...state, pinnedTabIds };
@@ -442,7 +442,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
         case "togglePinTab": {
             const tabId = action.payload;
             const tab = state.tabs[tabId];
-            if (!tab || tab.type !== "workflowGroup") return state;
+            if (!tab || tab.type !== "group") return state;
             const current = state.pinnedTabIds ?? [];
             const isPinned = current.includes(tabId);
             const pinnedTabIds = isPinned ? current.filter(x => x !== tabId) : [...current, tabId];
@@ -467,7 +467,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             const newTab: Tab = {
                 id,
                 label,
-                type: "workflowGroup",
+                type: "group",
                 headIds: [],
                 headPositions: {},
             };
@@ -477,7 +477,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
         case "addHeadToGroup": {
             const { groupId, headId } = action.payload;
             const tab = state.tabs[groupId];
-            if (!tab || tab.type !== "workflowGroup") return state;
+            if (!tab || tab.type !== "group") return state;
             if (tab.headIds.includes(headId)) return state;
             const updatedTab: Tab = {
                 ...tab,
@@ -490,7 +490,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
         case "removeHeadFromGroup": {
             const { groupId, headId } = action.payload;
             const tab = state.tabs[groupId];
-            if (!tab || tab.type !== "workflowGroup") return state;
+            if (!tab || tab.type !== "group") return state;
             const nextHeadIds = tab.headIds.filter(id => id !== headId);
             const { [headId]: _removed, ...restPositions } = tab.headPositions;
             const updatedTab: Tab = { ...tab, headIds: nextHeadIds, headPositions: restPositions };
@@ -509,7 +509,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
         case "updateHeadPosition": {
             const { groupId, headId, x, y } = action.payload;
             const tab = state.tabs[groupId];
-            if (!tab || tab.type !== "workflowGroup") return state;
+            if (!tab || tab.type !== "group") return state;
             const updatedTab: Tab = {
                 ...tab,
                 headPositions: { ...tab.headPositions, [headId]: { x, y } },
@@ -520,7 +520,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
         case "renameGroup": {
             const { groupId, label } = action.payload;
             const tab = state.tabs[groupId];
-            if (!tab || tab.type !== "workflowGroup") return state;
+            if (!tab || tab.type !== "group") return state;
             const updatedTab: Tab = { ...tab, label };
             return { ...state, tabs: { ...state.tabs, [groupId]: updatedTab } };
         }
@@ -564,15 +564,15 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
                 const hash = createNodeHash(nodeData);
                 nodeHashes.set(node.nodeId, hash);
             });
-            const workflowGroups = Object.values(state.tabs)
-                .filter((tab): tab is Tab & { type: "workflowGroup" } => tab.type === "workflowGroup")
+            const groups = Object.values(state.tabs)
+                .filter((tab): tab is Tab & { type: "group" } => tab.type === "group")
                 .map(tab => ({
                     id: tab.id,
                     label: tab.label,
                     headIds: tab.headIds,
                     headPositions: tab.headPositions,
                 }));
-            const groupHash = createNodeHash(JSON.stringify(workflowGroups));
+            const groupHash = createNodeHash(JSON.stringify(groups));
             
             return {
                 ...state,
@@ -869,15 +869,15 @@ export function useEditorState(
             }
 
             // Check workflow groups hash
-            const workflowGroups = Object.values(currentState.tabs)
-                .filter((tab): tab is Tab & { type: "workflowGroup" } => tab.type === "workflowGroup")
+            const groups = Object.values(currentState.tabs)
+                .filter((tab): tab is Tab & { type: "group" } => tab.type === "group")
                 .map(tab => ({
                     id: tab.id,
                     label: tab.label,
                     headIds: tab.headIds,
                     headPositions: tab.headPositions,
                 }));
-            const currentGroupHash = createNodeHash(JSON.stringify(workflowGroups));
+            const currentGroupHash = createNodeHash(JSON.stringify(groups));
             if (!currentState.groupHash || currentState.groupHash !== currentGroupHash) {
                 return true;
             }
@@ -932,21 +932,21 @@ export function useEditorState(
                 }
             });
             
-            const workflowGroups = Object.values(currentState.tabs)
-                .filter((tab): tab is Tab & { type: "workflowGroup" } => tab.type === "workflowGroup")
+            const groups = Object.values(currentState.tabs)
+                .filter((tab): tab is Tab & { type: "group" } => tab.type === "group")
                 .map(tab => ({
                     id: tab.id,
                     label: tab.label,
                     headIds: tab.headIds,
                     headPositions: tab.headPositions,
                 }));
-            const currentGroupHash = createNodeHash(JSON.stringify(workflowGroups));
+            const currentGroupHash = createNodeHash(JSON.stringify(groups));
             const groupsChanged = !currentState.groupHash || currentState.groupHash !== currentGroupHash;
             
             const allowedNodeTypes = new Set([
                 "team",
                 "object",
-                "client",
+                "player",
                 "trigger",
                 "loop",
                 "if",
@@ -971,7 +971,7 @@ export function useEditorState(
                     additions: changedNodes as any,
                     deletions: deletions,
                     codeUpdates: codeUpdates,
-                    workflowGroups,
+                    groups: groups,
                 });
 
                 if (result.success) {

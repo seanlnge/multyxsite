@@ -34,7 +34,7 @@ function IfNode({ data }: { data: IfNodeData }) {
 
                 <div className="flex font-mono items-center gap-4 tracking-wide text-xl">
                     <span>If</span>
-                    <ValueComponent value={ifNode.expression} />
+                    <ValueComponent value={ifNode.expression} inUse={true} ownerNodeId={node.nodeId} />
                 </div>
 
                 <Handle type="source" position={Position.Bottom} id="body" className="w-3 h-3 bg-white border border-purple-200 invisible" style={{ left: 120 }} />
