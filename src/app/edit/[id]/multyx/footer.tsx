@@ -606,7 +606,7 @@ export function EditFooter(props: { game: Game }) {
                                 <>
                                     {/* Runtime Error Display *}
                                     {tester.runtimeErrors.length > 0 && (
-                                        <div className={`border-b border-red-500/50 bg-red-900/20 flex-shrink-0 ${errorsExpanded ? "bg-red-900/50" : ""}`}>
+                                        <div className={`border-b border-red-500/50 bg-red-900/20 shrink-0 ${errorsExpanded ? "bg-red-900/50" : ""}`}>
                                             <div
                                                 className={`flex items-center justify-between px-4 py-2 cursor-pointer transition-colors ${errorsExpanded ? "hover:bg-transparent" : "hover:bg-red-900/30"}`}
                                                 onClick={() => setErrorsExpanded(!errorsExpanded)}
@@ -660,7 +660,7 @@ export function EditFooter(props: { game: Game }) {
                                                                             )}
                                                                         </div>
                                                                         {error.stack && (
-                                                                            <pre className="text-xs text-red-300/70 font-mono bg-black/30 p-2 rounded overflow-x-auto whitespace-pre-wrap break-words">
+                                                                            <pre className="text-xs text-red-300/70 font-mono bg-black/30 p-2 rounded overflow-x-auto whitespace-pre-wrap wrap-break-word">
                                                                                 {error.stack}
                                                                             </pre>
                                                                         )}
@@ -676,7 +676,7 @@ export function EditFooter(props: { game: Game }) {
                                     )}
                                     
                                     {/* Tester Sub-Tab Header *}
-                                    <div className="w-full flex bg-slate-300 dark:bg-m-primary-dark/70 flex-shrink-0">
+                                    <div className="w-full flex bg-slate-300 dark:bg-m-primary-dark/70 shrink-0">
                                         <button
                                             onClick={() => setActiveTesterTab("server-console")}
                                             className={`flex-1 px-4 py-2 text-sm font-medium transition-colors ${
@@ -718,7 +718,7 @@ export function EditFooter(props: { game: Game }) {
                                                     </div>
                                                     <ScrollBar orientation="vertical" />
                                                 </ScrollArea>
-                                                <div className="border-t-2 border-slate-700 bg-slate-900 flex-shrink-0">
+                                                <div className="border-t-2 border-slate-700 bg-slate-900 shrink-0">
                                                     <input
                                                         type="text"
                                                         value={tester.consoleInput}
@@ -726,7 +726,7 @@ export function EditFooter(props: { game: Game }) {
                                                         onKeyDown={handleServerConsoleKeyDown}
                                                         spellCheck={false}
                                                         autoComplete="off"
-                                                        className="w-full bg-slate-800 text-green-400 placeholder:text-slate-500 font-mono text-sm px-3 py-2 focus:outline-none focus:ring-1 focus:ring-m-primary"
+                                                        className="w-full bg-slate-800 text-green-400 placeholder:text-slate-500 font-mono text-sm px-3 py-2 focus:outline-hidden focus:ring-1 focus:ring-m-primary"
                                                         placeholder="Enter server command..."
                                                     />
                                                 </div>
@@ -777,7 +777,7 @@ export function EditFooter(props: { game: Game }) {
                                                                 variant="outline"
                                                                 size="sm"
                                                                 onClick={() => tester.setSelectedTriggerId(null)}
-                                                                className="flex-shrink-0 text-xs h-7"
+                                                                className="shrink-0 text-xs h-7"
                                                             >
                                                                 ← Back
                                                             </Button>

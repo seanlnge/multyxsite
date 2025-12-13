@@ -3,25 +3,16 @@ import { Value } from "@edit/reducer/types";
 // circular, but it's fine
 import { ValueComponent } from "./values";
 import { useEffect, useRef, useState } from "react";
+import { Input } from "@/components/ui/input";
 
 function NumberInput({ value }: { value: Value<"number"> }) {
     if(value.isLiteral == false) return null;
 
-    const spanRef = useRef<HTMLSpanElement>(null);
-    const [content, setContent] = useState(String(value.value));
-    const [width, setWidth] = useState(0);
-
-    useEffect(() => {
-        setWidth(spanRef.current?.offsetWidth ?? 0);
-    }, [content]);
-
-    return <div className="flex flex-row items-center justify-center">
-        <span className="absolute invisible px-4 pointer-events-none" ref={spanRef}>{content}</span>
+    return <div className="p-1 rounded-full bg-blue-400 border-2 border-black/20 flex items-center">
         <input
             type="text"
-            className="px-2 py-1 field-sizing-content rounded-full border border-gray-50 bg-blue-400 text-center bg-transparent"
-            value={content}
-            onChange={e => setContent(e.target.value)}
+            className="min-w-10 h-8 text-xl border-none field-sizing-content text-center leading-none"
+            defaultValue={value.value.toString()}
             onBlur={e => value.value = parseInt(e.target.value)}
         />
     </div>
@@ -33,7 +24,7 @@ export function NumberValueComponent({ value }: { value: Value<"number"> }) {
     const operation = NumberOperationList.find(o => o.operation == value.operation);
     if(!operation) return null;
     const component = operation?.component as (parameters: Value[]) => React.ReactNode;
-    return <div className="flex flex-row items-center justify-center bg-blue-400 px-2 py-1 rounded-full">
+    return <div className="bg-blue-400 p-1 text-xl rounded-full flex items-center border-2 border-black/20">
         {component(value.parameters as Parameters<typeof component>[0])}
     </div>
 }
@@ -43,9 +34,9 @@ export const NumberOperationList = [
         operation: "add",
         description: "Add two values together",
         component: (parameters: [Value<"number">, Value<"number">]) =>
-            <div className="flex flex-row items-center justify-center">
+            <div className="flex items-center gap-2">
                 <NumberValueComponent value={parameters[0]} />
-                <span>+</span>
+                <span className="leading-none">+</span>
                 <NumberValueComponent value={parameters[1]} />
             </div>
     },
@@ -53,7 +44,7 @@ export const NumberOperationList = [
         operation: "round",
         description: "Round the value to the nearest integer",
         component: (parameters: [Value<"number">]) =>
-            <div className="flex flex-row items-center justify-center">
+            <div className="flex items-center">
                 <NumberValueComponent value={parameters[0]} />
             </div>
     },
@@ -61,7 +52,7 @@ export const NumberOperationList = [
         operation: "toNumber",
         description: "Convert a value to a number",
         component: (parameters: [Value<"string"> | Value<"boolean">]) =>
-            <div className="flex flex-row items-center justify-center">
+            <div className="flex items-center">
                 <ValueComponent value={parameters[0]} />
             </div>
     }

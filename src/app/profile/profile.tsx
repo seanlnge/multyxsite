@@ -213,16 +213,16 @@ export default function ProfilePage({ user }: { user: Creator }) {
                 <div className="py-8 flex flex-col gap-4">
                     <p>{user.description}</p>
                     { user.website && <a target="_blank" href={user.website} rel="noopener noreferrer" className="inline-flex gap-4 items-center underline underline-offset-4">
-                        <Globe className="!size-6" />{parseLink(user.website)}
+                        <Globe className="size-6!" />{parseLink(user.website)}
                     </a>}
                     { user.github && <a target="_blank" href={user.github} rel="noopener noreferrer" className="inline-flex gap-4 items-center underline underline-offset-4">
-                        <GithubOriginal className="!size-6" />{parseLink(user.github)}
+                        <GithubOriginal className="size-6!" />{parseLink(user.github)}
                     </a>}
                     { user.linkedin && <a target="_blank" href={user.linkedin} rel="noopener noreferrer" className="inline-flex gap-4 items-center underline underline-offset-4">
-                        <LinkedinOriginal className="!size-6" />{parseLink(user.linkedin)}
+                        <LinkedinOriginal className="size-6!" />{parseLink(user.linkedin)}
                     </a>}
                     { user.instagram && <a target="_blank" href={user.instagram} rel="noopener noreferrer" className="inline-flex gap-4 items-center underline underline-offset-4">
-                        <InstagramIcon className="!size-6" />{parseLink(user.instagram)}
+                        <InstagramIcon className="size-6!" />{parseLink(user.instagram)}
                     </a>}
                     <p className="font-header"><span className="text-m-primary-dark font-semibold text-lg">{user.displayName}</span> has been a user since {DateToString(user.joinDate)} and has built {games.length} game{games.length == 1 ? "" : "s"}</p>
                 </div>

@@ -601,7 +601,7 @@ export class BuilderSuite {
                 'onClick': 'click',
                 'onHover': 'mouseenter',
                 'onFocus': 'focus',
-                'onBlur': 'blur',
+                'onBlur': 'blur-sm',
                 'onMouseEnter': 'mouseenter',
                 'onMouseLeave': 'mouseleave',
                 'onMouseMove': 'mousemove',

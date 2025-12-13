@@ -25,18 +25,20 @@ function IfNode({ data }: { data: IfNodeData }) {
     return (
         <div className="relative inline-flex" style={{ minWidth: 140 }}>
             <div
-                className={`inline-flex min-w-[140px] items-center gap-2 rounded-lg ${NODE_INFO.if.bgColor} text-white shadow-md px-4 py-2 font-semibold whitespace-nowrap`}
+                className={`inline-flex min-w-[140px] items-center gap-2 rounded-lg ${NODE_INFO.if.bgColor} text-white shadow-md min-h-22 px-4 py-2 font-semibold whitespace-nowrap`}
                 onClick={() => onNodeClick?.(node.nodeId)}
                 onMouseEnter={() => setIsNodeHovered(true)}
                 onMouseLeave={() => setIsNodeHovered(false)}
             >
-                <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white border border-white/60" style={{ left: 20, visibility: incoming ? "hidden" : "visible" }} />
+                <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white border border-white/60 invisible" style={{ left: 20 }} />
 
-                <span className="text-[11px] tracking-wide">If</span>
-                <span className="font-mono text-sm px-2 py-1 rounded bg-white/10"><ValueComponent value={ifNode.expression} /></span>
+                <div className="flex font-mono items-center gap-4 tracking-wide text-xl">
+                    <span>If</span>
+                    <ValueComponent value={ifNode.expression} />
+                </div>
 
-                <Handle type="source" position={Position.Bottom} id="body" className="w-3 h-3 bg-white border border-purple-200" style={{ left: 120, visibility: ifNode.body ? "hidden" : "visible" }} />
-                <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white border border-purple-200" style={{ left: 20, visibility: ifNode.then ? "hidden" : "visible" }} />
+                <Handle type="source" position={Position.Bottom} id="body" className="w-3 h-3 bg-white border border-purple-200 invisible" style={{ left: 120 }} />
+                <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white border border-purple-200 invisible" style={{ left: 20 }} />
 
                 {!ifNode.body && (
                     <div 

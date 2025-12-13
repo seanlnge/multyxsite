@@ -25,19 +25,21 @@ function LoopNode({ data }: { data: LoopNodeData }) {
     return (
         <div className="relative inline-flex" style={{ minWidth: 140 }}>
             <div
-                className={`inline-flex min-w-[140px] items-center gap-2 rounded-lg ${NODE_INFO.loop.bgColor} text-white shadow-md px-4 py-2 font-semibold whitespace-nowrap`}
+                className={`inline-flex min-w-[140px] items-center gap-2 rounded-lg ${NODE_INFO.loop.bgColor} text-white shadow-md min-h-22 px-4 py-2 font-semibold whitespace-nowrap`}
                 onClick={() => onNodeClick?.(node.nodeId)}
                 onMouseEnter={() => setIsNodeHovered(true)}
                 onMouseLeave={() => setIsNodeHovered(false)}
             >
-                <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white border border-white/60" style={{ left: 20, visibility: incoming ? "hidden" : "visible" }} />
+                <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white border border-white/60 invisible" style={{ left: 20 }} />
 
-                <span className="text-[11px] tracking-wide">Loop </span>
-                <span className="font-mono text-sm px-2 py-1 rounded bg-white/10"><ValueComponent value={loop.iterateCount} /></span>
-                <span className="text-[11px] tracking-wide">times</span>
+                <div className="flex font-mono items-center gap-4 tracking-wide text-xl">
+                    <span>Loop</span>
+                    <ValueComponent value={loop.iterateCount} />
+                    <span>times</span>
+                </div>
 
-                <Handle type="source" position={Position.Bottom} id="body" className="w-3 h-3 bg-white border border-red-200" style={{ left: 120, visibility: loop.body ? "hidden" : "visible" }} />
-                <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white border border-red-200" style={{ left: 20, visibility: loop.then ? "hidden" : "visible" }} />
+                <Handle type="source" position={Position.Bottom} id="body" className="w-3 h-3 bg-white border border-red-200 invisible" style={{ left: 120 }} />
+                <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white border border-red-200 invisible" style={{ left: 20 }} />
 
                 {!loop.body && (
                     <div 

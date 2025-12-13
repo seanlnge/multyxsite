@@ -29,7 +29,7 @@ export default function ClientTab() {
                         clients.map((client) => (
                             <div
                                 key={client.nodeId}
-                                className="rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 shadow-sm"
+                                className="rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 shadow-xs"
                             >
                                 <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">
                                     {client.nodeName}

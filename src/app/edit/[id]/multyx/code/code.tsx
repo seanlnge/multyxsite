@@ -374,11 +374,11 @@ export function InlineCodeEditor({ codeUuid }: { codeUuid: string }) {
 
     return (
         <div
-            className="rounded-md border border-slate-200/70 dark:border-slate-700/70 bg-white dark:bg-slate-950 shadow-sm"
+            className="rounded-md border border-slate-200/70 dark:border-slate-700/70 bg-white dark:bg-slate-950 shadow-xs"
             style={{ minWidth: 200, maxWidth: 800, width: containerWidth }}
         >
             <Editor
-                className="shadow-transparent !z-0 w-full h-full"
+                className="shadow-transparent z-0! w-full h-full"
                 height={containerHeight}
                 path={`file:///scripts/${codeUuid}.ts`}
                 theme={darkModeRef.current ? "nightowl" : "vs"}
@@ -635,7 +635,7 @@ export default function CodeEditor({ selectedCodeUuid }: { selectedCodeUuid: str
             
             return currentCode ? (
                 <Editor
-                    className="shadow-transparent !z-0 flex-1 w-full h-full"
+                    className="shadow-transparent z-0! flex-1 w-full h-full"
                     theme={darkModeRef.current ? "nightowl" : "vs"}
                     options={{
                         minimap: {

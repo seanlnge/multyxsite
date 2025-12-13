@@ -29,7 +29,7 @@ export default function Markdown({ md }: { md: string }) {
                     <SyntaxHighlighter
                         code={String(children.props.children).replace(/\n$/, '')}
                         language={/language-(\w+)/.exec(children.props.className ?? '')?.[1] ?? "js"}
-                        className="rounded-xl !p-6"
+                        className="rounded-xl p-6!"
                         style={nightOwl}>{children.props.children}</SyntaxHighlighter>
                 </pre>
             );

@@ -184,11 +184,11 @@ export default function ClientDisplayContent() {
                         <p className="text-sm">Restart the tester or click the button below</p>
                     </div>
                     {/* Add Another Client button - inline */}
-                    <div className="flex-shrink-0 flex items-center w-1/2">
+                    <div className="shrink-0 flex items-center w-1/2">
                         <Button
                             onClick={addClient}
                             variant="ghost"
-                            className="h-10 w-full border border-m-primary/50 text-m-primary hover:text-m-black hover:dark:text-m-white hover:bg-m-primary/50"
+                            className="h-10 w-full border border-m-primary/50 text-m-primary hover:text-m-black dark:hover:text-m-white hover:bg-m-primary/50"
                         >
                             Create Client <Plus className="w-4 h-4" />
                         </Button>
@@ -312,7 +312,7 @@ export default function ClientDisplayContent() {
                                                     </div>
                                                     <ScrollBar orientation="vertical" width="w-1" />
                                                 </ScrollArea>
-                                                <div className="border-t-2 border-slate-700 bg-slate-800 flex-shrink-0">
+                                                <div className="border-t-2 border-slate-700 bg-slate-800 shrink-0">
                                                     <input
                                                         type="text"
                                                         value={tester.clientConsoleInputs.get(clientId) ?? ""}
@@ -320,7 +320,7 @@ export default function ClientDisplayContent() {
                                                         onKeyDown={getClientConsoleKeyDown(clientId)}
                                                         spellCheck={false}
                                                         autoComplete="off"
-                                                        className="w-full bg-slate-800 text-green-400 placeholder:text-slate-500 font-mono text-sm px-3 py-2 focus:outline-none focus:ring-1 focus:ring-m-primary"
+                                                        className="w-full bg-slate-800 text-green-400 placeholder:text-slate-500 font-mono text-sm px-3 py-2 focus:outline-hidden focus:ring-1 focus:ring-m-primary"
                                                         placeholder="Enter client command..."
                                                     />
                                                 </div>
@@ -342,11 +342,11 @@ export default function ClientDisplayContent() {
                         ))}
                     </div>
                     {/* Add Another Client button - inline */}
-                    <div className="flex-shrink-0 flex items-center mt-4">
+                    <div className="shrink-0 flex items-center mt-4">
                         <Button
                             onClick={addClient}
                             variant="ghost"
-                            className="h-10 w-full border border-m-primary/50 text-m-primary hover:text-m-black hover:dark:text-m-white hover:bg-m-primary/50"
+                            className="h-10 w-full border border-m-primary/50 text-m-primary hover:text-m-black dark:hover:text-m-white hover:bg-m-primary/50"
                         >
                             Add New Client <Plus className="w-4 h-4" />
                         </Button>

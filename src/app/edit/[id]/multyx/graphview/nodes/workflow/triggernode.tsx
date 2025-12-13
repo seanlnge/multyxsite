@@ -6,6 +6,7 @@ import type { WorkspaceNode, Value } from "@edit/reducer/types";
 import { NODE_INFO } from "@edit/nodes/nodeInfo";
 import { Popover, PopoverContent, PopoverTrigger } from "~/app/components/ui/popover";
 import { hasIncomingConnection } from "../../utils";
+import { ValueComponent } from '../parameters/values';
 
 interface TriggerNodeData {
     node: WorkspaceNode<"trigger">;
@@ -47,14 +48,17 @@ function TriggerNode({ data }: { data: TriggerNodeData }) {
             onMouseEnter={() => setIsNodeHovered(true)}
             onMouseLeave={() => setIsPlusButtonHovered(false)}
         >
-            <div className={`inline-flex items-center gap-2 rounded-lg ${NODE_INFO.trigger.bgColor} text-white shadow-md px-4 py-2 font-semibold whitespace-nowrap`}>
-                <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white border border-white/60" style={{ left: 20, visibility: incoming ? "hidden" : "visible" }} />
+            <div className={`inline-flex items-center gap-2 rounded-lg ${NODE_INFO.trigger.bgColor} text-white shadow-md min-h-22 px-4 py-2 font-semibold whitespace-nowrap`}>
+                <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white border border-white/60 invisible" style={{ left: 20 }} />
 
-                <span className="text-[11px] tracking-wide">When</span>
-                <span className="font-mono text-sm px-2 py-1 rounded bg-white/10">{conditionLabel}</span>
+                <div className="flex font-mono items-center gap-4 tracking-wide text-xl">
+                    <span>When</span>
+                    <ValueComponent value={triggerNode.condition} />
+                    <span>is true</span>
+                </div>
 
                 <Handle type="source" position={Position.Right} id="context" className="invisible pointer-events-none" />
-                <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white border border-fuchsia-200" style={{ left: 20, visibility: triggerNode.then ? "hidden" : "visible" }} />
+                <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white border border-fuchsia-200 invisible" style={{ left: 20 }} />
             </div>
             
             {isOrphaned && (

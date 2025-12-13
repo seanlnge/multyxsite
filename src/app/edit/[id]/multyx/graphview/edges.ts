@@ -2,6 +2,7 @@ import type { Edge } from '@xyflow/react';
 import type { WorkspaceNode, WorkflowNodeType } from '@edit/reducer/types';
 import { MarkerType } from '@xyflow/react';
 import { isWorkflowNodeType } from '@edit/utils';
+import { getNodeHexColor } from '@edit/nodes/nodeInfo';
 
 export function extractWorkflowEdges(
     nodes: WorkspaceNode[],
@@ -13,7 +14,36 @@ export function extractWorkflowEdges(
     const nodesMap = new Map<string, WorkspaceNode>();
     nodes.forEach(n => nodesMap.set(n.nodeId, n));
     
-    const defaultEdgeColor = isDarkMode ? '#ffffff' : '#000000';
+    // Default edge color: inherit from the trigger that spawned this chain (fallback to trigger color).
+    // This is intentionally NOT black/white so it matches the workflow's initiator visually.
+    const fallbackTriggerColor = getNodeHexColor('trigger');
+
+    // Map nodeId -> originating trigger color (for "then" chains)
+    const triggerColorByNodeId = new Map<string, string>();
+
+    const markThenChain = (startId: string | undefined, color: string) => {
+        let currentId: string | undefined = startId;
+        while (currentId) {
+            if (triggerColorByNodeId.has(currentId)) break;
+            const currentNode = nodesMap.get(currentId);
+            if (!currentNode) break;
+            triggerColorByNodeId.set(currentId, color);
+
+            const next = (currentNode.node as { then?: unknown }).then;
+            if (typeof next === 'string') {
+                currentId = next;
+            } else {
+                break;
+            }
+        }
+    };
+
+    // Seed per-trigger chain colors (today triggers share a color, but this keeps logic scoped per head).
+    nodes.forEach(n => {
+        if (n.nodeType !== 'trigger') return;
+        markThenChain(n.nodeId, getNodeHexColor('trigger'));
+    });
+
     const bodyParentColor: Record<string, string> = {
         loop: '#ef4444',    // red-500
         if: '#a855f7',      // purple-500
@@ -41,7 +71,7 @@ export function extractWorkflowEdges(
     const createEdge = (
         source: string, 
         target: string, 
-        color: string = defaultEdgeColor,
+        color: string = fallbackTriggerColor,
         sourceHandleType: string,
         targetHandleType: string,
         createMenuFn?: (sourceNodeId: string, targetNodeId?: string) => void,
@@ -61,13 +91,14 @@ export function extractWorkflowEdges(
             interactionWidth: 20,
             style: { 
                 stroke: color, 
-                strokeWidth: 2 
+                strokeWidth: 4
             },
             markerEnd: {
                 type: MarkerType.ArrowClosed,
                 color: color,
-                width: 10,
-                height: 10
+                width: 7,
+                height: 7,
+                strokeWidth: 2,
             },
             data: {
                 sourceNodeId: source,
@@ -83,13 +114,16 @@ export function extractWorkflowEdges(
         const nodeId = n.nodeId;
         const nodeType = n.nodeType;
 
-        const edgeColor = bodyColorMap.get(nodeId) ?? defaultEdgeColor;
+        const edgeColor =
+            bodyColorMap.get(nodeId) ??
+            triggerColorByNodeId.get(nodeId) ??
+            fallbackTriggerColor;
         if (node.then) {
             createEdge(nodeId, node.then, edgeColor, 'then', 'then', openCreateMenu);
         }
 
         if("body" in node && node.body !== undefined) {
-            const color = bodyParentColor[nodeType] ?? defaultEdgeColor;
+            const color = bodyParentColor[nodeType] ?? edgeColor;
             markBodyChain(node.body, color);
             createEdge(nodeId, node.body, color, 'body', 'then', openCreateMenu);
         }

@@ -35,9 +35,9 @@ function ScriptNode({ data }: { data: ScriptNodeData }) {
                     onMouseLeave={() => setIsNodeHovered(false)}
                     onClick={() => onNodeClick?.(node.nodeId)}
                 >
-                    <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white" style={{ left: 20, visibility: incoming ? "hidden" : "visible" }} />
+                    <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white invisible" style={{ left: 20 }} />
 
-                    <div className="rounded-lg border-2 border-slate-700 dark:border-slate-300 bg-slate-500/10 shadow-sm overflow-hidden">
+                    <div className="rounded-lg border-2 border-slate-700 dark:border-slate-300 bg-slate-500/10 shadow-xs overflow-hidden">
                         <div className="flex">
                             {codeUuid ? (
                                 <InlineCodeEditor codeUuid={codeUuid} />
@@ -47,7 +47,7 @@ function ScriptNode({ data }: { data: ScriptNodeData }) {
                         </div>
                     </div>
 
-                    <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white" style={{ left: 20, visibility: scriptNode.then ? "hidden" : "visible" }} />
+                    <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white invisible" style={{ left: 20 }} />
 
                     {isOrphaned && (
                         <div 

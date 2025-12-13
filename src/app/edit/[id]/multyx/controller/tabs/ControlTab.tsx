@@ -227,7 +227,7 @@ function TemplateCard({ nodeType, values, updateValues }: TemplateCardProps) {
     };
 
     return (
-        <div className="rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-sm">
+        <div className="rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-xs">
             <div className="space-y-3">
                 <div
                     className="relative inline-flex cursor-grab active:cursor-grabbing"

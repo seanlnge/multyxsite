@@ -334,8 +334,8 @@ export function TutorialProvider({ children, gameId }: { children: ReactNode; ga
                     }
                 }}
             >
-                <div className={`absolute top-0 left-0 w-full h-full z-[1000000002] bg-black/40 ${showDestroyConfirm ? "block" : "hidden"}`} onClick={handleCancelDestroy}></div>
-                <AlertDialogContent className="z-[1000000003] [&_*]:!pointer-events-auto">
+                <div className={`absolute top-0 left-0 w-full h-full z-1000000002 bg-black/40 ${showDestroyConfirm ? "block" : "hidden"}`} onClick={handleCancelDestroy}></div>
+                <AlertDialogContent className="z-1000000003 **:pointer-events-auto!">
                     <AlertDialogHeader>
                         <AlertDialogTitle>End Tutorial?</AlertDialogTitle>
                         <AlertDialogDescription>

@@ -99,7 +99,7 @@ export default function SingleLineCodeEditor(props: SingleLineCodeEditorProps) {
     return (
         <Editor
             // -mx-2 *:px-4 cause theres some blue line idk how to fix
-            className={"!z-0 w-full -mx-2 *:px-4 " + (className ?? "")}
+            className={"z-0! w-full -mx-2 *:px-4 " + (className ?? "")}
             theme={document.documentElement.classList.contains("dark") ? "nightowl" : "vs"}
             options={{
                 lineNumbers: "off",

@@ -31,7 +31,7 @@ export function PlayerGamePopup({ game }: { game: Game }) {
         <DialogTrigger asChild>
             <div className="relative bg-[url(/gradient_purple.png)] bg-cover bg-center aspect-square shadow-xl hover:shadow-2xl hover:shadow-m-accent/20 dark:shadow-m-white/10 dark:hover:shadow-m-white/20 transition-all duration-300 hover:cursor-pointer flex flex-col overflow-hidden group">
                 <Image src={imageUrl ?? "/gradient_purple.png"} alt="Game preview" fill className="object-cover z-10 transition-transform duration-500 group-hover:scale-105" />
-                <div className="flex z-20 bg-m-white/90 dark:bg-m-primary-blueshift/90 backdrop-blur-sm px-6 py-4 translate-y-0 transition-transform duration-300">
+                <div className="flex z-20 bg-m-white/90 dark:bg-m-primary-blueshift/90 backdrop-blur-xs px-6 py-4 translate-y-0 transition-transform duration-300">
                     <h1 className="text-lg mr-auto text-m-black dark:text-m-white font-bold truncate pr-2">{game.name}</h1>
                     <HoverCard>
                         <HoverCardTrigger asChild>
@@ -56,7 +56,7 @@ export function PlayerGamePopup({ game }: { game: Game }) {
                     </HoverCard>
                 </div>
 
-                <div className="mt-auto flex items-center z-20 bg-m-white/90 dark:bg-m-primary-blueshift/90 backdrop-blur-sm px-6 py-4 border-t border-m-black/5 dark:border-m-white/5">
+                <div className="mt-auto flex items-center z-20 bg-m-white/90 dark:bg-m-primary-blueshift/90 backdrop-blur-xs px-6 py-4 border-t border-m-black/5 dark:border-m-white/5">
                     <p className="font-header text-m-accent font-medium">{DateToString(game.createdAt)}</p>
                     <Button className="ml-auto w-24 bg-m-accent-ultrashallow font-bold hover:bg-m-accent-shallow text-m-accent-dark dark:text-m-white">View</Button>
                 </div>
@@ -234,7 +234,7 @@ export function OwnerGamePopup({ game }: { game: Game }) {
         <DialogTrigger asChild>
             <div className="relative bg-[url(/gradient_purple.png)] bg-cover bg-center aspect-square shadow-xl hover:shadow-2xl hover:shadow-m-accent/20 dark:shadow-m-white/10 dark:hover:shadow-m-white/20 transition-all duration-300 hover:cursor-pointer flex flex-col overflow-hidden group roudned-lg">
                 <Image src={imageUrl ?? "/gradient_purple.png"} alt="Game preview" fill className="object-cover z-10 transition-transform duration-500 group-hover:scale-105" />
-                <div className="flex z-20 bg-m-white/90 dark:bg-m-primary-blueshift/90 backdrop-blur-sm px-6 py-4 translate-y-0 transition-transform duration-300">
+                <div className="flex z-20 bg-m-white/90 dark:bg-m-primary-blueshift/90 backdrop-blur-xs px-6 py-4 translate-y-0 transition-transform duration-300">
                     <h1 className="text-lg mr-auto text-m-black dark:text-m-white font-bold truncate pr-2">{name}</h1>
                     <HoverCard>
                         <HoverCardTrigger asChild>
@@ -259,7 +259,7 @@ export function OwnerGamePopup({ game }: { game: Game }) {
                     </HoverCard>
                 </div>
 
-                <div className="mt-auto flex items-center z-20 bg-m-white/90 dark:bg-m-primary-blueshift/90 backdrop-blur-sm px-6 py-4 border-t border-m-black/5 dark:border-m-white/5">
+                <div className="mt-auto flex items-center z-20 bg-m-white/90 dark:bg-m-primary-blueshift/90 backdrop-blur-xs px-6 py-4 border-t border-m-black/5 dark:border-m-white/5">
                     <p className="font-header text-m-accent font-medium">{DateToString(game.createdAt)}</p>
                     <Button className="ml-auto w-24 bg-m-accent-ultrashallow font-bold hover:bg-m-accent-shallow text-m-accent-dark dark:text-m-white">View</Button>
                 </div>

@@ -30,7 +30,7 @@ export default function CategorySelector() {
                                         <button
                                             key={sub.id}
                                             className={`w-full rounded-sm border text-[11px] flex items-center gap-2 px-2 py-1 transition
-                                                ${subActive ? "bg-white text-slate-900 border-slate-300 shadow-sm" : "bg-slate-200/70 text-slate-700 border-transparent hover:bg-slate-300"}`}
+                                                ${subActive ? "bg-white text-slate-900 border-slate-300 shadow-xs" : "bg-slate-200/70 text-slate-700 border-transparent hover:bg-slate-300"}`}
                                             onClick={() => selectSubcategory(sub.id)}
                                         >
                                             <span className={`w-2 h-2 rounded-full ${sub.color}`} />

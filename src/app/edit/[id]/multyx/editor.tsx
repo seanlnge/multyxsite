@@ -107,7 +107,7 @@ export function MainEditor() {
     return (
         <main className="flex-1 relative flex flex-row bg-m-white dark:bg-m-black dark:text-m-white max-h-[calc(100vh-96px)]">
             {state.template === "tutorial" && !isTutorialStarted && (
-                <div className="absolute top-0 left-0 w-full h-full bg-m-primary-ultradark/70 backdrop-blur-sm z-50">
+                <div className="absolute top-0 left-0 w-full h-full bg-m-primary-ultradark/70 backdrop-blur-xs z-50">
                     <div className="flex flex-col items-center justify-center h-full gap-8 text-center">
                         <h1 className="text-3xl text-white font-bold font-header">Welcome to the Multyx<span className="text-m-accent">Create</span> Editor</h1>
                         <p className="text-lg text-gray-300 w-[500px]">Let&apos;s make a simple multiplayer clicking game to show you the ropes.</p>
@@ -115,7 +115,7 @@ export function MainEditor() {
                             <Button onClick={() => {
                                 setIsTutorialStarted(true);
                                 //startTutorial();
-                            }} className="bg-m-accent-light text-m-black font-semibold w-48 hover:bg-m-accent-ultralight duration-300 shadow-sm shadow-m-accent-dark">
+                            }} className="bg-m-accent-light text-m-black font-semibold w-48 hover:bg-m-accent-ultralight duration-300 shadow-xs shadow-m-accent-dark">
                                 Start Tutorial
                             </Button>
                             <Button onClick={() => {
@@ -182,7 +182,7 @@ export function MainEditor() {
                             Cancel
                         </Button>
                         <Button
-                            className="bg-m-accent hover:dark:bg-m-accent-dark text-m-black"
+                            className="bg-m-accent dark:hover:bg-m-accent-dark text-m-black"
                             onClick={() => {
                                 if (newNodeName.trim()) {
                                     // Check if it's a workflow initiator (trigger)

@@ -99,28 +99,28 @@ export default function Settings({ profile }: { profile: Creator }) {
         <div className="flex flex-col gap-4">
             <h4>Links</h4>
             <div className="inline-flex gap-4 w-full items-center">
-                <GlobeIcon className="!size-6" />
+                <GlobeIcon className="size-6!" />
                 <Input value={website} placeholder="https://example.com" onChange={e => {
                     setWebsite(e.target.value);
                     setChanged(true);
                 }}/>
             </div>
             <div className="inline-flex gap-4 w-full items-center">
-                <GithubOriginal className="!size-6" />
+                <GithubOriginal className="size-6!" />
                 <Input value={github} placeholder="https://github.com/username" onChange={e => {
                     setGithub(e.target.value);
                     setChanged(true);
                 }}/>
             </div>
             <div className="inline-flex gap-4 w-full items-center">
-                <LinkedinOriginal className="!size-6" />
+                <LinkedinOriginal className="size-6!" />
                 <Input value={linkedin} placeholder="https://linkedin.com/in/username" onChange={e => {
                     setLinkedin(e.target.value);
                     setChanged(true);
                 }}/>
             </div>
             <div className="inline-flex gap-4 w-full items-center">
-                <InstagramIcon className="!size-6" />
+                <InstagramIcon className="size-6!" />
                 <Input value={instagram} placeholder="https://instagram.com/username" onChange={e => {
                     setInstagram(e.target.value);
                     setChanged(true);

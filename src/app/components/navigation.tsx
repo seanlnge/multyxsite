@@ -33,7 +33,7 @@ function ProfileDropdown({ userData }: { userData: Creator | undefined }) {
     return (<TooltipProvider>
         <DropdownMenu modal={false}>
             <DropdownMenuTrigger>
-                <Avatar className="size-8 border-1 border-m-primary">
+                <Avatar className="size-8 border border-m-primary">
                     <AvatarImage src={`https://d1qgib74a8xma4.cloudfront.net/${userData.id}`} />
                     <AvatarFallback>You</AvatarFallback>
                 </Avatar>
@@ -85,11 +85,11 @@ function ProfileDropdown({ userData }: { userData: Creator | undefined }) {
                         </Tooltip>
                     </div>
                     <div className="w-full flex flex-col gap-2">
-                        <Button variant="default" onClick={() => router.push("/profile")} className="flex flex-row items-center justify-center gap-2 dark:bg-m-primary/10 bg-m-primary-dark/30 text-m-black dark:text-m-white w-full hover:bg-m-primary/10 hover:dark:bg-m-primary/20 transition-all duration-300">
+                        <Button variant="default" onClick={() => router.push("/profile")} className="flex flex-row items-center justify-center gap-2 dark:bg-m-primary/10 bg-m-primary-dark/30 text-m-black dark:text-m-white w-full hover:bg-m-primary/10 dark:hover:bg-m-primary/20 transition-all duration-300">
                             <User className="size-4" />
                             View Profile
                         </Button>
-                        <Button variant="default" onClick={() => router.push("/profile")} className="flex flex-row items-center justify-center gap-2 dark:bg-m-primary/10 bg-m-primary-dark/30 text-m-black dark:text-m-white w-full hover:bg-m-primary/10 hover:dark:bg-m-primary/20 transition-all duration-300">                           
+                        <Button variant="default" onClick={() => router.push("/profile")} className="flex flex-row items-center justify-center gap-2 dark:bg-m-primary/10 bg-m-primary-dark/30 text-m-black dark:text-m-white w-full hover:bg-m-primary/10 dark:hover:bg-m-primary/20 transition-all duration-300">                           
                             <Gamepad className="size-4" />
                             View Games
                         </Button>
@@ -337,7 +337,7 @@ export function SignedInNavigation(props: { user: Session['user'], transparent?:
     const bgColor = props.transparent ? "bg-transparent shadow-none dark:hover:bg-m-black/30 backdrop-blur-md hover:backdrop-blur-xl hover:bg-m-white/20" : "bg-m-black shadow-md";
     const textColor = props.transparent ? "text-m-black dark:text-m-white" : "text-m-white";
 
-    return (<><nav className={`fixed w-full !z-50 h-12 p-4 flex justify-between items-center transition-colors duration-300 ${bgColor}`}>
+    return (<><nav className={`fixed w-full z-50! h-12 p-4 flex justify-between items-center transition-colors duration-300 ${bgColor}`}>
         <Button variant="ghost" className={textColor} onClick={() => router.push("/")}>
             <Image src="/logo.png" alt="Multyx Logo" width={144} height={36} />
         </Button>
@@ -411,7 +411,7 @@ export function SignedOutNavigation(props: { transparent?: boolean }) {
     const bgColor = props.transparent ? "bg-transparent shadow-none dark:hover:bg-m-black/30 hover:backdrop-blur-xl hover:bg-m-white/20" : "bg-m-accent dark:bg-m-black shadow-md";
     const textColor = props.transparent ? "text-m-white dark:text-m-black" : "text-m-black dark:text-m-white";
 
-    return (<><nav className={`fixed w-full !z-50 h-12 p-4 flex justify-between items-center transition-colors duration-300 ${bgColor}`}>
+    return (<><nav className={`fixed w-full z-50! h-12 p-4 flex justify-between items-center transition-colors duration-300 ${bgColor}`}>
         <Button variant="ghost" className={textColor} onClick={() => router.push("/")}>
             <Image src="/multyx_logo.png" alt="Multyx Logo" width={32} height={32} />
             <span className="text-xl font-bold"> Multyx<span className="text-m-accent">Create</span></span>

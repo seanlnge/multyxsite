@@ -102,7 +102,7 @@ export function getVerticalWorkflowLayout(
 }
 
 const INDENT_X = 100;
-const VERTICAL_GAP = 40;
+const VERTICAL_GAP = 20;
 
 // Manual layout that indents body chains by INDENT_X and places "then" below bodies
 function getIndentedLayout(
