@@ -90,16 +90,17 @@ export function extractWorkflowEdges(
             animated: false,
             interactionWidth: 20,
             style: { 
-                stroke: color, 
-                strokeWidth: 4
+                stroke: color,
+                strokeWidth: 8
             },
-            markerEnd: {
+            /* markerEnd: {
                 type: MarkerType.ArrowClosed,
                 color: color,
-                width: 7,
-                height: 7,
-                strokeWidth: 2,
-            },
+                width: 6,
+                height: 6,
+
+                //strokeWidth: 0,
+            }, */
             data: {
                 sourceNodeId: source,
                 targetNodeId: target,

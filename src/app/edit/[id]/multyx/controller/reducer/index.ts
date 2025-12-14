@@ -4,7 +4,7 @@ import { createContext, createElement, useContext, useEffect, useMemo, useReduce
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 
-export type ControlCategoryId = "control" | "values" | "methods" | "player" | "teams" | "objects";
+export type ControlCategoryId = "workflow" | "operations" | "player" | "teams" | "objects";
 
 export type ControlSubcategory = {
     id: string;
@@ -44,7 +44,7 @@ function firstSubcategory(categories: ControlCategory[], categoryId: ControlCate
 
 function normalizeState(state: ControlState): ControlState {
     const activeCategory =
-        state.categories.find((c) => c.id === state.activeCategoryId)?.id ?? state.categories[0]?.id ?? "control";
+        state.categories.find((c) => c.id === state.activeCategoryId)?.id ?? state.categories[0]?.id ?? "workflow";
     const subcategory = state.activeSubcategoryId ?? firstSubcategory(state.categories, activeCategory);
     return {
         ...state,
@@ -78,7 +78,7 @@ function controlReducer(state: ControlState, action: ControlAction): ControlStat
 }
 
 function buildInitialState(categories: ControlCategory[]): ControlState {
-    const initialCategory = categories[0]?.id ?? "control";
+    const initialCategory = categories[0]?.id ?? "workflow";
     return normalizeState({
         categories,
         activeCategoryId: initialCategory,

@@ -5,13 +5,14 @@ import { ScrollArea } from "~/app/components/ui/scroll-area";
 import { Input } from "~/app/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/app/components/ui/select";
 import SingleLineCodeEditor from "~/app/components/editor/SingleLineCodeEditor";
+import { useControl } from "@edit/controller/reducer";
 import {
     NODE_INFO,
-} from "../../nodes/nodeInfo";
-import type { WorkflowNodeType, WorkflowNodeConfig } from "../../reducer/types";
-import { WORKFLOW_TEMPLATE_DRAG_TYPE } from "../../constants/dragTypes";
-import { useEditor } from "../../reducer/provider";
-import { isWorkflowNodeType } from "../../utils";
+} from "@edit/nodes/nodeInfo";
+import type { WorkflowNodeType, WorkflowNodeConfig } from "@edit/reducer/types";
+import { WORKFLOW_TEMPLATE_DRAG_TYPE } from "@edit/constants/dragTypes";
+import { useEditor } from "@edit/reducer/provider";
+import { isWorkflowNodeType } from "@edit/utils";
 
 type TemplateValues = {
     nodeName: string;
@@ -254,6 +255,7 @@ function TemplateCard({ nodeType, values, updateValues }: TemplateCardProps) {
 }
 
 export default function ControlTab({ activeSubcategoryId }: { activeSubcategoryId?: string }) {
+    const { selectSubcategory } = useControl();
     const [values, setValues] = useState<TemplateValues>(initialValues);
     const subcategory = activeSubcategoryId ?? "events";
     const templates = useMemo(() => {
@@ -264,9 +266,41 @@ export default function ControlTab({ activeSubcategoryId }: { activeSubcategoryI
     return (
         <div className="h-full flex flex-col">
             <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800">
-                <div className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">Control</div>
+                <div className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">Workflow</div>
                 <div className="text-sm text-slate-700 dark:text-slate-300">
                     Drag a block to the canvas to add it to your workflow.
+                </div>
+                <div className="mt-2 flex flex-row justify-start gap-2">
+                    <button
+                        className={`rounded-md border px-2 py-1 text-xs transition ${
+                            subcategory === "events"
+                                ? "bg-slate-200 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
+                                : "bg-transparent border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900"
+                        }`}
+                        onClick={() => selectSubcategory("events")}
+                    >
+                        Events
+                    </button>
+                    <button
+                        className={`rounded-md border px-2 py-1 text-xs transition ${
+                            subcategory === "conditions"
+                                ? "bg-slate-200 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
+                                : "bg-transparent border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900"
+                        }`}
+                        onClick={() => selectSubcategory("conditions")}
+                    >
+                        Conditions
+                    </button>
+                    <button
+                        className={`rounded-md border px-2 py-1 text-xs transition ${
+                            subcategory === "loops"
+                                ? "bg-slate-200 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
+                                : "bg-transparent border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900"
+                        }`}
+                        onClick={() => selectSubcategory("loops")}
+                    >
+                        Loops
+                    </button>
                 </div>
             </div>
             <ScrollArea className="flex-1">

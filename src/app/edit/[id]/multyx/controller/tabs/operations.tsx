@@ -7,6 +7,7 @@ import { NumberOperationList, NumberValueComponent } from "@edit/graphview/nodes
 import { StringOperationList, StringValueComponent } from "@edit/graphview/nodes/parameters/strings";
 import { MULTYX_VALUE_MIME } from "~/app/edit/[id]/multyx/graphview/nodes/parameters/valuedrop";
 import { useValueDrop } from "~/app/edit/[id]/multyx/graphview/nodes/parameters/valuedrop";
+import { useControl } from "../reducer";
 
 type Props = {
     activeSubcategoryId?: string;
@@ -99,6 +100,7 @@ function previewParameters(operation: string): Value[] {
 }
 
 export default function ValuesTab({ activeSubcategoryId }: Props) {
+    const { selectSubcategory } = useControl();
     const sub = activeSubcategoryId ?? "booleans";
     const title = sub[0]?.toUpperCase() + sub.slice(1);
     const operations = operationsBySubcategory[sub] ?? [];
@@ -109,9 +111,51 @@ export default function ValuesTab({ activeSubcategoryId }: Props) {
     return (
         <div className="h-full flex flex-col">
             <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800">
-                <div className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">Values</div>
+                <div className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">Operations</div>
                 <div className="text-sm text-slate-700 dark:text-slate-300">
                     {descriptions[sub] ?? "Manage value blocks for your game."}
+                </div>
+                <div className="mt-2 flex flex-row justify-start gap-2">
+                    <button
+                        className={`rounded-md border px-2 py-1 text-xs transition ${
+                            sub === "booleans"
+                                ? "bg-slate-200 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
+                                : "bg-transparent border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900"
+                        }`}
+                        onClick={() => selectSubcategory("booleans")}
+                    >
+                        Booleans
+                    </button>
+                    <button
+                        className={`rounded-md border px-2 py-1 text-xs transition ${
+                            sub === "numbers"
+                                ? "bg-slate-200 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
+                                : "bg-transparent border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900"
+                        }`}
+                        onClick={() => selectSubcategory("numbers")}
+                    >
+                        Numbers
+                    </button>
+                    <button
+                        className={`rounded-md border px-2 py-1 text-xs transition ${
+                            sub === "strings"
+                                ? "bg-slate-200 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
+                                : "bg-transparent border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900"
+                        }`}
+                        onClick={() => selectSubcategory("strings")}
+                    >
+                        Strings
+                    </button>
+                    <button
+                        className={`rounded-md border px-2 py-1 text-xs transition ${
+                            sub === "lists"
+                                ? "bg-slate-200 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
+                                : "bg-transparent border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900"
+                        }`}
+                        onClick={() => selectSubcategory("lists")}
+                    >
+                        Lists
+                    </button>
                 </div>
             </div>
             <ScrollArea className="flex-1">

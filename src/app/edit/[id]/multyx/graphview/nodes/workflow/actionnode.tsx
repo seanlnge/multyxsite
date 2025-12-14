@@ -85,7 +85,7 @@ function ActionNode({ data }: { data: ActionNodeData }) {
                     {isOrphaned && (
                         <div 
                             className={`absolute bottom-0 transition-opacity ${isNodeHovered || isPlusButtonHovered ? 'opacity-100' : 'opacity-0'}`}
-                            style={{ left: 20, transform: 'translate(-50%, 50%)' }}
+                            //style={{ left: 20, transform: 'translate(-50%, 50%)' }}
                             title="Add a node after this one completes"
                             onClick={(e) => {
                                 e.stopPropagation();

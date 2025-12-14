@@ -1,14 +1,22 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Plus, ArrowLeft, Trash2 } from "lucide-react";
+import { Plus, ArrowLeft, Trash2, ChevronDown } from "lucide-react";
 import { ScrollArea } from "~/app/components/ui/scroll-area";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/app/components/ui/select";
 import { Button } from "~/app/components/ui/button";
 import { Input } from "~/app/components/ui/input";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSub,
+    DropdownMenuSubContent,
+    DropdownMenuSubTrigger,
+    DropdownMenuTrigger,
+} from "~/app/components/ui/dropdown-menu";
 import { useEditor } from "../../reducer/provider";
 import { useControl } from "../reducer";
-import type { WorkspaceNode, ValueType } from "../../reducer/types";
+import type { WorkspaceNode, Value } from "../../reducer/types";
 import { NumberTemplateComponent } from "@edit/graphview/nodes/parameters/numbers";
 import { StringTemplateComponent } from "@edit/graphview/nodes/parameters/strings";
 import { BooleanTemplateComponent } from "@edit/graphview/nodes/parameters/booleans";
@@ -19,14 +27,14 @@ import { ObjectTemplateComponent } from "@edit/graphview/nodes/parameters/object
 
 type TeamNode = WorkspaceNode<"team">;
 type ObjectNode = WorkspaceNode<"object">;
-type SchemaEntry = TeamNode["node"]["schema"][string];
+type SchemaEntry = { type: Value["type"]; id?: string | null | undefined };
 
 type Props = {
     teams: TeamNode[];
     activeSubcategoryId?: string;
 };
 
-const allowedTypes: ValueType[] = ["number", "string", "boolean", "player", "agent", "team", "object"];
+const allowedTypes: SchemaEntry["type"][] = ["number", "string", "boolean", "player", "agent", "team", "object"];
 
 function TypeBadge({ entry, teams, objects }: { entry: SchemaEntry; teams: TeamNode[]; objects: ObjectNode[] }) {
     const teamName = entry.type === "team" ? teams.find((t) => t.nodeId === entry.id)?.nodeName : undefined;
@@ -56,8 +64,7 @@ function SchemaRow({
     field,
     entry,
     onRename,
-    onChangeType,
-    onChangeSpecific,
+    onSetEntry,
     onRemove,
     teams,
     objects,
@@ -65,8 +72,7 @@ function SchemaRow({
     field: string;
     entry: SchemaEntry;
     onRename: (next: string) => void;
-    onChangeType: (next: ValueType) => void;
-    onChangeSpecific: (nextId: string | null) => void;
+    onSetEntry: (next: SchemaEntry) => void;
     onRemove: () => void;
     teams: TeamNode[];
     objects: ObjectNode[];
@@ -107,40 +113,76 @@ function SchemaRow({
                     </button>
                 )}
             </div>
-            <div className="flex-1 flex items-center gap-2">
-                <Select value={entry.type} onValueChange={(v) => onChangeType(v as ValueType)}>
-                    <SelectTrigger className="min-w-[140px]">
-                        <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent className="dark:bg-m-black dark:text-m-white">
-                        {allowedTypes.map((t) => (
-                            <SelectItem key={t} value={t}>
-                                <div className="flex items-center gap-2">
-                                    <TypeBadge entry={{ ...entry, type: t } as SchemaEntry} teams={teams} objects={objects} />
-                                    <span className="capitalize text-sm">{t}</span>
-                                </div>
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
+            <div className="flex-1 flex items-center">
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <button type="button" className="inline-flex items-center gap-1 bg-transparent p-0 border-0 outline-none">
+                            <TypeBadge entry={entry} teams={teams} objects={objects} />
+                            <ChevronDown className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                        </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className="dark:bg-m-black dark:text-m-white" align="start">
+                        {allowedTypes.map((t) => {
+                            if (t === "team") {
+                                return (
+                                    <DropdownMenuSub key="team">
+                                        <DropdownMenuSubTrigger className="px-2 py-2">
+                                            <TeamTemplateComponent />
+                                        </DropdownMenuSubTrigger>
+                                        <DropdownMenuSubContent className="dark:bg-m-black dark:text-m-white">
+                                            <DropdownMenuItem className="px-2 py-2" onSelect={() => onSetEntry({ type: "team", id: null })}>
+                                                <TeamTemplateComponent label="Any Team" variant="any" />
+                                            </DropdownMenuItem>
+                                            {teams.map((team) => (
+                                                <DropdownMenuItem
+                                                    key={team.nodeId}
+                                                    className="px-2 py-2"
+                                                    onSelect={() => onSetEntry({ type: "team", id: team.nodeId })}
+                                                >
+                                                    <TeamTemplateComponent label={team.nodeName} variant="specific" />
+                                                </DropdownMenuItem>
+                                            ))}
+                                        </DropdownMenuSubContent>
+                                    </DropdownMenuSub>
+                                );
+                            }
 
-                {(entry.type === "team" || entry.type === "object") && (
-                    <Select value={entry.id ?? "any"} onValueChange={(v) => onChangeSpecific(v === "any" ? null : v)}>
-                        <SelectTrigger className="min-w-[160px]">
-                            <SelectValue placeholder={entry.type === "team" ? "Any Team" : "Any Object"} />
-                        </SelectTrigger>
-                        <SelectContent className="dark:bg-m-black dark:text-m-white">
-                            <SelectItem value="any">Any {entry.type === "team" ? "Team" : "Object"}</SelectItem>
-                            {(entry.type === "team" ? teams : objects).map((n) => (
-                                <SelectItem key={n.nodeId} value={n.nodeId}>
-                                    {n.nodeName}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                )}
+                            if (t === "object") {
+                                return (
+                                    <DropdownMenuSub key="object">
+                                        <DropdownMenuSubTrigger className="px-2 py-2">
+                                            <ObjectTemplateComponent />
+                                        </DropdownMenuSubTrigger>
+                                        <DropdownMenuSubContent className="dark:bg-m-black dark:text-m-white">
+                                            <DropdownMenuItem className="px-2 py-2" onSelect={() => onSetEntry({ type: "object", id: null })}>
+                                                <ObjectTemplateComponent label="Any Object" variant="any" />
+                                            </DropdownMenuItem>
+                                            {objects.map((obj) => (
+                                                <DropdownMenuItem
+                                                    key={obj.nodeId}
+                                                    className="px-2 py-2"
+                                                    onSelect={() => onSetEntry({ type: "object", id: obj.nodeId })}
+                                                >
+                                                    <ObjectTemplateComponent label={obj.nodeName} variant="specific" />
+                                                </DropdownMenuItem>
+                                            ))}
+                                        </DropdownMenuSubContent>
+                                    </DropdownMenuSub>
+                                );
+                            }
 
-                <TypeBadge entry={entry} teams={teams} objects={objects} />
+                            return (
+                                <DropdownMenuItem
+                                    key={t}
+                                    className="px-2 py-2"
+                                    onSelect={() => onSetEntry({ type: t, id: null } as SchemaEntry)}
+                                >
+                                    <TypeBadge entry={{ type: t, id: null } as SchemaEntry} teams={teams} objects={objects} />
+                                </DropdownMenuItem>
+                            );
+                        })}
+                    </DropdownMenuContent>
+                </DropdownMenu>
             </div>
             <Button variant="ghost" size="icon" onClick={onRemove} aria-label="Remove field">
                 <Trash2 className="w-4 h-4" />
@@ -158,45 +200,38 @@ export default function TeamsTab({ teams, activeSubcategoryId }: Props) {
     const selectedTeam = teams.find((t) => t.nodeId === selectedId);
 
     const addField = (team: TeamNode) => {
-        const schema = team.node.schema ?? {};
+        const schema = { ...(team.node.schema ?? {}) } as Record<string, SchemaEntry>;
         let idx = 1;
         let candidate = `field${idx}`;
         while (schema[candidate]) {
             idx += 1;
             candidate = `field${idx}`;
         }
-        const next = { ...schema, [candidate]: { type: "number" as ValueType, id: null } };
+        const next = { ...schema, [candidate]: { type: "number", id: null } satisfies SchemaEntry };
         editor.updateNode(team.nodeId, { node: { schema: next } as never });
     };
 
     const removeField = (team: TeamNode, field: string) => {
-        const schema = { ...(team.node.schema ?? {}) };
+        const schema = { ...(team.node.schema ?? {}) } as Record<string, SchemaEntry>;
         delete schema[field];
         editor.updateNode(team.nodeId, { node: { schema } as never });
     };
 
     const renameField = (team: TeamNode, field: string, nextField: string) => {
         if (!nextField || nextField === field) return;
-        const schema = { ...(team.node.schema ?? {}) };
+        const schema = { ...(team.node.schema ?? {}) } as Record<string, SchemaEntry>;
         if (schema[nextField]) return;
-        schema[nextField] = schema[field];
+        const prev = schema[field];
+        if (!prev) return;
+        schema[nextField] = prev;
         delete schema[field];
         editor.updateNode(team.nodeId, { node: { schema } as never });
     };
 
-    const changeType = (team: TeamNode, field: string, type: ValueType) => {
-        const schema = { ...(team.node.schema ?? {}) };
-        const current = schema[field];
-        if (!current) return;
-        schema[field] = { type, id: type === "team" || type === "object" ? null : null };
-        editor.updateNode(team.nodeId, { node: { schema } as never });
-    };
-
-    const changeSpecific = (team: TeamNode, field: string, id: string | null) => {
-        const schema = { ...(team.node.schema ?? {}) };
-        const current = schema[field];
-        if (!current) return;
-        schema[field] = { ...current, id };
+    const setEntry = (team: TeamNode, field: string, nextEntry: SchemaEntry) => {
+        const schema = { ...(team.node.schema ?? {}) } as Record<string, SchemaEntry>;
+        if (!schema[field]) return;
+        schema[field] = nextEntry;
         editor.updateNode(team.nodeId, { node: { schema } as never });
     };
 
@@ -242,8 +277,7 @@ export default function TeamsTab({ teams, activeSubcategoryId }: Props) {
                                             field={field}
                                             entry={entry}
                                             onRename={(next) => renameField(selectedTeam, field, next)}
-                                            onChangeType={(next) => changeType(selectedTeam, field, next)}
-                                            onChangeSpecific={(nextId) => changeSpecific(selectedTeam, field, nextId)}
+                                            onSetEntry={(next) => setEntry(selectedTeam, field, next)}
                                             onRemove={() => removeField(selectedTeam, field)}
                                             teams={teams}
                                             objects={objects}

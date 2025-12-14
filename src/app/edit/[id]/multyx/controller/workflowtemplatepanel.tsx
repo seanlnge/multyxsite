@@ -1,8 +1,7 @@
 "use client";
 
-import ControlTab from "./tabs/ControlTab";
-import ValuesTab from "./tabs/values";
-import MethodsTab from "./tabs/MethodsTab";
+import ControlTab from "./tabs/workflow";
+import ValuesTab from "./tabs/operations";
 import ClientTab from "./tabs/player";
 import TeamsTab from "./tabs/teams";
 import ObjectsTab from "./tabs/objects";
@@ -20,16 +19,12 @@ type Props = {
 export default function WorkflowTemplatePanel({ teams, objects }: Props) {
     const { state } = useControl();
 
-    if (state.activeCategoryId === "control") {
+    if (state.activeCategoryId === "workflow") {
         return <ControlTab activeSubcategoryId={state.activeSubcategoryId} />;
     }
 
-    if (state.activeCategoryId === "values") {
+    if (state.activeCategoryId === "operations") {
         return <ValuesTab activeSubcategoryId={state.activeSubcategoryId} />;
-    }
-
-    if (state.activeCategoryId === "methods") {
-        return <MethodsTab />;
     }
 
     if (state.activeCategoryId === "player") {

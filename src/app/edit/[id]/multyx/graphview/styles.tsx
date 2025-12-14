@@ -33,6 +33,10 @@ export const customStyles = `
     transform: translate(-50%, 0) !important;
   }
 
+  .react-flow__handle-top {
+    transform: translate(-50%, 0) !important;
+  }
+
   .react-flow__handle-left {
     transform: translate(0, -50%) !important;
   }

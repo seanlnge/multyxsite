@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Workflow, Variable, SquareFunction, User, Users, Shapes } from "lucide-react";
+import { Workflow, Variable, User, Users, Shapes } from "lucide-react";
 import CategorySelector from "./category";
 import WorkflowTemplatePanel from "./workflowtemplatepanel";
 import { useEditor } from "../reducer/provider";
@@ -14,8 +14,8 @@ type ObjectNode = WorkspaceNode<"object">;
 function buildCategories(teams: TeamNode[], objects: ObjectNode[]): ControlCategory[] {
     return [
         {
-            id: "control",
-            label: "Control",
+            id: "workflow",
+            label: "Workflow",
             icon: Workflow,
             subcategories: [
                 { id: "events", label: "Events", color: "bg-purple-500" },
@@ -24,8 +24,8 @@ function buildCategories(teams: TeamNode[], objects: ObjectNode[]): ControlCateg
             ],
         },
         {
-            id: "values",
-            label: "Values",
+            id: "operations",
+            label: "Operations",
             icon: Variable,
             subcategories: [
                 { id: "booleans", label: "Booleans", color: "bg-sky-500" },
@@ -33,12 +33,6 @@ function buildCategories(teams: TeamNode[], objects: ObjectNode[]): ControlCateg
                 { id: "strings", label: "Strings", color: "bg-sky-500" },
                 { id: "lists", label: "Lists", color: "bg-sky-500" },
             ],
-        },
-        {
-            id: "methods",
-            label: "Methods",
-            icon: SquareFunction,
-            subcategories: [],
         },
         {
             id: "player",

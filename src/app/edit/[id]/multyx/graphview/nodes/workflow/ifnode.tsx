@@ -15,66 +15,24 @@ interface IfNodeData {
 }
 
 function IfNode({ data }: { data: IfNodeData }) {
-    const { node, onNodeClick, openCreateMenu } = data;
+    const { node, onNodeClick } = data;
     const ifNode = node.node;
-    const [isNodeHovered, setIsNodeHovered] = useState(false);
-    const [isPlusButtonHovered, setIsPlusButtonHovered] = useState(false);
-    const allNodes = (data as unknown as Record<string, unknown>).allNodes ?? {};
-    const incoming = hasIncomingConnection(node.nodeId, allNodes as Record<string, WorkspaceNode>);
 
     return (
         <div className="relative inline-flex" style={{ minWidth: 140 }}>
             <div
-                className={`inline-flex min-w-[140px] items-center gap-2 rounded-lg ${NODE_INFO.if.bgColor} text-white shadow-md min-h-22 px-4 py-2 font-semibold whitespace-nowrap`}
+                className={`inline-flex min-w-[140px] items-center gap-2 rounded-r-lg ${NODE_INFO.if.bgColor} text-white shadow-md min-h-22 px-4 py-2 font-semibold whitespace-nowrap`}
                 onClick={() => onNodeClick?.(node.nodeId)}
-                onMouseEnter={() => setIsNodeHovered(true)}
-                onMouseLeave={() => setIsNodeHovered(false)}
             >
-                <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white border border-white/60 invisible" style={{ left: 20 }} />
+                <Handle type="target" position={Position.Top} id="then" className="w-3 h-3 bg-white border border-white/60 invisible transform translate-x-1/2" style={{ left: 0 }} />
 
                 <div className="flex font-mono items-center gap-4 tracking-wide text-xl">
                     <span>If</span>
                     <ValueComponent value={ifNode.expression} inUse={true} ownerNodeId={node.nodeId} />
                 </div>
 
-                <Handle type="source" position={Position.Bottom} id="body" className="w-3 h-3 bg-white border border-purple-200 invisible" style={{ left: 120 }} />
-                <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white border border-purple-200 invisible" style={{ left: 20 }} />
-
-                {!ifNode.body && (
-                    <div 
-                        className={`absolute bottom-0 transition-opacity ${isNodeHovered || isPlusButtonHovered ? 'opacity-100' : 'opacity-0'}`}
-                        style={{ left: 120, transform: 'translate(-50%, 50%)' }}
-                        title="Create the body for this if node"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            openCreateMenu?.(node.nodeId, undefined, "body");
-                        }}
-                        onMouseEnter={() => setIsPlusButtonHovered(true)}
-                        onMouseLeave={() => setIsPlusButtonHovered(false)}
-                    >
-                        <div className="w-6 h-6 rounded-full bg-white text-purple-700 border border-purple-200 flex items-center justify-center cursor-pointer hover:scale-110 transition-transform">
-                            +
-                        </div>
-                    </div>
-                )}
-
-                {!ifNode.then && (
-                    <div 
-                        className={`absolute bottom-0 transition-opacity ${isNodeHovered || isPlusButtonHovered ? 'opacity-100' : 'opacity-0'}`}
-                        style={{ left: 20, transform: 'translate(-50%, 50%)' }}
-                        title="Add a node after this one completes"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            openCreateMenu?.(node.nodeId, undefined, "then");
-                        }}
-                        onMouseEnter={() => setIsPlusButtonHovered(true)}
-                        onMouseLeave={() => setIsPlusButtonHovered(false)}
-                    >
-                        <div className="w-6 h-6 rounded-full bg-white text-purple-700 border border-purple-200 flex items-center justify-center cursor-pointer hover:scale-110 transition-transform">
-                            +
-                        </div>
-                    </div>
-                )}
+                <Handle type="source" position={Position.Bottom} id="body" className="w-3 h-3 bg-white border border-purple-200 invisible transform translate-x-1/2" style={{ left: 100 }} />
+                <Handle type="source" position={Position.Bottom} id="then" className="w-3 h-3 bg-white border border-purple-200 invisible transform translate-x-1/2" style={{ left: 0 }} />
             </div>
         </div>
     );
