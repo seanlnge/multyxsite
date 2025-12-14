@@ -175,7 +175,7 @@ export function MainEditor() {
                                     <Separator />
                                     <SelectItem value="team">Team</SelectItem>
                                     <SelectItem value="object">Object</SelectItem>
-                                    <SelectItem value="client">Client</SelectItem>
+                                    <SelectItem value="player">Player</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
@@ -191,7 +191,7 @@ export function MainEditor() {
                                     // Check if it's a workflow initiator (trigger)
                                     if (newNodeType === "trigger") {
                                         editor.createWorkflowInitiator("trigger", newNodeName.trim());
-                                    } else if (["team", "object", "client"].includes(newNodeType)) {
+                                    } else if (["team", "object", "player"].includes(newNodeType)) {
                                         editor.createBasisNode(newNodeType as BasisNodeType, newNodeName.trim());
                                     } else {
                                         // Workflow nodes - these should be created from the workflow graph

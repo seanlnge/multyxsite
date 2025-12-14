@@ -9,11 +9,11 @@ export const OperationList = [
     // Boolean operations
     "and", "or", "not", "equals", "greaterThan", "lessThan", "toBoolean"
 ] as const;
-export const ValueType = ["number", "string", "boolean"] as const;
+export const ValueType = ["number", "string", "boolean", "team", "object", "player", "agent"] as const;
 
 export type Value<T extends typeof ValueType[number] = typeof ValueType[number]> = (
     { isLiteral: false; type: T; operation: typeof OperationList[number]; parameters: Value<T>[] } |
-    { isLiteral: true; type: T; value: T extends "number" ? number : T extends "string" ? string : boolean; }
+    { isLiteral: true; type: T; value: T extends "number" ? number : T extends "boolean" ? boolean : string; }
 ) & { nodeType: "value" };
 
 export const ValueTypeSchema = z.enum(ValueType);
@@ -38,13 +38,13 @@ export const GenericValueSchema = <T extends Value["type"]>(type: T) => z.lazy((
     z.discriminatedUnion("isLiteral", [
         z.object({
             isLiteral: z.literal(false),
-            type: z.enum([type]),
+            type: z.literal(type),
             operation: z.enum(OperationList),
             parameters: z.array(ValueSchema),
         }),
         z.object({
             isLiteral: z.literal(true),
-            type: z.enum([type]),
+            type: z.literal(type),
             value: z.union([z.number(), z.string(), z.boolean()]),
         }),
     ]).and(z.object({ nodeType: z.literal("value") })),

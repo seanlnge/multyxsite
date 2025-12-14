@@ -3,7 +3,7 @@
 import ControlTab from "./tabs/ControlTab";
 import ValuesTab from "./tabs/values";
 import MethodsTab from "./tabs/MethodsTab";
-import ClientTab from "./tabs/ClientTab";
+import ClientTab from "./tabs/player";
 import TeamsTab from "./tabs/teams";
 import ObjectsTab from "./tabs/objects";
 import { useControl } from "./reducer";
@@ -32,7 +32,7 @@ export default function WorkflowTemplatePanel({ teams, objects }: Props) {
         return <MethodsTab />;
     }
 
-    if (state.activeCategoryId === "client") {
+    if (state.activeCategoryId === "player") {
         return <ClientTab />;
     }
 

@@ -111,7 +111,7 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
     
     // Resolve workflow group tab and heads
     const tab = state.tabs[groupId];
-    const headNodes = tab?.type === "workflowGroup"
+    const headNodes = tab?.type === "group"
         ? tab.headIds.map(id => state.nodes[id]).filter((n): n is WorkspaceNode<"trigger"> => Boolean(n))
         : [];
     
@@ -143,7 +143,7 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
         return () => clearTimeout(timer);
     }, [state.nodes, state.codes, fitView]);
     
-    if (!tab || tab.type !== "workflowGroup") {
+    if (!tab || tab.type !== "group") {
         return <div className="flex items-center justify-center h-full text-gray-500">Workflow group not found</div>;
     }
     if (headNodes.length === 0) {

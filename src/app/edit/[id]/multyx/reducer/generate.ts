@@ -134,7 +134,7 @@ export function createWorkflowNode<T extends WorkflowNodeType>(nodeType: T, work
             } as WorkspaceNode<T>;
         }
         case "action": {
-            const actionConfig = (config as any)?.action as { basisType: "team" | "object" | "client"; basisNode: string; actionType: string; arguments: Value[] } | undefined;
+            const actionConfig = (config as any)?.action as { basisType: "team" | "object" | "player"; basisNode: string; actionType: string; arguments: Value[] } | undefined;
             return {
                 nodeId,
                 nodeType,

@@ -5,7 +5,7 @@ import { isNodeType } from "../utils";
 import { EllipsisVertical, Pin, Pencil, Trash, Box } from "lucide-react";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "~/app/components/ui/dropdown-menu";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
-import type { WorkflowGroupTab } from "../reducer/types";
+import type { GroupTab } from "../reducer/types";
 import { useEffect, useState } from "react";
 
 interface GraphTabsProps {
@@ -32,7 +32,7 @@ export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
     }, []);
 
     const workflowTabs = Object.values(state.tabs).filter(
-        (tab): tab is WorkflowGroupTab => tab.type === "workflowGroup"
+        (tab): tab is GroupTab => tab.type === "group"
     );
 
     // Sort tabs: pinned tabs first, then unpinned
@@ -109,11 +109,11 @@ export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
                                         </button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent className="dark:bg-m-primary-blueshift font-header dark:text-m-white">
-                                        {tab.type === "workflowGroup" ? (
+                                        {tab.type === "group" ? (
                                             <>
                                                 <DropdownMenuItem
                                                     onClick={() => {
-                                                        const newName = prompt("Rename workflow group", tab.label);
+                                                    const newName = prompt("Rename group", tab.label);
                                                         if (newName?.trim()) {
                                                             editor.renameGroup(tab.id, newName.trim());
                                                         }

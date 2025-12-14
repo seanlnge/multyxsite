@@ -25,7 +25,7 @@ export function capitalize(str: string) {
 
 export function TypeToBorderColor(type: string) {
     // Handle special cases
-    if(type === "Client[]") return "border-cyan-500";
+    if(type === "Player[]") return "border-cyan-500";
     if(type === "Multyx") return "border-purple-500";
     
     const nodeType = type.toLowerCase();
@@ -38,7 +38,7 @@ export function TypeToBorderColor(type: string) {
 
 export function TypeToBgColor(type: string) {
     // Handle special cases
-    if(type === "Client[]") return "bg-cyan-500/50";
+    if(type === "Player[]") return "bg-cyan-500/50";
     if(type === "Multyx") return "bg-purple-500/50";
     
     // Map to NodeType if possible
@@ -52,7 +52,7 @@ export function TypeToBgColor(type: string) {
 
 export function TypeToTextColor(type: string) {
     // Handle special cases
-    if(type === "Client[]") return "text-cyan-500";
+    if(type === "Player[]") return "text-cyan-500";
     if(type === "Multyx") return "text-purple-500";
     
     const nodeType = type.toLowerCase();
@@ -75,7 +75,7 @@ export function MultyxTypeToColor(type: string, styles: string[]) {
 
 // Helper function to identify node types
 export const isBasisNodeType = (nodeType: string): nodeType is BasisNodeType => {
-    return ["team", "object", "client"].includes(nodeType);
+    return ["team", "object", "player"].includes(nodeType);
 };
 
 export const isWorkflowNodeType = (nodeType: string): nodeType is WorkflowNodeType => {

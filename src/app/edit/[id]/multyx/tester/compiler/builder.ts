@@ -20,7 +20,7 @@ export class BuilderSuite {
             basisNodes: Map<string, WorkspaceNode<BasisNodeType>>;
             workflowTabs: Map<string, WorkflowTab>;
             displayTabs: Map<string, DisplayTab>;
-            clientUuid: string | undefined;
+            playerUuid: string | undefined;
         };
         buildBasisNodes: {
             code: string;
@@ -53,11 +53,11 @@ export class BuilderSuite {
         const workflowInitiators = new Set<string>();
         const displayMainNodes = new Set<string>();
 
-        let clientUuid: string | undefined;
+        let playerUuid: string | undefined;
         for(const [uuid, node] of this.nodes.entries()) {
             if(isBasisNodeType(node.nodeType)) {
                 basisNodes.set(uuid, node as WorkspaceNode<BasisNodeType>);
-                if(node.nodeType == "client") clientUuid = uuid;
+                if(node.nodeType == "player") playerUuid = uuid;
                 continue;
             }
             
@@ -126,7 +126,7 @@ export class BuilderSuite {
             basisNodes,
             workflowTabs,
             displayTabs,
-            clientUuid
+            playerUuid
         };
     }
 
@@ -175,7 +175,7 @@ export class BuilderSuite {
             return `${stateFn}\n_multyx.nodes["${state.nodeId}"] = {\n${parts.join(",\n\t")}\n};`;
         }
 
-        function developClient(this: BuilderSuite, client: WorkspaceNode<"client">) {
+        function developPlayer(this: BuilderSuite, client: WorkspaceNode<"player">) {
             const controller = client.node.controller.map(input =>
                 `client.controller.listenTo("${input}", () => _multyx.events["${client.nodeId}"].push({ state: "${input}", client }));`
             );
@@ -192,7 +192,7 @@ export class BuilderSuite {
             ].join("\n");
     
             const parts = [
-                `type: "client"`,
+                `type: "player"`,
                 `reference: "${client.nodeId}"`,
                 `initialize: ${initialization}`,
             ];
@@ -206,7 +206,7 @@ export class BuilderSuite {
             if(isNodeType(node, "team")) codeStrings.push(developTeam.call(this, node));
             else if(isNodeType(node, "function")) codeStrings.push(developFunction.call(this, node));
             else if(isNodeType(node, "state")) codeStrings.push(developState.call(this, node));
-            else if(isNodeType(node, "client")) codeStrings.push(developClient.call(this, node));
+            else if(isNodeType(node, "player")) codeStrings.push(developPlayer.call(this, node));
         }
 
         this.buildData.buildBasisNodes = {
@@ -294,13 +294,13 @@ export class BuilderSuite {
             if(isNodeType(tab.initiatorNode, "trigger")) {
                 const trigger = tab.initiatorNode.node;
 
-                // Get client from multyxData uuid or false if no client
+                // Get client from multyxData uuid or false if no player
                 const involvesClient = (condition: WorkspaceTriggerCondition): string | undefined => {
                     const node = this.nodes.get(condition.uuid);
                     if(!node) return;
 
-                    // Add client if necessary or signal to signals set
-                    if(node.nodeType == "client") return condition.uuid;
+                    // Add player if necessary or signal to signals set
+                    if(node.nodeType == "player") return condition.uuid;
 
                     // Add client if node is state and perClient is true
                     if(node.nodeType == "state" && (node.node as WorkspaceState).perClient) return condition.uuid;

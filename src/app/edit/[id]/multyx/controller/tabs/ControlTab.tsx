@@ -89,7 +89,7 @@ function TemplateCard({ nodeType, values, updateValues }: TemplateCardProps) {
     );
 
     const triggerSources = useMemo(() => {
-        const basisTypes = ["client", "team", "state", "function", "signal", "object"];
+        const basisTypes = ["player", "team", "state", "function", "signal", "object"];
         const basisNodes = Object.values(state.nodes).filter((n) => basisTypes.includes(n.nodeType));
         return [{ nodeId: "multyx", nodeName: "Multyx", nodeType: "multyx" as const }, ...basisNodes];
     }, [state.nodes]);
@@ -106,7 +106,7 @@ function TemplateCard({ nodeType, values, updateValues }: TemplateCardProps) {
                 return ["return"];
             case "signal":
                 return ["signal"];
-            case "client":
+            case "player":
                 return ["join", "leave", "update", ...((node as any).node.controller || [])];
             case "state":
                 return ["truthy"];

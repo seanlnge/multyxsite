@@ -462,7 +462,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
             return { ...state, tabs: updatedTabs, pinnedTabIds, activeTab };
         }
 
-        case "createWorkflowGroup": {
+        case "createGroup": {
             const { id, label } = action.payload;
             const newTab: Tab = {
                 id,
@@ -754,7 +754,7 @@ export function useEditorState(
             dispatch({ type: "createWorkflowNode", payload: { nodeType, then, from, insertBetween, config, nodeName, targetField, nodeId } }),
         createWorkflowInitiator: (nodeType: "trigger", nodeName: string, groupId?: string) => 
             dispatch({ type: "createWorkflowInitiator", payload: { nodeType, nodeName, groupId } }),
-        createActionNode: (basisType: "team" | "object" | "client", basisNode: string, actionType: string, config?: WorkflowNodeConfig, from?: string) => 
+        createActionNode: (basisType: "team" | "object" | "player", basisNode: string, actionType: string, config?: WorkflowNodeConfig, from?: string) => 
             dispatch({ type: "createActionNode", payload: { basisType, basisNode, actionType, config, from } }),
         updateNode: <T extends WorkspaceNodeType>(nodeId: string, node: RecursivePartial<WorkspaceNode<T>>) => 
             dispatch({ type: "updateNode", payload: { nodeId, node } }),
@@ -805,9 +805,9 @@ export function useEditorState(
             dispatch({ type: "togglePinTab", payload: tabId }),
         deleteTab: (tabId: string) => 
             dispatch({ type: "deleteTab", payload: tabId }),
-        createWorkflowGroup: (label?: string) => {
+        createGroup: (label?: string) => {
             const id = randomUUID();
-            dispatch({ type: "createWorkflowGroup", payload: { id, label: label ?? "Workflow Group" } });
+            dispatch({ type: "createGroup", payload: { id, label: label ?? "Group" } });
             return id;
         },
         addHeadToGroup: (groupId: string, headId: string) =>

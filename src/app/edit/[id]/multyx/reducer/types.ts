@@ -20,7 +20,7 @@ type WorkspaceNodeBase = {
     workspaceId: number;
 }
 
-export type WorkflowGroupTab = {
+export type GroupTab = {
     id: string;
     label: string;
     type: "group";
@@ -28,7 +28,7 @@ export type WorkflowGroupTab = {
     headPositions: Record<string, { x: number; y: number }>;
 };
 
-export type Tab = WorkflowGroupTab;
+export type Tab = GroupTab;
 
 // WorkspaceNode with specific type parameter
 export type WorkspaceNode<T extends WorkspaceNodeType = WorkspaceNodeType> = WorkspaceNodeBase & {
@@ -64,7 +64,7 @@ export type WorkflowNodeConfig = {
     expression?: Value;
     iterateCount?: Value;
     action?: {
-        basisType: "team" | "object" | "client";
+        basisType: "team" | "object" | "player";
         basisNode: string;
         actionType: string;
         arguments: Value[];
@@ -136,7 +136,7 @@ export type EditorStateAPI = {
     updateNodeName: (nodeId: string, nodeName: string) => void;
 
     // Workflow groups
-    createWorkflowGroup: (label?: string) => string;
+    createGroup: (label?: string) => string;
     addHeadToGroup: (groupId: string, headId: string) => void;
     removeHeadFromGroup: (groupId: string, headId: string) => void;
     updateHeadPosition: (groupId: string, headId: string, x: number, y: number) => void;
@@ -192,7 +192,7 @@ export type EditorAction =
     | { type: "unpinTab"; payload: string }
     | { type: "togglePinTab"; payload: string }
     | { type: "deleteTab"; payload: string }
-    | { type: "createWorkflowGroup"; payload: { id: string; label: string } }
+    | { type: "createGroup"; payload: { id: string; label: string } }
     | { type: "addHeadToGroup"; payload: { groupId: string; headId: string } }
     | { type: "removeHeadFromGroup"; payload: { groupId: string; headId: string } }
     | { type: "updateHeadPosition"; payload: { groupId: string; headId: string; x: number; y: number } }

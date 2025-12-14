@@ -41,8 +41,8 @@ function buildCategories(teams: TeamNode[], objects: ObjectNode[]): ControlCateg
             subcategories: [],
         },
         {
-            id: "client",
-            label: "Client",
+            id: "player",
+            label: "Player",
             icon: User,
             subcategories: [],
         },
@@ -50,11 +50,7 @@ function buildCategories(teams: TeamNode[], objects: ObjectNode[]): ControlCateg
             id: "teams",
             label: "Teams",
             icon: Users,
-            subcategories: teams.map((team) => ({
-                id: team.nodeId,
-                label: team.nodeName || "Team",
-                color: "bg-emerald-500",
-            })),
+            subcategories: [],
         },
         {
             id: "objects",

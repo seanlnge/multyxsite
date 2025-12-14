@@ -2,6 +2,7 @@ import "~/styles/globals.css";
 
 import { Chocolate } from "~/fonts/chocolate";
 import { ChakraPetch } from "~/fonts/chakrapetch";
+import { RobotoMono } from "~/fonts/robotomono";
 
 import { type Metadata } from "next";
 
@@ -19,7 +20,7 @@ export default function RootLayout({
     children,
 }: Readonly<{ children: React.ReactNode }>) {
     return (
-        <html lang="en" className={`${Chocolate.variable} ${ChakraPetch.variable}`}>
+        <html lang="en" className={`${Chocolate.variable} ${ChakraPetch.variable} ${RobotoMono.variable}`}>
             <body>
                 <TRPCReactProvider>{children}</TRPCReactProvider>
                 <Toaster />

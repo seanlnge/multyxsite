@@ -1,22 +1,28 @@
 import { z } from "zod";
 import { CodeSchema } from "../code";
-import { ValueSchema } from "./value";
+import { ValueSchema, ValueType } from "./value";
 
 
 /**
  * ARE YOU CREATING A NEW BASIS NODE?
  * 
  * 
- * To create a new basis node, craete the node's schema, then add the exported type
+ * To create a new basis node, create the node's schema, then add the exported type
  * along with including the nodeType -> schema mapping in the BasisNodeSchemaUnion export.
  */
 
 export const PlayerSchema = z.object({
-    schema: z.record(ValueSchema),
+    schema: z.record(z.object({
+        type: z.enum(ValueType),
+        id: z.string().nullish(),
+    })),
 });
 
 export const TeamSchema = z.object({
-    schema: z.record(ValueSchema),
+    schema: z.record(z.object({
+        type: z.enum(ValueType),
+        id: z.string().nullish(),
+    })),
 });
 
 const ObjectDisplaySchema = z.discriminatedUnion("type", [
@@ -60,15 +66,15 @@ export const ObjectSchema = z.object({
 
 export type Team = z.infer<typeof TeamSchema>;
 export type Object = z.infer<typeof ObjectSchema>;
-export type Client = z.infer<typeof ClientSchema>;
+export type Player = z.infer<typeof PlayerSchema>;
 
 export const BasisNodeSchemaUnion = z.discriminatedUnion("nodeType", [
     z.object({ nodeType: z.literal("team"), node: TeamSchema }),
     z.object({ nodeType: z.literal("object"), node: ObjectSchema }),
-    z.object({ nodeType: z.literal("client"), node: ClientSchema }),
+    z.object({ nodeType: z.literal("player"), node: PlayerSchema }),
 ]);
 
-export const BasisNodeTypes = ["team", "object", "client"] as const;
+export const BasisNodeTypes = ["team", "object", "player"] as const;
 export type BasisNodeType = z.infer<typeof BasisNodeSchemaUnion>["nodeType"];
 
 /**

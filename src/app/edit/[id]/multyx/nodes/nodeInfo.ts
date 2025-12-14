@@ -75,10 +75,10 @@ export const NODE_INFO: Record<WorkspaceNodeType, NodeInfo> = {
         iconColor: "text-emerald-200",
         actions: ["addClient", "removeClient", "addPublic", "removePublic", "getClient"]
     },
-    client: {
-        label: "Client",
-        shortDescription: "Client representation",
-        longDescription: "A client node represents an individual user or client in the system",
+    player: {
+        label: "Player",
+        shortDescription: "Player representation",
+        longDescription: "A player node represents an individual user in the system",
         icon: Users,
         nodeTab: "objects",
         borderColor: "border-cyan-500",
@@ -178,7 +178,7 @@ export const ACTION_LABELS: Record<string, string> = {
 
 export const ACTIONS_BY_TYPE: Partial<Record<WorkspaceNodeType, string[]>> = {
     team: ["addClient", "removeClient", "addPublic", "removePublic", "getClient"],
-    client: ["send"],
+    player: ["send"],
     object: ["create", "destroy"],
 };
 
@@ -288,8 +288,8 @@ export const WORKFLOW_NODE_TYPES_FOR_CREATE: WorkflowNodeType[] = [
 ];
 
 // Get all basis node types for create menu (only ones that have actions or special handling)
-export const BASIS_NODE_TYPES_FOR_CREATE: ("team" | "object" | "client")[] = [
+export const BASIS_NODE_TYPES_FOR_CREATE: ("team" | "object" | "player")[] = [
     "team",
     "object",
-    "client"
+    "player"
 ];
