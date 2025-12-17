@@ -105,7 +105,7 @@ export const TestTemplate = {
                             {
                                 id: "3f4e985a-63b0-44ff-a5d2-f7b9e94b8c42",
                                 nodeType: "workflow",
-                                type: "loop",
+                                type: "loopFor",
                                 parameters: [
                                     {
                                         nodeType: "value",

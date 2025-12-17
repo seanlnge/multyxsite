@@ -1,9 +1,6 @@
 import type { ChangeTracker } from "./changes";
 import type {
     WorkspaceNode,
-    WorkspaceNodeType,
-    BasisNodeType,
-    WorkflowNodeType,
     Value,
 } from "~/server/workspace/nodes";
 import type { Workspace as DBWorkspace } from "~/server/db/schema";

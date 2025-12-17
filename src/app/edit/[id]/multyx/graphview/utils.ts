@@ -1,6 +1,10 @@
 import type { WorkspaceNode, WorkflowNode } from "@edit/reducer/types";
 import { containsWorkflowNode, findWorkflowNode } from "@edit/workflow/ast";
 
+
+export const BODY_INDENT_X = 50;
+export const BODY_VERTICAL_GAP = 0;
+
 /**
  * Context block information from a workflow node
  */

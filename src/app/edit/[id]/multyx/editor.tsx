@@ -9,7 +9,7 @@ import { useEditor } from "./reducer/provider";
 import useWindowDimensions from "~/app/components/hooks/use-window";
 //import { useTutorialContext } from "./tutorial/provider";
 import ControlPanel from "./controller/controlpanel";
-import { ValueDropProvider } from "./graphview/nodes/parameters/valuedrop";
+import { ValueDropProvider } from "./graphview/components/parameters/valuedrop";
 
 export function MainEditor() {
     //const { startTutorial } = useTutorialContext();

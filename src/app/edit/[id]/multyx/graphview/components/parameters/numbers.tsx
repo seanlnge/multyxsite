@@ -8,7 +8,7 @@ import { randomUUID } from "@edit/utils";
 import { readDraggedValue, replaceValueInPlace, useValueDrop } from "./valuedrop";
 import { useValueOwnerNodeId } from "./valueowner";
 
-const baseShape = "inline-flex items-center justify-center bg-teal-500 font-mono text-nowrap text-white w-min text-lg rounded-full p-1 border-2 border-black/20";
+const baseShape = "inline-flex items-center justify-center bg-teal-500 font-mono text-nowrap text-white w-min text-lg rounded-full p-px border-2 border-black/20";
 
 export function NumberTemplateComponent() {
     return <div className={baseShape}>
@@ -19,7 +19,7 @@ export function NumberTemplateComponent() {
 function NumberInput({ value }: { value: Value<"number"> }) {
     if(value.isLiteral == false) return null;
 
-    return <div className="p-1 rounded-full bg-teal-600 border-2 border-black/20 flex items-center">
+    return <div className="p-px rounded-full bg-teal-600 border-2 border-black/20 flex items-center">
         <input
             type="text"
             className="min-w-10 h-8 text-xl border-none field-sizing-content text-center leading-none"

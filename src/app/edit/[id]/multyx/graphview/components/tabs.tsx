@@ -1,11 +1,11 @@
 "use client";
 
-import { useEditor } from "../reducer/provider";
-import { isNodeType } from "../utils";
+import { useEditor } from "../../reducer/provider";
+import { isNodeType } from "../../utils";
 import { EllipsisVertical, Pin, Pencil, Trash, Box } from "lucide-react";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "~/app/components/ui/dropdown-menu";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
-import type { Group } from "../reducer/types";
+import type { Group } from "../../reducer/types";
 import { useEffect, useState } from "react";
 
 interface GraphTabsProps {

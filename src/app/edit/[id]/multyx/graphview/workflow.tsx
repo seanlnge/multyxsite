@@ -1,15 +1,15 @@
 import { ReactFlow, Background, BackgroundVariant, useReactFlow, type NodeChange } from '@xyflow/react';
-import { CustomControls } from './controls';
+import { CustomControls } from './components/controls';
 import { useEditor } from '@edit/reducer/provider';
 import { useCallback, useEffect, useState } from 'react';
 import { getVerticalWorkflowLayout } from './graphlayout';
 import { extractWorkflowEdges } from './edges';
-import { CustomEdge } from './customedge';
+import { CustomEdge } from './components/customedge';
 import { TooltipProvider } from "~/app/components/ui/tooltip";
-import { ContextMenu } from './contextmenu';
+import { ContextMenu } from './components/contextmenu';
 import { useDarkMode } from '~/app/components/hooks/use-darkmode';
 import type { WorkspaceNode, WorkflowNode } from '@edit/reducer/types';
-import WorkflowNodeComponent from './node';
+import WorkflowNodeComponent from './components/node';
 //import { useTutorialContext } from '@edit/tutorial/provider';
 
 const edgeTypes = {
@@ -34,29 +34,6 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
         start: { x: 0, y: 0 },
         delta: { x: 0, y: 0 },
     });
-    
-    // Create menu state
-    const [createMenuState, setCreateMenuState] = useState<{
-        visible: boolean;
-        sourceNodeId: string | null;
-        targetNodeId: string | null;
-    }>({
-        visible: false,
-        sourceNodeId: null,
-        targetNodeId: null,
-    });
-    
-    const openCreateMenu = (sourceNodeId: string, targetNodeId?: string) => {
-        setCreateMenuState({ 
-            visible: true,
-            sourceNodeId: sourceNodeId,
-            targetNodeId: targetNodeId ?? null,
-        });
-    };
-    
-    const closeCreateMenu = () => {
-        setCreateMenuState({ visible: false, sourceNodeId: null, targetNodeId: null });
-    };
     
     //onMovePrevious("create-menu-node", () => {
     //    setCreateMenuState({ visible: false, sourceNodeId: null, targetNodeId: null });
@@ -145,7 +122,7 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
         return () => clearTimeout(timer);
     }, [state.nodes, fitView]);
     
-    if (!group || group.type !== "group") {
+    if (!group) {
         return <div className="flex items-center justify-center h-full text-gray-500">Workflow group not found</div>;
     }
     if (headNodes.length === 0) {
@@ -190,13 +167,12 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
     headNodes.forEach((head) => {
         collectWorkflowAstNodes(head, head.id, visited, allWorkflowNodes, workflowIdByAstNodeId);
     });
-    
+
     // Create node data for layout algorithm
     const nodeData: Record<string, {
         workflowId: string;
         node: WorkflowNode;
         onNodeClick: (nodeId: string) => void;
-        openCreateMenu: typeof openCreateMenu;
         edges: unknown[];
     }> = {};
     allWorkflowNodes.forEach(node => {
@@ -208,7 +184,6 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
                 // Open the workflow head in the side panel (AST nodes are not workspace nodes)
                 if (workflowId) editor.openNode(workflowId);
             },
-            openCreateMenu,
             edges: [], // Will be populated by extractWorkflowEdges
         };
     });
@@ -226,7 +201,7 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
     }
     
     // Generate edges for workflow
-    const edges = extractWorkflowEdges(allWorkflowNodes, openCreateMenu, isDarkMode);
+    const edges = extractWorkflowEdges(allWorkflowNodes, isDarkMode);
     
     // Handle node connections
     const onConnect = (params: { source?: string | null; target?: string | null; sourceHandle?: string | null; targetHandle?: string | null }) => {

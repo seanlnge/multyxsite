@@ -1,72 +1,22 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { ScrollArea } from "~/app/components/ui/scroll-area";
-import { Input } from "~/app/components/ui/input";
 import { useControl } from "@edit/controller/reducer";
-import { WORKFLOW_TYPE_INFO } from "@edit/nodes/nodeInfo";
-import type { WorkflowNodeType, WorkflowNodeConfig, Value } from "@edit/reducer/types";
+import { WorkflowNodeInfo } from "@edit/utils";
+import type { WorkflowNodeType } from "@edit/reducer/types";
 import { WORKFLOW_TEMPLATE_DRAG_TYPE } from "@edit/constants/dragTypes";
-import { isWorkflowNodeType } from "@edit/utils";
 
-type TemplateValues = {
-    nodeName: string;
-};
+function TemplateCard({ nodeType }: { nodeType: WorkflowNodeType }) {
+    const nodeInfo = WorkflowNodeInfo[nodeType];
 
-const initialValues: TemplateValues = {
-    nodeName: "",
-};
-
-const TEMPLATE_BY_SUBCATEGORY: Record<string, WorkflowNodeType[]> = {
-    events: ["trigger"],
-    conditions: ["if"],
-    loops: ["loop"],
-};
-
-const literalValue = <T extends Value["type"]>(type: T, value: T extends "number" ? number : T extends "boolean" ? boolean : string): Value => ({
-    nodeType: "value",
-    isLiteral: true,
-    type,
-    value,
-});
-
-function buildConfig(type: WorkflowNodeType, values: TemplateValues): WorkflowNodeConfig {
-    switch (type) {
-        case "trigger":
-            return {
-                condition: literalValue("boolean", true),
-            };
-        case "if":
-            return { expression: literalValue("boolean", true) };
-        case "loop":
-            return {
-                iterateCount: literalValue("number", 1),
-            };
-        default:
-            return {};
-    }
-}
-
-type TemplateCardProps = {
-    nodeType: WorkflowNodeType;
-    values: TemplateValues;
-    updateValues: (next: Partial<TemplateValues>) => void;
-};
-
-function TemplateCard({ nodeType, values, updateValues }: TemplateCardProps) {
-    const nodeInfo = WORKFLOW_TYPE_INFO[nodeType];
-    const Icon = nodeInfo.icon;
-
-    const pillClass = `inline-flex items-center gap-2 rounded-lg ${nodeInfo.bgColor} text-white shadow-md px-4 py-2 font-semibold whitespace-nowrap`;
+    const pillClass = `inline-flex items-center gap-2 rounded-lg ${nodeInfo.bgColor} border-2 border-black/20 text-white shadow-md px-4 py-2 font-semibold whitespace-nowrap`;
 
     const handleDragStart = (event: React.DragEvent) => {
-        const payload = {
-            nodeType,
-            config: buildConfig(nodeType, values),
-            nodeName: values.nodeName || nodeInfo.label,
-        };
+        const payload = {nodeType};
         event.dataTransfer.setData(WORKFLOW_TEMPLATE_DRAG_TYPE, JSON.stringify(payload));
         event.dataTransfer.effectAllowed = "move";
+        window.dispatchEvent(new CustomEvent("workflow-template-start"));
     };
 
     return (
@@ -76,21 +26,10 @@ function TemplateCard({ nodeType, values, updateValues }: TemplateCardProps) {
                     className="relative inline-flex cursor-grab active:cursor-grabbing"
                     draggable
                     onDragStart={handleDragStart}
+                    onDragEnd={() => window.dispatchEvent(new CustomEvent("workflow-template-end"))}
                 >
                     <div className={pillClass}>
-                        {Icon && <Icon className="w-4 h-4 text-white" />}
-                        <span className="text-[11px] tracking-wide">{nodeInfo.label}</span>
-                    </div>
-                </div>
-                <div className="space-y-2">
-                    <Input
-                        value={values.nodeName}
-                        onChange={(e) => updateValues({ nodeName: e.target.value })}
-                        placeholder={`${nodeInfo.label} name`}
-                        className="h-8"
-                    />
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                        Uses default parameters; edit values after placing the node.
+                        <span className="text-[11px] tracking-wide">{nodeInfo.visibleString.join(" ")}</span>
                     </div>
                 </div>
             </div>
@@ -100,11 +39,10 @@ function TemplateCard({ nodeType, values, updateValues }: TemplateCardProps) {
 
 export default function ControlTab({ activeSubcategoryId }: { activeSubcategoryId?: string }) {
     const { selectSubcategory } = useControl();
-    const [values, setValues] = useState<TemplateValues>(initialValues);
     const subcategory = activeSubcategoryId ?? "events";
     const templates = useMemo(() => {
-        const list = TEMPLATE_BY_SUBCATEGORY[subcategory] ?? TEMPLATE_BY_SUBCATEGORY.events;
-        return list?.filter(isWorkflowNodeType) ?? [];
+        const list = Object.keys(WorkflowNodeInfo).filter(nodeType => WorkflowNodeInfo[nodeType as WorkflowNodeType].category === subcategory);
+        return list as WorkflowNodeType[];
     }, [subcategory]);
 
     return (
@@ -158,8 +96,6 @@ export default function ControlTab({ activeSubcategoryId }: { activeSubcategoryI
                             <TemplateCard
                                 key={type}
                                 nodeType={type}
-                                values={values}
-                                updateValues={(next) => setValues((prev) => ({ ...prev, ...next }))}
                             />
                         ))
                     )}

@@ -2,11 +2,11 @@
 
 import { ScrollArea } from "~/app/components/ui/scroll-area";
 import type { Value } from "@edit/reducer/types";
-import { BooleanOperationList, BooleanValueComponent } from "@edit/graphview/nodes/parameters/booleans";
-import { NumberOperationList, NumberValueComponent } from "@edit/graphview/nodes/parameters/numbers";
-import { StringOperationList, StringValueComponent } from "@edit/graphview/nodes/parameters/strings";
-import { MULTYX_VALUE_MIME } from "~/app/edit/[id]/multyx/graphview/nodes/parameters/valuedrop";
-import { useValueDrop } from "~/app/edit/[id]/multyx/graphview/nodes/parameters/valuedrop";
+import { BooleanOperationList, BooleanValueComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/booleans";
+import { NumberOperationList, NumberValueComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/numbers";
+import { StringOperationList, StringValueComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/strings";
+import { MULTYX_VALUE_MIME } from "~/app/edit/[id]/multyx/graphview/components/parameters/valuedrop";
+import { useValueDrop } from "~/app/edit/[id]/multyx/graphview/components/parameters/valuedrop";
 import { useControl } from "../reducer";
 
 type Props = {

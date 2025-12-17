@@ -1,5 +1,6 @@
 import type { Node, Dimensions } from '@xyflow/react';
 import type { WorkflowNode } from '@edit/reducer/types';
+import { BODY_INDENT_X, BODY_VERTICAL_GAP } from './utils';
 
 interface WorkflowNodeData {
     workflowId: string;
@@ -76,9 +77,6 @@ export function getVerticalWorkflowLayout(
     return getIndentedLayout(nodes, nodeData, headPositions, dimensionsById);
 }
 
-const INDENT_X = 80;
-const VERTICAL_GAP = 40;
-
 // Manual layout that indents body lists by INDENT_X and stacks nodes with no vertical gap.
 function getIndentedLayout(
     nodes: WorkflowNode[], 
@@ -103,7 +101,7 @@ function getIndentedLayout(
     const layoutSubtree = (nodeId: string, x: number, y: number, parentId: string | null = null): number => {
         if (placed.has(nodeId)) {
             const existing = placed.get(nodeId)!;
-            return existing.bottom + VERTICAL_GAP;
+            return existing.bottom + BODY_VERTICAL_GAP;
         }
 
         const node = nodesMap.get(nodeId);
@@ -124,7 +122,7 @@ function getIndentedLayout(
             data: { ...nodeDataItem, parentId }
         });
 
-        let cursorY = y + height + VERTICAL_GAP;
+        let cursorY = y + height + BODY_VERTICAL_GAP;
         const visitChild = (childId: string | undefined, childX: number) => {
             if (childId && connectedNodeIds.has(childId) && nodesMap.has(childId)) {
                 cursorY = layoutSubtree(childId, childX, cursorY, nodeId);
@@ -132,9 +130,9 @@ function getIndentedLayout(
         };
 
         const targetIds = getTargetNodeIds(node);
-        targetIds.forEach((targetId) => visitChild(targetId, x + INDENT_X));
+        targetIds.forEach((targetId) => visitChild(targetId, x + BODY_INDENT_X));
 
-        placed.set(nodeId, { bottom: cursorY - VERTICAL_GAP });
+        placed.set(nodeId, { bottom: cursorY - BODY_VERTICAL_GAP });
         return cursorY;
     };
 

@@ -6,7 +6,7 @@ import { useEditor } from "../reducer/provider";
 
 import '@xyflow/react/dist/style.css';
 import { customStyles } from "./styles"; 
-import { GraphTabs } from "./tabs";
+import { GraphTabs } from "./components/tabs";
 import WorkflowNodeflow from "./workflow";
 
 export default function GraphView() {

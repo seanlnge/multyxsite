@@ -9,7 +9,7 @@ import { NumberValueComponent } from "./numbers";
 import { readDraggedValue, replaceValueInPlace, useValueDrop } from "./valuedrop";
 import { useValueOwnerNodeId } from "./valueowner";
 
-const baseShape = "inline-flex items-center justify-center bg-slate-700 font-mono text-nowrap text-white w-min text-lg rounded-full p-1 border-2 border-black/20";
+const baseShape = "inline-flex items-center justify-center bg-slate-700 font-mono text-nowrap text-white w-min text-lg rounded-full p-px border-2 border-black/20";
 
 export function BooleanTemplateComponent() {
     return <div className={baseShape}>
@@ -31,7 +31,7 @@ function BooleanInput({ value }: { value: Value<"boolean"> }) {
     return <div className="flex flex-row items-center justify-center">
         <button
             type="button"
-            className="px-2 py-1 min-w-12 rounded-full border-2 border-black/20 bg-slate-700 text-center font-medium"
+            className="px-2 py-px min-w-12 rounded-full border-2 border-black/20 bg-slate-700 text-center font-medium"
             onClick={toggle}
         >
             {currentValue ? "true" : "false"}

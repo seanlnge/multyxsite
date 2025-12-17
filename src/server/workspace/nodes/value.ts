@@ -9,7 +9,7 @@ export const OperationList = [
     // Boolean operations
     "and", "or", "not", "equals", "greaterThan", "lessThan", "toBoolean"
 ] as const;
-export const ValueType = ["number", "string", "boolean", "team", "object", "player", "agent"] as const;
+export const ValueType = ["number", "string", "boolean", "team", "object", "player", "agent", "list", "variable"] as const;
 
 export type Value<T extends typeof ValueType[number] = typeof ValueType[number]> = (
     { isLiteral: false; type: T; operation: typeof OperationList[number]; parameters: Value<T>[] } |

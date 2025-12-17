@@ -1,7 +1,6 @@
 import type { BasisNodeType, WorkspaceNode } from "../reducer/types";
 import type { ScopeItem } from "./scope";
 import { isBasisNodeType, isNodeType, variableName } from "../utils";
-import { MultyxTypeToColor } from "../utils";
 
 // NOTE: The legacy "script node" / code-scope wiring was removed in the new workspace schema.
 // This module now provides a minimal scope list for the remaining basis nodes.
@@ -11,7 +10,7 @@ export function TeamReferences(node: WorkspaceNode<"team">) {
     const scopeItemList: ScopeItem[] = [{
         name: varb,
         typeString: "Team",
-        colorString: MultyxTypeToColor("Team", ["text"]),
+        colorString: "text-emerald-500",
         uuid: node.id
     }];
 
@@ -23,7 +22,7 @@ export function PlayerReferences(node: WorkspaceNode<"player">) {
         {
             name: variableName(node.node.name, true),
             typeString: "Player",
-            colorString: MultyxTypeToColor("Player", ["text"]),
+            colorString: "text-cyan-500",
             uuid: node.id
         }
     ];
@@ -52,7 +51,7 @@ export function GenerateScopeItems(codeUuid: string, nodes: Record<string, Works
     const items: ScopeItem[] = [{
         name: "multyx",
         typeString: "Multyx",
-        colorString: MultyxTypeToColor("Multyx", ["text"])
+        colorString: "text-white"
     }];
 
     // Automatically add all basis nodes

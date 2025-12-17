@@ -1,5 +1,12 @@
 import { randomUUID, variableName } from "../utils";
-import { WorkflowParameterMap, type BasisNodeType, type WorkflowNode, type WorkflowNodeType, type WorkspaceNode, type Value } from "./types";
+import {
+    WorkflowNodeInfo,
+    type BasisNodeType,
+    type WorkflowNode,
+    type WorkflowNodeType,
+    type WorkspaceNode,
+    type Value,
+} from "./types";
 
 // Note: code file management has been removed from the reducer for now.
 // We still generate code *references* (uuids) where the node schema requires them.
@@ -83,7 +90,7 @@ const randomLiteralForValueType = (type: Value["type"]): Value => {
 };
 
 const defaultWorkflowParams = (nodeType: WorkflowNodeType): Value[] => {
-    const paramTypes = WorkflowParameterMap[nodeType] ?? [];
+    const paramTypes = WorkflowNodeInfo[nodeType as WorkflowNodeType]?.parameters ?? [];
     return paramTypes.map((t) => randomLiteralForValueType(t));
 };
 

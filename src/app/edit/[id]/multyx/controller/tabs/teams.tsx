@@ -17,13 +17,13 @@ import {
 import { useEditor } from "../../reducer/provider";
 import { useControl } from "../reducer";
 import type { WorkspaceNode, Value } from "../../reducer/types";
-import { NumberTemplateComponent } from "@edit/graphview/nodes/parameters/numbers";
-import { StringTemplateComponent } from "@edit/graphview/nodes/parameters/strings";
-import { BooleanTemplateComponent } from "@edit/graphview/nodes/parameters/booleans";
-import { PlayerTemplateComponent } from "@edit/graphview/nodes/parameters/player";
-import { AgentTemplateComponent } from "@edit/graphview/nodes/parameters/agent";
-import { TeamTemplateComponent } from "@edit/graphview/nodes/parameters/team";
-import { ObjectTemplateComponent } from "@edit/graphview/nodes/parameters/object";
+import { NumberTemplateComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/numbers";
+import { StringTemplateComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/strings";
+import { BooleanTemplateComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/booleans";
+import { PlayerTemplateComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/player";
+import { AgentTemplateComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/agent";
+import { TeamTemplateComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/team";
+import { ObjectTemplateComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/object";
 
 type TeamNode = WorkspaceNode<"team">;
 type ObjectNode = WorkspaceNode<"object">;

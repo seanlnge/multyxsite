@@ -16,7 +16,6 @@ import { Separator } from "~/app/components/ui/separator";
 import { Badge } from "~/app/components/ui/badge";
 import { getNodeInfo } from "./nodes/nodeInfo";
 import type { WorkspaceNode } from "./reducer/types";
-import { isWorkflowInitiatorNodeType } from "./utils";
 //import ClientDisplayContent from "./tester/clientdisplay";
 
 export function EditFooter(props: { game: Game }) {

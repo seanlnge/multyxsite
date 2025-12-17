@@ -1,5 +1,5 @@
-import type { BasisNodeType, WorkflowNodeType, WorkspaceNode, WorkspaceNodeType } from "./reducer/types";
-import { getNodeBorderColor, getNodeBgColor, getNodeTextColor } from "./nodes/nodeInfo";
+import type { BasisNodeType, WorkflowNode, WorkspaceNode, WorkspaceNodeType } from "./reducer/types";
+export { WorkflowNodeInfo } from "~/server/workspace/nodes/workflow";
 
 export function randomUUID(): string {
     return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
@@ -23,67 +23,9 @@ export function capitalize(str: string) {
     return str.charAt(0).toUpperCase() + str.slice(1);
 }
 
-export function TypeToBorderColor(type: string) {
-    // Handle special cases
-    if(type === "Player[]") return "border-cyan-500";
-    if(type === "Multyx") return "border-purple-500";
-    
-    const nodeType = type.toLowerCase();
-    if (isBasisNodeType(nodeType) || isWorkflowNodeType(nodeType)) {
-        return getNodeBorderColor(nodeType as WorkspaceNodeType);
-    }
-    
-    return "border-m-black dark:border-m-white";
-}
-
-export function TypeToBgColor(type: string) {
-    // Handle special cases
-    if(type === "Player[]") return "bg-cyan-500/50";
-    if(type === "Multyx") return "bg-purple-500/50";
-    
-    // Map to NodeType if possible
-    const nodeType = type.toLowerCase();
-    if (isBasisNodeType(nodeType) || isWorkflowNodeType(nodeType)) {
-        return getNodeBgColor(nodeType as WorkspaceNodeType);
-    }
-    
-    return "bg-m-black dark:bg-m-white";
-}
-
-export function TypeToTextColor(type: string) {
-    // Handle special cases
-    if(type === "Player[]") return "text-cyan-500";
-    if(type === "Multyx") return "text-purple-500";
-    
-    const nodeType = type.toLowerCase();
-    if (isBasisNodeType(nodeType) || isWorkflowNodeType(nodeType)) {
-        return getNodeTextColor(nodeType as WorkspaceNodeType);
-    }
-    
-    return "text-m-black dark:text-m-white";
-}
-
-export function MultyxTypeToColor(type: string, styles: string[]) {
-    const nType = type.charAt(0).toUpperCase() + type.slice(1);
-    const colors: string[] = [];
-    const AddColor = (color: string) => colors.push(color, "hover:" + color);
-    if(styles.includes("bg")) AddColor(TypeToBgColor(nType));
-    if(styles.includes("text")) AddColor(TypeToTextColor(nType));
-    if(styles.includes("border")) AddColor(TypeToBorderColor(nType));
-    return colors.join(" ");
-}
-
 // Helper function to identify node types
 export const isBasisNodeType = (nodeType: string): nodeType is BasisNodeType => {
     return ["team", "object", "player"].includes(nodeType);
-};
-
-export const isWorkflowNodeType = (nodeType: string): nodeType is WorkflowNodeType => {
-    return ["trigger", "loop", "if"].includes(nodeType);
-};
-
-export const isWorkflowInitiatorNodeType = (nodeType: string): boolean => {
-    return nodeType === "trigger";
 };
 
 export const isNodeType = <T extends WorkspaceNodeType>(node: WorkspaceNode, nodeType: T): node is WorkspaceNode<T> => {
@@ -99,4 +41,8 @@ export function GetAllCodes(node: WorkspaceNode): string[] {
         if (node.node.lifecycle.destroy?.uuid) codes.push(node.node.lifecycle.destroy.uuid);
     }
     return codes;
+}
+
+export function isWorkflowNode(node: WorkspaceNode): node is WorkflowNode {
+    return node.nodeType === "workflow";
 }

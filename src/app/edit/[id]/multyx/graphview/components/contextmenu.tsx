@@ -42,11 +42,10 @@ export function ContextMenu({ nodeId, position, onClose }: ContextMenuProps) {
         };
     }, [nodeId, onClose]);
 
-    if (!nodeId || !position) return null;
-
     // In the workflow graph, `nodeId` refers to a WORKFLOW AST node (not a workspace node entry in `state.nodes`).
     // Find the workflow head that contains it, then derive parent/child existence for the menu.
     const workflowLoc = useMemo(() => {
+        if (!nodeId) return null;
         const workflowHeads = Object.values(state.nodes).filter(
             (n): n is WorkspaceNode<"workflow"> => n.nodeType === "workflow",
         );
@@ -56,6 +55,8 @@ export function ContextMenu({ nodeId, position, onClose }: ContextMenuProps) {
         }
         return null;
     }, [state.nodes, nodeId]);
+
+    if (!nodeId || !position) return null;
 
     const astNode = workflowLoc?.loc?.node;
     if (!astNode) return null;
@@ -81,7 +82,6 @@ export function ContextMenu({ nodeId, position, onClose }: ContextMenuProps) {
     };
 
     const handleDelete = () => {
-        
         editor.deleteWorkflowNode(nodeId);
         onClose();
     };
