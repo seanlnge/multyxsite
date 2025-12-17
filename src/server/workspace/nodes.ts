@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { BasisNodeSchemaUnion, BasisNodeTypes } from "./nodes/basis";
-import { WorkflowNodeSchemaUnion, WorkflowNodeTypes } from "./nodes/workflow";
+import { WorkflowNodeSchema } from "./nodes/workflow";
 
 
 // Helper functions for node type classification
@@ -10,14 +10,8 @@ export * from "./nodes/workflow";
 
 export const WorkspaceNodeSchema = z.union([
     BasisNodeSchemaUnion,
-    WorkflowNodeSchemaUnion,
-]).and(z.object({
-    nodeId: z.string(),
-    nodeName: z.string(),
-    createdAt: z.any(),
-    updatedAt: z.any(),
-    workspaceId: z.number(),
-}));
+    WorkflowNodeSchema,
+]);
 
 export const WorkspaceGroupSchema = z.object({
     id: z.string(),
@@ -31,4 +25,4 @@ export const WorkspaceGroupSchema = z.object({
 export type WorkspaceGroup = z.infer<typeof WorkspaceGroupSchema>;
 export type WorkspaceNode<T extends WorkspaceNodeType = WorkspaceNodeType> = Extract<z.infer<typeof WorkspaceNodeSchema>, { nodeType: T }>;
 export type WorkspaceNodeType = z.infer<typeof WorkspaceNodeSchema>["nodeType"];
-export const WorkspaceNodeTypeList = [...BasisNodeTypes, ...WorkflowNodeTypes] as const;
+export const WorkspaceNodeTypeList = [...BasisNodeTypes, "workflow"] as const;

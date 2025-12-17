@@ -2,15 +2,17 @@ import type { BasisNodeType, WorkspaceNode } from "../reducer/types";
 import type { ScopeItem } from "./scope";
 import { isBasisNodeType, isNodeType, variableName } from "../utils";
 import { MultyxTypeToColor } from "../utils";
-import { getPreviousContextBlocks, getInitiatorForNode } from "@edit/graphview/utils";
+
+// NOTE: The legacy "script node" / code-scope wiring was removed in the new workspace schema.
+// This module now provides a minimal scope list for the remaining basis nodes.
 
 export function TeamReferences(node: WorkspaceNode<"team">) {
-    const varb = variableName(node.nodeName, true);
+    const varb = variableName(node.node.name, true);
     const scopeItemList: ScopeItem[] = [{
         name: varb,
         typeString: "Team",
         colorString: MultyxTypeToColor("Team", ["text"]),
-        uuid: node.nodeId
+        uuid: node.id
     }];
 
     return scopeItemList;
@@ -19,10 +21,10 @@ export function TeamReferences(node: WorkspaceNode<"team">) {
 export function PlayerReferences(node: WorkspaceNode<"player">) {
     return [
         {
-            name: variableName(node.nodeName, true),
+            name: variableName(node.node.name, true),
             typeString: "Player",
             colorString: MultyxTypeToColor("Player", ["text"]),
-            uuid: node.nodeId
+            uuid: node.id
         }
     ];
 }
@@ -34,8 +36,10 @@ function ReferenceSplitter(node: WorkspaceNode, playerUuid: string, external = f
 }
 
 export function GenerateScopeItems(codeUuid: string, nodes: Record<string, WorkspaceNode>) {
-    const playerUuid = Object.values(nodes).find(node => node.nodeType === "player")?.nodeId ?? "";
-    
+    void codeUuid;
+
+    const playerUuid = Object.values(nodes).find(node => node.nodeType === "player")?.id ?? "";
+
     // Helper to get all basis nodes
     const getAllBasisNodes = () => {
         return Object.values(nodes).filter(node => {
@@ -44,61 +48,6 @@ export function GenerateScopeItems(codeUuid: string, nodes: Record<string, Works
             return true;
         }) as WorkspaceNode<BasisNodeType>[];
     };
-    
-    // First check if this is a script node
-    const scriptNodeId = Object.keys(nodes).find(nodeId => {
-        const node = nodes[nodeId];
-        if(!node || !isNodeType(node, "script")) return false;
-        return node.node.code?.uuid == codeUuid;
-    });
-    
-    if (scriptNodeId) {
-        const items: ScopeItem[] = [{
-            name: "multyx",
-            typeString: "Multyx",
-            colorString: MultyxTypeToColor("Multyx", ["text"])
-        }];
-        
-        // Automatically add all basis nodes
-        const allBasisNodes = getAllBasisNodes();
-        const addedNodeIds = new Set<string>();
-        
-        allBasisNodes.forEach(basisNode => {
-            if (!addedNodeIds.has(basisNode.nodeId)) {
-                const nodeItems = ReferenceSplitter(basisNode, playerUuid, true);
-                nodeItems.forEach(item => {
-                    items.push(item);
-                    const uuid = (item as ScopeItem).uuid;
-                    if (uuid !== undefined) addedNodeIds.add(uuid);
-                });
-            }
-        });
-        
-        // Add context blocks from previous workflow nodes
-        const initiatorId = getInitiatorForNode(scriptNodeId, nodes);
-        if (initiatorId) {
-            const contextBlocks = getPreviousContextBlocks(scriptNodeId, nodes, initiatorId);
-            for (const context of contextBlocks) {
-                items.push({
-                    name: context.name,
-                    typeString: context.type,
-                    colorString: MultyxTypeToColor("Context", ["text"])
-                });
-            }
-        }
-        
-        return items;
-    }
-    
-    // Otherwise, check for function or state nodes
-    const nodeId = Object.keys(nodes).find(nodeId => {
-        const node = nodes[nodeId];
-        if(!node || !isNodeType(node, "script")) return false;
-        return node.node.code?.uuid == codeUuid;
-    }) ?? "";
-    const node = nodes[nodeId] as WorkspaceNode<"script">;
-
-    if(!node || !isBasisNodeType(node.nodeType)) return [];
 
     const items: ScopeItem[] = [{
         name: "multyx",
@@ -106,15 +55,12 @@ export function GenerateScopeItems(codeUuid: string, nodes: Record<string, Works
         colorString: MultyxTypeToColor("Multyx", ["text"])
     }];
 
-    // Add referenced nodes provided by the node type (internal scope)
-    items.push(...ReferenceSplitter(node, playerUuid, false));
-
-    // Automatically add all other basis nodes (external scope)
+    // Automatically add all basis nodes
     const allBasisNodes = getAllBasisNodes();
-    const addedNodeIds = new Set<string>([nodeId]); // Don't re-add the current node
+    const addedNodeIds = new Set<string>();
     
     allBasisNodes.forEach(basisNode => {
-        if (!addedNodeIds.has(basisNode.nodeId)) {
+        if (!addedNodeIds.has(basisNode.id)) {
             const nodeItems = ReferenceSplitter(basisNode, playerUuid, true);
             nodeItems.forEach(item => {
                 items.push(item);

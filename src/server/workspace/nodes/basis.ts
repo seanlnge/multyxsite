@@ -12,6 +12,7 @@ import { ValueSchema, ValueType } from "./value";
  */
 
 export const PlayerSchema = z.object({
+    name: z.string().default("Player"),
     schema: z.record(z.object({
         type: z.enum(ValueType),
         id: z.string().nullish(),
@@ -19,6 +20,7 @@ export const PlayerSchema = z.object({
 });
 
 export const TeamSchema = z.object({
+    name: z.string().default("Team"),
     schema: z.record(z.object({
         type: z.enum(ValueType),
         id: z.string().nullish(),
@@ -69,9 +71,9 @@ export type Object = z.infer<typeof ObjectSchema>;
 export type Player = z.infer<typeof PlayerSchema>;
 
 export const BasisNodeSchemaUnion = z.discriminatedUnion("nodeType", [
-    z.object({ nodeType: z.literal("team"), node: TeamSchema }),
-    z.object({ nodeType: z.literal("object"), node: ObjectSchema }),
-    z.object({ nodeType: z.literal("player"), node: PlayerSchema }),
+    z.object({ nodeType: z.literal("team"), node: TeamSchema, id: z.string() }),
+    z.object({ nodeType: z.literal("object"), node: ObjectSchema, id: z.string() }),
+    z.object({ nodeType: z.literal("player"), node: PlayerSchema, id: z.string() }),
 ]);
 
 export const BasisNodeTypes = ["team", "object", "player"] as const;

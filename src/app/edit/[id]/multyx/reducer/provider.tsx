@@ -2,11 +2,9 @@
 
 import { createContext, useContext } from "react";
 import type { ReactNode } from "react";
-import type { EditorState, EditorStateAPI, WorkspaceCode, WorkspaceNode, Tab } from "./types";
-import { useEditorState } from "./useeditor";
-import { isNodeType, randomUUID } from "../utils";
-import type { Workspace as WorkspaceModel } from "~/server/db/schema";
-import type { WorkspaceGroup } from "~/server/workspace/nodes";
+import type { EditorState, Group, WorkspaceNode } from "./types";
+import { useEditorState, type EditorStateAPI } from "./useeditor";
+import type { Workspace } from "~/server/db/schema";
 
 // Context for the editor state
 type EditorContextType = {
@@ -16,59 +14,25 @@ type EditorContextType = {
 
 const EditorContext = createContext<EditorContextType | undefined>(undefined);
 
-// Default workflow group ID
-const DEFAULT_WORKFLOW_GROUP_ID = "default-workflow";
-
 // Provider component
 export function ClientEditorProvider({ 
     children, 
     workspace, 
-    codes 
 }: { 
     children: ReactNode;
-    workspace: { nodes: WorkspaceNode[]; gameId: number; template: WorkspaceModel["template"]; workflowGroups?: WorkspaceGroup[] };
-    codes: Record<string, string>;
+    workspace: Workspace;
 }) {
-    // Turn list of nodes into { [nodeId]: WorkspaceNode }
-    const parsedNodes = workspace.nodes?.reduce((acc: Record<string, WorkspaceNode>, node: WorkspaceNode) => {
-        acc[node.nodeId] = node;
-        return acc;
-    }, {} as Record<string, WorkspaceNode>) ?? {};
-
-    // Parse codes for script nodes
-    const parsedCodes = Object.values(parsedNodes).reduce((acc: Record<string, WorkspaceCode>, node) => {
-        if (!node) return acc;
-        
-        // Handle script nodes
-        if (isNodeType(node, "script")) {
-            const codeUuid = node.node.code.uuid;
-            const url = codes[codeUuid];
-            if (url) {
-                acc[codeUuid] = {
-                    code: null,
-                    initialCode: null,
-                    url: url,
-                    uuid: codeUuid,
-                    fromNode: node.nodeId,
-                    language: "ts",
-                    persistent: false,
-                    codeName: node.nodeName,
-                    references: node.node.code.references ?? [],
-                    async: node.node.code.async ?? false
-                };
-            }
-        }
-        
-        return acc;
-    }, {} as Record<string, WorkspaceCode>);
+    const parsedNodes = Object.fromEntries(
+        workspace.nodes?.map((row) => [row.nodeId, row.node]) ?? []
+    ) as Record<string, WorkspaceNode>;
 
     // Build tabs from workflow groups
-    const tabs: Record<string, Tab> = {};
+    const groups: Record<string, Group> = {};
 
-    const workflowGroups = workspace.workflowGroups ?? [];
+    const workflowGroups = workspace.groups ?? [];
     if (workflowGroups.length > 0) {
         workflowGroups.forEach(group => {
-            tabs[group.id] = {
+            groups[group.id] = {
                 id: group.id,
                 label: group.label,
                 type: "group",
@@ -76,37 +40,9 @@ export function ClientEditorProvider({
                 headPositions: group.headPositions ?? {},
             };
         });
-    } else {
-        // Check if there are any triggers to create groups for
-        const triggers = Object.values(parsedNodes).filter(node => isNodeType(node, "trigger"));
-        
-        if (triggers.length > 0) {
-            // Create one group per trigger (backward compatibility)
-            triggers.forEach(node => {
-                tabs[node.nodeId] = {
-                    id: node.nodeId,
-                    label: node.nodeName,
-                    type: "group",
-                    headIds: [node.nodeId],
-                    headPositions: { [node.nodeId]: { x: 0, y: 0 } },
-                };
-            });
-        } else {
-            // Create a default empty workflow group
-            tabs[DEFAULT_WORKFLOW_GROUP_ID] = {
-                id: DEFAULT_WORKFLOW_GROUP_ID,
-                label: "Main Workflow",
-                type: "group",
-                headIds: [],
-                headPositions: {},
-            };
-        }
     }
-
-    // Determine initial active tab - use first workflow group
-    const firstTabId = Object.keys(tabs)[0] ?? DEFAULT_WORKFLOW_GROUP_ID;
-
-    const { state, editor } = useEditorState(parsedNodes, parsedCodes, workspace.gameId, workspace.template, tabs, firstTabId);
+    
+    const { state, editor } = useEditorState(parsedNodes, workspace.gameId, workspace.template, groups);
 
     if (!workspace.nodes) return <>{children}</>;
 

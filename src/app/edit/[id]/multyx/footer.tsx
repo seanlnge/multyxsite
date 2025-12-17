@@ -502,7 +502,7 @@ export function EditFooter(props: { game: Game }) {
                             e.stopPropagation();
                             void handleSave();
                         }}
-                        disabled={!editor.hasUnsavedChanges() || state.saving}
+                        disabled={!state.changeTracker.hasUnsavedChanges || state.saving}
                         className="h-8 w-8 p-0"
                         title="Save changes"
                     >
@@ -516,7 +516,7 @@ export function EditFooter(props: { game: Game }) {
                                 variant="ghost" 
                                 size="sm"
                                 onClick={(e) => e.stopPropagation()}
-                                disabled={!editor.hasUnsavedChanges()}
+                                disabled={!state.changeTracker.hasUnsavedChanges}
                                 className="h-8 w-8 p-0"
                                 title="Reset changes"
                             >

@@ -51,8 +51,8 @@ function buildCategories(teams: TeamNode[], objects: ObjectNode[]): ControlCateg
             label: "Objects",
             icon: Shapes,
             subcategories: objects.map((obj) => ({
-                id: obj.nodeId,
-                label: obj.nodeName || "Object",
+                id: obj.id,
+                label: obj.node.name,
                 color: "bg-amber-500",
             })),
         },

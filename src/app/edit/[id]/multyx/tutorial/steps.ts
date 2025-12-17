@@ -115,7 +115,7 @@ export const tutorialSteps: TutorialStep[] = [
             showButtons: ["previous"],
         },
         expectedAction: {
-            type: "createWorkflowInitiator",
+            type: "createWorkflowNode",
             payload: {
                 nodeType: "trigger",
             },

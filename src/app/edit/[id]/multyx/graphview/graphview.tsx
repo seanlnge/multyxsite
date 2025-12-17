@@ -28,13 +28,13 @@ export default function GraphView() {
             <div className="w-full h-full flex flex-col">
                 {/* Tab Navigation */}
                 <GraphTabs 
-                    activeTab={state.activeTab}
-                    onTabChange={editor.setActiveTab}
+                    activeGroup={state.activeGroup}
+                    onGroupChange={editor.setActiveGroup}
                 />
                 
                 {/* Graph View */}
                 <div className="flex-1 relative overflow-hidden">
-                    <WorkflowNodeflow groupId={state.activeTab} />
+                    <WorkflowNodeflow groupId={state.activeGroup} />
                 </div>
             </div>
         </ReactFlowProvider>

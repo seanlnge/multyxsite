@@ -11,7 +11,7 @@ import {
     MoreHorizontal,
     Users,
 } from "lucide-react";
-import type { WorkflowNodeType, WorkspaceNodeType, NodeTabType } from "../reducer/types";
+import type { WorkflowNodeType, WorkspaceNodeType, NodeTabType, WorkflowTypeParameterMapType } from "../reducer/types";
 
 export interface NodeInfo {
     label: string;
@@ -103,10 +103,11 @@ export const NODE_INFO: Record<WorkspaceNodeType, NodeInfo> = {
     },
 
     /* Workflow Nodes */
-    trigger: {
-        label: "Trigger",
-        shortDescription: "Start workflow when conditions met",
-        longDescription: "A trigger node starts a workflow when certain conditions are met",
+
+    workflow: {
+        label: "Workflow",
+        shortDescription: "Workflow AST head",
+        longDescription: "A workflow node stores the head of workflow.",
         icon: ListEnd,
         nodeTab: "events",
         borderColor: "border-fuchsia-500",
@@ -115,142 +116,77 @@ export const NODE_INFO: Record<WorkspaceNodeType, NodeInfo> = {
         hexColor: "#d946ef",
         iconColor: "text-fuchsia-200"
     },
-    loop: {
-        label: "Loop",
-        shortDescription: "Repeat workflow a set number of times",
-        longDescription: "A loop node iterates a specified number of times and executes a body for each iteration",
-        icon: Repeat,
-        nodeTab: "loops",
-        borderColor: "border-red-500",
-        bgColor: "bg-red-500",
-        textColor: "text-red-500",
-        hexColor: "#ef4444",
-        iconColor: "text-red-200"
+};
+
+
+export type WorkflowInfo<T extends WorkflowNodeType = WorkflowNodeType> = {
+    label: string;
+
+    parameters: WorkflowTypeParameterMapType[T];
+    /**
+     * The string that is visible in the node.
+     * List to be joined into <span> or <ValueComponent> tags.
+     * Number represents nth parameter
+     * E.g. ["When", 0, "is true"] displays "When <ValueComponent parameter={node.parameters[0]}> is true"
+     */
+    visibleString: (string | number)[];
+    shortDescription: string;
+    longDescription: string;
+    icon: typeof Box;
+    nodeTab: NodeTabType;
+    borderColor: string; // Tailwind class
+    bgColor: string; // Tailwind class
+    textColor: string; // Tailwind class
+};
+
+/**
+ * Workflow AST node info (keyed by `WorkflowNode.type`).
+ *
+ * Note: Workflow steps are not workspace nodes (their `nodeType` is always `"workflow"` at the workspace level).
+ * This map lets the UI distinguish between workflow step types like `"trigger" | "if" | "loop"`.
+ */
+export const WORKFLOW_TYPE_INFO: { [K in WorkflowNodeType]: WorkflowInfo<K> } = {
+    trigger: {
+        label: "Trigger",
+        parameters: ["boolean"],
+        visibleString: ["When", 0, "is true"],
+        shortDescription: "Starts a workflow",
+        longDescription: "A trigger starts executing the workflow AST when its condition evaluates true.",
+        icon: Sparkles,
+        nodeTab: "events",
+        borderColor: "border-fuchsia-500",
+        bgColor: "bg-fuchsia-500",
+        textColor: "text-fuchsia-500",
     },
     if: {
         label: "If",
-        shortDescription: "Branch on a truthy expression",
-        longDescription: "An if node conditionally executes a branch based on whether an expression is truthy",
+        parameters: ["boolean"],
+        visibleString: ["If", 0],
+        shortDescription: "Conditional branch",
+        longDescription: "Executes its body when the condition is true, then continues with the next step in its parent list.",
         icon: DiamondMinus,
         nodeTab: "control",
-        borderColor: "border-purple-500",
-        bgColor: "bg-purple-500",
-        textColor: "text-purple-500",
-        hexColor: "#a855f7",
-        iconColor: "text-purple-200"
+        borderColor: "border-sky-500",
+        bgColor: "bg-sky-500",
+        textColor: "text-sky-500",
     },
-    script: {
-        label: "Script",
-        shortDescription: "Inline script code",
-        longDescription: "A script node executes inline JavaScript/TypeScript code",
-        icon: Braces,
-        nodeTab: "other",
-        borderColor: "border-rose-400",
-        bgColor: "bg-rose-400",
-        textColor: "text-rose-400",
-        hexColor: "#fb7185",
-        iconColor: "text-rose-200"
-    },
-    action: {
-        label: "Action",
-        shortDescription: "Perform an action",
-        longDescription: "An action node performs an action on a basis node (e.g., add client to team)",
-        icon: Box,
-        nodeTab: "other",
+    loop: {
+        label: "Loop",
+        parameters: ["number"],
+        visibleString: ["Loop", 0, "times"],
+        shortDescription: "Repeats work",
+        longDescription: "Repeats its body a number of times, then continues with the next step in its parent list.",
+        icon: Repeat2,
+        nodeTab: "loops",
         borderColor: "border-emerald-500",
         bgColor: "bg-emerald-500",
         textColor: "text-emerald-500",
-        hexColor: "#10b981",
-        iconColor: "text-emerald-200"
     },
 };
 
-export const ACTION_LABELS: Record<string, string> = {
-    addClient: "Add Client",
-    removeClient: "Remove Client",
-    addPublic: "Add Public",
-    removePublic: "Remove Public",
-    getClient: "Get Client",
-    send: "Send",
-    create: "Create",
-    destroy: "Destroy",
-};
-
-export const ACTIONS_BY_TYPE: Partial<Record<WorkspaceNodeType, string[]>> = {
-    team: ["addClient", "removeClient", "addPublic", "removePublic", "getClient"],
-    player: ["send"],
-    object: ["create", "destroy"],
-};
-
-export interface ActionParameterInfo {
-    parameters: {
-        name: string;
-        type: string;
-        description: string;
-    }[];
-    context?: {
-        type: string;
-        description: string;
-    };
-    description: string;
+export function getWorkflowTypeInfo(type: WorkflowNodeType) {
+    return WORKFLOW_TYPE_INFO[type];
 }
-
-export const ACTION_PARAMETERS: Record<string, ActionParameterInfo> = {
-    addClient: {
-        parameters: [
-            { name: "client", type: "Client", description: "The client to add to the team" }
-        ],
-        description: "Add a client to the team"
-    },
-    removeClient: {
-        parameters: [
-            { name: "client", type: "Client", description: "The client to remove from the team" }
-        ],
-        description: "Remove a client from the team"
-    },
-    getClient: {
-        parameters: [
-            { name: "clientId", type: "string", description: "The ID of the client to retrieve" }
-        ],
-        context: {
-            type: "Client",
-            description: "The retrieved client object"
-        },
-        description: "Get a client from the team by ID"
-    },
-    addPublic: {
-        parameters: [
-            { name: "item", type: "MultyxItem", description: "The item to make public" }
-        ],
-        description: "Make a client item public to other team members"
-    },
-    removePublic: {
-        parameters: [
-            { name: "item", type: "MultyxItem", description: "The item to make private" }
-        ],
-        description: "Make a client item private"
-    },
-    send: {
-        parameters: [
-            { name: "value", type: "any", description: "The data to send to the client" }
-        ],
-        description: "Send data to the client"
-    },
-    create: {
-        parameters: [],
-        context: {
-            type: "Object",
-            description: "The newly created object instance"
-        },
-        description: "Create a new instance of this object"
-    },
-    destroy: {
-        parameters: [
-            { name: "objectId", type: "string", description: "The ID of the object to destroy" }
-        ],
-        description: "Destroy an instance of this object"
-    }
-};
 
 // Helper functions to get node info
 export function getNodeInfo(nodeType: WorkspaceNodeType): NodeInfo {
@@ -283,8 +219,6 @@ export function getNodeHexColor(nodeType: WorkspaceNodeType): string {
 export const WORKFLOW_NODE_TYPES_FOR_CREATE: WorkflowNodeType[] = [
     "loop",
     "if",
-    "script",
-    "action"
 ];
 
 // Get all basis node types for create menu (only ones that have actions or special handling)

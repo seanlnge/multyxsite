@@ -2,17 +2,16 @@
 
 import { useCallback, useMemo, useState, type DragEvent } from 'react';
 import type { EdgeProps } from '@xyflow/react';
-import { BaseEdge, getStraightPath, EdgeLabelRenderer } from '@xyflow/react';
+import { BaseEdge, EdgeLabelRenderer } from '@xyflow/react';
 import { Plus } from 'lucide-react';
 import { useEditor } from '../reducer/provider';
-import type { WorkflowNodeConfig, WorkflowNodeType } from '../reducer/types';
+import type { WorkflowNodeType } from '../reducer/types';
 import { WORKFLOW_TEMPLATE_DRAG_TYPE } from '../constants/dragTypes';
 
 interface CustomEdgeData {
     openCreateMenu?: (sourceNodeId: string, targetNodeId?: string) => void;
     sourceNodeId?: string;
     targetNodeId?: string;
-    order?: number;
 }
 
 export function CustomEdge({
@@ -21,8 +20,6 @@ export function CustomEdge({
     sourceY,
     targetX,
     targetY,
-    sourcePosition,
-    targetPosition,
     sourceHandleId,
     targetHandleId,
     style = {},
@@ -32,17 +29,19 @@ export function CustomEdge({
     const [hovered, setHovered] = useState(false);
     const { state, editor } = useEditor();
     
-    const [edgePath, labelX, labelY] = getStraightPath({
-        sourceX,
-        sourceY,
-        targetX,
-        targetY,
-    });
+    // Orthogonal edge: down to child's center Y, then right into child's left side.
+    const edgePath = useMemo(
+        () => `M ${sourceX} ${sourceY} L ${sourceX} ${targetY} L ${targetX} ${targetY}`,
+        [sourceX, sourceY, targetX, targetY]
+    );
+    const labelX = (sourceX + targetX) / 2;
+    const labelY = targetY;
     
     const edgeData = data as CustomEdgeData;
-    const { openCreateMenu, sourceNodeId, targetNodeId, order } = edgeData || {};
+    const { openCreateMenu, sourceNodeId, targetNodeId } = edgeData || {};
     
-    const isBodyEdge = sourceHandleId === "body" || targetHandleId === "body";
+    void sourceHandleId;
+    void targetHandleId;
 
     const handlePlusClick = useCallback((e: React.MouseEvent) => {
         e.stopPropagation();
@@ -66,22 +65,19 @@ export function CustomEdge({
             event.preventDefault();
 
             try {
-                const payload = JSON.parse(raw) as { nodeType: WorkflowNodeType; config?: WorkflowNodeConfig; nodeName?: string };
+                const payload = JSON.parse(raw) as { nodeType: WorkflowNodeType };
                 if (!payload?.nodeType) return;
 
                 editor.createWorkflowNode(
                     payload.nodeType,
-                    undefined,
-                    state.activeTab,
-                    { sourceId: sourceNodeId, targetId: targetNodeId },
-                    payload.config,
-                    payload.nodeName
+                    sourceNodeId,
+                    targetNodeId
                 );
             } catch {
                 // ignore malformed drops
             }
         },
-        [editor, sourceNodeId, state.activeTab, targetNodeId]
+        [editor, sourceNodeId, state.activeGroup, targetNodeId]
     );
 
     return (
@@ -119,11 +115,6 @@ export function CustomEdge({
                     onDragOver={allowDrop}
                     onDrop={handleDrop}
                 >
-                    {order !== undefined && (
-                        <div className="bg-purple-500 text-white px-2 py-1 rounded-full text-xs font-semibold shadow-lg flex items-center justify-center">
-                            {order}
-                        </div>
-                    )}
                     {hovered && (
                         <button
                             onClick={handlePlusClick}

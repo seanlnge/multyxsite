@@ -9,7 +9,8 @@ import { TeamValueComponent } from "./team";
 import { ObjectValueComponent } from "./object";
 import { ValueOwnerProvider } from "./valueowner";
 
-export function ValueComponent({ value, inUse, ownerNodeId }: { value: Value, inUse?: boolean; ownerNodeId?: string }) {
+export function ValueComponent({ value, inUse, ownerNodeId }: { value?: Value, inUse?: boolean; ownerNodeId?: string }) {
+    if(!value) return null;
     return (
         <ValueOwnerProvider ownerNodeId={ownerNodeId}>
             {value.type == "string" ? <StringValueComponent value={value as Value<"string">} inUse={inUse} /> : null}

@@ -11,7 +11,7 @@ type Props = {
 };
 
 export default function ObjectsTab({ objects, activeSubcategoryId }: Props) {
-    const selected = objects.find((o) => o.nodeId === activeSubcategoryId);
+    const selected = objects.find((o) => o.id === activeSubcategoryId);
 
     return (
         <div className="h-full flex flex-col">
@@ -30,17 +30,17 @@ export default function ObjectsTab({ objects, activeSubcategoryId }: Props) {
                     ) : selected ? (
                         <div className="rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-3 shadow-xs space-y-2">
                             <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                                {selected.nodeName}
+                                {selected.node.name}
                             </div>
-                            <div className="text-xs text-slate-500 dark:text-slate-400">Node ID: {selected.nodeId}</div>
+                            <div className="text-xs text-slate-500 dark:text-slate-400">Node ID: {selected.id}</div>
                             <div className="text-xs text-slate-600 dark:text-slate-300">
-                                Fields: {(selected.node as any).fields?.length ?? 0}
-                            </div>
-                            <div className="text-xs text-slate-600 dark:text-slate-300">
-                                Methods: {Object.keys((selected.node as any).methods ?? {}).length}
+                                Fields: {selected.node.fields?.length ?? 0}
                             </div>
                             <div className="text-xs text-slate-600 dark:text-slate-300">
-                                Display: {(selected.node as any).display?.type ?? "shape"}
+                                Methods: {Object.keys(selected.node.methods ?? {}).length}
+                            </div>
+                            <div className="text-xs text-slate-600 dark:text-slate-300">
+                                Display: {selected.node.display?.type ?? "shape"}
                             </div>
                         </div>
                     ) : (

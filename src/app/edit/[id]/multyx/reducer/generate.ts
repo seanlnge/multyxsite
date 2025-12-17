@@ -1,35 +1,14 @@
 import { randomUUID, variableName } from "../utils";
-import type { BasisNodeType, WorkflowNodeType, WorkspaceCode, WorkspaceNode, Value } from "./types";
+import { WorkflowParameterMap, type BasisNodeType, type WorkflowNode, type WorkflowNodeType, type WorkspaceNode, type Value } from "./types";
 
-const GenerateCode = (code: string, fromNode: string, uuid: string, codeName: string, language: "ts" | "js" | "html" | "css" = "ts") => ({
-    code,
-    initialCode: code,
-    url: "",
-    uuid,
-    fromNode,
-    persistent: false,
-    codeName,
-    references: [],
-    language,
-    async: false
-});
-
-const defaultValueParam = (): Value => ({
-    nodeType: "value",
-    type: "number",
-    isLiteral: true,
-    value: 0
-});
-
-const makeCodeRef = (fromNode: string, codeName: string, language: "ts" | "js" | "html" | "css" = "ts") => {
+// Note: code file management has been removed from the reducer for now.
+// We still generate code *references* (uuids) where the node schema requires them.
+const makeCodeRef = (language: "ts" | "js" | "html" | "css" = "ts") => {
     const uuid = randomUUID();
-    return {
-        ref: { uuid, references: [], language, async: false },
-        code: GenerateCode(`// ${codeName}\n`, fromNode, uuid, codeName, language),
-    };
+    return { uuid, references: [], language, async: false };
 };
 
-export function createBasisNode(nodeType: BasisNodeType, nodeName: string, workspaceId: number, nodeId?: string): { node: WorkspaceNode<BasisNodeType> | undefined, codes: WorkspaceCode[] } {
+export function createBasisNode(nodeType: BasisNodeType, nodeName: string, workspaceId: number, nodeId?: string): { node: WorkspaceNode<BasisNodeType> | undefined } {
     const actualNodeId = nodeId ?? randomUUID();
 
     switch(nodeType) {
@@ -37,152 +16,84 @@ export function createBasisNode(nodeType: BasisNodeType, nodeName: string, works
             const interfaceName = variableName(nodeName, true);
             return {
                 node: {
-                    nodeId: actualNodeId,
+                    id: actualNodeId,
                     nodeType: "team" as const,
-                    nodeName,
-                    workspaceId,
                     node: {
+                        name: nodeName,
                         schema: {}
-                    }
+                    },
                 },
-                codes: []
             };
         }
         case "object": {
-            const createCode = makeCodeRef(actualNodeId, `${nodeName}.create`);
-            const updateCode = makeCodeRef(actualNodeId, `${nodeName}.update`);
-            const destroyCode = makeCodeRef(actualNodeId, `${nodeName}.destroy`);
+            const createCode = makeCodeRef("ts");
+            const updateCode = makeCodeRef("ts");
+            const destroyCode = makeCodeRef("ts");
             return {
                 node: {
-                    nodeId: actualNodeId,
+                    id: actualNodeId,
                     nodeType: "object" as const,
-                    nodeName,
-                    workspaceId,
                     node: {
                         name: nodeName,
                         fields: [],
                         display: { type: "shape", shape: "square", color: "#888888" },
                         lifecycle: {
-                            create: createCode.ref,
-                            update: updateCode.ref,
-                            destroy: destroyCode.ref,
+                            create: createCode,
+                            update: updateCode,
+                            destroy: destroyCode,
                         },
                         methods: {},
-                    }
+                    },
                 },
-                codes: [createCode.code, updateCode.code, destroyCode.code],
             };
         }
         default:
-            return { node: undefined, codes: [] };
+            return { node: undefined };
     }
 }
 
-export function createWorkflowNode<T extends WorkflowNodeType>(nodeType: T, workspaceId: number, then?: string, nodeName?: string, config?: Partial<WorkspaceNode<T>["node"]>, nodeIdParam?: string): WorkspaceNode<T> | undefined {
-    const nodeId = nodeIdParam ?? randomUUID();
+// Used for random string literals when creating workflow parameters.
+// (You can move/replace this later when you rebuild code + proper literals.)
+export const slightlyFunnyShortStringsList = [
+    "hello world!",
+    "welcome to multyx.io",
+    "wgat it is",
+    "OK",
+    "this is a string",
+    "did you know?"
+] as const;
 
-    switch(nodeType) {
-        case "trigger": {
-            return {
-                nodeId,
-                nodeType,
-                nodeName: nodeName ?? "Trigger",
-                workspaceId,
-                node: {
-                    condition: (config as any)?.condition ?? defaultValueParam(),
-                    then,
-                }
-            } as WorkspaceNode<T>;
-        }
-        case "loop": {
-            return {
-                nodeId,
-                nodeType,
-                nodeName: nodeName ?? "Loop",
-                workspaceId,
-                node: {
-                    iterateCount: (config as any)?.iterateCount ?? defaultValueParam(),
-                    body: (config as any)?.body,
-                    then,
-                }
-            } as WorkspaceNode<T>;
-        }
-        case "if": {
-            return {
-                nodeId,
-                nodeType,
-                nodeName: nodeName ?? "If",
-                workspaceId,
-                node: {
-                    expression: (config as any)?.expression ?? defaultValueParam(),
-                    body: (config as any)?.body,
-                    then,
-                }
-            } as WorkspaceNode<T>;
-        }
-        case "script": {
-            const { ref } = makeCodeRef(nodeId, nodeName ?? "Script", "ts");
-            return {
-                nodeId,
-                nodeType,
-                nodeName: nodeName ?? "Script",
-                workspaceId,
-                node: {
-                    code: ref,
-                    then,
-                }
-            } as WorkspaceNode<T>;
-        }
-        case "action": {
-            const actionConfig = (config as any)?.action as { basisType: "team" | "object" | "player"; basisNode: string; actionType: string; arguments: Value[] } | undefined;
-            return {
-                nodeId,
-                nodeType,
-                nodeName: nodeName ?? "Action",
-                workspaceId,
-                node: {
-                    action: actionConfig ?? {
-                        basisType: "team",
-                        basisNode: "",
-                        actionType: "",
-                        arguments: [],
-                    },
-                    then,
-                }
-            } as WorkspaceNode<T>;
-        }
-        default:
-            return undefined;
+const randomLiteralForValueType = (type: Value["type"]): Value => {
+    if (type === "number") {
+        return { nodeType: "value", isLiteral: true, type, value: Math.floor(Math.random() * 10 + 1) };
     }
-}
+    if (type === "boolean") {
+        return { nodeType: "value", isLiteral: true, type, value: Math.random() > 0.5 ? true : false };
+    }
+    if (type === "string") {
+        return {
+            nodeType: "value",
+            isLiteral: true,
+            type,
+            value: slightlyFunnyShortStringsList[Math.floor(Math.random() * slightlyFunnyShortStringsList.length)] ?? "",
+        };
+    }
+    // For team/object/player/agent (or anything else), literal values are strings in the schema.
+    return { nodeType: "value", isLiteral: true, type, value: "" };
+};
 
-export function createActionNode(
-    basisType: "team" | "object" | "player",
-    basisNodeId: string,
-    basisNodeName: string,
-    actionType: string,
-    workspaceId: number,
-    nodeName?: string,
-    config?: Partial<WorkspaceNode<"action">["node"]>,
-    then?: string
-): { node: WorkspaceNode<"action"> | undefined, codes: WorkspaceCode[] } {
-    const nodeId = randomUUID();
+const defaultWorkflowParams = (nodeType: WorkflowNodeType): Value[] => {
+    const paramTypes = WorkflowParameterMap[nodeType] ?? [];
+    return paramTypes.map((t) => randomLiteralForValueType(t));
+};
+
+export function createWorkflowAstNode(nodeType: WorkflowNodeType, config?: { parameters?: Value[] }, nodeIdParam?: string): WorkflowNode {
+    const id = nodeIdParam ?? randomUUID();
     return {
-        node: {
-            nodeId,
-            nodeType: "action" as const,
-            nodeName: nodeName ?? `${basisNodeName}.${actionType}`,
-            workspaceId,
-            node: {
-                action: {
-                    basisType,
-                    basisNode: basisNodeId,
-                    actionType,
-                    arguments: config?.action?.arguments ?? [],
-                },
-                then,
-            }
-        },
-        codes: []
+        id,
+        nodeType: "workflow",
+        type: nodeType,
+        parameters: config?.parameters ?? defaultWorkflowParams(nodeType),
+        body: [],
     };
 }

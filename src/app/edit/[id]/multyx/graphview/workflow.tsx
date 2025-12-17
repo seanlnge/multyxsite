@@ -3,18 +3,21 @@ import { CustomControls } from './controls';
 import { useEditor } from '@edit/reducer/provider';
 import { useCallback, useEffect, useState } from 'react';
 import { getVerticalWorkflowLayout } from './graphlayout';
-import { nodeTypes } from './nodes/workflow/nodes';
 import { extractWorkflowEdges } from './edges';
 import { CustomEdge } from './customedge';
 import { TooltipProvider } from "~/app/components/ui/tooltip";
 import { ContextMenu } from './contextmenu';
-import { isNodeType } from '@edit/utils';
 import { useDarkMode } from '~/app/components/hooks/use-darkmode';
-import type { WorkspaceNode } from '@edit/reducer/types';
+import type { WorkspaceNode, WorkflowNode } from '@edit/reducer/types';
+import WorkflowNodeComponent from './node';
 //import { useTutorialContext } from '@edit/tutorial/provider';
 
 const edgeTypes = {
     custom: CustomEdge,
+};
+
+const nodeTypes = {
+    workflow: WorkflowNodeComponent,
 };
 
 interface WorkflowNodeflowProps {
@@ -37,29 +40,26 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
         visible: boolean;
         sourceNodeId: string | null;
         targetNodeId: string | null;
-        targetField: "then" | "body";
     }>({
         visible: false,
         sourceNodeId: null,
         targetNodeId: null,
-        targetField: "then",
     });
     
-    const openCreateMenu = (sourceNodeId: string, targetNodeId?: string, targetField: "then" | "body" = "then") => {
+    const openCreateMenu = (sourceNodeId: string, targetNodeId?: string) => {
         setCreateMenuState({ 
             visible: true,
             sourceNodeId: sourceNodeId,
             targetNodeId: targetNodeId ?? null,
-            targetField,
         });
     };
     
     const closeCreateMenu = () => {
-        setCreateMenuState({ visible: false, sourceNodeId: null, targetNodeId: null, targetField: "then" });
+        setCreateMenuState({ visible: false, sourceNodeId: null, targetNodeId: null });
     };
     
     //onMovePrevious("create-menu-node", () => {
-    //    setCreateMenuState({ visible: false, sourceNodeId: null, targetNodeId: null, targetField: "then" });
+    //    setCreateMenuState({ visible: false, sourceNodeId: null, targetNodeId: null });
     //});
 
     //addTutorialEnforcement("create-menu-node", () => {
@@ -110,9 +110,11 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
     }, []);
     
     // Resolve workflow group tab and heads
-    const tab = state.tabs[groupId];
-    const headNodes = tab?.type === "group"
-        ? tab.headIds.map(id => state.nodes[id]).filter((n): n is WorkspaceNode<"trigger"> => Boolean(n))
+    const group = state.groups[groupId];
+    const headNodes = group?.type === "group"
+        ? group.headIds
+            .map(id => state.nodes[id])
+            .filter((n): n is WorkspaceNode<"workflow"> => Boolean(n && n.nodeType === "workflow"))
         : [];
     
     // Set camera position when component mounts or camera changes 
@@ -132,7 +134,7 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
         }, 0);
         
         return () => clearTimeout(timer);
-    }, [fitView, state.activeTab]);
+    }, [fitView, state.activeGroup]);
     
     // Reload viewport when nodes/edges are added or removed
     useEffect(() => {
@@ -141,9 +143,9 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
         }, 100);
         
         return () => clearTimeout(timer);
-    }, [state.nodes, state.codes, fitView]);
+    }, [state.nodes, fitView]);
     
-    if (!tab || tab.type !== "group") {
+    if (!group || group.type !== "group") {
         return <div className="flex items-center justify-center h-full text-gray-500">Workflow group not found</div>;
     }
     if (headNodes.length === 0) {
@@ -154,7 +156,7 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
                     <p className="text-sm">Create a trigger to start building your workflow</p>
                 </div>
                 <button
-                    onClick={() => editor.createWorkflowInitiator("trigger", "New Trigger", groupId)}
+                    onClick={() => editor.createWorkflowNode("trigger", undefined, undefined, undefined)}
                     className="px-4 py-2 bg-fuchsia-500 hover:bg-fuchsia-600 text-white rounded-lg font-medium transition-colors"
                 >
                     + Create Trigger
@@ -163,58 +165,56 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
         );
     }
         
-    // Traverse workflow nodes by following `then` and `body` links from each head
-    const collectWorkflowNodes = (startNodeId: string | undefined, visited: Set<string>): WorkspaceNode[] => {
-        if (!startNodeId || visited.has(startNodeId)) return [];
-        const node = state.nodes[startNodeId];
-        if (!node) return [];
-        visited.add(startNodeId);
-        
-        const result: WorkspaceNode[] = [node];
-        
-        // Follow `then` link
-        if ("then" in node.node && typeof node.node.then === "string") {
-            result.push(...collectWorkflowNodes(node.node.then, visited));
+    // Traverse workflow AST nodes by recursively visiting `body[]` from each workflow head.
+    const collectWorkflowAstNodes = (
+        root: WorkflowNode | undefined,
+        workflowId: string,
+        visited: Set<string>,
+        out: WorkflowNode[],
+        workflowIdByAstNodeId: Map<string, string>,
+    ) => {
+        if (!root) return;
+        if (visited.has(root.id)) return;
+        visited.add(root.id);
+        out.push(root);
+        workflowIdByAstNodeId.set(root.id, workflowId);
+        const body = Array.isArray(root.body) ? root.body : [];
+        for (const child of body) {
+            collectWorkflowAstNodes(child, workflowId, visited, out, workflowIdByAstNodeId);
         }
-        
-        // Follow `body` link for loop/if nodes
-        if ("body" in node.node && typeof node.node.body === "string") {
-            result.push(...collectWorkflowNodes(node.node.body, visited));
-        }
-        
-        return result;
     };
-    
+
     const visited = new Set<string>();
-    const allWorkflowNodes = headNodes.flatMap(head => {
-        visited.add(head.nodeId);
-        const childNodes = collectWorkflowNodes(head.node.then, visited);
-        return [head, ...childNodes];
+    const workflowIdByAstNodeId = new Map<string, string>();
+    const allWorkflowNodes: WorkflowNode[] = [];
+    headNodes.forEach((head) => {
+        collectWorkflowAstNodes(head, head.id, visited, allWorkflowNodes, workflowIdByAstNodeId);
     });
     
     // Create node data for layout algorithm
     const nodeData: Record<string, {
-        node: typeof allWorkflowNodes[number];
+        workflowId: string;
+        node: WorkflowNode;
         onNodeClick: (nodeId: string) => void;
-        allNodes: typeof state.nodes;
         openCreateMenu: typeof openCreateMenu;
         edges: unknown[];
     }> = {};
     allWorkflowNodes.forEach(node => {
-        nodeData[node.nodeId] = {
+        const workflowId = workflowIdByAstNodeId.get(node.id) ?? "";
+        nodeData[node.id] = {
+            workflowId,
             node,
-            onNodeClick: (nodeId: string) => {
-                // Open the node modal for all workflow nodes
-                editor.openNode(nodeId);
+            onNodeClick: () => {
+                // Open the workflow head in the side panel (AST nodes are not workspace nodes)
+                if (workflowId) editor.openNode(workflowId);
             },
-            allNodes: state.nodes,
             openCreateMenu,
             edges: [], // Will be populated by extractWorkflowEdges
         };
     });
     
     // Use vertical layout algorithm with head position seeds, using measured node heights from React Flow.
-    let nodes = getVerticalWorkflowLayout(allWorkflowNodes, nodeData, state.codes, tab.headPositions, dimensionsById);
+    let nodes = getVerticalWorkflowLayout(allWorkflowNodes, nodeData, group.headPositions, dimensionsById);
     if (dragOffset.headId) {
         nodes = nodes.map(n => ({
             ...n,
@@ -230,20 +230,9 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
     
     // Handle node connections
     const onConnect = (params: { source?: string | null; target?: string | null; sourceHandle?: string | null; targetHandle?: string | null }) => {
-        const { source, target, sourceHandle } = params;
+        const { source, target } = params;
         if (!source || !target) return;
-        const sourceNode = state.nodes[source];
-        
-        if (sourceNode) {
-            // Body connections for loop/if nodes
-            if (sourceHandle === "body" && (isNodeType(sourceNode, "loop") || isNodeType(sourceNode, "if"))) {
-                editor.updateNode(source, { node: { body: target } });
-                return;
-            }
-            
-            // For regular nodes, set then as a string
-            editor.updateNode(source, { node: { then: target } });
-        }
+        editor.setWorkflowChild(source, target);
     };
     
     // Handle node context menu
@@ -276,31 +265,31 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
             }}
             onPaneClick={closeContextMenu}
             onNodeDragStop={(event, node) => {
-                if (tab.headIds.includes(node.id)) {
+                if (group.headIds.includes(node.id)) {
                     editor.updateHeadPosition(groupId, node.id, node.position.x, node.position.y);
                     setDragOffset({ headId: null, start: { x: 0, y: 0 }, delta: { x: 0, y: 0 } });
                     window.dispatchEvent(new CustomEvent("head-drag-end"));
 
                     const element = document.elementFromPoint(event.clientX, event.clientY);
-                    const targetTab = element?.closest("[data-tab-id]") as HTMLElement | null;
-                    const targetTabId = targetTab?.dataset.tabId;
-                    if (targetTabId && targetTabId !== groupId) {
+                    const targetGroup = element?.closest("[data-group-id]") as HTMLElement | null;
+                    const targetGroupId = targetGroup?.dataset.groupId;
+                    if (targetGroupId && targetGroupId !== groupId) {
                         editor.removeHeadFromGroup(groupId, node.id);
-                        editor.addHeadToGroup(targetTabId, node.id);
-                        editor.updateHeadPosition(targetTabId, node.id, node.position.x, node.position.y);
-                        editor.setActiveTab(targetTabId);
+                        editor.addHeadToGroup(targetGroupId, node.id);
+                        editor.updateHeadPosition(targetGroupId, node.id, node.position.x, node.position.y);
+                        editor.setActiveGroup(targetGroupId);
                     }
                 } else {
                     setDragOffset({ headId: null, start: { x: 0, y: 0 }, delta: { x: 0, y: 0 } });
                 }
             }}
             onNodeDragStart={(evt, node) => {
-                if (tab.headIds.includes(node.id)) {
+                if (group.headIds.includes(node.id)) {
                     setDragOffset({ headId: node.id, start: { x: node.position.x, y: node.position.y }, delta: { x: 0, y: 0 } });
                 }
             }}
             onNodeDrag={(evt, node) => {
-                if (tab.headIds.includes(node.id) && dragOffset.headId === node.id) {
+                if (group.headIds.includes(node.id) && dragOffset.headId === node.id) {
                     const delta = {
                         x: node.position.x - dragOffset.start.x,
                         y: node.position.y - dragOffset.start.y,
@@ -308,9 +297,9 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
                     setDragOffset({ headId: node.id, start: dragOffset.start, delta });
 
                     const target = document.elementFromPoint(evt.clientX ?? 0, evt.clientY ?? 0);
-                    const targetTab = target?.closest("[data-tab-id]") as HTMLElement | null;
-                    const targetTabId = targetTab?.dataset.tabId ?? null;
-                    window.dispatchEvent(new CustomEvent("head-drag-hover", { detail: { tabId: targetTabId } }));
+                    const targetGroup = target?.closest("[data-group-id]") as HTMLElement | null;
+                    const targetGroupId = targetGroup?.dataset.groupId ?? null;
+                    window.dispatchEvent(new CustomEvent("head-drag-hover", { detail: { groupId: targetGroupId } }));
                 }
             }}
             className="bg-gray-50 dark:bg-gray-900"

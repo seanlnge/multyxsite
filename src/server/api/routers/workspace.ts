@@ -47,7 +47,7 @@ export const workspaceRouter = createTRPCRouter({
             workspaceId: z.number().int().positive(),
             additions: z.array(WorkspaceNodeSchema),
             deletions: z.array(z.string()),
-            codeUpdates: z.array(z.string()),
+            codeUpdates: z.array(z.string()).optional(),
             groups: z.array(WorkspaceGroupSchema)
         }))
         .mutation(async ({ ctx, input }) => {
@@ -65,8 +65,10 @@ export const workspaceRouter = createTRPCRouter({
             const codesSet = new Set(workspace.codes);
             const errors: string[] = [];
 
+            const codeUpdates = input.codeUpdates ?? [];
+
             // Add all code updates to the codes set
-            for (const codeUuid of input.codeUpdates) {
+            for (const codeUuid of codeUpdates) {
                 codesSet.add(codeUuid);
             }
 
@@ -74,30 +76,28 @@ export const workspaceRouter = createTRPCRouter({
             for (const node of input.additions) {
                 try {
                     const existingNode = await ctx.db.query.workspaceNodes.findFirst({
-                        where: eq(workspaceNodes.nodeId, node.nodeId)
+                        where: eq(workspaceNodes.nodeId, node.id)
                     });
 
                     if (existingNode) {
                         // Update existing node
                         await ctx.db.update(workspaceNodes)
                             .set({
-                                nodeType: node.nodeType,
-                                nodeName: node.nodeName,
-                                node: node.node,
+                                node: node,
                             })
-                            .where(eq(workspaceNodes.nodeId, node.nodeId));
+                            .where(eq(workspaceNodes.nodeId, node.id));
                     } else {
                         // Add new node
                         await ctx.db.insert(workspaceNodes).values({
-                            workspaceId: node.workspaceId,
-                            nodeId: node.nodeId,
-                            nodeType: node.nodeType,
-                            nodeName: node.nodeName,
-                            node: node.node,
+                            node: node,
+                            nodeId: node.id,
+                            workspaceId: input.workspaceId,
+                            createdAt: new Date(),
+                            updatedAt: new Date(),
                         });
                     }
                 } catch (error) {
-                    errors.push(`Failed to process node addition ${node.nodeId}: ${String(error)}`);
+                    errors.push(`Failed to process node addition ${node.id}: ${String(error)}`);
                 }
             }
 
@@ -125,7 +125,7 @@ export const workspaceRouter = createTRPCRouter({
 
             // Create presigned URLs for code updates
             const codeUploadUrls: Record<string, string> = {};
-            for (const codeUuid of input.codeUpdates) {
+            for (const codeUuid of codeUpdates) {
                 try {
                     const presignedUrl = await aws.s3.CreatePresignedCodePut(input.workspaceId, codeUuid);
                     codeUploadUrls[codeUuid] = presignedUrl;

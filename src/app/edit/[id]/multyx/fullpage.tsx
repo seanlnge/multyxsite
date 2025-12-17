@@ -9,7 +9,7 @@ import { ClientEditorProvider } from "./reducer/provider";
 import { TesterProvider } from "./tester/provider";
 import { TutorialProvider } from "./tutorial/provider";
 
-export default function MultyxEditorPage({ session, workspace, game, codes }: { session: Session, workspace: Workspace, game: Game, codes: Record<string, string> }) {
+export default function MultyxEditorPage({ session, workspace, game }: { session: Session, workspace: Workspace, game: Game }) {
     if(!workspace.nodes) return <div>Loading...</div>;
     const nodes = workspace.nodes;
 
@@ -17,7 +17,7 @@ export default function MultyxEditorPage({ session, workspace, game, codes }: { 
         <main className="overflow-hidden flex flex-col h-screen">
             <Navigation user={session.user} />
             <TutorialProvider gameId={game.id}>
-                <ClientEditorProvider workspace={{ nodes, gameId: workspace.gameId, template: workspace.template, workflowGroups: workspace.workflowGroups ?? [] }} codes={codes}>
+                <ClientEditorProvider workspace={workspace}>
                     <TesterProvider>
                         <MainEditor />
                         <EditFooter game={game} />

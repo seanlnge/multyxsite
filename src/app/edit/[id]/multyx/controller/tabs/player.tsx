@@ -33,8 +33,8 @@ type SchemaEntry = { type: Value["type"]; id?: string | null | undefined };
 const allowedTypes: SchemaEntry["type"][] = ["number", "string", "boolean", "player", "agent", "team", "object"];
 
 function TypeBadge({ entry, teams, objects }: { entry: SchemaEntry; teams: TeamNode[]; objects: ObjectNode[] }) {
-    const teamName = entry.type === "team" ? teams.find((t) => t.nodeId === entry.id)?.nodeName : undefined;
-    const objectName = entry.type === "object" ? objects.find((o) => o.nodeId === entry.id)?.nodeName : undefined;
+    const teamName = entry.type === "team" ? teams.find((t) => t.id === entry.id)?.node.name : undefined;
+    const objectName = entry.type === "object" ? objects.find((o) => o.id === entry.id)?.node.name : undefined;
 
     switch (entry.type) {
         case "number":
@@ -137,11 +137,11 @@ function SchemaRow({
                                             </DropdownMenuItem>
                                             {teams.map((team) => (
                                                 <DropdownMenuItem
-                                                    key={team.nodeId}
+                                                    key={team.id}
                                                     className="px-2 py-2"
-                                                    onSelect={() => onSetEntry({ type: "team", id: team.nodeId })}
+                                                    onSelect={() => onSetEntry({ type: "team", id: team.id })}
                                                 >
-                                                    <TeamTemplateComponent label={team.nodeName} variant="specific" />
+                                                    <TeamTemplateComponent label={team.node.name} variant="specific" />
                                                 </DropdownMenuItem>
                                             ))}
                                         </DropdownMenuSubContent>
@@ -164,11 +164,11 @@ function SchemaRow({
                                             </DropdownMenuItem>
                                             {objects.map((obj) => (
                                                 <DropdownMenuItem
-                                                    key={obj.nodeId}
+                                                    key={obj.id}
                                                     className="px-2 py-2"
-                                                    onSelect={() => onSetEntry({ type: "object", id: obj.nodeId })}
+                                                    onSelect={() => onSetEntry({ type: "object", id: obj.id })}
                                                 >
-                                                    <ObjectTemplateComponent label={obj.nodeName} variant="specific" />
+                                                    <ObjectTemplateComponent label={obj.node.name} variant="specific" />
                                                 </DropdownMenuItem>
                                             ))}
                                         </DropdownMenuSubContent>
@@ -211,13 +211,13 @@ export default function PlayerTab() {
             candidate = `field${idx}`;
         }
         const next = { ...schema, [candidate]: { type: "number", id: null } satisfies SchemaEntry };
-        editor.updateNode(player.nodeId, { node: { schema: next } as never });
+        editor.updateNode(player.id, { node: { schema: next } });
     };
 
     const removeField = (player: PlayerNode, field: string) => {
         const schema = { ...(player.node.schema ?? {}) } as Record<string, SchemaEntry>;
         delete schema[field];
-        editor.updateNode(player.nodeId, { node: { schema } as never });
+        editor.updateNode(player.id, { node: { schema } });
     };
 
     const renameField = (player: PlayerNode, field: string, nextField: string) => {
@@ -228,14 +228,14 @@ export default function PlayerTab() {
         if (!prev) return;
         schema[nextField] = prev;
         delete schema[field];
-        editor.updateNode(player.nodeId, { node: { schema } as never });
+        editor.updateNode(player.id, { node: { schema } });
     };
 
     const setEntry = (player: PlayerNode, field: string, nextEntry: SchemaEntry) => {
         const schema = { ...(player.node.schema ?? {}) } as Record<string, SchemaEntry>;
         if (!schema[field]) return;
         schema[field] = nextEntry;
-        editor.updateNode(player.nodeId, { node: { schema } as never });
+        editor.updateNode(player.id, { node: { schema } });
     };
 
     return (
@@ -254,10 +254,10 @@ export default function PlayerTab() {
                         players.map((player) => {
                             const schemaEntries = Object.entries(player.node.schema ?? {});
                             return (
-                                <div key={player.nodeId} className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+                                <div key={player.id} className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
                                     <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                                         <div>
-                                            <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">{player.nodeName}</div>
+                                            <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">{player.node.name}</div>
                                             <div className="text-xs text-slate-500 dark:text-slate-400">Player Schema</div>
                                         </div>
                                         <Button size="sm" variant="outline" onClick={() => addField(player)}>

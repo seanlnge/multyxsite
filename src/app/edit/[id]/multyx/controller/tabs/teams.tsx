@@ -37,8 +37,8 @@ type Props = {
 const allowedTypes: SchemaEntry["type"][] = ["number", "string", "boolean", "player", "agent", "team", "object"];
 
 function TypeBadge({ entry, teams, objects }: { entry: SchemaEntry; teams: TeamNode[]; objects: ObjectNode[] }) {
-    const teamName = entry.type === "team" ? teams.find((t) => t.nodeId === entry.id)?.nodeName : undefined;
-    const objectName = entry.type === "object" ? objects.find((o) => o.nodeId === entry.id)?.nodeName : undefined;
+    const teamName = entry.type === "team" ? teams.find((t) => t.id === entry.id)?.node.name : undefined;
+    const objectName = entry.type === "object" ? objects.find((o) => o.id === entry.id)?.node.name : undefined;
 
     switch (entry.type) {
         case "number":
@@ -135,11 +135,11 @@ function SchemaRow({
                                             </DropdownMenuItem>
                                             {teams.map((team) => (
                                                 <DropdownMenuItem
-                                                    key={team.nodeId}
+                                                    key={team.id}
                                                     className="px-2 py-2"
-                                                    onSelect={() => onSetEntry({ type: "team", id: team.nodeId })}
+                                                    onSelect={() => onSetEntry({ type: "team", id: team.id })}
                                                 >
-                                                    <TeamTemplateComponent label={team.nodeName} variant="specific" />
+                                                    <TeamTemplateComponent label={team.node.name} variant="specific" />
                                                 </DropdownMenuItem>
                                             ))}
                                         </DropdownMenuSubContent>
@@ -159,11 +159,11 @@ function SchemaRow({
                                             </DropdownMenuItem>
                                             {objects.map((obj) => (
                                                 <DropdownMenuItem
-                                                    key={obj.nodeId}
+                                                    key={obj.id}
                                                     className="px-2 py-2"
-                                                    onSelect={() => onSetEntry({ type: "object", id: obj.nodeId })}
+                                                    onSelect={() => onSetEntry({ type: "object", id: obj.id })}
                                                 >
-                                                    <ObjectTemplateComponent label={obj.nodeName} variant="specific" />
+                                                    <ObjectTemplateComponent label={obj.node.name} variant="specific" />
                                                 </DropdownMenuItem>
                                             ))}
                                         </DropdownMenuSubContent>
@@ -197,7 +197,7 @@ export default function TeamsTab({ teams, activeSubcategoryId }: Props) {
     const objects = useMemo(() => Object.values(state.nodes).filter((n) => n.nodeType === "object") as ObjectNode[], [state.nodes]);
 
     const selectedId = activeSubcategoryId && activeSubcategoryId !== "" ? activeSubcategoryId : undefined;
-    const selectedTeam = teams.find((t) => t.nodeId === selectedId);
+    const selectedTeam = teams.find((t) => t.id === selectedId);
 
     const addField = (team: TeamNode) => {
         const schema = { ...(team.node.schema ?? {}) } as Record<string, SchemaEntry>;
@@ -208,13 +208,13 @@ export default function TeamsTab({ teams, activeSubcategoryId }: Props) {
             candidate = `field${idx}`;
         }
         const next = { ...schema, [candidate]: { type: "number", id: null } satisfies SchemaEntry };
-        editor.updateNode(team.nodeId, { node: { schema: next } as never });
+        editor.updateNode(team.id, { node: { schema: next } });
     };
 
     const removeField = (team: TeamNode, field: string) => {
         const schema = { ...(team.node.schema ?? {}) } as Record<string, SchemaEntry>;
         delete schema[field];
-        editor.updateNode(team.nodeId, { node: { schema } as never });
+        editor.updateNode(team.id, { node: { schema } });
     };
 
     const renameField = (team: TeamNode, field: string, nextField: string) => {
@@ -225,14 +225,14 @@ export default function TeamsTab({ teams, activeSubcategoryId }: Props) {
         if (!prev) return;
         schema[nextField] = prev;
         delete schema[field];
-        editor.updateNode(team.nodeId, { node: { schema } as never });
+        editor.updateNode(team.id, { node: { schema } });
     };
 
     const setEntry = (team: TeamNode, field: string, nextEntry: SchemaEntry) => {
         const schema = { ...(team.node.schema ?? {}) } as Record<string, SchemaEntry>;
         if (!schema[field]) return;
         schema[field] = nextEntry;
-        editor.updateNode(team.nodeId, { node: { schema } as never });
+        editor.updateNode(team.id, { node: { schema } });
     };
 
     return (
@@ -251,7 +251,7 @@ export default function TeamsTab({ teams, activeSubcategoryId }: Props) {
                         <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
                             <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                                 <div>
-                                    <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">{selectedTeam.nodeName}</div>
+                                    <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">{selectedTeam.node.name}</div>
                                     <div className="text-xs text-slate-500 dark:text-slate-400">Team Schema</div>
                                 </div>
                                 <div className="flex items-center gap-2">
@@ -290,11 +290,11 @@ export default function TeamsTab({ teams, activeSubcategoryId }: Props) {
                         <div className="space-y-2">
                             {teams.map((team) => (
                                 <button
-                                    key={team.nodeId}
+                                    key={team.id}
                                     className="w-full text-left rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 shadow-xs hover:border-m-accent transition"
-                                    onClick={() => control.selectSubcategory(team.nodeId)}
+                                    onClick={() => control.selectSubcategory(team.id)}
                                 >
-                                    <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">{team.nodeName}</div>
+                                    <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">{team.node.name}</div>
                                     <div className="text-xs text-slate-500 dark:text-slate-400">Schema fields: {Object.keys(team.node.schema ?? {}).length}</div>
                                 </button>
                             ))}

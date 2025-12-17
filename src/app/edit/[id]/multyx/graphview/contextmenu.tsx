@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { Pencil, Unlink, Unlink2, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useRef } from "react";
+import { Unlink, Unlink2, Trash2 } from "lucide-react";
 import { useEditor } from "@edit/reducer/provider";
 import type { WorkspaceNode } from "@edit/reducer/types";
-import { isWorkflowNodeType } from "@edit/utils";
 import { Button } from "~/app/components/ui/button";
+import { containsWorkflowNode, findWorkflowNode } from "@edit/workflow/ast";
 
 interface ContextMenuProps {
     nodeId: string | null;
@@ -44,77 +44,45 @@ export function ContextMenu({ nodeId, position, onClose }: ContextMenuProps) {
 
     if (!nodeId || !position) return null;
 
-    const node = state.nodes[nodeId];
-    if (!node || !isWorkflowNodeType(node.nodeType)) return null;
-
-    // Find parent nodes (nodes that point to this node via "then")
-    const parentNodes: WorkspaceNode[] = [];
-    Object.values(state.nodes).forEach(n => {
-        if (!isWorkflowNodeType(n.nodeType)) return;
-        
-        // Check regular "then" connections
-        if ("then" in n.node && n.node.then === nodeId) {
-            parentNodes.push(n);
-        }        
-    });
-
-    // Find child nodes (nodes this node points to)
-    const childNodes: WorkspaceNode[] = [];
-    if ("then" in node.node && typeof node.node.then === "string") {
-        const childNode = state.nodes[node.node.then];
-        if (childNode) {
-            childNodes.push(childNode);
+    // In the workflow graph, `nodeId` refers to a WORKFLOW AST node (not a workspace node entry in `state.nodes`).
+    // Find the workflow head that contains it, then derive parent/child existence for the menu.
+    const workflowLoc = useMemo(() => {
+        const workflowHeads = Object.values(state.nodes).filter(
+            (n): n is WorkspaceNode<"workflow"> => n.nodeType === "workflow",
+        );
+        for (const head of workflowHeads) {
+            if (!containsWorkflowNode(head, nodeId)) continue;
+            return { head, loc: findWorkflowNode(head, nodeId) };
         }
-    }
-    
-    const hasParent = parentNodes.length > 0;
-    const hasChild = childNodes.length > 0;
+        return null;
+    }, [state.nodes, nodeId]);
 
-    const handleRename = () => {
-        const newName = prompt("Enter new name:", node.nodeName);
-        if (newName?.trim()) {
-            editor.updateNodeName(nodeId, newName.trim());
-        }
-        onClose();
-    };
+    const astNode = workflowLoc?.loc?.node;
+    if (!astNode) return null;
+
+    const hasParent = Boolean(workflowLoc.loc?.parent);
+    const hasChildren = Array.isArray(astNode.body) && astNode.body.length > 0;
 
     const handleDisconnectFromParent = () => {
-        parentNodes.forEach(parent => {
-            if ("then" in parent.node && parent.node.then === nodeId) {
-                editor.updateNode(parent.nodeId, { node: { then: undefined } });
-            }
-        });
+        editor.detachWorkflowNodeToHead(nodeId);
         onClose();
     };
 
-    const handleDisconnectFromChild = () => {
-        if ("then" in node.node && typeof node.node.then === "string") {
-            editor.updateNode(nodeId, { node: { then: undefined } });
-        }
+    const handleDisconnectChildren = () => {
+        editor.detachWorkflowChildrenToHeads(nodeId);
         onClose();
     };
 
     const handleDisconnectFromBoth = () => {
-        handleDisconnectFromParent();
-        handleDisconnectFromChild();
+        // Detach children first (so we don't lose access if the node becomes a new head).
+        editor.detachWorkflowChildrenToHeads(nodeId);
+        editor.detachWorkflowNodeToHead(nodeId);
+        onClose();
     };
 
     const handleDelete = () => {
-        if (confirm(`Are you sure you want to delete "${node.nodeName}"?`)) {
-            // If there's only one child, connect all parents to that child before deleting
-            if (childNodes.length === 1) {
-                const child = childNodes[0]!;
-                
-                parentNodes.forEach(parent => {
-                    // Connect parent to child
-                    if ("then" in parent.node && parent.node.then === nodeId) {
-                        editor.updateNode(parent.nodeId, { node: { then: child.nodeId } });
-                    }
-                });
-            }
-            
-            editor.delete(nodeId);
-        }
+        
+        editor.deleteWorkflowNode(nodeId);
         onClose();
     };
 
@@ -129,15 +97,6 @@ export function ContextMenu({ nodeId, position, onClose }: ContextMenuProps) {
             onClick={(e) => e.stopPropagation()}
             onContextMenu={(e) => e.preventDefault()}
         >
-            <Button
-                variant="ghost"
-                className="w-full justify-start gap-2 text-sm font-normal hover:bg-gray-100 dark:hover:bg-gray-800"
-                onClick={handleRename}
-            >
-                <Pencil className="h-4 w-4" />
-                Rename
-            </Button>
-            
             {hasParent && (
                 <Button
                     variant="ghost"
@@ -149,18 +108,18 @@ export function ContextMenu({ nodeId, position, onClose }: ContextMenuProps) {
                 </Button>
             )}
             
-            {hasChild && (
+            {hasChildren && (
                 <Button
                     variant="ghost"
                     className="w-full justify-start gap-2 text-sm font-normal hover:bg-gray-100 dark:hover:bg-gray-800"
-                    onClick={handleDisconnectFromChild}
+                    onClick={handleDisconnectChildren}
                 >
                     <Unlink className="h-4 w-4" />
-                    Disconnect child
+                    Disconnect children
                 </Button>
             )}
             
-            {hasParent && hasChild && (
+            {hasParent && hasChildren && (
                 <Button
                     variant="ghost"
                     className="w-full justify-start gap-2 text-sm font-normal hover:bg-gray-100 dark:hover:bg-gray-800"

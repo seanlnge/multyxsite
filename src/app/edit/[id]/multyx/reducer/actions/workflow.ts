@@ -1,0 +1,240 @@
+import type { EditorState, WorkflowNode, WorkflowNodeType, WorkspaceNode } from "../types";
+
+import { createWorkflowAstNode } from "../generate";
+import {
+    containsWorkflowNode,
+    deleteAndSplice,
+    detachWorkflowNode,
+    findWorkflowNode,
+    insertBeforeChild,
+    insertBetween as insertBetweenAst,
+    moveSubtree,
+} from "../../workflow/ast";
+import { randomUUID } from "../../utils";
+
+export function createWorkflowNode(
+    state: EditorState,
+    nodeType: WorkflowNodeType,
+    parentId?: string,
+    beforeChildId?: string,
+    nodeId?: string,
+) {
+    // If no parent is provided, create a brand new workflow head.
+    if (!parentId) {
+        const headId = nodeId ?? randomUUID();
+        const headAst = createWorkflowAstNode(nodeType, { }, headId);
+        const headNode: WorkspaceNode<"workflow"> = {
+            id: headId,
+            nodeType: "workflow",
+            parameters: headAst.parameters,
+            body: headAst.body,
+            type: nodeType,
+        };
+
+        const groupId = state.activeGroup;
+        const group = state.groups[groupId];
+        if (!group || group.type !== "group") {
+            return { ...state, error: "No workflow group selected" };
+        }
+
+        const nextHeadIds = group.headIds.includes(headId) ? group.headIds : [...group.headIds, headId];
+        const nextHeadPositions = {
+            ...group.headPositions,
+            [headId]: group.headPositions[headId] ?? { x: 0, y: 0 },
+        };
+
+        return {
+            ...state,
+            nodes: { ...state.nodes, [headId]: headNode },
+            groups: { ...state.groups, [groupId]: { ...group, headIds: nextHeadIds, headPositions: nextHeadPositions } },
+            currentNode: headNode,
+            activeComponentId: headId,
+            activeGroup: groupId,
+        };
+    }
+
+    const newAst = createWorkflowAstNode(nodeType, {}, nodeId);
+
+    const workflowHeads = Object.values(state.nodes).filter(
+        (n): n is WorkspaceNode<"workflow"> => n.nodeType === "workflow",
+    );
+    const containsId = (root: WorkflowNode, id: string): boolean => {
+        return containsWorkflowNode(root, id);
+    };
+
+    const hintIds = [parentId, beforeChildId].filter((x): x is string => Boolean(x));
+    const headNode = hintIds.map((id) => workflowHeads.find((h) => containsId(h, id))).find(Boolean) ?? undefined;
+    if (!headNode) return state;
+
+    const headAst = headNode;
+    if (beforeChildId) {
+        const ok = insertBetweenAst(headAst, parentId, beforeChildId, newAst);
+        if (!ok) return state;
+    } else {
+        const ok = insertBeforeChild(headAst, parentId, newAst);
+        if (!ok) return state;
+    }
+
+    const updatedNodes = { ...state.nodes, [headNode.id]: { ...headNode } };
+
+    return {
+        ...state,
+        nodes: updatedNodes,
+        currentNode: headNode,
+        activeComponentId: headNode.id,
+    };
+}
+
+export function setWorkflowChild(state: EditorState, parentId: string, childId: string, beforeChildId?: string) {
+    const workflowHeads = Object.values(state.nodes).filter(
+        (n): n is WorkspaceNode<"workflow"> => n.nodeType === "workflow",
+    );
+    const containsId = (root: WorkflowNode, id: string): boolean => {
+        return containsWorkflowNode(root, id);
+    };
+
+    const headNode = workflowHeads.find((h) => containsId(h, parentId));
+    if (!headNode) return state;
+
+    const ok = moveSubtree(headNode, childId, parentId, beforeChildId);
+    if (!ok) return state;
+
+    return {
+        ...state,
+        nodes: { ...state.nodes, [headNode.id]: { ...headNode } },
+        currentNode: headNode,
+        activeComponentId: headNode.id,
+    };
+}
+
+/**
+ * Detach an AST workflow node from its parent and promote it to a new workflow head in the same group(s).
+ * No-op if the target is already a workflow head (root) or cannot be found.
+ */
+export function detachWorkflowNodeToHead(state: EditorState, nodeId: string) {
+    const workflowHeads = Object.values(state.nodes).filter(
+        (n): n is WorkspaceNode<"workflow"> => n.nodeType === "workflow",
+    );
+
+    const headNode = workflowHeads.find((h) => containsWorkflowNode(h, nodeId));
+    if (!headNode) return state;
+
+    const loc = findWorkflowNode(headNode, nodeId);
+    if (!loc) return state;
+    if (!loc.parent || loc.parentIndex === null) {
+        // Can't detach the root of a head; it's already a head.
+        return state;
+    }
+
+    const detached = detachWorkflowNode(headNode, nodeId);
+    if (!detached) return state;
+
+    // Promote detached subtree to a new head workspace node.
+    const detachedHeadId = detached.id;
+
+    // Update groups that contain the original head.
+    const nextGroups: typeof state.groups = { ...state.groups };
+    for (const [groupId, group] of Object.entries(state.groups)) {
+        if (!group.headIds?.includes(headNode.id)) continue;
+
+        const headIds = group.headIds;
+        if (headIds.includes(detachedHeadId)) continue;
+
+        const parentPos = group.headPositions?.[headNode.id] ?? { x: 0, y: 0 };
+        nextGroups[groupId] = {
+            ...group,
+            headIds: [...headIds, detachedHeadId],
+            headPositions: {
+                ...group.headPositions,
+                [detachedHeadId]: { x: parentPos.x + 320, y: parentPos.y },
+            },
+        };
+    }
+
+    return {
+        ...state,
+        groups: nextGroups,
+        nodes: {
+            ...state.nodes,
+            // `headNode` was mutated in place; shallow-clone it to trigger a rerender/hash update.
+            [headNode.id]: { ...headNode },
+            [detachedHeadId]: detached,
+        },
+        currentNode: detached,
+        activeComponentId: detachedHeadId,
+    };
+}
+
+/**
+ * Detach ALL children of the given workflow AST node and promote each child subtree to its own workflow head.
+ * No-op if the node can't be found.
+ */
+export function detachWorkflowChildrenToHeads(state: EditorState, nodeId: string) {
+    const workflowHeads = Object.values(state.nodes).filter(
+        (n): n is WorkspaceNode<"workflow"> => n.nodeType === "workflow",
+    );
+
+    const headNode = workflowHeads.find((h) => containsWorkflowNode(h, nodeId));
+    if (!headNode) return state;
+
+    const loc = findWorkflowNode(headNode, nodeId);
+    if (!loc) return state;
+
+    const node = loc.node;
+    const children = Array.isArray(node.body) ? node.body.splice(0, node.body.length) : [];
+    if (children.length === 0) return state;
+
+    const promotedIds: string[] = [];
+    const updatedNodes = { ...state.nodes, [headNode.id]: { ...headNode } };
+
+    // Add each detached child subtree as a new workspace workflow head.
+    for (const child of children) {
+        const id = child.id;
+        if (updatedNodes[id]) continue; // avoid accidental overwrite
+        updatedNodes[id] = child;
+        promotedIds.push(id);
+    }
+    if (promotedIds.length === 0) return state;
+
+    // Update groups that contain the original head.
+    const nextGroups: typeof state.groups = { ...state.groups };
+    for (const [groupId, group] of Object.entries(state.groups)) {
+        if (!group.headIds?.includes(headNode.id)) continue;
+
+        const headIds = group.headIds;
+        const parentPos = group.headPositions?.[headNode.id] ?? { x: 0, y: 0 };
+
+        let nextHeadIds = headIds;
+        let nextHeadPositions = group.headPositions ?? {};
+
+        promotedIds.forEach((pid, idx) => {
+            if (nextHeadIds.includes(pid)) return;
+            if (nextHeadIds === headIds) nextHeadIds = [...headIds];
+            nextHeadIds.push(pid);
+
+            if (nextHeadPositions === group.headPositions) nextHeadPositions = { ...group.headPositions };
+            nextHeadPositions[pid] = nextHeadPositions[pid] ?? { x: parentPos.x + 320 + idx * 40, y: parentPos.y + idx * 40 };
+        });
+
+        if (nextHeadIds !== headIds || nextHeadPositions !== group.headPositions) {
+            nextGroups[groupId] = { ...group, headIds: nextHeadIds, headPositions: nextHeadPositions };
+        }
+    }
+
+    return {
+        ...state,
+        groups: nextGroups,
+        nodes: updatedNodes
+    };
+}
+
+export function deleteWorkflowNode(state: EditorState, nodeId: string) {
+    const workflowHeads = Object.values(state.nodes).filter(
+        (n): n is WorkspaceNode<"workflow"> => n.nodeType === "workflow",
+    );
+    const headNode = workflowHeads.find((h) => containsWorkflowNode(h, nodeId));
+    if (!headNode) return state;
+    const ok = deleteAndSplice(headNode, nodeId);
+    if (!ok) return state;
+    return { ...state, nodes: { ...state.nodes, [headNode.id]: { ...headNode } } };
+}

@@ -79,7 +79,7 @@ export const isBasisNodeType = (nodeType: string): nodeType is BasisNodeType => 
 };
 
 export const isWorkflowNodeType = (nodeType: string): nodeType is WorkflowNodeType => {
-    return ["trigger", "loop", "if", "script", "action"].includes(nodeType);
+    return ["trigger", "loop", "if"].includes(nodeType);
 };
 
 export const isWorkflowInitiatorNodeType = (nodeType: string): boolean => {
@@ -92,9 +92,6 @@ export const isNodeType = <T extends WorkspaceNodeType>(node: WorkspaceNode, nod
 
 export function GetAllCodes(node: WorkspaceNode): string[] {
     const codes: string[] = [];
-    if(isNodeType(node, "script")) {
-        codes.push(node.node.code.uuid);
-    }
     if(isNodeType(node, "object")) {
         // Object lifecycle codes
         if (node.node.lifecycle.create?.uuid) codes.push(node.node.lifecycle.create.uuid);

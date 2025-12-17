@@ -5,24 +5,24 @@ import { isNodeType } from "../utils";
 import { EllipsisVertical, Pin, Pencil, Trash, Box } from "lucide-react";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "~/app/components/ui/dropdown-menu";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
-import type { GroupTab } from "../reducer/types";
+import type { Group } from "../reducer/types";
 import { useEffect, useState } from "react";
 
 interface GraphTabsProps {
-    activeTab: string;
-    onTabChange: (tabId: string) => void;
+    activeGroup: string;
+    onGroupChange: (groupId: string) => void;
 }
 
-export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
+export function GraphTabs({ activeGroup, onGroupChange }: GraphTabsProps) {
     const { state, editor } = useEditor();
-    const [hoverTab, setHoverTab] = useState<string | null>(null);
+    const [hoverGroup, setHoverGroup] = useState<string | null>(null);
 
     useEffect(() => {
         const handleHover = (e: Event) => {
-            const detail = (e as CustomEvent<{ tabId?: string | null }>).detail;
-            setHoverTab(detail?.tabId ?? null);
+            const detail = (e as CustomEvent<{ groupId?: string | null }>).detail;
+            setHoverGroup(detail?.groupId ?? null);
         };
-        const handleEnd = () => setHoverTab(null);
+        const handleEnd = () => setHoverGroup(null);
         window.addEventListener("head-drag-hover", handleHover as EventListener);
         window.addEventListener("head-drag-end", handleEnd);
         return () => {
@@ -31,49 +31,39 @@ export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
         };
     }, []);
 
-    const workflowTabs = Object.values(state.tabs).filter(
-        (tab): tab is GroupTab => tab.type === "group"
+    const workflowGroups = Object.values(state.groups).filter(
+        (group): group is Group => group.type === "group"
     );
-
-    // Sort tabs: pinned tabs first, then unpinned
-    const sortedTabs = [...workflowTabs].sort((a, b) => {
-        const aIsPinned = state.pinnedTabIds?.includes(a.id);
-        const bIsPinned = state.pinnedTabIds?.includes(b.id);
-        
-        if (aIsPinned && !bIsPinned) return -1;
-        if (!aIsPinned && bIsPinned) return 1;
-        return 0;
-    });
 
     return (
         <div id="graph-tabs" className="flex items-center bg-gray-100 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
             {/* Scrollable Tabs Area */}
             <ScrollArea className="flex-1 bg-gray-50 dark:bg-gray-900/50">
                 <div className="flex items-center">
-                    {sortedTabs.map((tab) => {
-                        const isActive = activeTab === tab.id;
-                        const isPinned = state.pinnedTabIds?.includes(tab.id);
-                        const headNames = tab.headIds.map(id => state.nodes[id]?.nodeName ?? id).filter(Boolean).join(", ");
+                    {workflowGroups.map((group) => {
+                        const isActive = activeGroup === group.id;
+                        const isPinned = state.pinnedGroupIds?.includes(group.id);
+                        const headNames = group.headIds.join(", ");
                         
                         return (
                             <div
-                                key={tab.id}
-                                data-tab-id={tab.id}
-                                id={tab.label == "Enter Username" ? "enter-username-tab" : tab.label == "Join" ? "join-tab" : tab.label == "User Clicks" ? "user-clicks-tab" : ""}
+                                key={group.id}
+                                data-group-id={group.id}
+                                id={group.label == "Enter Username" ? "enter-username-group" : group.label == "Join" ? "join-group" : group.label == "User Clicks" ? "user-clicks-group" : ""}
                                 className={`flex items-center justify-between w-36 h-10 group border-r-2 border-gray-100 dark:border-gray-800 cursor-pointer transition-colors ${
                                     isActive
                                         ? "bg-white dark:bg-gray-900 border-b-2 border-m-accent"
                                         : "hover:bg-gray-50 dark:hover:bg-gray-700"
-                                } ${hoverTab === tab.id ? "ring-2 ring-m-accent/40" : ""}`}
-                                onClick={() => onTabChange(tab.id)}
+                                } ${hoverGroup === group.id ? "ring-2 ring-m-accent/40" : ""}`}
+                                onClick={() => onGroupChange(group.id)}
                                 onDragOver={(e) => {
                                     e.preventDefault();
-                                    setHoverTab(tab.id);
+                                    setHoverGroup(group.id);
                                 }}
-                                onDragLeave={() => setHoverTab(null)}
+                                onDragLeave={() => setHoverGroup(null)}
                                 onDrop={(e) => {
                                     e.preventDefault();
-                                    setHoverTab(null);
+                                    setHoverGroup(null);
                                 }}
                             >
                                 <div className="flex items-center justify-center gap-1 flex-1 px-2">
@@ -82,7 +72,7 @@ export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
                                             ? "text-m-accent font-medium"
                                             : "text-gray-600 dark:text-gray-300"
                                     }`}>
-                                        {tab.label}
+                                        {group.label}
                                         {headNames && (
                                             <span className="block text-[11px] text-gray-500 dark:text-gray-400 font-normal truncate">
                                                 {headNames}
@@ -109,13 +99,13 @@ export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
                                         </button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent className="dark:bg-m-primary-blueshift font-header dark:text-m-white">
-                                        {tab.type === "group" ? (
+                                        {group.type === "group" ? (
                                             <>
                                                 <DropdownMenuItem
                                                     onClick={() => {
-                                                    const newName = prompt("Rename group", tab.label);
+                                                    const newName = prompt("Rename group", group.label);
                                                         if (newName?.trim()) {
-                                                            editor.renameGroup(tab.id, newName.trim());
+                                                            editor.renameGroup(group.id, newName.trim());
                                                         }
                                                     }}
                                                 >
@@ -125,12 +115,12 @@ export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
                                                 <DropdownMenuItem
                                                     onClick={() => {
                                                         const availableHeads = Object.values(state.nodes).filter(n =>
-                                                            isNodeType(n, "trigger") && !tab.headIds.includes(n.nodeId)
+                                                            isNodeType(n, "workflow") && !group.headIds.includes(n.id)
                                                         );
-                                                        const choice = prompt(`Add head by node id:\n${availableHeads.map(h => `${h.nodeId} (${h.nodeName})`).join("\n")}`);
+                                                        const choice = prompt(`Add head by node id:\n${availableHeads.map(h => `${h.id}`).join("\n")}`);
                                                         const targetId = choice?.trim();
                                                         if (targetId && state.nodes[targetId]) {
-                                                            editor.addHeadToGroup(tab.id, targetId);
+                                                            editor.addHeadToGroup(group.id, targetId);
                                                         }
                                                     }}
                                                 >
@@ -140,11 +130,11 @@ export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
                                                 <DropdownMenuItem
                                                     onClick={() => {
                                                         if (confirm("Delete this workflow group? Heads remain available.")) {
-                                                            editor.deleteGroup(tab.id);
-                                                            // Switch to first remaining tab
-                                                            const remainingTabs = Object.keys(state.tabs).filter(id => id !== tab.id);
-                                                            if (remainingTabs.length > 0) {
-                                                                onTabChange(remainingTabs[0]!);
+                                                            editor.deleteGroup(group.id);
+                                                            // Switch to first remaining group
+                                                            const remainingGroups = Object.keys(state.groups).filter(id => id !== group.id);
+                                                            if (remainingGroups.length > 0) {
+                                                                onGroupChange(remainingGroups[0]!);
                                                             }
                                                         }
                                                     }}
@@ -153,10 +143,10 @@ export function GraphTabs({ activeTab, onTabChange }: GraphTabsProps) {
                                                     Delete Group
                                                 </DropdownMenuItem>
                                                 <DropdownMenuItem
-                                                    onClick={() => editor.togglePinTab(tab.id)}
+                                                    onClick={() => editor.togglePinGroup(group.id)}
                                                 >
                                                     <Pin className="w-4 h-4" />
-                                                    {state.pinnedTabIds?.includes(tab.id) ? "Unpin Workflow" : "Pin Workflow"}
+                                                    {state.pinnedGroupIds?.includes(group.id) ? "Unpin Workflow" : "Pin Workflow"}
                                                 </DropdownMenuItem>
                                             </>
                                         ) : null}

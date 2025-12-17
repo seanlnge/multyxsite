@@ -1,68 +1,39 @@
-import { z } from "zod";
-import { CodeSchema } from "../code";
-import { GenericValueSchema, ValueSchema } from "./value";
-
+import { z, type ZodType, type ZodTypeAny, type ZodDiscriminatedUnionOption } from "zod";
+import { GenericValueSchema, type Value } from "./value";
+import { Workflow } from "lucide-react";
 
 /**
- * ARE YOU CREATING A NEW WORKFLOW NODE?
+ * Workflow AST node variants (the `type` discriminator).
+ */
+export const WorkflowNodeList = ["trigger", "loop", "if"] as const;
+
+export const WorkflowParameterMap = {
+    trigger: ["boolean"],
+    loop: ["number"],
+    if: ["boolean"]
+} as const satisfies Record<WorkflowNodeType, Value["type"][]>;
+
+/**
+ * Persisted stable identifier for UI editing, saving, and referencing.
+ */
+export type WorkflowNode = {
+    id: string;
+    nodeType: "workflow";
+    type: WorkflowNodeType;
+    parameters: Value[];
+    body: WorkflowNode[];
+};
+
+/**
+ * EVERYTHING BELOW THIS LINE PRETTY MUCH NEVER NEEDS TO BE TOUCHED
+ * its all just type safety stuff to allow easy extensibility
  * 
- * 
- * To create a new workflow node, craete the node's schema, then add the exported type
- * along with including the nodeType -> schema mapping in the WorkflowNodeSchemaUnion export.
+ * just update above and all the types and zod types update automatically
  */
 
-// Zod schemas for Workflow types
-export const WorkflowTriggerSchema = z.object({
-    condition: GenericValueSchema("boolean"),
-    then: z.string().optional()
-});
 
-// New workflow node schemas
-export const WorkflowLoopSchema = z.object({
-    iterateCount: GenericValueSchema("number"),
-    body: z.string().optional(), // node id for loop body
-    then: z.string().optional(), // optional node after loop completes
-});
-
-export const WorkflowIfSchema = z.object({
-    expression: GenericValueSchema("boolean"),
-    body: z.string().optional(), // node id for if body
-    then: z.string().optional(), // then path after body
-});
-
-export const WorkflowScriptSchema = z.object({
-    code: CodeSchema,
-    then: z.string().nullish()
-});
-
-export const WorkflowActionSchema = z.object({
-    action: z.object({
-        basisType: z.enum(["team", "object", "player"]),
-        basisNode: z.string(),
-        actionType: z.string(),
-        arguments: z.array(ValueSchema),
-    }),
-    then: z.string().optional()
-});
-
-export type WorkflowTrigger = z.infer<typeof WorkflowTriggerSchema>;
-export type Code = z.infer<typeof CodeSchema>;
-export type WorkflowLoop = z.infer<typeof WorkflowLoopSchema>;
-export type WorkflowIf = z.infer<typeof WorkflowIfSchema>;
-export type WorkflowScript = z.infer<typeof WorkflowScriptSchema>;
-export type WorkflowAction = z.infer<typeof WorkflowActionSchema>;
-
-
-export const WorkflowNodeSchemaUnion = z.discriminatedUnion("nodeType", [
-    z.object({ nodeType: z.literal("trigger"), node: WorkflowTriggerSchema }),
-    z.object({ nodeType: z.literal("loop"), node: WorkflowLoopSchema }),
-    z.object({ nodeType: z.literal("if"), node: WorkflowIfSchema }),
-    z.object({ nodeType: z.literal("script"), node: WorkflowScriptSchema }),
-    z.object({ nodeType: z.literal("action"), node: WorkflowActionSchema }),
-]);
-
-export const WorkflowNodeTypes = ["trigger", "loop", "if", "script", "action"] as const;
-export type WorkflowNodeType = z.infer<typeof WorkflowNodeSchemaUnion>["nodeType"];
+export type WorkflowNodeType = typeof WorkflowNodeList[number];
+export type WorkflowTypeParameterMapType = typeof WorkflowParameterMap;
 
 /**
  * Type guard function that checks if a string is a valid WorkflowNodeType.
@@ -70,5 +41,25 @@ export type WorkflowNodeType = z.infer<typeof WorkflowNodeSchemaUnion>["nodeType
  * @returns Type predicate indicating if the value is a valid WorkflowNodeType
  */
 export function isWorkflowNodeType(value: string): value is WorkflowNodeType {
-    return WorkflowNodeTypes.includes(value as WorkflowNodeType);
+    return WorkflowNodeList.includes(value as WorkflowNodeType);
 }
+
+// Turn the above into a map between node type and parameter list zod schema
+const WorkflowParameterSchemaMap = Object.fromEntries(WorkflowNodeList.map(type => {
+    return [type, WorkflowParameterMap[type].map(paramType => GenericValueSchema(paramType))];
+})) as unknown as Record<WorkflowNodeType, [ZodTypeAny, ...ZodTypeAny[]]>;
+
+export const WorkflowNodeSchema: ZodType<WorkflowNode> = z.lazy((): ZodType<WorkflowNode> => {
+    return z.discriminatedUnion(
+        "type",
+        // `z.discriminatedUnion` expects a tuple of options; this is runtime-safe but TS can't infer it from `.map()`.
+        WorkflowNodeList.map(type => z.object({
+            type: z.literal(type),
+            parameters: z.tuple(WorkflowParameterSchemaMap[type]),
+        })) as unknown as [ZodDiscriminatedUnionOption<"type">, ...ZodDiscriminatedUnionOption<"type">[]],
+    ).and(z.object({
+        id: z.string(),
+        body: z.array(z.lazy(() => WorkflowNodeSchema)).default([]),
+        nodeType: z.literal("workflow"),
+    })) as unknown as ZodType<WorkflowNode>;
+});

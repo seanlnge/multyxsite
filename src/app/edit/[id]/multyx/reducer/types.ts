@@ -1,26 +1,18 @@
 import type { ChangeTracker } from "./changes";
 import type {
-    WorkspaceNode as ServerWorkspaceNode,
+    WorkspaceNode,
     WorkspaceNodeType,
     BasisNodeType,
     WorkflowNodeType,
     Value,
-    Code,
 } from "~/server/workspace/nodes";
-import type { Workspace as WorkspaceModel } from "~/server/db/schema";
+import type { Workspace as DBWorkspace } from "~/server/db/schema";
 
 export * from "~/server/workspace/nodes";
 
 export type NodeTabType = "events" | "control" | "loops" | "other" | "objects";
 
-// Base type for WorkspaceNode
-type WorkspaceNodeBase = {
-    nodeId: string;
-    nodeName: string;
-    workspaceId: number;
-}
-
-export type GroupTab = {
+export type Group = {
     id: string;
     label: string;
     type: "group";
@@ -28,38 +20,8 @@ export type GroupTab = {
     headPositions: Record<string, { x: number; y: number }>;
 };
 
-export type Tab = GroupTab;
-
-// WorkspaceNode with specific type parameter
-export type WorkspaceNode<T extends WorkspaceNodeType = WorkspaceNodeType> = WorkspaceNodeBase & {
-    nodeType: T;
-    node: Extract<ServerWorkspaceNode<T>, { nodeType: T }>["node"];
-}
-
-export type WorkspaceCodeBase = {
-    uuid: string;
-    references: string[];
-    language: "ts" | "js" | "html" | "css";
-    async: boolean;
-}
-
-export type WorkspaceCode = {
-    code: string | null;
-    initialCode: string | null;
-    url: string;
-    uuid: string;
-    fromNode: string;
-    language: "ts" | "js" | "html" | "css";
-    persistent: boolean;
-    codeName: string;
-    references: string[]; // Array of node UUIDs that are referenced in this code
-    async: boolean;
-}
-
 // Configuration types for node creation
 export type WorkflowNodeConfig = {
-    then?: string;
-    body?: string;
     condition?: Value;
     expression?: Value;
     iterateCount?: Value;
@@ -69,23 +31,20 @@ export type WorkflowNodeConfig = {
         actionType: string;
         arguments: Value[];
     };
-    code?: Code;
 };
 
 export type EditorState = {
     gameId: number;
-    template: WorkspaceModel["template"];
+    template: DBWorkspace["template"];
 
     nodes: Record<string, WorkspaceNode>;
-    codes: Record<string, WorkspaceCode>; // uuid to code
 
     currentNode: WorkspaceNode | undefined; // the active node
     activeComponentId: string | undefined;
 
-    tabs: Record<string, Tab>; // tabId to Tab
-    activeTab: string; // the active tab ID
-    pinnedTabIds: string[]; // list of tabIds that are pinned
-    activeNodeTab: NodeTabType; // the active node palette tab
+    groups: Record<string, Group>; // groupId to Group
+    activeGroup: string; // the active group ID
+    pinnedGroupIds: string[]; // list of groupIds that are pinned
 
     modalOpen: boolean; // true if the modal overlay is open
 
@@ -106,7 +65,6 @@ export type EditorState = {
     
     // New save tracking
     nodeHashes: Map<string, string>; // nodeId to hash
-    codeHashes: Map<string, string>; // codeUuid to hash (initial hash when code was loaded)
     nodeDeletions: Set<string>; // node IDs that have been deleted
     groupHash?: string; // hash of workflow groups
 };
@@ -114,100 +72,3 @@ export type EditorState = {
 export type RecursivePartial<T> = {
     [P in keyof T]?: T[P] extends object ? RecursivePartial<T[P]> : T[P];
 };
-
-// Type for the new class-like API
-export type EditorStateAPI = {
-    // Simple actions
-    clear: () => void;
-    error: (message?: string) => void;
-    success: (message?: string) => void;
-    saved: () => void;
-    toggleModal: (value?: boolean) => void;
-    
-    // Node actions
-    openNode: (nodeId?: string, autoOpenCodeIfApplicable?: boolean) => void;
-    delete: (nodeId: string) => void;
-    closeNode: (nodeId: string) => void;
-    createBasisNode: (nodeType: BasisNodeType, nodeName: string, nodeId?: string) => void;
-    createWorkflowNode: (nodeType: WorkflowNodeType, then: string | undefined, from?: string, insertBetween?: { sourceId: string, targetId: string }, config?: WorkflowNodeConfig, nodeName?: string, targetField?: "then" | "body", nodeId?: string) => void;
-    createWorkflowInitiator: (nodeType: "trigger", nodeName: string, groupId?: string) => void;
-    createActionNode: (basisType: "team" | "object" | "player", basisNode: string, actionType: string, config?: WorkflowNodeConfig, from?: string) => void;
-    updateNode<T extends WorkspaceNodeType>(nodeId: string, node: RecursivePartial<WorkspaceNode<T>>): void;
-    updateNodeName: (nodeId: string, nodeName: string) => void;
-
-    // Workflow groups
-    createGroup: (label?: string) => string;
-    addHeadToGroup: (groupId: string, headId: string) => void;
-    removeHeadFromGroup: (groupId: string, headId: string) => void;
-    updateHeadPosition: (groupId: string, headId: string, x: number, y: number) => void;
-    renameGroup: (groupId: string, label: string) => void;
-    deleteGroup: (groupId: string) => void;
-
-    // Code actions
-    openCode: (codeUuid: string) => void;
-    openComponent: (componentId: string) => void;
-    load: (codeUuid: string, callback?: () => void) => Promise<void>;
-    updateCodeReferences: (codeUuid: string, references: string[]) => void;
-    // Camera actions
-    setCamera: (x: number, y: number, zoom: number) => void;
-    
-    // Tab actions
-    setActiveTab: (tabId: string) => void;
-    setActiveNodeTab: (tab: NodeTabType) => void;
-    pinTab: (tabId: string) => void;
-    unpinTab: (tabId: string) => void;
-    togglePinTab: (tabId: string) => void;
-    deleteTab: (tabId: string) => void;
-    
-    // Change tracking methods
-    hasUnsavedChanges: () => boolean;
-    clearChanges: () => void;
-    markSaved: () => void;
-    saveChanges: () => Promise<void>;
-    
-    // Tester actions
-    setTesterRunning: (running: boolean) => void;
-};
-
-// Internal dispatch action types
-export type EditorAction = 
-    | { type: "clear" }
-    | { type: "error"; payload?: string }
-    | { type: "success"; payload?: string }
-    | { type: "saved" }
-    | { type: "delete"; payload: string }
-    | { type: "createBasisNode"; payload: { nodeType: BasisNodeType; nodeName: string; nodeId?: string } }
-    | { type: "createWorkflowNode"; payload: { nodeType: WorkflowNodeType; then: string | undefined; from?: string; insertBetween?: { sourceId: string; targetId: string }; config?: WorkflowNodeConfig; nodeName?: string; targetField?: "then" | "body"; nodeId?: string } }
-    | { type: "createWorkflowInitiator"; payload: { nodeType: "trigger"; nodeName: string; groupId?: string } }
-    | { type: "createActionNode"; payload: { basisType: "team" | "object" | "player"; basisNode: string; actionType: string; config?: WorkflowNodeConfig; from?: string } }
-    | { type: "openNode"; payload: { nodeId?: string; autoOpenCodeIfApplicable?: boolean } }
-    | { type: "closeNode"; payload: string }
-    | { type: "toggleModal"; payload?: boolean }
-
-    | { type: "setCamera"; payload: { x: number; y: number; zoom: number } }
-
-    | { type: "setActiveTab"; payload: string }
-    | { type: "setActiveNodeTab"; payload: NodeTabType }
-    | { type: "pinTab"; payload: string }
-    | { type: "unpinTab"; payload: string }
-    | { type: "togglePinTab"; payload: string }
-    | { type: "deleteTab"; payload: string }
-    | { type: "createGroup"; payload: { id: string; label: string } }
-    | { type: "addHeadToGroup"; payload: { groupId: string; headId: string } }
-    | { type: "removeHeadFromGroup"; payload: { groupId: string; headId: string } }
-    | { type: "updateHeadPosition"; payload: { groupId: string; headId: string; x: number; y: number } }
-    | { type: "renameGroup"; payload: { groupId: string; label: string } }
-    | { type: "deleteGroup"; payload: { groupId: string } }
-
-    | { type: "clearChanges" }
-    | { type: "markSaved" }
-    | { type: "initializeNodeHashes" }
-    | { type: "initializeCodeHashes" }
-    
-    | { type: "openCode"; payload: string }
-    | { type: "openComponent"; payload: string }
-    | { type: "updateCodeReferences"; payload: { codeUuid: string; references: string[] } }
-
-    | { type: "updateNodeName"; payload: { nodeId: string; nodeName: string } }
-    | { type: "updateNode"; payload: { nodeId: string; node: RecursivePartial<WorkspaceNode> } }
-    | { type: "setTesterRunning"; payload: boolean }
