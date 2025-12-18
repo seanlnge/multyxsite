@@ -9,7 +9,7 @@ export const OperationList = [
     // Boolean operations
     "and", "or", "not", "equals", "greaterThan", "lessThan", "toBoolean"
 ] as const;
-export const ValueType = ["number", "string", "boolean", "team", "object", "player", "agent", "list", "any"] as const;
+export const ValueType = ["number", "string", "boolean", "team", "object", "player", "agent", "list", "any", "function"] as const;
 
 export type Value<T extends typeof ValueType[number] = typeof ValueType[number]> = (
     { isLiteral: false; type: T; operation: typeof OperationList[number]; parameters: (Value<T> | Variable)[] } |
@@ -18,16 +18,72 @@ export type Value<T extends typeof ValueType[number] = typeof ValueType[number]>
 
 export const ValueTypeSchema = z.enum(ValueType);
 
-export const ValueParameterInfo: Record<Value["type"], { description: string; color: string }> = {
-    number: { description: "A number", color: "ring-teal-400" },
-    string: { description: "Text", color: "ring-sky-400" },
-    boolean: { description: "True/false", color: "ring-slate-200" },
-    team: { description: "A team reference", color: "ring-fuchsia-400" },
-    object: { description: "An object reference", color: "ring-indigo-400" },
-    player: { description: "A player reference", color: "ring-rose-400" },
-    agent: { description: "An agent reference", color: "ring-violet-400" },
-    list: { description: "A list", color: "ring-amber-400" },
-    any: { description: "Any value", color: "ring-zinc-300" },
+export const ValueParameterInfo: Record<Value["type"], {
+    description: string;
+    bgColor: string;
+    bgColorDark: string;
+    shape: "square" | "hex" | "round";
+}> = {
+    number: {
+        description: "A numeric value",
+        bgColor: "bg-rose-400",
+        bgColorDark: "bg-rose-500",
+        shape: "round",
+    },
+    string: {
+        description: "A string of text",
+        bgColor: "bg-sky-400",
+        bgColorDark: "bg-sky-500",
+        shape: "round",
+    },
+    boolean: {
+        description: "True or false",
+        bgColor: "bg-purple-500",
+        bgColorDark: "bg-purple-600",
+        shape: "round",
+    },
+    any: {
+        description: "Any primitive value (string, number, boolean)",
+        bgColor: "bg-zinc-300",
+        bgColorDark: "bg-zinc-500",
+        shape: "round",
+    },
+    team: {
+        description: "A team",
+        bgColor: "bg-fuchsia-400",
+        bgColorDark: "bg-fuchsia-600",
+        shape: "hex",
+    },
+    object: {
+        description: "An object",
+        bgColor: "bg-indigo-400",
+        bgColorDark: "bg-indigo-600",
+        shape: "hex",
+    },
+    player: {
+        description: "An individual player",
+        bgColor: "bg-rose-400",
+        bgColorDark: "bg-rose-600",
+        shape: "hex",
+    },
+    agent: {
+        description: "Either a player or team",
+        bgColor: "bg-violet-400",
+        bgColorDark: "bg-violet-600",
+        shape: "hex",
+    },
+    list: {
+        description: "A list of values",
+        bgColor: "bg-amber-400",
+        bgColorDark: "bg-amber-600",
+        shape: "square",
+    },
+    function: {
+        description: "A function",
+        bgColor: "bg-violet-500",
+        bgColorDark: "bg-violet-600",
+        shape: "hex",
+    },
 };
 
 export const ValueSchema: ZodType<Value> = z.lazy(() =>

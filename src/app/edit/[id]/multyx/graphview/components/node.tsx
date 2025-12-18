@@ -418,10 +418,10 @@ function WorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
                             <ParameterComponent
                                 key={index}
                                 value={node.parameters?.[label]}
+                                types={[nodeInfo.parameters[label]!.type]}
                                 inUse={true}
                                 ownerNodeId={workflowId}
                                 hostWorkflowNodeId={node.id}
-                                type={nodeInfo.parameters[label]!.type}
                                 mustBeVariable={"isVariable" in nodeInfo.parameters[label]!}
                             />
                         )

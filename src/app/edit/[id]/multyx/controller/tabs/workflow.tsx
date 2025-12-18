@@ -3,8 +3,8 @@
 import { useMemo } from "react";
 import { ScrollArea } from "~/app/components/ui/scroll-area";
 import { useControl } from "@edit/controller/reducer";
-import { WorkflowNodeInfo } from "@edit/utils";
-import type { WorkflowNodeType } from "@edit/reducer/types";
+import { WorkflowNodeInfo, capitalize } from "@edit/utils";
+import { WorkflowNodeCategoryList, type WorkflowNodeType } from "@edit/reducer/types";
 import { WORKFLOW_TEMPLATE_DRAG_TYPE } from "@edit/constants/dragTypes";
 
 function TemplateCard({ nodeType }: { nodeType: WorkflowNodeType }) {
@@ -53,36 +53,19 @@ export default function ControlTab({ activeSubcategoryId }: { activeSubcategoryI
                     Drag a block to the canvas to add it to your workflow.
                 </div>
                 <div className="mt-2 flex flex-row justify-start gap-2">
-                    <button
-                        className={`rounded-md border px-2 py-1 text-xs transition ${
-                            subcategory === "events"
-                                ? "bg-slate-200 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
-                                : "bg-transparent border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900"
-                        }`}
-                        onClick={() => selectSubcategory("events")}
-                    >
-                        Events
-                    </button>
-                    <button
-                        className={`rounded-md border px-2 py-1 text-xs transition ${
-                            subcategory === "conditions"
-                                ? "bg-slate-200 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
-                                : "bg-transparent border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900"
-                        }`}
-                        onClick={() => selectSubcategory("conditions")}
-                    >
-                        Conditions
-                    </button>
-                    <button
-                        className={`rounded-md border px-2 py-1 text-xs transition ${
-                            subcategory === "loops"
-                                ? "bg-slate-200 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
-                                : "bg-transparent border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900"
-                        }`}
-                        onClick={() => selectSubcategory("loops")}
-                    >
-                        Loops
-                    </button>
+                    {WorkflowNodeCategoryList.map(category =>
+                        <button
+                            key={category}
+                            className={`rounded-md border px-2 py-1 text-xs transition ${
+                                subcategory === category
+                                    ? "bg-slate-200 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
+                                    : "bg-transparent border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900"
+                            }`}
+                            onClick={() => selectSubcategory(category)}
+                        >
+                            {capitalize(category)}
+                        </button>
+                    )}
                 </div>
             </div>
             <ScrollArea className="flex-1">

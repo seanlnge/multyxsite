@@ -1,11 +1,11 @@
-import { type Value, type Variable } from "@edit/reducer/types";
+import { ValueParameterInfo, type Value, type Variable } from "@edit/reducer/types";
 
 import { ParameterComponent } from "./parameter";
 
-const baseShape = "inline-flex items-center justify-center bg-teal-500 font-mono text-nowrap text-white w-min text-lg rounded-full p-px border-2 border-black/20";
+const baseShape = "inline-flex items-center justify-center font-mono text-nowrap text-white w-min text-lg rounded-full p-px border-2 border-black/20";
 
 export function NumberTemplateComponent() {
-    return <div className={baseShape}>
+    return <div className={`${baseShape} ${ValueParameterInfo.number.bgColor}`}>
         <span>Number</span>
     </div>;
 }
@@ -13,7 +13,7 @@ export function NumberTemplateComponent() {
 function NumberInput({ value }: { value: Value<"number"> }) {
     if(value.isLiteral == false) return null;
 
-    return <div className="p-px rounded-full bg-teal-600 border-2 border-black/20 flex items-center">
+    return <div className={`p-px rounded-full ${ValueParameterInfo.number.bgColorDark} border-2 border-black/20 flex items-center`}>
         <input
             type="text"
             className="min-w-10 h-8 text-xl border-none field-sizing-content text-center leading-none"
@@ -31,7 +31,7 @@ export function NumberValueComponent({ value, inUse }: { value: Value<"number">,
     const operation = NumberOperationList.find(o => o.operation == value.operation);
     if(!operation) return null;
     const component = operation?.component as (parameters: (Value | Variable)[], inUse: boolean) => React.ReactNode;
-    return <div className={baseShape}>
+    return <div className={`${baseShape} ${ValueParameterInfo.number.bgColor}`}>
         {component(value.parameters as Parameters<typeof component>[0], inUse ?? false)}
     </div>;
 }
@@ -42,9 +42,9 @@ export const NumberOperationList = [
         description: "Add two values together",
         component: (parameters: [Value<"number"> | Variable, Value<"number"> | Variable], inUse: boolean) =>
             <div className="flex items-center gap-2">
-                <ParameterComponent type="number" value={parameters[0] as any} inUse={inUse} />
+                <ParameterComponent types={["number"]} value={parameters[0]} inUse={inUse} />
                 <span className="leading-none">+</span>
-                <ParameterComponent type="number" value={parameters[1] as any} inUse={inUse} />
+                <ParameterComponent types={["number"]} value={parameters[1]} inUse={inUse} />
             </div>
     },
     {
@@ -53,7 +53,7 @@ export const NumberOperationList = [
         component: (parameters: [Value<"number"> | Variable], inUse: boolean) =>
             <div className="flex items-center gap-2">
                 <span className="leading-none">round</span>
-                <ParameterComponent type="number" value={parameters[0] as any} inUse={inUse} />
+                <ParameterComponent types={["number"]} value={parameters[0]} inUse={inUse} />
             </div>
     },
     {
@@ -62,7 +62,7 @@ export const NumberOperationList = [
         component: (parameters: [Value<"string"> | Value<"boolean"> | Variable], inUse: boolean) =>
             <div className="flex items-center gap-2">
                 <span className="leading-none">turn</span>
-                <ParameterComponent type="any" acceptedTypes={["string", "boolean"]} value={parameters[0] as any} inUse={inUse} />
+                <ParameterComponent types={["string", "boolean"]} value={parameters[0]} inUse={inUse} />
                 <span className="leading-none">into a number</span>
             </div>
     }

@@ -1,4 +1,4 @@
-import { ValueParameterInfo, type Value, type Variable } from "@edit/reducer/types";
+import { ValueParameterInfo, WorkflowNode, type Value, type Variable } from "@edit/reducer/types";
 import { useEditor } from "@edit/reducer/provider";
 import { randomUUID } from "@edit/utils";
 import { createContext, useContext, useMemo, useRef } from "react";
@@ -33,22 +33,22 @@ export function ParameterComponent(props: {
     value?: Value | Variable;
     inUse?: boolean;
     ownerNodeId?: string;
-    type: Value["type"];
-    acceptedTypes?: Value["type"][];
+    types: Value["type"][];
     mustBeVariable?: boolean;
     hostWorkflowNodeId?: string;
 }) {
-    const { value, inUse, ownerNodeId, type, acceptedTypes } = props;
+    const { value, inUse, ownerNodeId, types } = props;
     const mustBeVariable = Boolean(props.mustBeVariable);
     if (!value) return null;
 
     const { state, editor } = useEditor();
+
     const { hoveredTargetId, setHoveredTargetId, dragged, setDragged } = useValueDrop();
     const ownerFromCtx = useValueOwnerNodeId();
     const workflowHeadId = ownerNodeId ?? ownerFromCtx;
     const workflowHead =
         workflowHeadId && state.nodes[workflowHeadId]?.nodeType === "workflow"
-            ? (state.nodes[workflowHeadId] as any)
+            ? (state.nodes[workflowHeadId] as WorkflowNode)
             : undefined;
 
     const hostFromCtx = useHostWorkflowNodeId();
@@ -57,9 +57,9 @@ export function ParameterComponent(props: {
     const targetIdRef = useRef<string>(randomUUID());
 
     const expectedTypes: Value["type"][] = useMemo(() => {
-        const list = acceptedTypes && acceptedTypes.length > 0 ? acceptedTypes : [type];
-        return list;
-    }, [acceptedTypes, type]);
+        const list = types && types.length > 0 ? types : ["any"];
+        return list as Value["type"][];
+    }, [types]);
 
     const acceptsAny = expectedTypes.includes("any");
 
@@ -113,6 +113,18 @@ export function ParameterComponent(props: {
         return false;
     };
 
+    const getVariableType = (variable: Variable): Value["type"] => {
+        if (!workflowHeadId) return "any";
+        const head = workflowHead ? state.nodes[workflowHeadId] : undefined;
+        if (!head || head.nodeType !== "workflow") return "any";
+        const loc = findWorkflowNode(head, variable.ownerNodeId);
+        const owner = loc?.node;
+        const info = owner?.variables?.[variable.variableId];
+        return info?.type ?? "any";
+    };
+    
+    const type = value.nodeType === "value" ? value.type : getVariableType(value as Variable);
+
     const dragInfo = useMemo(() => {
         const expr = dragged?.expr ?? null;
         if (!expr) return { expr: null as Expression | null, exprType: null as Value["type"] | null, mode: null as DraggedExpression["mode"] | null };
@@ -138,18 +150,11 @@ export function ParameterComponent(props: {
         return expectedTypes.includes(exprType);
     };
 
-    const highlightColor = (() => {
-        if (acceptsAny) return "ring-zinc-300";
-        const single = expectedTypes.length === 1 ? expectedTypes[0] : null;
-        if (single && ValueParameterInfo[single]) return ValueParameterInfo[single].color;
-        return "ring-zinc-300";
-    })();
-
     const isHovered = hoveredTargetId === targetIdRef.current;
 
     const highlightShape: "round" | "hex" | "square" = (() => {
         // For union slots, prefer the explicit `type` hint when it’s a concrete shape.
-        const hint = type;
+        const hint = type
         if (hint === "number" || hint === "string" || hint === "boolean") return "round";
         if (hint === "team" || hint === "object" || hint === "player" || hint === "agent") return "hex";
         if (acceptsAny) return "square";
@@ -262,7 +267,7 @@ export function ParameterComponent(props: {
     const renderedValue = (
         <>
             {value.nodeType === "variable" ? (
-                <VariableComponent variable={value} ownerNodeId={workflowHeadId} expectedType={type} />
+                <VariableComponent variable={value} ownerNodeId={workflowHeadId} expectedType={type} acceptsAny={acceptsAny} />
             ) : null}
             {value.nodeType === "value" && value.type == "string" ? <StringValueComponent value={value as Value<"string">} inUse={inUse} /> : null}
             {value.nodeType === "value" && value.type == "number" ? <NumberValueComponent value={value as Value<"number">} inUse={inUse} /> : null}

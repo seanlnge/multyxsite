@@ -4,7 +4,6 @@ import { GenericValueSchema, GenericVariableSchema, ValueType, type Value, type 
 /**
  * Workflow AST node variants (the `type` discriminator).
  */
-export type WorkflowNodeCategory = "events" | "conditions" | "loops" | "operations";
 
 export const WorkflowNodeInfo = {
     trigger: {
@@ -13,7 +12,7 @@ export const WorkflowNodeInfo = {
         shortDescription: "Starts a workflow",
         hasBody: true,
         category: "events",
-        bgColor: "bg-fuchsia-500",
+        bgColor: "bg-purple-500",
     },
     loopFor: {
         parameters: [{ type: "number" }],
@@ -60,7 +59,7 @@ export const WorkflowNodeInfo = {
         shortDescription: "Conditional branch",
         hasBody: true,
         category: "conditions",
-        bgColor: "bg-sky-500",
+        bgColor: "bg-purple-500",
     },
     waitForSeconds: {
         parameters: [{ type: "number" }],
@@ -86,6 +85,72 @@ export const WorkflowNodeInfo = {
         category: "events",
         bgColor: "bg-fuchsia-500",
     },
+
+    function: {
+        parameters: [{ type: "function", isSpawn: true, isVariable: true }],
+        visibleString: ["Describe", 0],
+        shortDescription: "Describes a function",
+        hasBody: true,
+        category: "functions",
+        bgColor: "bg-violet-500",
+    },
+    require: {
+        parameters: [{ type: "any", isVariable: true, isSpawn: true }],
+        visibleString: ["Require", 0],
+        shortDescription: "Requires a function",
+        hasBody: false,
+        category: "functions",
+        bgColor: "bg-violet-500",
+    },
+
+    set: {
+        parameters: [{ type: "any", isVariable: true, asGeneric: 0 }, { type: "any", asGeneric: 0 }],
+        visibleString: ["Set", 0, "to", 1],
+        shortDescription: "Sets a variable to a value",
+        hasBody: false,
+        category: "variables",
+        bgColor: "bg-rose-400"
+    },
+    addTo: {
+        parameters: [{ type: "number" }, { type: "number", isVariable: true }],
+        visibleString: ["Add", 0, "to", 1],
+        shortDescription: "Adds a number to a variable",
+        hasBody: false,
+        category: "variables",
+        bgColor: "bg-rose-400",
+    },
+    subtractFrom: {
+        parameters: [{ type: "number" }, { type: "number", isVariable: true }],
+        visibleString: ["Subtract", 0, "from", 1],
+        shortDescription: "Subtracts a number from a variable",
+        hasBody: false,
+        category: "variables",
+        bgColor: "bg-rose-400",
+    },
+    multiplyBy: {
+        parameters: [{ type: "number" }, { type: "number", isVariable: true }],
+        visibleString: ["Multiply", 0, "by", 1],
+        shortDescription: "Multiplies a number by a variable",
+        hasBody: false,
+        category: "variables",
+        bgColor: "bg-rose-400",
+    },
+    divideBy: {
+        parameters: [{ type: "number" }, { type: "number", isVariable: true }],
+        visibleString: ["Divide", 0, "by", 1],
+        shortDescription: "Divides a number by a variable",
+        hasBody: false,
+        category: "variables",
+        bgColor: "bg-rose-400",
+    },
+    setRemainder: {
+        parameters: [{ type: "number" }, { type: "number", isVariable: true }],
+        visibleString: ["Set", 0, "to its remainder when divided by", 1],
+        shortDescription: "Sets the remainder of a number divided by a variable",
+        hasBody: false,
+        category: "variables",
+        bgColor: "bg-rose-300",
+    },
 } as const satisfies Record<string, WorkflowNodeInfoEntry>;
 
 /**
@@ -100,17 +165,26 @@ export type WorkflowNodeType = keyof typeof WorkflowNodeInfo;
 export type WorkflowNodeInfoType = typeof WorkflowNodeInfo;
 export const WorkflowNodeList = Object.keys(WorkflowNodeInfo) as WorkflowNodeType[];
 
+export type WorkflowNodeCategory = typeof WorkflowNodeInfo[keyof typeof WorkflowNodeInfo]["category"];
+export const WorkflowNodeCategoryList = Array.from(
+    Object.keys(WorkflowNodeInfo).reduce(
+        (acc, key) => acc.add(WorkflowNodeInfo[key as WorkflowNodeType].category),
+        new Set<WorkflowNodeCategory>()
+    )
+);
+
 export type WorkflowNodeParameterType = {
     type: Value["type"];
     isVariable?: true;
     isSpawn?: true;
+    asGeneric?: number;
 };
 export type WorkflowNodeInfoEntry = {
     parameters: WorkflowNodeParameterType[];
     visibleString: (string | number)[];
     shortDescription: string;
     hasBody: boolean;
-    category: WorkflowNodeCategory;
+    category: string;
     bgColor: string;
 }
 
@@ -139,12 +213,12 @@ export function isWorkflowNodeType(value: string): value is WorkflowNodeType {
 }
 
 // Turn the above into a map between node type and parameter list zod schema
-const WorkflowParameterSchemaMap = Object.fromEntries(Object.keys(WorkflowNodeInfo).map(type => {
-    return [type, WorkflowNodeInfo[type as WorkflowNodeType].parameters.map(paramType => {
-        if("isVariable" in paramType) return GenericVariableSchema(paramType.isSpawn);
+const WorkflowParameterSchemaMap = Object.fromEntries(Object.keys(WorkflowNodeInfo).map(type =>
+    [type, WorkflowNodeInfo[type as WorkflowNodeType].parameters.map(paramType => {
+        if("isVariable" in paramType) return GenericVariableSchema("isSpawn" in paramType);
         return GenericValueSchema(paramType.type);
-    })];
-})) as unknown as Record<WorkflowNodeType, [ZodTypeAny, ...ZodTypeAny[]]>;
+    })]
+)) as unknown as Record<WorkflowNodeType, [ZodTypeAny, ...ZodTypeAny[]]>;
 
 export const WorkflowNodeSchema: ZodType<WorkflowNode> = z.lazy((): ZodType<WorkflowNode> => {
     return z.discriminatedUnion(

@@ -97,8 +97,9 @@ const defaultWorkflowParams = (nodeType: WorkflowNodeType, ownerNodeId: string, 
         if ("isVariable" in t) {
             const variableId = randomUUID();
             // Store variable metadata on the owning workflow node.
+            const nextIndex = Object.keys(variablesOut).length + 1;
             variablesOut[variableId] = {
-                name: variableName(`${nodeType}_${idx === 0 ? "var" : `var${idx + 1}`}`),
+                name: variableName(`${t.type}${nextIndex}`),
                 type: t.type,
             };
             return {
