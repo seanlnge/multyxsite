@@ -6,6 +6,7 @@ import {
     type WorkflowNodeType,
     type WorkspaceNode,
     type Value,
+    type Variable,
 } from "./types";
 
 // Note: code file management has been removed from the reducer for now.
@@ -26,6 +27,7 @@ export function createBasisNode(nodeType: BasisNodeType, nodeName: string, works
                     id: actualNodeId,
                     nodeType: "team" as const,
                     node: {
+                        id: actualNodeId,
                         name: nodeName,
                         schema: {}
                     },
@@ -89,18 +91,40 @@ const randomLiteralForValueType = (type: Value["type"]): Value => {
     return { nodeType: "value", isLiteral: true, type, value: "" };
 };
 
-const defaultWorkflowParams = (nodeType: WorkflowNodeType): Value[] => {
+const defaultWorkflowParams = (nodeType: WorkflowNodeType, ownerNodeId: string, variablesOut: WorkflowNode["variables"]): (Value | Variable)[] => {
     const paramTypes = WorkflowNodeInfo[nodeType as WorkflowNodeType]?.parameters ?? [];
-    return paramTypes.map((t) => randomLiteralForValueType(t));
+    return paramTypes.map((t, idx) => {
+        if ("isVariable" in t) {
+            const variableId = randomUUID();
+            // Store variable metadata on the owning workflow node.
+            variablesOut[variableId] = {
+                name: variableName(`${nodeType}_${idx === 0 ? "var" : `var${idx + 1}`}`),
+                type: t.type,
+            };
+            return {
+                nodeType: "variable",
+                ownerNodeId,
+                variableId,
+                isSpawn: Boolean((t as any).isSpawn),
+            } satisfies Variable;
+        }
+        return randomLiteralForValueType(t.type);
+    });
 };
 
-export function createWorkflowAstNode(nodeType: WorkflowNodeType, config?: { parameters?: Value[] }, nodeIdParam?: string): WorkflowNode {
+export function createWorkflowAstNode(
+    nodeType: WorkflowNodeType,
+    config?: { parameters?: (Value | Variable)[]; variables?: WorkflowNode["variables"] },
+    nodeIdParam?: string,
+): WorkflowNode {
     const id = nodeIdParam ?? randomUUID();
+    const variables: WorkflowNode["variables"] = config?.variables ?? {};
     return {
         id,
         nodeType: "workflow",
         type: nodeType,
-        parameters: config?.parameters ?? defaultWorkflowParams(nodeType),
+        variables,
+        parameters: config?.parameters ?? defaultWorkflowParams(nodeType, id, variables),
         body: [],
     };
 }

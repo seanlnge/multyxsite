@@ -1,28 +1,56 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { ValueType, type Value } from "@edit/reducer/types";
+import { ValueType, type Value, type Variable, type WorkflowNode } from "@edit/reducer/types";
+import { findWorkflowNode } from "@edit/workflow/ast";
 
 export const MULTYX_VALUE_MIME = "application/x-multyx-value";
+
+export type Expression = Value | Variable;
+
+export type DraggedExpression = {
+    expr: Expression;
+    mode: "copy" | "move";
+    /**
+     * For "move" drags originating from an existing AST node, we keep a ref to the in-memory object
+     * so we can clear it on successful drop without doing a full AST path lookup.
+     */
+    sourceRef?: Expression;
+    /**
+     * Replacement to write into `sourceRef` when completing a move drag.
+     */
+    sourceReplacement?: Value;
+
+    /**
+     * The expected types of the SOURCE slot (used to decide which placeholder to restore on move).
+     * For union slots, include all accepted types.
+     */
+    sourceExpectedTypes?: Value["type"][];
+
+    /**
+     * Whether the SOURCE slot requires the expression to be a variable.
+     */
+    sourceMustBeVariable?: boolean;
+};
 
 type ValueDropContextType = {
     hoveredTargetId: string | null;
     setHoveredTargetId: (id: string | null) => void;
-    draggedValue: Value | null;
-    setDraggedValue: (value: Value | null) => void;
+    dragged: DraggedExpression | null;
+    setDragged: (value: DraggedExpression | null) => void;
 };
 
 const ValueDropContext = createContext<ValueDropContextType | undefined>(undefined);
 
 export function ValueDropProvider({ children }: { children: React.ReactNode }) {
     const [hoveredTargetId, setHoveredTargetId] = useState<string | null>(null);
-    const [draggedValue, setDraggedValue] = useState<Value | null>(null);
+    const [dragged, setDragged] = useState<DraggedExpression | null>(null);
 
     // Defensive cleanup so we don't leave stale highlights around if the drag ends outside a target.
     useEffect(() => {
         const clear = () => {
             setHoveredTargetId(null);
-            setDraggedValue(null);
+            setDragged(null);
         };
         window.addEventListener("dragend", clear);
         window.addEventListener("drop", clear);
@@ -33,8 +61,8 @@ export function ValueDropProvider({ children }: { children: React.ReactNode }) {
     }, []);
 
     const value = useMemo(
-        () => ({ hoveredTargetId, setHoveredTargetId, draggedValue, setDraggedValue }),
-        [hoveredTargetId, draggedValue],
+        () => ({ hoveredTargetId, setHoveredTargetId, dragged, setDragged }),
+        [hoveredTargetId, dragged],
     );
 
     return <ValueDropContext.Provider value={value}>{children}</ValueDropContext.Provider>;
@@ -46,7 +74,7 @@ export function useValueDrop() {
     return ctx;
 }
 
-export function readDraggedValue(dataTransfer: DataTransfer | null): Value | null {
+export function readDraggedExpression(dataTransfer: DataTransfer | null): Expression | null {
     try {
         if (!dataTransfer) return null;
         const raw = dataTransfer.getData(MULTYX_VALUE_MIME) || dataTransfer.getData("text/plain");
@@ -55,18 +83,27 @@ export function readDraggedValue(dataTransfer: DataTransfer | null): Value | nul
         if (!parsed || typeof parsed !== "object") return null;
         
         // Minimal structural validation.
-        const v = parsed as Partial<Value>;
-        if (v.nodeType !== "value") return null;
-        if (!ValueType.includes(v.type as Value["type"])) return null;
-        if (typeof (v as any).isLiteral !== "boolean") return null;
-
-        return parsed as Value;
+        const anyParsed = parsed as any;
+        if (anyParsed.nodeType === "value") {
+            const v = parsed as Partial<Value>;
+            if (!ValueType.includes(v.type as Value["type"])) return null;
+            if (typeof (v as any).isLiteral !== "boolean") return null;
+            return parsed as Value;
+        }
+        if (anyParsed.nodeType === "variable") {
+            const v = parsed as Partial<Variable>;
+            if (typeof v.ownerNodeId !== "string") return null;
+            if (typeof v.variableId !== "string") return null;
+            if (typeof v.isSpawn !== "boolean") return null;
+            return parsed as Variable;
+        }
+        return null;
     } catch {
         return null;
     }
 }
 
-export function replaceValueInPlace(target: Value, next: Value) {
+export function replaceExpressionInPlace(target: any, next: any) {
     // Keep the object identity stable (lots of editor state relies on mutation),
     // but replace the shape completely.
     for (const key of Object.keys(target as any)) {
@@ -75,4 +112,17 @@ export function replaceValueInPlace(target: Value, next: Value) {
     for (const [key, val] of Object.entries(next as any)) {
         (target as any)[key] = val;
     }
+}
+
+export function cloneExpression<T extends Expression>(expr: T): T {
+    // Expressions are plain JSON structures.
+    return JSON.parse(JSON.stringify(expr)) as T;
+}
+
+export function resolveExpressionType(expr: Expression, workflowHead: WorkflowNode | undefined): Value["type"] | null {
+    if (expr.nodeType === "value") return expr.type;
+    const loc = workflowHead ? findWorkflowNode(workflowHead, expr.ownerNodeId) : null;
+    const owner = loc?.node;
+    const meta = owner?.variables?.[expr.variableId];
+    return meta?.type ?? null;
 }

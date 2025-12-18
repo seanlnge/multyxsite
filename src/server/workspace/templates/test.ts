@@ -17,9 +17,9 @@ export const TestTemplate = {
         {
             workspaceId: -12345,
             nodeId: "3b2d7a4e-3c6a-44f9-8c1f-76a2b5e9f201",
-            nodeType: "team",
-            nodeName: "Test Team",
             node: {
+                id: "3b2d7a4e-3c6a-44f9-8c1f-76a2b5e9f201",
+                name: "Test Team",
                 schema: {
                     name: { type: "string", id: null },
                     color: { type: "string", id: null },
@@ -31,9 +31,10 @@ export const TestTemplate = {
         {
             workspaceId: -12345,
             nodeId: "f77b0f8c-62d5-4f3e-9d4a-6fce2a5c1b12",
-            nodeType: "player",
-            nodeName: "Test Player",
             node: {
+                nodeType: "player",
+                id: "f77b0f8c-62d5-4f3e-9d4a-6fce2a5c1b12",
+                name: "Test Player",
                 schema: {
                     username: { type: "string", id: null },
                     score: { type: "number", id: null },
@@ -46,8 +47,6 @@ export const TestTemplate = {
         {
             workspaceId: -12345,
             nodeId: "b3ed9ba6-5c6f-4c6e-bc47-9b11b4b5d643",
-            nodeType: "workflow",
-            nodeName: "Main Workflow",
             node: {
                 id: "b3ed9ba6-5c6f-4c6e-bc47-9b11b4b5d643",
                 nodeType: "workflow",

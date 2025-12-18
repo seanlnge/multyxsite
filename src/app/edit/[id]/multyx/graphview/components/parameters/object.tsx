@@ -1,9 +1,4 @@
-import { useRef } from "react";
-import { useEditor } from "@edit/reducer/provider";
-import { randomUUID } from "@edit/utils";
 import type { Value } from "@edit/reducer/types";
-import { readDraggedValue, replaceValueInPlace, useValueDrop } from "./valuedrop";
-import { useValueOwnerNodeId } from "./valueowner";
 
 const baseShape = "inline-flex items-center justify-center px-[8px] py-[2px] font-mono text-lg text-nowrap text-white bg-indigo-500";
 const clip = { clipPath: "polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%)" };
@@ -28,48 +23,15 @@ export function ObjectTemplateComponent({ label, variant }: { label?: string; va
 }
 
 export function ObjectValueComponent({ value, inUse }: { value: Value<"object">; inUse?: boolean }) {
-    const { editor } = useEditor();
-    const { hoveredTargetId, setHoveredTargetId, draggedValue } = useValueDrop();
-    const targetIdRef = useRef<string>(randomUUID());
-    const ownerNodeId = useValueOwnerNodeId();
-
-    const highlighted = hoveredTargetId === targetIdRef.current;
-
-    const onDragOver = (e: React.DragEvent) => {
-        if (!inUse) return;
-        const draggedType = draggedValue?.type;
-        if (!draggedType || draggedType !== value.type) return;
-        e.preventDefault();
-        e.stopPropagation();
-        e.dataTransfer.dropEffect = "copy";
-        setHoveredTargetId(targetIdRef.current);
-    };
-
-    const onDragLeave = () => {
-        if (hoveredTargetId === targetIdRef.current) setHoveredTargetId(null);
-    };
-
-    const onDrop = (e: React.DragEvent) => {
-        if (!inUse) return;
-        const dragged = readDraggedValue(e.dataTransfer) ?? draggedValue;
-        if (!dragged || dragged.type !== value.type) return;
-        e.preventDefault();
-        e.stopPropagation();
-        replaceValueInPlace(value as unknown as Value, dragged);
-        setHoveredTargetId(null);
-        if (ownerNodeId) editor.updateNode(ownerNodeId, {} as never);
-    };
+    void inUse;
 
     const text = value.isLiteral && typeof value.value === "string" && value.value ? value.value : "Object";
 
     return (
-        <WrapPolygon highlighted={highlighted}>
+        <WrapPolygon highlighted={false}>
             <div
                 className={baseShape}
                 style={clip}
-                onDragOver={onDragOver}
-                onDragLeave={onDragLeave}
-                onDrop={onDrop}
             >
                 <span>{text}</span>
             </div>

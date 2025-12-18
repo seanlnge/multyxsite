@@ -3,6 +3,8 @@ import { EditorState, Group } from "./types";
 import { Template } from "~/server/workspace/templates";
 import { useCustomReducer, type ReturnDispatch } from "~/app/components/hooks/customreducer";
 import { actions } from "./actions/index";
+import { api } from "~/trpc/react";
+import { saveChanges } from "./actions/saving";
 
 export function useEditorState(
     parsedNodes: Record<string, WorkspaceNode>,
@@ -41,8 +43,18 @@ export function useEditorState(
         groupHash: "",
     };
 
+    const saveChangesMutation = api.workspace.saveChanges.useMutation().mutateAsync;
     const { state, dispatch } = useCustomReducer(initialState, actions);
-    return { state, editor: dispatch };
+
+    return {
+        state,
+        editor: {
+            ...dispatch,
+
+            // Because saveChanges includes a hook, it must be separate from the reducer
+            saveChanges: () => saveChanges.bind(null, saveChangesMutation, { ...state, dispatch })(),
+        },
+    };
 }
 
 export type EditorDispatchState = EditorState & { dispatch: ReturnDispatch<EditorState, typeof actions> };

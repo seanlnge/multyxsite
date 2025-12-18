@@ -1,13 +1,14 @@
 import { z, type ZodType, type ZodTypeAny, type ZodDiscriminatedUnionOption } from "zod";
-import { GenericValueSchema, type Value } from "./value";
+import { GenericValueSchema, GenericVariableSchema, ValueType, type Value, type Variable } from "./value";
 
 /**
  * Workflow AST node variants (the `type` discriminator).
  */
 export type WorkflowNodeCategory = "events" | "conditions" | "loops" | "operations";
+
 export const WorkflowNodeInfo = {
     trigger: {
-        parameters: ["boolean"],
+        parameters: [{ type: "boolean" }],
         visibleString: ["When", 0, "is true"],
         shortDescription: "Starts a workflow",
         hasBody: true,
@@ -15,7 +16,7 @@ export const WorkflowNodeInfo = {
         bgColor: "bg-fuchsia-500",
     },
     loopFor: {
-        parameters: ["number"],
+        parameters: [{ type: "number" }],
         visibleString: ["Loop", 0, "times"],
         shortDescription: "Repeats work",
         hasBody: true,
@@ -23,15 +24,19 @@ export const WorkflowNodeInfo = {
         bgColor: "bg-emerald-500",
     },
     loopForIndex: {
-        parameters: ["variable", "number"],
-        visibleString: ["Loop over", 0, 1, "times"],
+        parameters: [
+            { type: "number", isVariable: true, isSpawn: true },
+            { type: "number" },
+            { type: "number" }
+        ],
+        visibleString: ["Loop", 0, "over range", 1, "to", 2],
         shortDescription: "Repeats work",
         hasBody: true,
         category: "loops",
         bgColor: "bg-emerald-500",
     },
     loopWhile: {
-        parameters: ["boolean"],
+        parameters: [{ type: "boolean" }],
         visibleString: ["Loop while", 0],
         shortDescription: "Repeats work",
         hasBody: true,
@@ -39,15 +44,18 @@ export const WorkflowNodeInfo = {
         bgColor: "bg-emerald-500",
     },
     loopOverList: {
-        parameters: ["variable", "list"],
-        visibleString: ["Loop over", 0, "times"],
+        parameters: [
+            { type: "any", isVariable: true, isSpawn: true },
+            { type: "list" },
+        ],
+        visibleString: ["Loop over each", 0, "in", 1],
         shortDescription: "Repeats work",
         hasBody: true,
         category: "loops",
         bgColor: "bg-emerald-500",
     },
     if: {
-        parameters: ["boolean"],
+        parameters: [{ type: "boolean" }],
         visibleString: ["If", 0],
         shortDescription: "Conditional branch",
         hasBody: true,
@@ -55,7 +63,7 @@ export const WorkflowNodeInfo = {
         bgColor: "bg-sky-500",
     },
     waitForSeconds: {
-        parameters: ["number"],
+        parameters: [{ type: "number" }],
         visibleString: ["Wait for", 0, "seconds"],
         shortDescription: "Waits for a number of seconds",
         hasBody: false,
@@ -63,7 +71,7 @@ export const WorkflowNodeInfo = {
         bgColor: "bg-fuchsia-500",
     },
     waitForMilliseconds: {
-        parameters: ["number"],
+        parameters: [{ type: "number" }],
         visibleString: ["Wait for", 0, "milliseconds"],
         shortDescription: "Waits for a number of milliseconds",
         hasBody: false,
@@ -71,7 +79,7 @@ export const WorkflowNodeInfo = {
         bgColor: "bg-fuchsia-500",
     },
     waitUntil: {
-        parameters: ["boolean"],
+        parameters: [{ type: "boolean" }],
         visibleString: ["Wait until", 0],
         shortDescription: "Waits until a condition is true",
         hasBody: false,
@@ -92,8 +100,13 @@ export type WorkflowNodeType = keyof typeof WorkflowNodeInfo;
 export type WorkflowNodeInfoType = typeof WorkflowNodeInfo;
 export const WorkflowNodeList = Object.keys(WorkflowNodeInfo) as WorkflowNodeType[];
 
+export type WorkflowNodeParameterType = {
+    type: Value["type"];
+    isVariable?: true;
+    isSpawn?: true;
+};
 export type WorkflowNodeInfoEntry = {
-    parameters: Value["type"][];
+    parameters: WorkflowNodeParameterType[];
     visibleString: (string | number)[];
     shortDescription: string;
     hasBody: boolean;
@@ -108,7 +121,11 @@ export type WorkflowNode = {
     id: string;
     nodeType: "workflow";
     type: WorkflowNodeType;
-    parameters: Value[];
+    variables: Record<string, {
+        name: string;
+        type: Value["type"];
+    }>;
+    parameters: (Value | Variable)[];
     body: WorkflowNode[];
 };
 
@@ -123,7 +140,10 @@ export function isWorkflowNodeType(value: string): value is WorkflowNodeType {
 
 // Turn the above into a map between node type and parameter list zod schema
 const WorkflowParameterSchemaMap = Object.fromEntries(Object.keys(WorkflowNodeInfo).map(type => {
-    return [type, WorkflowNodeInfo[type as WorkflowNodeType].parameters.map(paramType => GenericValueSchema(paramType))];
+    return [type, WorkflowNodeInfo[type as WorkflowNodeType].parameters.map(paramType => {
+        if("isVariable" in paramType) return GenericVariableSchema(paramType.isSpawn);
+        return GenericValueSchema(paramType.type);
+    })];
 })) as unknown as Record<WorkflowNodeType, [ZodTypeAny, ...ZodTypeAny[]]>;
 
 export const WorkflowNodeSchema: ZodType<WorkflowNode> = z.lazy((): ZodType<WorkflowNode> => {
@@ -138,5 +158,9 @@ export const WorkflowNodeSchema: ZodType<WorkflowNode> = z.lazy((): ZodType<Work
         id: z.string(),
         body: z.array(z.lazy(() => WorkflowNodeSchema)).default([]),
         nodeType: z.literal("workflow"),
+        variables: z.record(z.string(), z.object({
+            name: z.string(),
+            type: z.enum(ValueType),
+        })),
     })) as unknown as ZodType<WorkflowNode>;
 });

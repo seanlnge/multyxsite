@@ -1,6 +1,7 @@
 import type { Node, Dimensions } from '@xyflow/react';
 import type { WorkflowNode } from '@edit/reducer/types';
 import { BODY_INDENT_X, BODY_VERTICAL_GAP } from './utils';
+import { WorkflowNodeInfo } from '~/server/workspace/nodes/workflow';
 
 interface WorkflowNodeData {
     workflowId: string;
@@ -19,7 +20,7 @@ function clampMinHeight(height: number | undefined, min = 40): number {
 }
 
 function hasBodyField(node: WorkflowNode): boolean {
-    return node.type === "loop" || node.type === "if";
+    return WorkflowNodeInfo[node.type].hasBody;
 }
 
 function getMinWidth(node: WorkflowNode): number {

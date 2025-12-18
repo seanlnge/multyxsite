@@ -12,6 +12,7 @@ import { ValueSchema, ValueType } from "./value";
  */
 
 export const PlayerSchema = z.object({
+    id: z.string(),
     name: z.string().default("Player"),
     schema: z.record(z.object({
         type: z.enum(ValueType),
@@ -20,6 +21,7 @@ export const PlayerSchema = z.object({
 });
 
 export const TeamSchema = z.object({
+    id: z.string(),
     name: z.string().default("Team"),
     schema: z.record(z.object({
         type: z.enum(ValueType),

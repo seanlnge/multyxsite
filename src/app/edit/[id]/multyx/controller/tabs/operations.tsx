@@ -5,8 +5,7 @@ import type { Value } from "@edit/reducer/types";
 import { BooleanOperationList, BooleanValueComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/booleans";
 import { NumberOperationList, NumberValueComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/numbers";
 import { StringOperationList, StringValueComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/strings";
-import { MULTYX_VALUE_MIME } from "~/app/edit/[id]/multyx/graphview/components/parameters/valuedrop";
-import { useValueDrop } from "~/app/edit/[id]/multyx/graphview/components/parameters/valuedrop";
+import { MULTYX_VALUE_MIME, type DraggedExpression, useValueDrop } from "~/app/edit/[id]/multyx/graphview/components/parameters/valuedrop";
 import { useControl } from "../reducer";
 
 type Props = {
@@ -106,7 +105,7 @@ export default function ValuesTab({ activeSubcategoryId }: Props) {
     const operations = operationsBySubcategory[sub] ?? [];
     const ValueComponent = valueComponentBySubcategory[sub];
     const valueType = valueTypeBySubcategory[sub];
-    const { setDraggedValue } = useValueDrop();
+    const { setDragged } = useValueDrop();
 
     return (
         <div className="h-full flex flex-col">
@@ -177,6 +176,7 @@ export default function ValuesTab({ activeSubcategoryId }: Props) {
                                         parameters: previewParameters(op.operation) as never,
                                     } as Value)
                                     : null;
+                                const dragPayload: DraggedExpression | null = dragValue ? { expr: dragValue, mode: "copy" } : null;
 
                                 return (
                                     <div
@@ -193,7 +193,7 @@ export default function ValuesTab({ activeSubcategoryId }: Props) {
                                         </div>
                                         <div className="p-3 pt-2">
                                             <div className="rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/30 px-3 py-3">
-                                                {ValueComponent && dragValue ? (
+                                                {ValueComponent && dragValue && dragPayload ? (
                                                     <div
                                                         className="inline-flex cursor-grab active:cursor-grabbing select-none"
                                                         draggable={true}
@@ -202,9 +202,9 @@ export default function ValuesTab({ activeSubcategoryId }: Props) {
                                                             e.dataTransfer.setData(MULTYX_VALUE_MIME, JSON.stringify(dragValue));
                                                             // Fallback for some browsers / tooling.
                                                             e.dataTransfer.setData("text/plain", JSON.stringify(dragValue));
-                                                            setDraggedValue(dragValue);
+                                                            setDragged(dragPayload);
                                                         }}
-                                                        onDragEnd={() => setDraggedValue(null)}
+                                                        onDragEnd={() => setDragged(null)}
                                                     >
                                                         <ValueComponent value={dragValue} />
                                                     </div>

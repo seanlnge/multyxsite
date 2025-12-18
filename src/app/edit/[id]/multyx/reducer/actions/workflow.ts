@@ -23,13 +23,7 @@ export function createWorkflowNode(
     if (!parentId) {
         const headId = nodeId ?? randomUUID();
         const headAst = createWorkflowAstNode(nodeType, { }, headId);
-        const headNode: WorkspaceNode<"workflow"> = {
-            id: headId,
-            nodeType: "workflow",
-            parameters: headAst.parameters,
-            body: headAst.body,
-            type: nodeType,
-        };
+        const headNode: WorkspaceNode<"workflow"> = headAst;
 
         const groupId = state.activeGroup;
         const group = state.groups[groupId];

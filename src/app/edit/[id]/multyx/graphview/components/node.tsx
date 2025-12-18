@@ -4,7 +4,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, type DragEvent
 import { createPortal } from "react-dom";
 import { Handle, Position, useReactFlow } from '@xyflow/react';
 import type { WorkflowNode, WorkflowNodeType } from "@edit/reducer/types";
-import { ValueComponent } from './parameters/values';
+import { ParameterComponent } from './parameters/parameter';
 import { WORKFLOW_TEMPLATE_DRAG_TYPE } from "@edit/constants/dragTypes";
 import { BODY_INDENT_X } from "../utils";
 import { findWorkflowNode, type WorkflowNodeLocation } from "@edit/workflow/ast";
@@ -414,7 +414,17 @@ function WorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
                 <div className="flex font-mono items-center gap-4 tracking-wide text-xl">
                     {nodeInfo.visibleString.map((label, index) => typeof label === 'string'
                         ? <span key={index}>{label}</span>
-                        : <ValueComponent key={index} value={node.parameters?.[label]} inUse={true} ownerNodeId={workflowId} />
+                        : (
+                            <ParameterComponent
+                                key={index}
+                                value={node.parameters?.[label]}
+                                inUse={true}
+                                ownerNodeId={workflowId}
+                                hostWorkflowNodeId={node.id}
+                                type={nodeInfo.parameters[label]!.type}
+                                mustBeVariable={"isVariable" in nodeInfo.parameters[label]!}
+                            />
+                        )
                     )}
                 </div>
 

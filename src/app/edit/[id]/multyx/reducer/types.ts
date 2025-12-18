@@ -7,6 +7,17 @@ import type { Workspace as DBWorkspace } from "~/server/db/schema";
 
 export * from "~/server/workspace/nodes";
 
+/**
+ * Tutorial system expects an "action" shape for verifying editor steps.
+ * The editor reducer uses a method-based dispatch API (not action objects),
+ * so this is intentionally a minimal, permissive type used by the tutorial layer.
+ */
+export type EditorAction = {
+    type: string;
+    payload?: unknown;
+    [key: string]: unknown;
+};
+
 export type NodeTabType = "events" | "control" | "loops" | "other" | "objects";
 
 export type Group = {

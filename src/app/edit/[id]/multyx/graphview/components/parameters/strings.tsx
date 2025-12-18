@@ -1,13 +1,6 @@
-import { Value } from "@edit/reducer/types";
-import { useRef } from "react";
-import { useEditor } from "@edit/reducer/provider";
-import { randomUUID } from "@edit/utils";
+import { type Value, type Variable } from "@edit/reducer/types";
 
-// circular, but it's fine
-import { ValueComponent } from "./values";
-import { NumberValueComponent } from "./numbers";
-import { readDraggedValue, replaceValueInPlace, useValueDrop } from "./valuedrop";
-import { useValueOwnerNodeId } from "./valueowner";
+import { ParameterComponent } from "./parameter";
 
 const baseShape = "inline-flex items-center justify-center bg-sky-500 font-mono text-nowrap text-white w-min text-lg rounded-full p-px border-2 border-black/20";
 
@@ -25,69 +18,20 @@ function StringInput({ value }: { value: Value<"string"> }) {
             type="text"
             className="min-w-10 h-8 text-xl border-none field-sizing-content text-center leading-none"
             defaultValue={value.value}
-            onDrop={e => e.preventDefault()}
             onBlur={e => value.value = e.target.value}
         />
     </div>
 }
 
 export function StringValueComponent({ value, inUse }: { value: Value<"string">, inUse?: boolean }) {
-    const { editor } = useEditor();
-    const { hoveredTargetId, setHoveredTargetId, draggedValue } = useValueDrop();
-    const targetIdRef = useRef<string>(randomUUID());
-    const ownerNodeId = useValueOwnerNodeId();
-
-    const highlight = hoveredTargetId === targetIdRef.current ? "ring-2 ring-white ring-offset-0" : "";
-
-    const onDragOver = (e: React.DragEvent) => {
-        if (!inUse) return;
-        const draggedType = draggedValue?.type;
-        if (!draggedType) return;
-        if (draggedType !== value.type) return;
-        e.preventDefault();
-        e.stopPropagation();
-        e.dataTransfer.dropEffect = "copy";
-        setHoveredTargetId(targetIdRef.current);
-    };
-
-    const onDragLeave = () => {
-        if (hoveredTargetId === targetIdRef.current) setHoveredTargetId(null);
-    };
-
-    const onDrop = (e: React.DragEvent) => {
-        if (!inUse) return;
-        const dragged = readDraggedValue(e.dataTransfer) ?? draggedValue;
-        if (!dragged) return;
-        if (dragged.type !== value.type) return; // let parent handle
-        e.preventDefault();
-        e.stopPropagation();
-        replaceValueInPlace(value as unknown as Value, dragged);
-        setHoveredTargetId(null);
-        if (ownerNodeId) editor.updateNode(ownerNodeId, {} as never);
-    };
-
     if(value.isLiteral == true) {
-        return (
-            <div
-                className={`inline-flex rounded-full ${highlight}`}
-                onDragOver={onDragOver}
-                onDragLeave={onDragLeave}
-                onDrop={onDrop}
-            >
-                <StringInput value={value} />
-            </div>
-        );
+        return <StringInput value={value} />;
     }
 
     const operation = StringOperationList.find(o => o.operation == value.operation);
     if(!operation) return null;
-    const component = operation?.component as (parameters: Value[], inUse: boolean) => React.ReactNode;
-    return <div
-        className={`${baseShape} ${highlight}`}
-        onDragOver={onDragOver}
-        onDragLeave={onDragLeave}
-        onDrop={onDrop}
-    >
+    const component = operation?.component as (parameters: (Value | Variable)[], inUse: boolean) => React.ReactNode;
+    return <div className={baseShape}>
         {component(value.parameters as Parameters<typeof component>[0], inUse ?? false)}
     </div>;
 }
@@ -96,32 +40,32 @@ export const StringOperationList = [
     {
         operation: "concat",
         description: "Concatenate two strings together",
-        component: (parameters: [Value<"string">, Value<"string">], inUse: boolean) =>
+        component: (parameters: [Value<"string"> | Variable, Value<"string"> | Variable], inUse: boolean) =>
             <div className="flex flex-row items-center justify-center gap-2">
-                <StringValueComponent value={parameters[0]} inUse={inUse} />
+                <ParameterComponent type="string" value={parameters[0] as any} inUse={inUse} />
                 <span className="leading-none">+</span>
-                <StringValueComponent value={parameters[1]} inUse={inUse} />
+                <ParameterComponent type="string" value={parameters[1] as any} inUse={inUse} />
             </div>
     },
     {
         operation: "substring",
         description: "Get a portion of a string",
-        component: (parameters: [Value<"string">, Value<"number">, Value<"number">], inUse: boolean) =>
+        component: (parameters: [Value<"string"> | Variable, Value<"number"> | Variable, Value<"number"> | Variable], inUse: boolean) =>
             <div className="flex flex-row items-center justify-center gap-2">
-                <StringValueComponent value={parameters[0]} inUse={inUse} />
+                <ParameterComponent type="string" value={parameters[0] as any} inUse={inUse} />
                 <span className="leading-none">[</span>
-                <NumberValueComponent value={parameters[1]} inUse={inUse} />
+                <ParameterComponent type="number" value={parameters[1] as any} inUse={inUse} />
                 <span className="leading-none">:</span>
-                <NumberValueComponent value={parameters[2]} inUse={inUse} />
+                <ParameterComponent type="number" value={parameters[2] as any} inUse={inUse} />
                 <span className="leading-none">]</span>
             </div>
     },
     {
         operation: "toString",
         description: "Convert a value to a string",
-        component: (parameters: [Value<"number"> | Value<"boolean">], inUse: boolean) =>
+        component: (parameters: [Value<"number"> | Value<"boolean"> | Variable], inUse: boolean) =>
             <div className="flex flex-row items-center justify-center">
-                <ValueComponent value={parameters[0]} inUse={inUse} />
+                <ParameterComponent type="any" acceptedTypes={["number", "boolean"]} value={parameters[0] as any} inUse={inUse} />
             </div>
     }
 ] as const;
