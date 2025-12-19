@@ -101,6 +101,18 @@ export const NODE_INFO: Record<WorkspaceNodeType, NodeInfo> = {
         iconColor: "text-amber-200",
         actions: ["create", "destroy"]
     },
+    function: {
+        label: "Function",
+        shortDescription: "Described function",
+        longDescription: "A function node represents a described functionality with required parameters.",
+        icon: Braces,
+        nodeTab: "objects",
+        borderColor: "border-violet-500",
+        bgColor: "bg-violet-500",
+        textColor: "text-violet-500",
+        hexColor: "#8b5cf6",
+        iconColor: "text-violet-200",
+    },
 
     /* Workflow Nodes */
 

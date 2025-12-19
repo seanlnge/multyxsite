@@ -1,0 +1,57 @@
+"use client";
+
+import { useMemo } from "react";
+import type { Value } from "@edit/reducer/types";
+import { ValueParameterInfo } from "@edit/reducer/types";
+import { useEditor } from "@edit/reducer/provider";
+
+const baseShape = "inline-flex items-center justify-center px-[8px] py-[2px] font-mono text-lg text-nowrap text-white";
+const clip = { clipPath: "polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%)" };
+
+export function WrapPolygon({ children, highlighted }: { children: React.ReactNode; highlighted?: boolean }) {
+    // Wrapper clip path angles are 1px deeper to maintain same angle (2px border / 2) = 1px diff
+    const wrapperClip = { clipPath: "polygon(13px 0, calc(100% - 13px) 0, 100% 50%, calc(100% - 13px) 100%, 13px 100%, 0 50%)" };
+    return (
+        <div className={`p-[2px] ${highlighted ? "bg-white" : "bg-[#4c1d95]"}`} style={wrapperClip}>
+            {children}
+        </div>
+    );
+}
+
+export function FunctionTemplateComponent({ label, variant }: { label?: string; variant?: "any" | "specific" }) {
+    const text = label ?? (variant === "specific" ? "Function (specific)" : "Function");
+    return (
+        <WrapPolygon>
+            <div className={`${baseShape} ${ValueParameterInfo.function.bgColor}`} style={clip}>
+                <span className="font-semibold">{text}</span>
+            </div>
+        </WrapPolygon>
+    );
+}
+
+export function FunctionValueComponent({ value, inUse }: { value: Value<"function">; inUse?: boolean }) {
+    void inUse;
+    const { state } = useEditor();
+
+    const text = useMemo(() => {
+        if (!value.isLiteral) return "Function";
+        if (typeof value.value !== "string" || !value.value) return "Function";
+
+        // If literal is a basis function node id, show its current name.
+        const maybe = state.nodes[value.value];
+        if (maybe && maybe.nodeType === "function") return maybe.node.name ?? "Function";
+
+        // Back-compat: literal might store a display name.
+        return value.value;
+    }, [state.nodes, value.isLiteral, (value as any).value]);
+
+    return (
+        <WrapPolygon highlighted={false}>
+            <div className={`${baseShape} ${ValueParameterInfo.function.bgColor}`} style={clip}>
+                <span className="font-semibold">{text}</span>
+            </div>
+        </WrapPolygon>
+    );
+}
+
+

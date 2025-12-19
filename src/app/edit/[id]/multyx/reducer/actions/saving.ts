@@ -45,6 +45,7 @@ export async function saveChanges(saveChangesMutation: SaveChangesMutation, stat
         "team",
         "object",
         "player",
+        "function",
         "workflow",
     ]);
     const invalidNodes = changedNodes.filter((n) => !allowedNodeTypes.has(n.nodeType));

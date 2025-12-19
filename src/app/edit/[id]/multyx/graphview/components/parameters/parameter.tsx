@@ -10,6 +10,7 @@ import { PlayerValueComponent } from "./player";
 import { AgentValueComponent } from "./agent";
 import { TeamValueComponent } from "./team";
 import { ObjectValueComponent } from "./object";
+import { FunctionValueComponent } from "./function";
 import { ValueOwnerProvider, useValueOwnerNodeId } from "./valueowner";
 import { VariableComponent } from "./variable";
 import { containsWorkflowNode, findWorkflowNode } from "@edit/workflow/ast";
@@ -81,7 +82,7 @@ export function ParameterComponent(props: {
     };
 
     const resolveTypeForExpr = (expr: Expression): Value["type"] | null => {
-        return resolveExpressionType(expr, workflowHead);
+        return resolveExpressionType(expr, workflowHead, state.nodes);
     };
 
     const isVariableInScope = (v: Variable): boolean => {
@@ -120,7 +121,14 @@ export function ParameterComponent(props: {
         const loc = findWorkflowNode(head, variable.ownerNodeId);
         const owner = loc?.node;
         const info = owner?.variables?.[variable.variableId];
-        return info?.type ?? "any";
+        if (info?.type) return info.type;
+
+        // Non-workflow owner (basis node).
+        const basis = state.nodes[variable.ownerNodeId];
+        if (basis && (basis.nodeType === "team" || basis.nodeType === "object" || basis.nodeType === "player" || basis.nodeType === "function")) {
+            return basis.nodeType;
+        }
+        return "any";
     };
     
     const type = value.nodeType === "value" ? value.type : getVariableType(value as Variable);
@@ -189,7 +197,7 @@ export function ParameterComponent(props: {
 
         const sourceMustBeVar = Boolean(payload.sourceMustBeVariable);
         if (sourceMustBeVar) {
-            replaceExpressionInPlace(payload.sourceRef as any, makeEmptyVariablePlaceholder());
+            replaceExpressionInPlace(payload.sourceRef, makeEmptyVariablePlaceholder());
             return;
         }
 
@@ -202,28 +210,28 @@ export function ParameterComponent(props: {
                 : (allowed?.[0] ?? "any");
 
         if (chosen === "number" || chosen === "string" || chosen === "boolean") {
-            replaceExpressionInPlace(payload.sourceRef as any, makeLiteralPlaceholder(chosen));
+            replaceExpressionInPlace(payload.sourceRef, makeLiteralPlaceholder(chosen));
             return;
         }
 
         // Non-primitive “empty parameter” placeholder.
-        replaceExpressionInPlace(payload.sourceRef as any, makeLiteralPlaceholder(chosen));
+        replaceExpressionInPlace(payload.sourceRef, makeLiteralPlaceholder(chosen));
     };
 
     const onDrop = (e: React.DragEvent) => {
         const dropped = readDraggedExpression(e.dataTransfer) ?? dragged?.expr ?? null;
-        if (!canAcceptDrop(dropped)) return;
+        if (!canAcceptDrop(dropped) || !dropped) return;
         e.preventDefault();
         e.stopPropagation();
 
-        const next = cloneExpression(dropped as any);
+        const next = cloneExpression(dropped);
         if (next.nodeType === "variable") next.isSpawn = false;
 
         // Replace target expression in-place.
-        if (dragged?.mode === "move" && dragged.sourceRef && dragged.sourceRef === (value as any)) {
+        if (dragged?.mode === "move" && dragged.sourceRef && dragged.sourceRef === value) {
             // Dragging onto itself: no-op.
         } else {
-            replaceExpressionInPlace(value as any, next);
+            replaceExpressionInPlace(value, next);
         }
 
         if (dragged?.mode === "move") {
@@ -231,7 +239,7 @@ export function ParameterComponent(props: {
         }
 
         setHoveredTargetId(null);
-        if (workflowHeadId) editor.updateNode(workflowHeadId, {} as never);
+        if (workflowHeadId) editor.updateNode(workflowHeadId, {});
     };
 
     const isDraggable = Boolean(inUse) && !(
@@ -240,15 +248,15 @@ export function ParameterComponent(props: {
 
     const startDragPayload = (): DraggedExpression => {
         const base: DraggedExpression = {
-            expr: value as any,
+            expr: value,
             mode: "move",
-            sourceRef: value as any,
+            sourceRef: value,
             sourceExpectedTypes: expectedTypes,
             sourceMustBeVariable: mustBeVariable,
         };
         // Spawn variables always copy.
         if (value.nodeType === "variable" && value.isSpawn) {
-            return { expr: value as any, mode: "copy" };
+            return { expr: value, mode: "copy" };
         }
         return base;
     };
@@ -276,6 +284,7 @@ export function ParameterComponent(props: {
             {value.nodeType === "value" && value.type == "agent" ? <AgentValueComponent value={value as Value<"agent">} inUse={inUse} /> : null}
             {value.nodeType === "value" && value.type == "team" ? <TeamValueComponent value={value as Value<"team">} inUse={inUse} /> : null}
             {value.nodeType === "value" && value.type == "object" ? <ObjectValueComponent value={value as Value<"object">} inUse={inUse} /> : null}
+            {value.nodeType === "value" && value.type == "function" ? <FunctionValueComponent value={value as Value<"function">} inUse={inUse} /> : null}
         </>
     );
 

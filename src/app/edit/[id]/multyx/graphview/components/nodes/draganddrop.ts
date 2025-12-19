@@ -1,37 +1,33 @@
 "use client";
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
-import { createPortal } from "react-dom";
-import { Handle, Position, useReactFlow } from '@xyflow/react';
+import { useCallback, useEffect, useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useReactFlow } from "@xyflow/react";
+
 import type { WorkflowNode, WorkflowNodeType } from "@edit/reducer/types";
-import { ParameterComponent } from './parameters/parameter';
 import { WORKFLOW_TEMPLATE_DRAG_TYPE } from "@edit/constants/dragTypes";
-import { BODY_INDENT_X } from "../utils";
+import { BODY_INDENT_X } from "@edit/graphview/utils";
 import { findWorkflowNode, type WorkflowNodeLocation } from "@edit/workflow/ast";
 import { useEditor } from "@edit/reducer/provider";
 import { WorkflowNodeInfo } from "@edit/utils";
 
-interface WorkflowNodeData {
-    workflowId: string;
-    node: WorkflowNode;
-    onNodeClick?: (nodeId: string) => void;
-    parentId?: string | null;
-}
-
-type DropHint =
-    | { position: "top"; mode: "full"; action: "before"; line: DropLine }
-    | { position: "bottom"; mode: "full"; action: "after"; line: DropLine }
-    | { position: "bottom"; mode: "body"; action: "intoBody"; line: DropLine }
-    | { position: "bottom"; mode: "afterDepth"; action: "afterAtDepth"; anchorId: string; line: DropLine };
-
-type DropLine = {
+export type DropLine = {
     top: number;
     left: number;
     width: number;
 };
 
-function WorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
-    const { node, workflowId, onNodeClick } = data;
+export type DropHint =
+    | { position: "top"; mode: "full"; action: "before"; line: DropLine }
+    | { position: "bottom"; mode: "full"; action: "after"; line: DropLine }
+    | { position: "bottom"; mode: "body"; action: "intoBody"; line: DropLine }
+    | { position: "bottom"; mode: "afterDepth"; action: "afterAtDepth"; anchorId: string; line: DropLine };
+
+export function useDragAndDrop(opts: {
+    node: WorkflowNode;
+    workflowId: string;
+    hasBodyField: boolean;
+}) {
+    const { node, workflowId, hasBodyField } = opts;
     const { state, editor } = useEditor();
     const { getViewport } = useReactFlow();
 
@@ -41,8 +37,6 @@ function WorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
     const [hoverBox, setHoverBox] = useState<{ left: number; width: number }>({ left: 0, width: 0 });
     const dragDepthRef = useRef(0);
     const dropHandledRef = useRef(false);
-
-    const hasBodyField = useMemo(() => WorkflowNodeInfo[node.type].hasBody, [node.type]);
 
     const isWorkflowTemplateDrag = useCallback((event: DragEvent) => {
         return Boolean(event.dataTransfer.types?.includes(WORKFLOW_TEMPLATE_DRAG_TYPE));
@@ -147,7 +141,7 @@ function WorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
             window.removeEventListener("workflow-template-start", onStart);
             window.removeEventListener("workflow-template-end", onEnd);
         };
-    }, [getHeadEl, node.id, updateHoverBoxForNode]);
+    }, [node.id, updateHoverBoxForNode]);
 
     const computeDropHint = useCallback((event: DragEvent): DropHint | null => {
         const nodeEl = containerRef.current;
@@ -290,7 +284,7 @@ function WorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
         const hint = computeDropHint(event);
         setDropHint(hint);
         window.dispatchEvent(new CustomEvent("workflow-template-hover", { detail: { nodeId: node.id } }));
-    }, [computeDropHint, isWorkflowTemplateDrag]);
+    }, [computeDropHint, isWorkflowTemplateDrag, node.id]);
 
     const onDragLeave = useCallback((event: DragEvent) => {
         if (!isWorkflowTemplateDrag(event)) return;
@@ -364,81 +358,212 @@ function WorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
         }
     }, [computeDropHint, editor, isWorkflowTemplateDrag, node.id, state.nodes, workflowId]);
 
-    const nodeInfo = WorkflowNodeInfo[node.type];
-
-    return (
-        <div
-            data-workflow-node-id={node.id}
-            className="relative inline-flex"
-            onClick={() => onNodeClick?.(node.id)}
-            style={{ minWidth: 100 }}
-            ref={containerRef}
-        >
-            {/* Expanded hover target (enabled only during template DnD, so it doesn't block normal node interactions). */}
-            <div
-                className="absolute inset-y-0"
-                style={{
-                    left: hoverBox.left,
-                    width: hoverBox.width || "100%",
-                    pointerEvents: dndActive ? "auto" : "none",
-                }}
-                onDragEnter={onDragEnter}
-                onDragOver={onDragOver}
-                onDragLeave={onDragLeave}
-                onDrop={onDrop}
-            />
-            {dropHint
-                ? createPortal(
-                    <div
-                        className="pointer-events-none fixed h-1 rounded-sm bg-black dark:bg-white"
-                        style={{
-                            top: dropHint.line.top,
-                            left: dropHint.line.left,
-                            width: dropHint.line.width,
-                            zIndex: 2147483647,
-                        }}
-                    />,
-                    document.body
-                )
-                : null}
-            <div className={`inline-flex min-w-[100px] items-center gap-2 ${nodeInfo.bgColor} min-h-18 border-2 border-black/20 text-white shadow-md px-4 py-2 font-semibold whitespace-nowrap rounded-lg`}>
-                {/* Target: middle-left */}
-                <Handle
-                    type="target"
-                    position={Position.Left}
-                    id="body"
-                    className="w-3 h-3 invisible transform -translate-y-1/2"
-                    style={{ top: '50%' }}
-                />
-
-                <div className="flex font-mono items-center gap-4 tracking-wide text-xl">
-                    {nodeInfo.visibleString.map((label, index) => typeof label === 'string'
-                        ? <span key={index}>{label}</span>
-                        : (
-                            <ParameterComponent
-                                key={index}
-                                value={node.parameters?.[label]}
-                                types={[nodeInfo.parameters[label]!.type]}
-                                inUse={true}
-                                ownerNodeId={workflowId}
-                                hostWorkflowNodeId={node.id}
-                                mustBeVariable={"isVariable" in nodeInfo.parameters[label]!}
-                            />
-                        )
-                    )}
-                </div>
-
-                {/* Source: bottom-left */}
-                <Handle
-                    type="source"
-                    position={Position.Bottom}
-                    id="body"
-                    className={`w-3 h-3 invisible transform translate-x-1/2`}
-                    style={{ left: 20 }}
-                />
-            </div>
-        </div>
-    );
+    return {
+        containerRef,
+        dropHint,
+        dndActive,
+        hoverBox,
+        handlers: { onDragEnter, onDragOver, onDragLeave, onDrop },
+    };
 }
 
-export default memo(WorkflowNodeComponent);
+type HeadDragDetail = {
+    headId: string;
+    groupId: string;
+    delta: { x: number; y: number };
+    clientX: number;
+    clientY: number;
+};
+
+type HeadDragStartDetail = {
+    headId: string;
+    groupId: string;
+    start: { x: number; y: number };
+    clientX: number;
+    clientY: number;
+};
+
+export function useHeadDrag(opts: {
+    enabled: boolean;
+    headId: string;
+    groupId: string;
+}) {
+    const { enabled, headId, groupId } = opts;
+    const { screenToFlowPosition } = useReactFlow();
+
+    const dragRef = useRef<null | {
+        pointerId: number;
+        started: boolean;
+        startClient: { x: number; y: number };
+        startFlow: { x: number; y: number };
+        lastDelta: { x: number; y: number };
+        cleanup?: () => void;
+    }>(null);
+    const rafRef = useRef<number | null>(null);
+    const pendingMoveRef = useRef<HeadDragDetail | null>(null);
+    const prevUserSelectRef = useRef<string | null>(null);
+
+    const isInteractiveTarget = (target: EventTarget | null): boolean => {
+        const el = target as HTMLElement | null;
+        if (!el) return false;
+        return Boolean(
+            el.closest(
+                [
+                    "input",
+                    "textarea",
+                    "select",
+                    "button",
+                    "a",
+                    "[contenteditable='true']",
+                    "[data-no-head-drag='true']",
+                ].join(","),
+            ),
+        );
+    };
+
+    const onPointerDown = useCallback((e: ReactPointerEvent<HTMLElement>) => {
+        if (!enabled) return;
+        if (e.button !== 0) return; // left click only
+        if (isInteractiveTarget(e.target)) return;
+
+        const startFlow = screenToFlowPosition({ x: e.clientX, y: e.clientY });
+
+        // Prevent selection while dragging (helps avoid "sticky" browser interactions on fast drags).
+        prevUserSelectRef.current = document.body.style.userSelect;
+        document.body.style.userSelect = "none";
+
+        const dragState = {
+            pointerId: e.pointerId,
+            started: false,
+            startClient: { x: e.clientX, y: e.clientY },
+            startFlow,
+            lastDelta: { x: 0, y: 0 },
+            cleanup: undefined as (() => void) | undefined,
+        };
+        dragRef.current = dragState;
+
+        const flushMove = () => {
+            rafRef.current = null;
+            const pending = pendingMoveRef.current;
+            if (!pending) return;
+            pendingMoveRef.current = null;
+            window.dispatchEvent(new CustomEvent<HeadDragDetail>("workflow-head-pointer-move", { detail: pending }));
+        };
+
+        const onMove = (evt: PointerEvent) => {
+            const drag = dragRef.current;
+            if (!enabled || !drag) return;
+            if (evt.pointerId !== drag.pointerId) return;
+
+            const dxClient = evt.clientX - drag.startClient.x;
+            const dyClient = evt.clientY - drag.startClient.y;
+            const moved = (dxClient * dxClient + dyClient * dyClient) >= 9; // 3px threshold
+
+            const curFlow = screenToFlowPosition({ x: evt.clientX, y: evt.clientY });
+            const delta = { x: curFlow.x - drag.startFlow.x, y: curFlow.y - drag.startFlow.y };
+            drag.lastDelta = delta;
+
+            if (!drag.started && moved) {
+                drag.started = true;
+                window.dispatchEvent(new CustomEvent<HeadDragStartDetail>("workflow-head-pointer-start", {
+                    detail: { headId, groupId, start: drag.startFlow, clientX: evt.clientX, clientY: evt.clientY },
+                }));
+            }
+            if (!drag.started) return;
+
+            // While head-dragging, don't let the pane pan/selection kick in.
+            evt.preventDefault();
+
+            // Broadcast hover group for tab highlighting / drop target UI.
+            const target = document.elementFromPoint(evt.clientX, evt.clientY);
+            const targetGroup = target?.closest("[data-group-id]") as HTMLElement | null;
+            const targetGroupId = targetGroup?.dataset.groupId ?? null;
+            window.dispatchEvent(new CustomEvent("head-drag-hover", { detail: { groupId: targetGroupId } }));
+
+            pendingMoveRef.current = { headId, groupId, delta, clientX: evt.clientX, clientY: evt.clientY };
+            if (rafRef.current == null) {
+                rafRef.current = requestAnimationFrame(flushMove);
+            }
+        };
+
+        const onUpOrCancel = (evt: PointerEvent) => {
+            const drag = dragRef.current;
+            if (!enabled || !drag) return;
+            if (evt.pointerId !== drag.pointerId) return;
+
+            // Flush any pending move first so we don't "snap" on end.
+            if (rafRef.current != null) {
+                cancelAnimationFrame(rafRef.current);
+                rafRef.current = null;
+            }
+            if (pendingMoveRef.current) {
+                window.dispatchEvent(new CustomEvent<HeadDragDetail>("workflow-head-pointer-move", { detail: pendingMoveRef.current }));
+                pendingMoveRef.current = null;
+            }
+
+            const delta = drag.lastDelta;
+            const started = drag.started;
+
+            dragRef.current = null;
+
+            window.removeEventListener("pointermove", onMove as EventListener);
+            window.removeEventListener("pointerup", onUpOrCancel as EventListener);
+            window.removeEventListener("pointercancel", onUpOrCancel as EventListener);
+
+            // Restore selection.
+            document.body.style.userSelect = prevUserSelectRef.current ?? "";
+            prevUserSelectRef.current = null;
+
+            if (!started) return;
+            evt.preventDefault();
+
+            window.dispatchEvent(new CustomEvent<HeadDragDetail>("workflow-head-pointer-end", {
+                detail: { headId, groupId, delta, clientX: evt.clientX, clientY: evt.clientY },
+            }));
+            window.dispatchEvent(new CustomEvent("head-drag-end"));
+        };
+
+        // Attach global listeners so we keep getting updates even if the node rerenders/unmounts during drag.
+        window.addEventListener("pointermove", onMove, { passive: false });
+        window.addEventListener("pointerup", onUpOrCancel, { passive: false });
+        window.addEventListener("pointercancel", onUpOrCancel, { passive: false });
+
+        dragState.cleanup = () => {
+            window.removeEventListener("pointermove", onMove as EventListener);
+            window.removeEventListener("pointerup", onUpOrCancel as EventListener);
+            window.removeEventListener("pointercancel", onUpOrCancel as EventListener);
+            if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
+            rafRef.current = null;
+            pendingMoveRef.current = null;
+            document.body.style.userSelect = prevUserSelectRef.current ?? "";
+            prevUserSelectRef.current = null;
+        };
+
+        // Don't preventDefault here; allow click if the user doesn't move.
+        e.stopPropagation();
+    }, [enabled, screenToFlowPosition]);
+
+    // These are intentionally no-ops now: head dragging uses global pointer listeners
+    // so it remains stable even during ReactFlow rerenders.
+    const onPointerMove = useCallback((_e: ReactPointerEvent<HTMLElement>) => {}, []);
+    const finish = useCallback((_e: ReactPointerEvent<HTMLElement>) => {}, []);
+
+    // Cleanup on unmount (defensive).
+    useEffect(() => {
+        return () => {
+            dragRef.current?.cleanup?.();
+            dragRef.current = null;
+        };
+    }, []);
+
+    return {
+        handlers: {
+            onPointerDown,
+            onPointerMove,
+            onPointerUp: finish,
+            onPointerCancel: finish,
+        },
+    };
+}
+
+

@@ -44,7 +44,11 @@ export function createBasisNode(nodeType: BasisNodeType, nodeName: string, works
                     nodeType: "object" as const,
                     node: {
                         name: nodeName,
-                        fields: [],
+                        requiredParameters: [{ name: "x", type: "number" }, { name: "y", type: "number" }],
+                        fields: [
+                            { name: "x", type: "number" },
+                            { name: "y", type: "number" },
+                        ],
                         display: { type: "shape", shape: "square", color: "#888888" },
                         lifecycle: {
                             create: createCode,
@@ -52,6 +56,19 @@ export function createBasisNode(nodeType: BasisNodeType, nodeName: string, works
                             destroy: destroyCode,
                         },
                         methods: {},
+                    },
+                },
+            };
+        }
+        case "function": {
+            return {
+                node: {
+                    id: actualNodeId,
+                    nodeType: "function" as const,
+                    node: {
+                        id: actualNodeId,
+                        name: nodeName,
+                        requiredParameters: [],
                     },
                 },
             };
@@ -100,7 +117,7 @@ const defaultWorkflowParams = (nodeType: WorkflowNodeType, ownerNodeId: string, 
             const nextIndex = Object.keys(variablesOut).length + 1;
             variablesOut[variableId] = {
                 name: variableName(`${t.type}${nextIndex}`),
-                type: t.type,
+                type: typeof t.type === "number" ? "any" : t.type,
             };
             return {
                 nodeType: "variable",
@@ -109,7 +126,7 @@ const defaultWorkflowParams = (nodeType: WorkflowNodeType, ownerNodeId: string, 
                 isSpawn: Boolean((t as any).isSpawn),
             } satisfies Variable;
         }
-        return randomLiteralForValueType(t.type);
+        return randomLiteralForValueType(typeof t.type === "number" ? "any" : t.type);
     });
 };
 

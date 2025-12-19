@@ -90,9 +90,7 @@ function getIndentedLayout(
     const nodesMap = new Map<string, WorkflowNode>();
     nodes.forEach(node => nodesMap.set(node.id, node));
 
-    // initiators drive reachability (only triggers now)
-    const initiatorNodes = nodes.filter(n => n.type === 'trigger');
-    const initiatorIds = initiatorNodes.map(n => n.id);
+    const initiatorIds = Object.keys(headPositions);
     const connectedNodeIds = findConnectedNodes(initiatorIds, nodesMap);
     const connectedNodes = nodes.filter(n => connectedNodeIds.has(n.id));
 
@@ -115,9 +113,13 @@ function getIndentedLayout(
         const height = clampMinHeight(measured?.height, 40);
         const minWidth = getMinWidth(node);
 
+        const nodeInfo = WorkflowNodeInfo[node.type];
+        const componentInfo = ("componentInfo" in nodeInfo) ? nodeInfo.componentInfo : undefined;
+
         positionedNodes.push({
             id: nodeId,
-            type: 'workflow',
+            type: componentInfo?.type ?? 'workflow',
+            className: 'no-pan',
             position: { x, y },
             style: { minWidth },
             data: { ...nodeDataItem, parentId }

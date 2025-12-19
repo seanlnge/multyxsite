@@ -1,3 +1,5 @@
+"use client";
+
 import type { Value } from "@edit/reducer/types";
 
 const baseShape = "inline-flex items-center justify-center px-[8px] py-[2px] font-mono text-lg text-nowrap text-white bg-indigo-500";

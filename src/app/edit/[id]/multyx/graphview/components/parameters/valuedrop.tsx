@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { ValueType, type Value, type Variable, type WorkflowNode } from "@edit/reducer/types";
+import { ValueType, type Value, type Variable, type WorkflowNode, type WorkspaceNode } from "@edit/reducer/types";
 import { findWorkflowNode } from "@edit/workflow/ast";
 
 export const MULTYX_VALUE_MIME = "application/x-multyx-value";
@@ -119,10 +119,22 @@ export function cloneExpression<T extends Expression>(expr: T): T {
     return JSON.parse(JSON.stringify(expr)) as T;
 }
 
-export function resolveExpressionType(expr: Expression, workflowHead: WorkflowNode | undefined): Value["type"] | null {
+export function resolveExpressionType(
+    expr: Expression,
+    workflowHead: WorkflowNode | undefined,
+    nodes?: Record<string, WorkspaceNode>
+): Value["type"] | null {
     if (expr.nodeType === "value") return expr.type;
     const loc = workflowHead ? findWorkflowNode(workflowHead, expr.ownerNodeId) : null;
     const owner = loc?.node;
     const meta = owner?.variables?.[expr.variableId];
-    return meta?.type ?? null;
+    if (meta?.type) return meta.type;
+
+    // If the variable isn't owned by a workflow AST node, it may be owned by a basis node (e.g. describe->function).
+    const basis = nodes?.[expr.ownerNodeId];
+    if (!basis) return null;
+    if (basis.nodeType === "team" || basis.nodeType === "object" || basis.nodeType === "player" || basis.nodeType === "function") {
+        return basis.nodeType;
+    }
+    return null;
 }

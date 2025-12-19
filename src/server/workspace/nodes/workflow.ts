@@ -1,5 +1,5 @@
 import { z, type ZodType, type ZodTypeAny, type ZodDiscriminatedUnionOption } from "zod";
-import { GenericValueSchema, GenericVariableSchema, ValueType, type Value, type Variable } from "./value";
+import { GenericValueSchema, GenericVariableSchema, ValueSchema, ValueType, type Value, type Variable } from "./value";
 
 /**
  * Workflow AST node variants (the `type` discriminator).
@@ -86,7 +86,7 @@ export const WorkflowNodeInfo = {
         bgColor: "bg-fuchsia-500",
     },
 
-    function: {
+    describe: {
         parameters: [{ type: "function", isSpawn: true, isVariable: true }],
         visibleString: ["Describe", 0],
         shortDescription: "Describes a function",
@@ -102,9 +102,35 @@ export const WorkflowNodeInfo = {
         category: "functions",
         bgColor: "bg-violet-500",
     },
+    implement: {
+        parameters: [{ type: "function" }],
+        visibleString: ["Implement", 0],
+        shortDescription: "Implements a function",
+        hasBody: true,
+        category: "functions",
+        bgColor: "bg-violet-500",
+        componentInfo: {
+            type: "with",
+            parameterIndex: 0,
+        },
+    },
+
+    create: {
+        parameters: [{ type: "object" }],
+        visibleString: ["Create", 0],
+        shortDescription: "Creates an object",
+        hasBody: false,
+        category: "objects",
+        bgColor: "bg-violet-500",
+        componentInfo: {
+            type: "with",
+            parameterIndex: 0,
+        },
+    },
 
     set: {
-        parameters: [{ type: "any", isVariable: true, asGeneric: 0 }, { type: "any", asGeneric: 0 }],
+        generics: [{ type: "any", index: 0 }],
+        parameters: [{ type: 0, isVariable: true }, { type: 0 }],
         visibleString: ["Set", 0, "to", 1],
         shortDescription: "Sets a variable to a value",
         hasBody: false,
@@ -149,7 +175,7 @@ export const WorkflowNodeInfo = {
         shortDescription: "Sets the remainder of a number divided by a variable",
         hasBody: false,
         category: "variables",
-        bgColor: "bg-rose-300",
+        bgColor: "bg-rose-400",
     },
 } as const satisfies Record<string, WorkflowNodeInfoEntry>;
 
@@ -177,15 +203,22 @@ export type WorkflowNodeParameterType = {
     type: Value["type"];
     isVariable?: true;
     isSpawn?: true;
-    asGeneric?: number;
 };
-export type WorkflowNodeInfoEntry = {
+export type WorkflowNodeInfoEntry = ({
     parameters: WorkflowNodeParameterType[];
+} | {
+    parameters: (WorkflowNodeParameterType | { type: Value["type"] | number, isVariable?: true, isSpawn?: true })[];
+    generics: { type: Value["type"]; index: number }[];
+}) & {
     visibleString: (string | number)[];
     shortDescription: string;
     hasBody: boolean;
     category: string;
     bgColor: string;
+    componentInfo?: {
+        type: "with";
+        parameterIndex: number;
+    };
 }
 
 /**
@@ -216,7 +249,7 @@ export function isWorkflowNodeType(value: string): value is WorkflowNodeType {
 const WorkflowParameterSchemaMap = Object.fromEntries(Object.keys(WorkflowNodeInfo).map(type =>
     [type, WorkflowNodeInfo[type as WorkflowNodeType].parameters.map(paramType => {
         if("isVariable" in paramType) return GenericVariableSchema("isSpawn" in paramType);
-        return GenericValueSchema(paramType.type);
+        return typeof paramType.type == "string" ? GenericValueSchema(paramType.type) : ValueSchema;
     })]
 )) as unknown as Record<WorkflowNodeType, [ZodTypeAny, ...ZodTypeAny[]]>;
 

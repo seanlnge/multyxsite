@@ -2,8 +2,9 @@ import type { BasisNodeType, EditorState, RecursivePartial, WorkspaceNode, Works
 
 import { addDeletion } from "../changes";
 import { createBasisNode as createBasisNodeImpl } from "../generate";
-import { deleteAndSplice } from "../../workflow/ast";
+import { containsWorkflowNode, deleteAndSplice } from "../../workflow/ast";
 import { EditorDispatchState } from "../useeditor";
+import { syncDescribeFunctionBasisNodesInWorkflowHead } from "./workflow";
 
 export function openNode(state: EditorState, nodeId?: string) {
     const node = nodeId ? state.nodes[nodeId] : state.nodes[Object.keys(state.nodes)[0] ?? ""];
@@ -13,7 +14,7 @@ export function openNode(state: EditorState, nodeId?: string) {
     return {
         ...state,
         currentNode: node,
-        activeComponentId: nodeId ?? (node as any).id,
+        activeComponentId: nodeId ?? node.id,
     };
 }
 
@@ -22,7 +23,7 @@ export function closeNode(state: EditorState, nodeId: string) {
 
     // Clear currentNode if it was the closed node
     let updatedCurrentNode = state.currentNode;
-    if ((state.currentNode as any)?.id === nodeId) {
+    if (state.currentNode?.id === nodeId) {
         updatedCurrentNode = undefined;
     }
 
@@ -53,7 +54,22 @@ export function updateNode<T extends WorkspaceNodeType>(
     node: RecursivePartial<WorkspaceNode<T>>,
 ) {
     const toUpdate = state.nodes[nodeId];
-    if (!toUpdate) return state;
+    if (!toUpdate) {
+        // Not a workspace node id; attempt to "touch" an AST node inside a workflow head.
+        // This is important because many workflow parameter edits mutate the AST in-place.
+        const workflowHeads = Object.values(state.nodes).filter(
+            (n): n is WorkspaceNode<"workflow"> => n?.nodeType === "workflow",
+        );
+        const head = workflowHeads.find((h) => containsWorkflowNode(h, nodeId));
+        if (!head) return state;
+
+        const next: EditorState = {
+            ...state,
+            nodes: { ...state.nodes, [head.id]: { ...head } },
+            changeTracker: { ...state.changeTracker, hasUnsavedChanges: true },
+        };
+        return syncDescribeFunctionBasisNodesInWorkflowHead(next, head.id);
+    }
 
     // Copy all leaf properties from node to toUpdate
     type RecursiveRecord = { [key: string]: RecursiveRecord | string | number | boolean | undefined };
@@ -71,7 +87,21 @@ export function updateNode<T extends WorkspaceNodeType>(
     recurseUpdate(toUpdate as RecursiveRecord, node as RecursiveRecord);
 
     // Create a new nodes object so React detects the change
-    return { ...state, nodes: { ...state.nodes }, changeTracker: { ...state.changeTracker, hasUnsavedChanges: true } };
+    const nextNodes = { ...state.nodes };
+    // For workflow nodes, shallow-clone the entry (AST is frequently mutated in-place).
+    if (toUpdate.nodeType === "workflow") {
+        nextNodes[nodeId] = { ...(toUpdate as WorkspaceNode<"workflow">) };
+    }
+
+    const next: EditorState = {
+        ...state,
+        nodes: nextNodes,
+        changeTracker: { ...state.changeTracker, hasUnsavedChanges: true },
+    };
+
+    return toUpdate.nodeType === "workflow"
+        ? syncDescribeFunctionBasisNodesInWorkflowHead(next, nodeId)
+        : next;
 }
 
 export function updateNodeName(state: EditorState, nodeId: string, nodeName: string) {
@@ -81,7 +111,7 @@ export function updateNodeName(state: EditorState, nodeId: string, nodeName: str
     // Basis nodes store their display name inside `node.name`.
     // Workflow nodes don't have a name (they are identified by `type`/id).
     const updatedNode =
-        (node as any).nodeType === "workflow"
+        node.nodeType === "workflow"
             ? node
             : ({ ...node, name: nodeName });
 
@@ -100,19 +130,21 @@ export function deleteNode(state: EditorDispatchState, nodeId: string) {
     if (!nodeToDelete) {
         // Not a workspace node id; attempt to delete an AST node inside a workflow head.
         const workflowHeads = Object.values(state.nodes).filter(
-            (n): n is WorkspaceNode<"workflow"> => (n as any).nodeType === "workflow",
+            (n): n is WorkspaceNode<"workflow"> => n.nodeType === "workflow",
         );
         for (const head of workflowHeads) {
-            const ok = deleteAndSplice(head as any, nodeId);
+            const ok = deleteAndSplice(head, nodeId);
             if (!ok) continue;
 
             // AST mutated in place; shallow-clone the head entry to trigger rerender/hash change.
-            return {
+            const next: EditorDispatchState = {
                 ...state,
-                nodes: { ...state.nodes, [(head as any).id]: { ...(head as any) } as WorkspaceNode },
+                nodes: { ...state.nodes, [head.id]: { ...head } },
                 currentNode: head,
-                activeComponentId: (head as any).id,
+                activeComponentId: head.id,
+                changeTracker: { ...state.changeTracker, hasUnsavedChanges: true },
             };
+            return syncDescribeFunctionBasisNodesInWorkflowHead(next, head.id);
         }
         return state;
     }
@@ -120,14 +152,27 @@ export function deleteNode(state: EditorDispatchState, nodeId: string) {
     const updatedNodes = { ...state.nodes };
     delete updatedNodes[nodeId];
 
+    // If deleting a describe workflow head, also delete its linked function basis node (if any).
+    const describedFunctionId =
+        nodeToDelete.nodeType === "workflow" &&
+        nodeToDelete.type === "describe" &&
+        nodeToDelete.parameters?.[0]?.nodeType === "variable"
+            ? nodeToDelete.parameters?.[0]?.ownerNodeId
+            : undefined;
+    if (describedFunctionId && updatedNodes[describedFunctionId]?.nodeType === "function") {
+        delete updatedNodes[describedFunctionId];
+    }
+
     // Initialize tracking variables early
-    const updatedChangeTracker = addDeletion(state.changeTracker, nodeId);
+    let updatedChangeTracker = addDeletion(state.changeTracker, nodeId);
+    if (describedFunctionId) updatedChangeTracker = addDeletion(updatedChangeTracker, describedFunctionId);
     const updatedNodeDeletions = new Set(state.nodeDeletions);
     updatedNodeDeletions.add(nodeId);
+    if (describedFunctionId) updatedNodeDeletions.add(describedFunctionId);
 
     // Clear currentNode if it was the deleted node
     let updatedCurrentNode = state.currentNode;
-    if ((state.currentNode as any)?.id === nodeId) {
+    if (state.currentNode?.id === nodeId) {
         updatedCurrentNode = undefined;
     }
 
@@ -136,18 +181,18 @@ export function deleteNode(state: EditorDispatchState, nodeId: string) {
     let updatedActiveGroup = state.activeGroup;
     let updatedPinnedGroupIds = state.pinnedGroupIds ?? [];
 
-    if ((nodeToDelete as any).nodeType === "workflow") {
+    if (nodeToDelete.nodeType === "workflow") {
         // Remove this workflow head from any group tabs that reference it.
         const nextGroups: typeof state.groups = { ...state.groups };
         for (const [groupId, group] of Object.entries(state.groups)) {
-            if (!group || (group as any).type !== "group") continue;
-            if (!(group as any).headIds?.includes(nodeId)) continue;
+            if (!group) continue;
+            if (!group.headIds?.includes(nodeId)) continue;
 
-            const nextHeadIds = (group as any).headIds.filter((id: string) => id !== nodeId);
-            const nextHeadPositions = { ...(group as any).headPositions };
-            delete (nextHeadPositions as any)[nodeId];
+            const nextHeadIds = group.headIds.filter((id: string) => id !== nodeId);
+            const nextHeadPositions = { ...group.headPositions };
+            delete nextHeadPositions[nodeId];
 
-            nextGroups[groupId] = { ...(group as any), headIds: nextHeadIds, headPositions: nextHeadPositions } as any;
+            nextGroups[groupId] = { ...group, headIds: nextHeadIds, headPositions: nextHeadPositions };
         }
 
         updatedGroups = nextGroups;
