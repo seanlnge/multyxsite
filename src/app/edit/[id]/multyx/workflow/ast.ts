@@ -11,13 +11,62 @@
  * thanks cursor
  */
 
-import type { WorkflowNode } from "@edit/reducer/types";
+import type { EditorState, WorkflowNode, WorkspaceNode } from "@edit/reducer/types";
 
 export type WorkflowNodeLocation = {
     node: WorkflowNode;
     parent: WorkflowNode | null;
     parentIndex: number | null;
 };
+
+export function findDescribeNode(
+    nodes: EditorState["nodes"],
+    scopeNodeId: string,
+    describeNodeId: string,
+): WorkflowNode | null {
+    // 1. Check if the describeNodeId is a global workflow head
+    const globalNode = nodes[describeNodeId];
+    if (globalNode && globalNode.nodeType === "workflow" && globalNode.type === "describe") {
+        return globalNode;
+    }
+
+    // 2. Find the head that contains scopeNodeId to search locally
+    const heads = Object.values(nodes).filter((n): n is WorkspaceNode<"workflow"> => n.nodeType === "workflow");
+    const head = heads.find(h => containsWorkflowNode(h, scopeNodeId));
+    if (!head) return null;
+
+    // 3. Search for the describe node within the AST of the head
+    const loc = findWorkflowNode(head, scopeNodeId);
+    if (!loc) return null;
+
+    // Search upwards through parents and their preceding siblings
+    let current: WorkflowNodeLocation | null = loc;
+    while (current) {
+        const { parent, parentIndex } = current;
+        if (!parent) break;
+
+        // Check preceding siblings in the parent's body
+        for (let i = (parentIndex ?? 0) - 1; i >= 0; i--) {
+            const sibling = parent.body[i];
+            if (sibling?.id === describeNodeId && sibling.type === "describe") {
+                return sibling;
+            }
+            // Also check if any sibling contains it (nested)
+            const nested = findWorkflowNode(sibling, describeNodeId);
+            if (nested?.node.type === "describe") return nested.node;
+        }
+
+        // Check the parent itself
+        if (parent.id === describeNodeId && parent.type === "describe") {
+            return parent;
+        }
+
+        // Move up to the next parent
+        current = findWorkflowNode(head, parent.id);
+    }
+
+    return null;
+}
 
 export function containsWorkflowNode(root: WorkflowNode | undefined, targetId: string): boolean {
     if (!root) return false;

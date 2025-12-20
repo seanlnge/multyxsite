@@ -1,10 +1,36 @@
 import { z, type ZodType, type ZodTypeAny, type ZodDiscriminatedUnionOption } from "zod";
 import { GenericValueSchema, GenericVariableSchema, ValueSchema, ValueType, type Value, type Variable } from "./value";
 
-/**
- * Workflow AST node variants (the `type` discriminator).
- */
+export type WorkflowNodeVariants = [
+    {
+        type: "with";
+        parameterIndex: number;
+    }
+];
 
+export type WorkflowNodeInfoEntry = ({
+    parameters: {
+        type: Value["type"];
+        isVariable?: true;
+        isSpawn?: true;
+    }[];
+} | {
+    parameters: {
+        type: Value["type"] | number;
+        isVariable?: true;
+        isSpawn?: true;
+    }[];
+    generics: Value["type"][][];
+}) & {
+    visibleString: (string | number)[];
+    shortDescription: string;
+    hasBody: boolean;
+    category: string;
+    bgColor: string;
+    variant?: WorkflowNodeVariants[number];
+}
+
+/* Workflow node variants */
 export const WorkflowNodeInfo = {
     trigger: {
         parameters: [{ type: "boolean" }],
@@ -109,7 +135,7 @@ export const WorkflowNodeInfo = {
         hasBody: true,
         category: "functions",
         bgColor: "bg-violet-500",
-        componentInfo: {
+        variant: {
             type: "with",
             parameterIndex: 0,
         },
@@ -122,14 +148,14 @@ export const WorkflowNodeInfo = {
         hasBody: false,
         category: "objects",
         bgColor: "bg-violet-500",
-        componentInfo: {
+        variant: {
             type: "with",
             parameterIndex: 0,
         },
     },
 
     set: {
-        generics: [{ type: "any", index: 0 }],
+        generics: [["any"]],
         parameters: [{ type: 0, isVariable: true }, { type: 0 }],
         visibleString: ["Set", 0, "to", 1],
         shortDescription: "Sets a variable to a value",
@@ -198,28 +224,6 @@ export const WorkflowNodeCategoryList = Array.from(
         new Set<WorkflowNodeCategory>()
     )
 );
-
-export type WorkflowNodeParameterType = {
-    type: Value["type"];
-    isVariable?: true;
-    isSpawn?: true;
-};
-export type WorkflowNodeInfoEntry = ({
-    parameters: WorkflowNodeParameterType[];
-} | {
-    parameters: (WorkflowNodeParameterType | { type: Value["type"] | number, isVariable?: true, isSpawn?: true })[];
-    generics: { type: Value["type"]; index: number }[];
-}) & {
-    visibleString: (string | number)[];
-    shortDescription: string;
-    hasBody: boolean;
-    category: string;
-    bgColor: string;
-    componentInfo?: {
-        type: "with";
-        parameterIndex: number;
-    };
-}
 
 /**
  * Persisted stable identifier for UI editing, saving, and referencing.

@@ -1,8 +1,9 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { ValueType, type Value, type Variable, type WorkflowNode, type WorkspaceNode } from "@edit/reducer/types";
+import { ValueType, type Value, type Variable, type WorkflowNode, type WorkspaceNode, type EditorState } from "@edit/reducer/types";
 import { findWorkflowNode } from "@edit/workflow/ast";
+import { getVariableMetadata } from "@edit/workflow/utils";
 
 export const MULTYX_VALUE_MIME = "application/x-multyx-value";
 
@@ -104,8 +105,22 @@ export function readDraggedExpression(dataTransfer: DataTransfer | null): Expres
 }
 
 export function replaceExpressionInPlace(target: any, next: any) {
-    // Keep the object identity stable (lots of editor state relies on mutation),
-    // but replace the shape completely.
+    // If they are both operations of the same type, we can recursively update
+    // their parameters to keep the interior object identities stable.
+    if (
+        target && next &&
+        target.nodeType === "value" && next.nodeType === "value" &&
+        !target.isLiteral && !next.isLiteral &&
+        target.operation === next.operation &&
+        target.parameters?.length === next.parameters?.length
+    ) {
+        for (let i = 0; i < target.parameters.length; i++) {
+            replaceExpressionInPlace(target.parameters[i], next.parameters[i]);
+        }
+        return;
+    }
+
+    // Otherwise, replace the shape completely but keep object identity of 'target'
     for (const key of Object.keys(target as any)) {
         delete (target as any)[key];
     }
@@ -122,19 +137,9 @@ export function cloneExpression<T extends Expression>(expr: T): T {
 export function resolveExpressionType(
     expr: Expression,
     workflowHead: WorkflowNode | undefined,
-    nodes?: Record<string, WorkspaceNode>
+    state: EditorState
 ): Value["type"] | null {
     if (expr.nodeType === "value") return expr.type;
-    const loc = workflowHead ? findWorkflowNode(workflowHead, expr.ownerNodeId) : null;
-    const owner = loc?.node;
-    const meta = owner?.variables?.[expr.variableId];
-    if (meta?.type) return meta.type;
-
-    // If the variable isn't owned by a workflow AST node, it may be owned by a basis node (e.g. describe->function).
-    const basis = nodes?.[expr.ownerNodeId];
-    if (!basis) return null;
-    if (basis.nodeType === "team" || basis.nodeType === "object" || basis.nodeType === "player" || basis.nodeType === "function") {
-        return basis.nodeType;
-    }
-    return null;
+    const meta = getVariableMetadata(state, expr, workflowHead?.id);
+    return meta?.info.type ?? null;
 }

@@ -86,6 +86,136 @@ export const ValueParameterInfo: Record<Value["type"], {
     },
 };
 
+export type OperationVariant = {
+    operation: string;
+    description: string;
+    visibleString: (string | number)[];
+    generics: [Value["type"][], ...Value["type"][][]];
+    parameters: [number, ...number[]];
+};
+
+export const OperationVariants = {
+    "number": [
+        {
+            operation: "add",
+            description: "Add two numbers together",
+            visibleString: [0, "+", 1],
+            generics: [["number"]],
+            parameters: [0, 0],
+        },
+        {
+            operation: "subtract",
+            description: "Subtract two numbers",
+            visibleString: [0, "-", 1],
+            generics: [["number"]],
+            parameters: [0, 0],
+        },
+        {
+            operation: "round",
+            description: "Round the value to the nearest integer",
+            visibleString: ["round", 0],
+            generics: [["number"]],
+            parameters: [0],
+        },
+        {
+            operation: "toNumber",
+            description: "Convert a value to a number",
+            visibleString: ["turn", 0, "into a number"],
+            generics: [["string", "boolean"]],
+            parameters: [0],
+        }
+    ],
+    "string": [
+        {
+            operation: "concat",
+            description: "Concatenate two strings together",
+            visibleString: [0, "+", 1],
+            generics: [["string"]],
+            parameters: [0, 0],
+        },
+        {
+            operation: "substring",
+            description: "Get a portion of a string",
+            visibleString: [0, "[", 1, ":", 2, "]"],
+            generics: [["string"], ["number"]],
+            parameters: [0, 1, 1],
+        },
+        {
+            operation: "toString",
+            description: "Convert a value to a string",
+            visibleString: [0],
+            generics: [["number", "boolean"]],
+            parameters: [0],
+        }
+    ],
+    "boolean": [
+        {
+            operation: "and",
+            description: "Logical AND of two booleans",
+            visibleString: [0, "and", 1],
+            generics: [["boolean"]],
+            parameters: [0, 0],
+        },
+        {
+            operation: "or",
+            description: "Logical OR of two booleans",
+            visibleString: [0, "or", 1],
+            generics: [["boolean"]],
+            parameters: [0, 0],
+        },
+        {
+            operation: "not",
+            description: "Logical NOT of a boolean",
+            visibleString: ["not", 0],
+            generics: [["boolean"]],
+            parameters: [0],
+        },
+        {
+            operation: "equals",
+            description: "Check if two values are equal",
+            visibleString: [0, "is equal to", 1],
+            generics: [["any"]],
+            parameters: [0, 0],
+        },
+        {
+            operation: "greaterThan",
+            description: "Check if the first value is greater than the second",
+            visibleString: [0, ">", 1],
+            generics: [["number"]],
+            parameters: [0, 0],
+        },
+        {
+            operation: "lessThan",
+            description: "Check if the first value is less than the second",
+            visibleString: [0, "<", 1],
+            generics: [["number"]],
+            parameters: [0, 0],
+        },
+        {
+            operation: "toBoolean",
+            description: "Convert a value to a boolean",
+            visibleString: [0],
+            generics: [["number", "string"]],
+            parameters: [0],
+        }
+    ],
+    "team": [],
+    "object": [],
+    "player": [],
+    "agent": [],
+    "list": [],
+    "any": [],
+    "function": [],
+} as const satisfies Record<Value["type"], OperationVariant[]>;
+
+/**
+ * EVERYTHING BELOW THIS LINE PRETTY MUCH NEVER NEEDS TO BE TOUCHED
+ * its all just type safety stuff to allow easy extensibility
+ * 
+ * just update above and all the types and zod types update automatically
+ */
+void undefined;
+
 export const ValueSchema: ZodType<Value> = z.lazy(() =>
     z.discriminatedUnion("isLiteral", [
         z.object({

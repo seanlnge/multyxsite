@@ -1,52 +1,8 @@
-import type { BasisNodeType, EditorState, RecursivePartial, WorkspaceNode, WorkspaceNodeType } from "../types";
+import type { EditorState, RecursivePartial, WorkspaceNode, WorkspaceNodeType } from "../types";
 
-import { addDeletion } from "../changes";
-import { createBasisNode as createBasisNodeImpl } from "../generate";
-import { containsWorkflowNode, deleteAndSplice } from "../../workflow/ast";
-import { EditorDispatchState } from "../useeditor";
-import { syncDescribeFunctionBasisNodesInWorkflowHead } from "./workflow";
-
-export function openNode(state: EditorState, nodeId?: string) {
-    const node = nodeId ? state.nodes[nodeId] : state.nodes[Object.keys(state.nodes)[0] ?? ""];
-
-    if (!node) return { ...state, error: "No nodes found" };
-
-    return {
-        ...state,
-        currentNode: node,
-        activeComponentId: nodeId ?? node.id,
-    };
-}
-
-export function closeNode(state: EditorState, nodeId: string) {
-    if (!state.nodes[nodeId]) return state;
-
-    // Clear currentNode if it was the closed node
-    let updatedCurrentNode = state.currentNode;
-    if (state.currentNode?.id === nodeId) {
-        updatedCurrentNode = undefined;
-    }
-
-    return {
-        ...state,
-        currentNode: updatedCurrentNode,
-    };
-}
-
-export function createBasisNodeAction(state: EditorState, nodeType: BasisNodeType, nodeName: string, nodeId?: string) {
-    const { node } = createBasisNodeImpl(nodeType, nodeName, state.gameId, nodeId);
-    if (!node) return state;
-
-    return {
-        ...state,
-        nodes: { ...state.nodes, [node.id]: node as WorkspaceNode },
-        currentNode: node as WorkspaceNode,
-        changeTracker: { ...state.changeTracker, hasUnsavedChanges: true },
-    };
-}
-
-// Preserve legacy name used in the old editor API (`createBasisNode`)
-export const createBasisNode = createBasisNodeAction;
+import { addDeletion } from "@edit/reducer/changes";
+import { containsWorkflowNode, deleteAndSplice } from "@edit/workflow/ast";
+import { EditorDispatchState } from "@edit/reducer/useeditor";
 
 export function updateNode<T extends WorkspaceNodeType>(
     state: EditorState,
@@ -68,7 +24,7 @@ export function updateNode<T extends WorkspaceNodeType>(
             nodes: { ...state.nodes, [head.id]: { ...head } },
             changeTracker: { ...state.changeTracker, hasUnsavedChanges: true },
         };
-        return syncDescribeFunctionBasisNodesInWorkflowHead(next, head.id);
+        return next;
     }
 
     // Copy all leaf properties from node to toUpdate
@@ -99,9 +55,7 @@ export function updateNode<T extends WorkspaceNodeType>(
         changeTracker: { ...state.changeTracker, hasUnsavedChanges: true },
     };
 
-    return toUpdate.nodeType === "workflow"
-        ? syncDescribeFunctionBasisNodesInWorkflowHead(next, nodeId)
-        : next;
+    return next;
 }
 
 export function updateNodeName(state: EditorState, nodeId: string, nodeName: string) {
@@ -144,7 +98,7 @@ export function deleteNode(state: EditorDispatchState, nodeId: string) {
                 activeComponentId: head.id,
                 changeTracker: { ...state.changeTracker, hasUnsavedChanges: true },
             };
-            return syncDescribeFunctionBasisNodesInWorkflowHead(next, head.id);
+            return next;
         }
         return state;
     }
@@ -152,23 +106,10 @@ export function deleteNode(state: EditorDispatchState, nodeId: string) {
     const updatedNodes = { ...state.nodes };
     delete updatedNodes[nodeId];
 
-    // If deleting a describe workflow head, also delete its linked function basis node (if any).
-    const describedFunctionId =
-        nodeToDelete.nodeType === "workflow" &&
-        nodeToDelete.type === "describe" &&
-        nodeToDelete.parameters?.[0]?.nodeType === "variable"
-            ? nodeToDelete.parameters?.[0]?.ownerNodeId
-            : undefined;
-    if (describedFunctionId && updatedNodes[describedFunctionId]?.nodeType === "function") {
-        delete updatedNodes[describedFunctionId];
-    }
-
     // Initialize tracking variables early
-    let updatedChangeTracker = addDeletion(state.changeTracker, nodeId);
-    if (describedFunctionId) updatedChangeTracker = addDeletion(updatedChangeTracker, describedFunctionId);
+    const updatedChangeTracker = addDeletion(state.changeTracker, nodeId);
     const updatedNodeDeletions = new Set(state.nodeDeletions);
     updatedNodeDeletions.add(nodeId);
-    if (describedFunctionId) updatedNodeDeletions.add(describedFunctionId);
 
     // Clear currentNode if it was the deleted node
     let updatedCurrentNode = state.currentNode;
@@ -213,8 +154,3 @@ export function deleteNode(state: EditorDispatchState, nodeId: string) {
         pinnedGroupIds: updatedPinnedGroupIds,
     };
 }
-
-// Preserve legacy name used in the old editor API (`delete`).
-// NOTE: `delete` is a JS keyword, so we alias it at the export site in `actions/index.ts`.
-export const delete_ = deleteNode;
-

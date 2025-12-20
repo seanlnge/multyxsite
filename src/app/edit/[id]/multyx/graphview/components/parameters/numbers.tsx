@@ -1,4 +1,4 @@
-import { ValueParameterInfo, type Value, type Variable } from "@edit/reducer/types";
+import { OperationVariants, ValueParameterInfo, type Value, type Variable } from "@edit/reducer/types";
 
 import { ParameterComponent } from "./parameter";
 
@@ -15,6 +15,7 @@ function NumberInput({ value }: { value: Value<"number"> }) {
 
     return <div className={`p-px rounded-full ${ValueParameterInfo.number.bgColorDark} border-2 border-black/20 flex items-center`}>
         <input
+            key={value.value}
             type="text"
             className="min-w-10 h-8 text-xl border-none field-sizing-content text-center leading-none"
             defaultValue={value.value.toString()}
@@ -23,47 +24,34 @@ function NumberInput({ value }: { value: Value<"number"> }) {
     </div>
 }
 
-export function NumberValueComponent({ value, inUse }: { value: Value<"number">, inUse?: boolean }) {
+export function NumberValueComponent({ value, inUse, ownerNodeId, hostWorkflowNodeId }: { value: Value<"number">, inUse?: boolean, ownerNodeId?: string, hostWorkflowNodeId?: string }) {
     if(value.isLiteral == true) {
         return <NumberInput value={value} />;
     }
 
-    const operation = NumberOperationList.find(o => o.operation == value.operation);
+    const operation = OperationVariants.number.find(o => o.operation == value.operation);
     if(!operation) return null;
-    const component = operation?.component as (parameters: (Value | Variable)[], inUse: boolean) => React.ReactNode;
+
+
     return <div className={`${baseShape} ${ValueParameterInfo.number.bgColor}`}>
-        {component(value.parameters as Parameters<typeof component>[0], inUse ?? false)}
+        <div className="flex items-center gap-2">
+            {operation.visibleString.map((label, index) => {
+                if(typeof label === "string") return <span key={index}>{label}</span>;
+                const parameter = operation.parameters[label];
+                if(parameter === undefined) return null;
+
+                const types = operation.generics[parameter];
+                if(types === undefined) return null;
+
+                return <ParameterComponent
+                    key={index}
+                    types={types}
+                    value={value.parameters[label]!}
+                    inUse={inUse}
+                    ownerNodeId={ownerNodeId}
+                    hostWorkflowNodeId={hostWorkflowNodeId}
+                />
+            })}
+        </div>
     </div>;
 }
-
-export const NumberOperationList = [
-    {
-        operation: "add",
-        description: "Add two values together",
-        component: (parameters: [Value<"number"> | Variable, Value<"number"> | Variable], inUse: boolean) =>
-            <div className="flex items-center gap-2">
-                <ParameterComponent types={["number"]} value={parameters[0]} inUse={inUse} />
-                <span className="leading-none">+</span>
-                <ParameterComponent types={["number"]} value={parameters[1]} inUse={inUse} />
-            </div>
-    },
-    {
-        operation: "round",
-        description: "Round the value to the nearest integer",
-        component: (parameters: [Value<"number"> | Variable], inUse: boolean) =>
-            <div className="flex items-center gap-2">
-                <span className="leading-none">round</span>
-                <ParameterComponent types={["number"]} value={parameters[0]} inUse={inUse} />
-            </div>
-    },
-    {
-        operation: "toNumber",
-        description: "Convert a value to a number",
-        component: (parameters: [Value<"string"> | Value<"boolean"> | Variable], inUse: boolean) =>
-            <div className="flex items-center gap-2">
-                <span className="leading-none">turn</span>
-                <ParameterComponent types={["string", "boolean"]} value={parameters[0]} inUse={inUse} />
-                <span className="leading-none">into a number</span>
-            </div>
-    }
-] as const;

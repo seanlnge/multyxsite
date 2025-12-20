@@ -1,12 +1,14 @@
 "use client";
 
-import { memo, useMemo } from 'react';
+import { memo, useEffect, useMemo } from 'react';
 import { createPortal } from "react-dom";
 import { Handle, Position } from '@xyflow/react';
 import type { WorkflowNode } from "@edit/reducer/types";
 import { ParameterComponent } from '../parameters/parameter';
 import { WorkflowNodeInfo } from "@edit/utils";
 import { useDragAndDrop, useHeadDrag } from "./draganddrop";
+import { useEditor } from '@edit/reducer/provider';
+import { createParameterDefault, getParameterTypes } from '@edit/workflow/utils';
 
 interface WorkflowNodeData {
     groupId: string;
@@ -18,6 +20,7 @@ interface WorkflowNodeData {
 
 function WorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
     const { node, workflowId, onNodeClick } = data;
+    const { state } = useEditor();
 
     const hasBodyField = useMemo(() => WorkflowNodeInfo[node.type].hasBody, [node.type]);
     const { containerRef, dropHint, dndActive, hoverBox, handlers } = useDragAndDrop({
@@ -33,6 +36,13 @@ function WorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
     });
 
     const nodeInfo = WorkflowNodeInfo[node.type];
+    useEffect(() => {
+        for(const index of nodeInfo.parameters.keys()) {
+            if(node.parameters[index]) continue;
+            const types = getParameterTypes(state, node, index);
+            node.parameters[index] = createParameterDefault(types[0]);
+        }
+    }, [node.parameters, nodeInfo.parameters]);
 
     return (
         <div
@@ -89,8 +99,8 @@ function WorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
                         : (
                             <ParameterComponent
                                 key={index}
-                                value={node.parameters?.[label]}
-                                types={[typeof nodeInfo.parameters[label]!.type === "number" ? "any" : nodeInfo.parameters[label]!.type]}
+                                value={node.parameters[label]!}
+                                types={getParameterTypes(state, node, label)}
                                 inUse={true}
                                 ownerNodeId={workflowId}
                                 hostWorkflowNodeId={node.id}

@@ -1,19 +1,24 @@
-import { ValueParameterInfo, WorkflowNode, type Value, type Variable } from "@edit/reducer/types";
+import { WorkflowNode, type Value, type Variable } from "@edit/reducer/types";
 import { useEditor } from "@edit/reducer/provider";
 import { randomUUID } from "@edit/utils";
 import { createContext, useContext, useMemo, useRef } from "react";
 
-import { StringValueComponent, StringOperationList } from "./strings";
-import { NumberValueComponent, NumberOperationList } from "./numbers";
-import { BooleanValueComponent, BooleanOperationList } from "./booleans";
+import { StringValueComponent } from "./strings";
+import { NumberValueComponent } from "./numbers";
+import { BooleanValueComponent } from "./booleans";
 import { PlayerValueComponent } from "./player";
 import { AgentValueComponent } from "./agent";
 import { TeamValueComponent } from "./team";
 import { ObjectValueComponent } from "./object";
 import { FunctionValueComponent } from "./function";
-import { ValueOwnerProvider, useValueOwnerNodeId } from "./valueowner";
+import { AnyValueComponent } from "./any";
+import { ListValueComponent } from "./list";
 import { VariableComponent } from "./variable";
+
+import { ValueOwnerProvider, useValueOwnerNodeId } from "./valueowner";
 import { containsWorkflowNode, findWorkflowNode } from "@edit/workflow/ast";
+import { getVariableType } from "@edit/workflow/utils";
+
 import {
     MULTYX_VALUE_MIME,
     cloneExpression,
@@ -31,7 +36,7 @@ function useHostWorkflowNodeId() {
 }
 
 export function ParameterComponent(props: {
-    value?: Value | Variable;
+    value: Value | Variable;
     inUse?: boolean;
     ownerNodeId?: string;
     types: Value["type"][];
@@ -40,7 +45,6 @@ export function ParameterComponent(props: {
 }) {
     const { value, inUse, ownerNodeId, types } = props;
     const mustBeVariable = Boolean(props.mustBeVariable);
-    if (!value) return null;
 
     const { state, editor } = useEditor();
 
@@ -82,15 +86,18 @@ export function ParameterComponent(props: {
     };
 
     const resolveTypeForExpr = (expr: Expression): Value["type"] | null => {
-        return resolveExpressionType(expr, workflowHead, state.nodes);
+        return resolveExpressionType(expr, workflowHead, state);
     };
 
     const isVariableInScope = (v: Variable): boolean => {
+        // Global variables (spawned in workflow heads or basis nodes) are always in scope.
+        if (v.ownerNodeId in state.nodes) return true;
+
         // If we don't have enough context (or the owner isn't in this workflow), don't restrict.
         if (!workflowHead || !hostWorkflowNodeId) return true;
 
         const ownerLoc = findWorkflowNode(workflowHead, v.ownerNodeId);
-        if (!ownerLoc) return true; // ownerNodeId isn't a workflow node (future basis vars etc.)
+        if (!ownerLoc) return false; // local variable from another workflow
 
         // Not usable on the owner node itself (only in its body or after it in parent's body).
         if (ownerLoc.node.id === hostWorkflowNodeId) return false;
@@ -114,24 +121,18 @@ export function ParameterComponent(props: {
         return false;
     };
 
-    const getVariableType = (variable: Variable): Value["type"] => {
-        if (!workflowHeadId) return "any";
-        const head = workflowHead ? state.nodes[workflowHeadId] : undefined;
-        if (!head || head.nodeType !== "workflow") return "any";
-        const loc = findWorkflowNode(head, variable.ownerNodeId);
-        const owner = loc?.node;
-        const info = owner?.variables?.[variable.variableId];
-        if (info?.type) return info.type;
-
-        // Non-workflow owner (basis node).
-        const basis = state.nodes[variable.ownerNodeId];
-        if (basis && (basis.nodeType === "team" || basis.nodeType === "object" || basis.nodeType === "player" || basis.nodeType === "function")) {
-            return basis.nodeType;
+    const isExpressionInScope = (expr: Expression): boolean => {
+        if (expr.nodeType === "variable") {
+            if (isPlaceholderVariable(expr)) return false;
+            return isVariableInScope(expr);
         }
-        return "any";
+        // It's a Value. If it's a literal, it's always in scope.
+        if (expr.isLiteral) return true;
+        // If it's an operation, all its parameters must be in scope.
+        return expr.parameters.every(p => isExpressionInScope(p));
     };
     
-    const type = value.nodeType === "value" ? value.type : getVariableType(value as Variable);
+    const type = value.nodeType === "value" ? value.type : getVariableType(state, value as Variable, workflowHeadId!);
 
     const dragInfo = useMemo(() => {
         const expr = dragged?.expr ?? null;
@@ -140,17 +141,15 @@ export function ParameterComponent(props: {
     }, [dragged, workflowHead]);
 
     const canAcceptDrop = (expr: Expression | null): boolean => {
-        if (!inUse) return false;
-        if (!expr) return false;
+        if (!inUse || !expr) return false;
 
         // Spawn variables are immutable “anchors”: draggable (copy) but never droppable onto.
         if (value.nodeType === "variable" && value.isSpawn) return false;
 
         if (mustBeVariable && expr.nodeType !== "variable") return false;
-        if (expr.nodeType === "variable") {
-            if (isPlaceholderVariable(expr)) return false;
-            if (!isVariableInScope(expr)) return false;
-        }
+
+        // Recursively check if all variables in the expression are in scope.
+        if (!isExpressionInScope(expr)) return false;
 
         const exprType = resolveTypeForExpr(expr);
         if (!exprType) return false;
@@ -224,15 +223,17 @@ export function ParameterComponent(props: {
         e.preventDefault();
         e.stopPropagation();
 
+        // Dragging onto itself should be a full no-op (don't clear the source).
+        if (dragged?.mode === "move" && dragged.sourceRef && dragged.sourceRef === value) {
+            setHoveredTargetId(null);
+            return;
+        }
+
         const next = cloneExpression(dropped);
         if (next.nodeType === "variable") next.isSpawn = false;
 
         // Replace target expression in-place.
-        if (dragged?.mode === "move" && dragged.sourceRef && dragged.sourceRef === value) {
-            // Dragging onto itself: no-op.
-        } else {
-            replaceExpressionInPlace(value, next);
-        }
+        replaceExpressionInPlace(value, next);
 
         if (dragged?.mode === "move") {
             clearSourceAfterMove(dragged);
@@ -242,11 +243,11 @@ export function ParameterComponent(props: {
         if (workflowHeadId) editor.updateNode(workflowHeadId, {});
     };
 
-    const isDraggable = Boolean(inUse) && !(
+    const isDraggable = inUse && !(
         value.nodeType === "variable" && isPlaceholderVariable(value)
     );
 
-    const startDragPayload = (): DraggedExpression => {
+    const startDragPayload = (): DraggedExpression | null => {
         const base: DraggedExpression = {
             expr: value,
             mode: "move",
@@ -264,27 +265,35 @@ export function ParameterComponent(props: {
     const onDragStart = (e: React.DragEvent) => {
         if (!isDraggable) return;
         const payload = startDragPayload();
+        if(!payload) return;
+        e.stopPropagation();
         e.dataTransfer.effectAllowed = payload.mode;
-        e.dataTransfer.setData(MULTYX_VALUE_MIME, JSON.stringify(payload.expr));
-        e.dataTransfer.setData("text/plain", JSON.stringify(payload.expr));
+        e.dataTransfer.setData(MULTYX_VALUE_MIME, JSON.stringify(payload.expr ?? null));
+        e.dataTransfer.setData("text/plain", JSON.stringify(payload.expr ?? null));
         setDragged(payload);
     };
 
-    const onDragEnd = () => setDragged(null);
+    const onDragEnd = (e: React.DragEvent) => {
+        e.stopPropagation();
+        setDragged(null);
+    };
 
     const renderedValue = (
         <>
-            {value.nodeType === "variable" ? (
+            {value?.nodeType === "variable" ?
                 <VariableComponent variable={value} ownerNodeId={workflowHeadId} expectedType={type} acceptsAny={acceptsAny} />
-            ) : null}
-            {value.nodeType === "value" && value.type == "string" ? <StringValueComponent value={value as Value<"string">} inUse={inUse} /> : null}
-            {value.nodeType === "value" && value.type == "number" ? <NumberValueComponent value={value as Value<"number">} inUse={inUse} /> : null}
-            {value.nodeType === "value" && value.type == "boolean" ? <BooleanValueComponent value={value as Value<"boolean">} inUse={inUse} /> : null}
-            {value.nodeType === "value" && value.type == "player" ? <PlayerValueComponent value={value as Value<"player">} inUse={inUse} /> : null}
-            {value.nodeType === "value" && value.type == "agent" ? <AgentValueComponent value={value as Value<"agent">} inUse={inUse} /> : null}
-            {value.nodeType === "value" && value.type == "team" ? <TeamValueComponent value={value as Value<"team">} inUse={inUse} /> : null}
-            {value.nodeType === "value" && value.type == "object" ? <ObjectValueComponent value={value as Value<"object">} inUse={inUse} /> : null}
-            {value.nodeType === "value" && value.type == "function" ? <FunctionValueComponent value={value as Value<"function">} inUse={inUse} /> : null}
+                : value.type == "string" ? <StringValueComponent value={value as Value<"string">} inUse={inUse} ownerNodeId={workflowHeadId} hostWorkflowNodeId={hostWorkflowNodeId} />
+                : value.type == "number" ? <NumberValueComponent value={value as Value<"number">} inUse={inUse} ownerNodeId={workflowHeadId} hostWorkflowNodeId={hostWorkflowNodeId} />
+                : value.type == "boolean" ? <BooleanValueComponent value={value as Value<"boolean">} inUse={inUse} ownerNodeId={workflowHeadId} hostWorkflowNodeId={hostWorkflowNodeId} />
+                : value.type == "player" ? <PlayerValueComponent value={value as Value<"player">} inUse={inUse} />
+                : value.type == "agent" ? <AgentValueComponent value={value as Value<"agent">} inUse={inUse} />
+                : value.type == "team" ? <TeamValueComponent value={value as Value<"team">} inUse={inUse} />
+                : value.type == "object" ? <ObjectValueComponent value={value as Value<"object">} inUse={inUse} />
+                : value.type == "function" ? <FunctionValueComponent value={value as Value<"function">} inUse={inUse} />
+                : value.type == "any" ? <AnyValueComponent value={value as Value<"any">} inUse={inUse} />
+                : value.type == "list" ? <ListValueComponent value={value as Value<"list">} inUse={inUse} />
+                : null
+            }
         </>
     );
 
@@ -325,9 +334,3 @@ export function ParameterComponent(props: {
         </ValueOwnerProvider>
     );
 }
-
-export const ValueOperationList = [
-    ...StringOperationList,
-    ...NumberOperationList,
-    ...BooleanOperationList,
-] as const;

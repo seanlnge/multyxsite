@@ -1,4 +1,4 @@
-import { ValueParameterInfo, type Value, type Variable } from "@edit/reducer/types";
+import { OperationVariants, ValueParameterInfo, type Value, type Variable } from "@edit/reducer/types";
 import { useState } from "react";
 
 import { ParameterComponent } from "./parameter";
@@ -33,85 +33,33 @@ function BooleanInput({ value }: { value: Value<"boolean"> }) {
     </div>
 }
 
-export function BooleanValueComponent({ value, inUse }: { value: Value<"boolean">, inUse?: boolean }) {
+export function BooleanValueComponent({ value, inUse, ownerNodeId, hostWorkflowNodeId }: { value: Value<"boolean">, inUse?: boolean, ownerNodeId?: string, hostWorkflowNodeId?: string }) {
     if(value.isLiteral == true) {
-        return <BooleanInput value={value} />;
+        return <BooleanInput key={value.value ? "true" : "false"} value={value} />;
     }
 
-    const operation = BooleanOperationList.find(o => o.operation == value.operation);
+    const operation = OperationVariants.boolean.find(o => o.operation == value.operation);
     if(!operation) return null;
-    const component = operation?.component as (parameters: (Value | Variable)[], inUse: boolean) => React.ReactNode;
+
     return <div className={`${baseShape} ${ValueParameterInfo.boolean.bgColor}`}>
-        {component(value.parameters as Parameters<typeof component>[0], inUse ?? false)}
+        <div className="flex items-center gap-2">
+            {operation.visibleString.map((label, index) => {
+                if(typeof label === "string") return <span key={index}>{label}</span>;
+                const parameter = operation.parameters[label];
+                if(parameter === undefined) return null;
+
+                const types = operation.generics[parameter];
+                if(types === undefined) return null;
+
+                return <ParameterComponent
+                    key={index}
+                    types={types}
+                    value={value.parameters[label]!}
+                    inUse={inUse}
+                    ownerNodeId={ownerNodeId}
+                    hostWorkflowNodeId={hostWorkflowNodeId}
+                />
+            })}
+        </div>
     </div>;
 }
-
-export const BooleanOperationList = [
-    {
-        operation: "and",
-        description: "Logical AND of two booleans",
-        component: (parameters: [Value<"boolean"> | Variable, Value<"boolean"> | Variable], inUse: boolean) =>
-            <div className="flex items-center gap-2">
-                <ParameterComponent types={["boolean"]} value={parameters[0]} inUse={inUse} />
-                <span className="leading-none">and</span>
-                <ParameterComponent types={["boolean"]} value={parameters[1]} inUse={inUse} />
-            </div>
-    },
-    {
-        operation: "or",
-        description: "Logical OR of two booleans",
-        component: (parameters: [Value<"boolean"> | Variable, Value<"boolean"> | Variable], inUse: boolean) =>
-            <div className="flex items-center gap-2">
-                <ParameterComponent types={["boolean"]} value={parameters[0]} inUse={inUse} />
-                <span className="leading-none">or</span>
-                <ParameterComponent types={["boolean"]} value={parameters[1]} inUse={inUse} />
-            </div>
-    },
-    {
-        operation: "not",
-        description: "Logical NOT of a boolean",
-        component: (parameters: [Value<"boolean"> | Variable], inUse: boolean) =>
-            <div className="flex items-center gap-2">
-                <span className="leading-none">not</span>
-                <ParameterComponent types={["boolean"]} value={parameters[0]} inUse={inUse} />
-            </div>
-    },
-    {
-        operation: "equals",
-        description: "Check if two values are equal",
-        component: (parameters: [Value | Variable, Value | Variable], inUse: boolean) =>
-            <div className="flex items-center gap-2">
-                <ParameterComponent types={["any"]} value={parameters[0]} inUse={inUse} />
-                <span className="leading-none">is equal to</span>
-                <ParameterComponent types={["any"]} value={parameters[1]} inUse={inUse} />
-            </div>
-    },
-    {
-        operation: "greaterThan",
-        description: "Check if the first value is greater than the second",
-        component: (parameters: [Value<"number"> | Variable, Value<"number"> | Variable], inUse: boolean) =>
-            <div className="flex items-center gap-2">
-                <ParameterComponent types={["number"]} value={parameters[0]} inUse={inUse} />
-                <span className="leading-none">&gt;</span>
-                <ParameterComponent types={["number"]} value={parameters[1]} inUse={inUse} />
-            </div>
-    },
-    {
-        operation: "lessThan",
-        description: "Check if the first value is less than the second",
-        component: (parameters: [Value<"number"> | Variable, Value<"number"> | Variable], inUse: boolean) =>
-            <div className="flex items-center gap-2">
-                <ParameterComponent types={["number"]} value={parameters[0]} inUse={inUse} />
-                <span className="leading-none">&lt;</span>
-                <ParameterComponent types={["number"]} value={parameters[1]} inUse={inUse} />
-            </div>
-    },
-    {
-        operation: "toBoolean",
-        description: "Convert a value to a boolean",
-        component: (parameters: [Value<"number"> | Value<"string"> | Variable], inUse: boolean) =>
-            <div className="flex items-center">
-                <ParameterComponent types={["number", "string"]} value={parameters[0]} inUse={inUse} />
-            </div>
-    }
-] as const;

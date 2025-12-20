@@ -3,6 +3,7 @@ import { useEditor } from "@edit/reducer/provider";
 import { findWorkflowNode } from "@edit/workflow/ast";
 import { variableName } from "@edit/utils";
 import { useEffect, useMemo, useState } from "react";
+import { getVariableMetadata } from "@edit/workflow/utils";
 
 import { Popover, PopoverAnchor, PopoverContent } from "~/app/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandItem, CommandList } from "~/app/components/ui/command";
@@ -27,30 +28,18 @@ export function VariableComponent({
     const canOpenPopover = Boolean(variable.isSpawn) && !isPlaceholder;
 
     const meta = useMemo(() => {
-        const head = workflowHeadId ? state.nodes[workflowHeadId] : undefined;
-        if (!head || head.nodeType !== "workflow") return null;
-        const loc = findWorkflowNode(head, variable.ownerNodeId);
-        const owner = loc?.node;
-        const info = owner?.variables?.[variable.variableId];
-        if (info) return info;
-
-        // Basis-owned variable (e.g. describe->function uses ownerNodeId=functionNodeId).
-        const basis = state.nodes[variable.ownerNodeId];
-        if (basis && basis.nodeType === "function") {
-            return { name: basis.node.name ?? "Function", type: "function" as const };
-        }
-        return null;
+        return getVariableMetadata(state, variable, workflowHeadId);
     }, [state.nodes, variable.ownerNodeId, variable.variableId, workflowHeadId]);
 
-    const varType = meta?.type ?? expectedType ?? "any";
+    const info = meta?.info;
+    const varType = info?.type ?? expectedType ?? "any";
     const bg = ValueParameterInfo[varType]?.bgColor ?? ValueParameterInfo.any.bgColor;
-    const label = meta?.name ?? (isPlaceholder ? "variable" : "var");
+    const label = info?.name ?? (isPlaceholder ? "variable" : "var");
 
     const [draftName, setDraftName] = useState(label);
 
-    const isBasisFunctionOwner = state.nodes[variable.ownerNodeId]?.nodeType === "function";
-    const canPersist = workflowHeadId && !isPlaceholder && meta;
-    const canPickType = acceptsAny && canPersist && !isBasisFunctionOwner;
+    const canPersist = !isPlaceholder && meta !== null;
+    const canPickType = acceptsAny && canPersist && !meta.isBasis;
     const [typeMenuOpen, setTypeMenuOpen] = useState(false);
 
     useEffect(() => {
@@ -59,39 +48,22 @@ export function VariableComponent({
     }, [label, typeMenuOpen]);
 
     const persistName = (nextRaw: string) => {
-        if (!canPersist) return;
-        if (!workflowHeadId) return;
+        if (!canPersist || !meta) return;
         const next = variableName(nextRaw.trim());
-        if (!next) return; // don't allow empty/invalid names
-        if (isBasisFunctionOwner) {
-            editor.updateNode(variable.ownerNodeId, { node: { name: next } });
-            return;
-        }
+        if (!next) return;
 
-        const head = workflowHeadId ? state.nodes[workflowHeadId] : undefined;
-        if (!head || head.nodeType !== "workflow") return;
-        const loc = findWorkflowNode(head, variable.ownerNodeId);
-        const owner = loc?.node;
-        const info = owner?.variables?.[variable.variableId];
-        if (!owner || !info) return;
-        info.name = next;
-        editor.updateNode(workflowHeadId, {});
+        if (meta.isBasis) {
+            editor.updateNode(meta.containerId, { node: { name: next } });
+        } else {
+            meta.info.name = next;
+            editor.updateNode(meta.containerId, {});
+        }
     };
 
     const persistType = (nextType: Value["type"]) => {
-        if (!canPersist) return;
-        if (isBasisFunctionOwner) return; // fixed type
-        if (!workflowHeadId) return;
-        const head = workflowHeadId ? state.nodes[workflowHeadId] : undefined;
-        if (!head || head.nodeType !== "workflow") return;
-
-        const loc = findWorkflowNode(head, variable.ownerNodeId);
-        const owner = loc?.node;
-        const info = owner?.variables?.[variable.variableId];
-        if (!owner || !info) return;
-
-        info.type = nextType;
-        editor.updateNode(workflowHeadId, {});
+        if (!canPersist || !meta || meta.isBasis) return;
+        meta.info.type = nextType;
+        editor.updateNode(meta.containerId, {});
     };
 
     const pill = (() => {

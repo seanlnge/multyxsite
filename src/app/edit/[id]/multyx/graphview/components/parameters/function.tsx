@@ -33,13 +33,21 @@ export function FunctionValueComponent({ value, inUse }: { value: Value<"functio
     void inUse;
     const { state } = useEditor();
 
+    console.log(value);
     const text = useMemo(() => {
         if (!value.isLiteral) return "Function";
         if (typeof value.value !== "string" || !value.value) return "Function";
 
-        // If literal is a basis function node id, show its current name.
+        // If literal is a node id, show its current name or type.
         const maybe = state.nodes[value.value];
-        if (maybe && maybe.nodeType === "function") return maybe.node.name ?? "Function";
+        if (maybe && maybe.nodeType === "workflow" && maybe.type === "describe") {
+            const param = maybe.parameters?.[0];
+            if (param && param.nodeType === "variable") {
+                const meta = maybe.variables?.[param.variableId];
+                if (meta?.name) return meta.name;
+            }
+            return "Function";
+        }
 
         // Back-compat: literal might store a display name.
         return value.value;

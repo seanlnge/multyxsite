@@ -1,10 +1,10 @@
 "use client";
 
 import { ScrollArea } from "~/app/components/ui/scroll-area";
-import type { Value } from "@edit/reducer/types";
-import { BooleanOperationList, BooleanValueComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/booleans";
-import { NumberOperationList, NumberValueComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/numbers";
-import { StringOperationList, StringValueComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/strings";
+import { OperationVariants, type Value } from "@edit/reducer/types";
+import { BooleanValueComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/booleans";
+import { NumberValueComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/numbers";
+import { StringValueComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/strings";
 import { MULTYX_VALUE_MIME, type DraggedExpression, useValueDrop } from "~/app/edit/[id]/multyx/graphview/components/parameters/valuedrop";
 import { useControl } from "../reducer";
 
@@ -25,10 +25,10 @@ type OperationItem = {
 };
 
 const operationsBySubcategory: Record<string, readonly OperationItem[]> = {
-    booleans: BooleanOperationList as unknown as readonly OperationItem[],
-    numbers: NumberOperationList as unknown as readonly OperationItem[],
-    strings: StringOperationList as unknown as readonly OperationItem[],
-    lists: [],
+    booleans: OperationVariants.boolean,
+    numbers: OperationVariants.number,
+    strings: OperationVariants.string,
+    lists: OperationVariants.list,
 };
 
 const valueTypeBySubcategory: Record<string, Value["type"] | undefined> = {
@@ -42,9 +42,9 @@ const valueComponentBySubcategory: Record<
     string,
     ((props: { value: Value }) => React.ReactNode) | undefined
 > = {
-    booleans: BooleanValueComponent as unknown as (props: { value: Value }) => React.ReactNode,
-    numbers: NumberValueComponent as unknown as (props: { value: Value }) => React.ReactNode,
-    strings: StringValueComponent as unknown as (props: { value: Value }) => React.ReactNode,
+    booleans: BooleanValueComponent as (props: { value: Value }) => React.ReactNode,
+    numbers: NumberValueComponent as (props: { value: Value }) => React.ReactNode,
+    strings: StringValueComponent as (props: { value: Value }) => React.ReactNode,
     lists: undefined,
 };
 
@@ -83,6 +83,8 @@ function previewParameters(operation: string): Value[] {
             return [literalNumber(1)];
         case "add":
             return [literalNumber(2), literalNumber(3)];
+        case "subtract":
+            return [literalNumber(10), literalNumber(5)];
         case "round":
             return [literalNumber(42)];
         case "toNumber":

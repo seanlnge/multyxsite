@@ -60,19 +60,6 @@ export function createBasisNode(nodeType: BasisNodeType, nodeName: string, works
                 },
             };
         }
-        case "function": {
-            return {
-                node: {
-                    id: actualNodeId,
-                    nodeType: "function" as const,
-                    node: {
-                        id: actualNodeId,
-                        name: nodeName,
-                        requiredParameters: [],
-                    },
-                },
-            };
-        }
         default:
             return { node: undefined };
     }

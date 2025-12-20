@@ -29,15 +29,6 @@ export const TeamSchema = z.object({
     })),
 });
 
-export const FunctionSchema = z.object({
-    id: z.string(),
-    name: z.string(),
-    requiredParameters: z.array(z.object({
-        name: z.string(),
-        type: z.enum(ValueType),
-    })),
-});
-
 const ObjectDisplaySchema = z.discriminatedUnion("type", [
     z.object({
         type: z.literal("shape"),
@@ -84,16 +75,14 @@ export const ObjectSchema = z.object({
 export type Team = z.infer<typeof TeamSchema>;
 export type Object = z.infer<typeof ObjectSchema>;
 export type Player = z.infer<typeof PlayerSchema>;
-export type Function = z.infer<typeof FunctionSchema>;
 
 export const BasisNodeSchemaUnion = z.discriminatedUnion("nodeType", [
     z.object({ nodeType: z.literal("team"), node: TeamSchema, id: z.string() }),
     z.object({ nodeType: z.literal("object"), node: ObjectSchema, id: z.string() }),
     z.object({ nodeType: z.literal("player"), node: PlayerSchema, id: z.string() }),
-    z.object({ nodeType: z.literal("function"), node: FunctionSchema, id: z.string() }),
 ]);
 
-export const BasisNodeTypes = ["team", "object", "player", "function"] as const;
+export const BasisNodeTypes = ["team", "object", "player"] as const;
 export type BasisNodeType = z.infer<typeof BasisNodeSchemaUnion>["nodeType"];
 
 /**

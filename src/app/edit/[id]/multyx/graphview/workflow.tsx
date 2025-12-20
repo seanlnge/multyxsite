@@ -303,10 +303,7 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
                 groupId,
                 workflowId,
                 node,
-                onNodeClick: () => {
-                    // Open the workflow head in the side panel (AST nodes are not workspace nodes)
-                    if (workflowId) editor.openNode(workflowId);
-                },
+                onNodeClick: () => {},
                 edges: [], // Will be populated by extractWorkflowEdges
             };
         });

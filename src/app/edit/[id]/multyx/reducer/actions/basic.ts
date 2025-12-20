@@ -27,3 +27,7 @@ export function setTesterRunning(state: EditorState, running: boolean) {
 export function setActiveComponentId(state: EditorState, componentId: string | undefined) {
     return { ...state, activeComponentId: componentId };
 }
+
+export function setCamera(state: EditorState, x: number, y: number, zoom: number) {
+    return { ...state, cameraX: x, cameraY: y, cameraZoom: zoom };
+}

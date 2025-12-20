@@ -114,15 +114,15 @@ function getIndentedLayout(
         const minWidth = getMinWidth(node);
 
         const nodeInfo = WorkflowNodeInfo[node.type];
-        const componentInfo = ("componentInfo" in nodeInfo) ? nodeInfo.componentInfo : undefined;
+        const variant = "variant" in nodeInfo ? nodeInfo.variant : undefined;
 
         positionedNodes.push({
             id: nodeId,
-            type: componentInfo?.type ?? 'workflow',
+            type: variant?.type ?? 'workflow',
             className: 'no-pan',
             position: { x, y },
             style: { minWidth },
-            data: { ...nodeDataItem, parentId }
+            data: { ...nodeDataItem, parentId, variant }
         });
 
         let cursorY = y + height + BODY_VERTICAL_GAP;

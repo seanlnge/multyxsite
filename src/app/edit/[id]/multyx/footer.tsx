@@ -14,7 +14,6 @@ import { useEditor } from "./reducer/provider";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import { Separator } from "~/app/components/ui/separator";
 import { Badge } from "~/app/components/ui/badge";
-import { getNodeInfo } from "./nodes/nodeInfo";
 import type { WorkspaceNode } from "./reducer/types";
 //import ClientDisplayContent from "./tester/clientdisplay";
 
