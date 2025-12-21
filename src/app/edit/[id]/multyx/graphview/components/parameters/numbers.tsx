@@ -1,4 +1,6 @@
-import { OperationVariants, ValueParameterInfo, type Value, type Variable } from "@edit/reducer/types";
+import { OperationVariants, ValueParameterInfo, type Value } from "@edit/reducer/types";
+import { useEditor } from "@edit/reducer/provider";
+import { getOperationParameterTypes } from "@edit/workflow/utils";
 
 import { ParameterComponent } from "./parameter";
 
@@ -25,13 +27,14 @@ function NumberInput({ value }: { value: Value<"number"> }) {
 }
 
 export function NumberValueComponent({ value, inUse, ownerNodeId, hostWorkflowNodeId }: { value: Value<"number">, inUse?: boolean, ownerNodeId?: string, hostWorkflowNodeId?: string }) {
+    const { state } = useEditor();
+    
     if(value.isLiteral == true) {
         return <NumberInput value={value} />;
     }
 
     const operation = OperationVariants.number.find(o => o.operation == value.operation);
     if(!operation) return null;
-
 
     return <div className={`${baseShape} ${ValueParameterInfo.number.bgColor}`}>
         <div className="flex items-center gap-2">
@@ -40,8 +43,12 @@ export function NumberValueComponent({ value, inUse, ownerNodeId, hostWorkflowNo
                 const parameter = operation.parameters[label];
                 if(parameter === undefined) return null;
 
-                const types = operation.generics[parameter];
-                if(types === undefined) return null;
+                const types = getOperationParameterTypes(
+                    operation,
+                    value.parameters,
+                    label,
+                    state
+                );
 
                 return <ParameterComponent
                     key={index}

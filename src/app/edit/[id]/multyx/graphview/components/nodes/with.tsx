@@ -20,9 +20,11 @@ interface WorkflowNodeData {
     parentId?: string | null;
 }
 
+import type { ParameterType } from "@edit/reducer/types";
+
 type RequiredParameter = {
     name: string;
-    type: Value["type"];
+    type: ParameterType;
 };
 
 function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
@@ -128,7 +130,7 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
                 : null}
 
             {/* One node, stacked rows, no gaps */}
-            <div className="inline-flex flex-col overflow-hidden rounded-lg border-2 border-black/20 text-white shadow-md">
+            <div className={`${nodeInfo.bgColor} border-2 border-black/20 inline-flex flex-col overflow-hidden rounded-lg text-white shadow-md`}>
                 {/* Target: middle-left */}
                 <Handle
                     type="target"
@@ -162,22 +164,20 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
                 {requiredParameters.map((param, idx) => (
                     <div
                         key={`${param.name}-${idx}`}
-                        className={`inline-flex items-center ${nodeInfo.bgColor} px-4 py-2 border-t border-black/20`}
+                        className={`inline-flex items-center px-4 py-2 border-t border-black/20`}
                     >
                         <div className="flex font-mono items-center gap-3 tracking-wide text-xl pl-6 font-semibold">
                             <span>With</span>
                             <span className="font-mono">{param.name}</span>
                             <span>as</span>
-                            <span className="pointer-events-none select-none">
-                                <ParameterComponent
-                                    key={param.name}
-                                    value={node.parameters[reqParamStartIndex + idx]!}
-                                    types={[param.type]}
-                                    inUse={true}
-                                    ownerNodeId={workflowId}
-                                    hostWorkflowNodeId={node.id}
-                                />
-                            </span>
+                            <ParameterComponent
+                                key={param.name}
+                                value={node.parameters[reqParamStartIndex + idx]!}
+                                types={[param.type]}
+                                inUse={true}
+                                ownerNodeId={workflowId}
+                                hostWorkflowNodeId={node.id}
+                            />
                         </div>
                     </div>
                 ))}

@@ -1,5 +1,7 @@
-import { OperationVariants, ValueParameterInfo, type Value, type Variable } from "@edit/reducer/types";
+import { OperationVariants, ValueParameterInfo, type Value } from "@edit/reducer/types";
 import { useState } from "react";
+import { useEditor } from "@edit/reducer/provider";
+import { getOperationParameterTypes } from "@edit/workflow/utils";
 
 import { ParameterComponent } from "./parameter";
 
@@ -34,6 +36,8 @@ function BooleanInput({ value }: { value: Value<"boolean"> }) {
 }
 
 export function BooleanValueComponent({ value, inUse, ownerNodeId, hostWorkflowNodeId }: { value: Value<"boolean">, inUse?: boolean, ownerNodeId?: string, hostWorkflowNodeId?: string }) {
+    const { state } = useEditor();
+    
     if(value.isLiteral == true) {
         return <BooleanInput key={value.value ? "true" : "false"} value={value} />;
     }
@@ -48,8 +52,12 @@ export function BooleanValueComponent({ value, inUse, ownerNodeId, hostWorkflowN
                 const parameter = operation.parameters[label];
                 if(parameter === undefined) return null;
 
-                const types = operation.generics[parameter];
-                if(types === undefined) return null;
+                const types = getOperationParameterTypes(
+                    operation,
+                    value.parameters,
+                    label,
+                    state
+                );
 
                 return <ParameterComponent
                     key={index}

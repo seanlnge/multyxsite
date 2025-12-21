@@ -1,5 +1,5 @@
 import { z, type ZodType, type ZodTypeAny, type ZodDiscriminatedUnionOption } from "zod";
-import { GenericValueSchema, GenericVariableSchema, ValueSchema, ValueType, type Value, type Variable } from "./value";
+import { ValueSchema, ValueType, ValueTypeSchema, VariableSchema, ListValueSchema, ListValueTypeSchema, type ParameterType, type Parameter, type ListValueType } from "./value";
 
 export type WorkflowNodeVariants = [
     {
@@ -8,32 +8,36 @@ export type WorkflowNodeVariants = [
     }
 ];
 
-export type WorkflowNodeInfoEntry = ({
+export type WorkflowNodeInfoEntry = {
     parameters: {
-        type: Value["type"];
+        // the index of the generic type parameter to use
+        generic: number;
+        // whether the parameter must be a variable
         isVariable?: true;
+        // whether the variable spawns from this node
         isSpawn?: true;
     }[];
-} | {
-    parameters: {
-        type: Value["type"] | number;
-        isVariable?: true;
-        isSpawn?: true;
-    }[];
-    generics: Value["type"][][];
-}) & {
+
+    // the list of allowed types for the node's parameters
+    generics: (ParameterType | number[])[][];
+
+    // the string to display in the UI for the node, if number, it is the index of the parameter
     visibleString: (string | number)[];
+
     shortDescription: string;
     hasBody: boolean;
     category: string;
     bgColor: string;
+
+    // the variant of the node to use, if undefined, utilize basic variant
     variant?: WorkflowNodeVariants[number];
 }
 
 /* Workflow node variants */
 export const WorkflowNodeInfo = {
     trigger: {
-        parameters: [{ type: "boolean" }],
+        generics: [["boolean"]],
+        parameters: [{ generic: 0 }],
         visibleString: ["When", 0, "is true"],
         shortDescription: "Starts a workflow",
         hasBody: true,
@@ -41,7 +45,8 @@ export const WorkflowNodeInfo = {
         bgColor: "bg-purple-500",
     },
     loopFor: {
-        parameters: [{ type: "number" }],
+        generics: [["number"]],
+        parameters: [{ generic: 0 }],
         visibleString: ["Loop", 0, "times"],
         shortDescription: "Repeats work",
         hasBody: true,
@@ -49,10 +54,11 @@ export const WorkflowNodeInfo = {
         bgColor: "bg-emerald-500",
     },
     loopForIndex: {
+        generics: [["number"]],
         parameters: [
-            { type: "number", isVariable: true, isSpawn: true },
-            { type: "number" },
-            { type: "number" }
+            { generic: 0, isVariable: true, isSpawn: true },
+            { generic: 0 },
+            { generic: 0 }
         ],
         visibleString: ["Loop", 0, "over range", 1, "to", 2],
         shortDescription: "Repeats work",
@@ -61,7 +67,8 @@ export const WorkflowNodeInfo = {
         bgColor: "bg-emerald-500",
     },
     loopWhile: {
-        parameters: [{ type: "boolean" }],
+        generics: [["boolean"]],
+        parameters: [{ generic: 0 }],
         visibleString: ["Loop while", 0],
         shortDescription: "Repeats work",
         hasBody: true,
@@ -69,9 +76,10 @@ export const WorkflowNodeInfo = {
         bgColor: "bg-emerald-500",
     },
     loopOverList: {
+        generics: [["any"], [[0]]],
         parameters: [
-            { type: "any", isVariable: true, isSpawn: true },
-            { type: "list" },
+            { generic: 0, isVariable: true, isSpawn: true },
+            { generic: 1 },
         ],
         visibleString: ["Loop over each", 0, "in", 1],
         shortDescription: "Repeats work",
@@ -80,7 +88,8 @@ export const WorkflowNodeInfo = {
         bgColor: "bg-emerald-500",
     },
     if: {
-        parameters: [{ type: "boolean" }],
+        generics: [["boolean"]],
+        parameters: [{ generic: 0 }],
         visibleString: ["If", 0],
         shortDescription: "Conditional branch",
         hasBody: true,
@@ -88,7 +97,8 @@ export const WorkflowNodeInfo = {
         bgColor: "bg-purple-500",
     },
     waitForSeconds: {
-        parameters: [{ type: "number" }],
+        generics: [["number"]],
+        parameters: [{ generic: 0 }],
         visibleString: ["Wait for", 0, "seconds"],
         shortDescription: "Waits for a number of seconds",
         hasBody: false,
@@ -96,7 +106,8 @@ export const WorkflowNodeInfo = {
         bgColor: "bg-fuchsia-500",
     },
     waitForMilliseconds: {
-        parameters: [{ type: "number" }],
+        generics: [["number"]],
+        parameters: [{ generic: 0 }],
         visibleString: ["Wait for", 0, "milliseconds"],
         shortDescription: "Waits for a number of milliseconds",
         hasBody: false,
@@ -104,7 +115,8 @@ export const WorkflowNodeInfo = {
         bgColor: "bg-fuchsia-500",
     },
     waitUntil: {
-        parameters: [{ type: "boolean" }],
+        generics: [["boolean"]],
+        parameters: [{ generic: 0 }],
         visibleString: ["Wait until", 0],
         shortDescription: "Waits until a condition is true",
         hasBody: false,
@@ -113,7 +125,8 @@ export const WorkflowNodeInfo = {
     },
 
     describe: {
-        parameters: [{ type: "function", isSpawn: true, isVariable: true }],
+        generics: [["function"]],
+        parameters: [{ generic: 0, isSpawn: true, isVariable: true }],
         visibleString: ["Describe", 0],
         shortDescription: "Describes a function",
         hasBody: true,
@@ -121,7 +134,8 @@ export const WorkflowNodeInfo = {
         bgColor: "bg-violet-500",
     },
     require: {
-        parameters: [{ type: "any", isVariable: true, isSpawn: true }],
+        generics: [["any"]],
+        parameters: [{ generic: 0, isVariable: true, isSpawn: true }],
         visibleString: ["Require", 0],
         shortDescription: "Requires a function",
         hasBody: false,
@@ -129,7 +143,8 @@ export const WorkflowNodeInfo = {
         bgColor: "bg-violet-500",
     },
     implement: {
-        parameters: [{ type: "function" }],
+        generics: [["function"]],
+        parameters: [{ generic: 0 }],
         visibleString: ["Implement", 0],
         shortDescription: "Implements a function",
         hasBody: true,
@@ -142,7 +157,8 @@ export const WorkflowNodeInfo = {
     },
 
     create: {
-        parameters: [{ type: "object" }],
+        generics: [["object"]],
+        parameters: [{ generic: 0 }],
         visibleString: ["Create", 0],
         shortDescription: "Creates an object",
         hasBody: false,
@@ -156,7 +172,7 @@ export const WorkflowNodeInfo = {
 
     set: {
         generics: [["any"]],
-        parameters: [{ type: 0, isVariable: true }, { type: 0 }],
+        parameters: [{ generic: 0, isVariable: true }, { generic: 0 }],
         visibleString: ["Set", 0, "to", 1],
         shortDescription: "Sets a variable to a value",
         hasBody: false,
@@ -164,7 +180,8 @@ export const WorkflowNodeInfo = {
         bgColor: "bg-rose-400"
     },
     addTo: {
-        parameters: [{ type: "number" }, { type: "number", isVariable: true }],
+        generics: [["number"]],
+        parameters: [{ generic: 0 }, { generic: 0, isVariable: true }],
         visibleString: ["Add", 0, "to", 1],
         shortDescription: "Adds a number to a variable",
         hasBody: false,
@@ -172,7 +189,8 @@ export const WorkflowNodeInfo = {
         bgColor: "bg-rose-400",
     },
     subtractFrom: {
-        parameters: [{ type: "number" }, { type: "number", isVariable: true }],
+        generics: [["number"]],
+        parameters: [{ generic: 0 }, { generic: 0, isVariable: true }],
         visibleString: ["Subtract", 0, "from", 1],
         shortDescription: "Subtracts a number from a variable",
         hasBody: false,
@@ -180,7 +198,8 @@ export const WorkflowNodeInfo = {
         bgColor: "bg-rose-400",
     },
     multiplyBy: {
-        parameters: [{ type: "number" }, { type: "number", isVariable: true }],
+        generics: [["number"]],
+        parameters: [{ generic: 0 }, { generic: 0, isVariable: true }],
         visibleString: ["Multiply", 0, "by", 1],
         shortDescription: "Multiplies a number by a variable",
         hasBody: false,
@@ -188,7 +207,8 @@ export const WorkflowNodeInfo = {
         bgColor: "bg-rose-400",
     },
     divideBy: {
-        parameters: [{ type: "number" }, { type: "number", isVariable: true }],
+        generics: [["number"]],
+        parameters: [{ generic: 0 }, { generic: 0, isVariable: true }],
         visibleString: ["Divide", 0, "by", 1],
         shortDescription: "Divides a number by a variable",
         hasBody: false,
@@ -196,7 +216,8 @@ export const WorkflowNodeInfo = {
         bgColor: "bg-rose-400",
     },
     setRemainder: {
-        parameters: [{ type: "number" }, { type: "number", isVariable: true }],
+        generics: [["number"]],
+        parameters: [{ generic: 0 }, { generic: 0, isVariable: true }],
         visibleString: ["Set", 0, "to its remainder when divided by", 1],
         shortDescription: "Sets the remainder of a number divided by a variable",
         hasBody: false,
@@ -234,9 +255,9 @@ export type WorkflowNode = {
     type: WorkflowNodeType;
     variables: Record<string, {
         name: string;
-        type: Value["type"];
+        type: ValueType | ListValueType;
     }>;
-    parameters: (Value | Variable)[];
+    parameters: Parameter[];
     body: WorkflowNode[];
 };
 
@@ -252,8 +273,9 @@ export function isWorkflowNodeType(value: string): value is WorkflowNodeType {
 // Turn the above into a map between node type and parameter list zod schema
 const WorkflowParameterSchemaMap = Object.fromEntries(Object.keys(WorkflowNodeInfo).map(type =>
     [type, WorkflowNodeInfo[type as WorkflowNodeType].parameters.map(paramType => {
-        if("isVariable" in paramType) return GenericVariableSchema("isSpawn" in paramType);
-        return typeof paramType.type == "string" ? GenericValueSchema(paramType.type) : ValueSchema;
+        if("isVariable" in paramType) return VariableSchema;
+        const a = WorkflowNodeInfo[type as WorkflowNodeType].generics[paramType.generic]!;
+        return typeof a[0] == "object" ? ListValueSchema : ValueSchema;
     })]
 )) as unknown as Record<WorkflowNodeType, [ZodTypeAny, ...ZodTypeAny[]]>;
 
@@ -271,7 +293,7 @@ export const WorkflowNodeSchema: ZodType<WorkflowNode> = z.lazy((): ZodType<Work
         nodeType: z.literal("workflow"),
         variables: z.record(z.string(), z.object({
             name: z.string(),
-            type: z.enum(ValueType),
+            type: z.union([ValueTypeSchema, ListValueTypeSchema]),
         })),
     })) as unknown as ZodType<WorkflowNode>;
 });

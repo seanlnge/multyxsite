@@ -1,4 +1,6 @@
-import { OperationVariants, ValueParameterInfo, type Value, type Variable } from "@edit/reducer/types";
+import { OperationVariants, ValueParameterInfo, type Value } from "@edit/reducer/types";
+import { useEditor } from "@edit/reducer/provider";
+import { getOperationParameterTypes } from "@edit/workflow/utils";
 
 import { ParameterComponent } from "./parameter";
 
@@ -23,6 +25,8 @@ function StringInput({ value }: { value: Extract<Value<"string">, { isLiteral: t
 }
 
 export function StringValueComponent({ value, inUse, ownerNodeId, hostWorkflowNodeId }: { value: Value<"string">, inUse?: boolean, ownerNodeId?: string, hostWorkflowNodeId?: string }) {
+    const { state } = useEditor();
+    
     if(value?.isLiteral == true) {
         return <StringInput value={value} />;
     }
@@ -37,8 +41,12 @@ export function StringValueComponent({ value, inUse, ownerNodeId, hostWorkflowNo
                 const parameter = operation.parameters[label];
                 if(parameter === undefined) return null;
 
-                const types = operation.generics[parameter];
-                if(types === undefined) return null;
+                const types = getOperationParameterTypes(
+                    operation,
+                    value.parameters,
+                    label,
+                    state
+                );
 
                 return <ParameterComponent
                     key={index}

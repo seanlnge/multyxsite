@@ -1,24 +1,22 @@
 import { z, type ZodType } from "zod";
 
-// Recursive value node types used by workflow parameter expressions
-export const OperationList = [
-    // Number operations
-    "add", "subtract", "round", "toNumber",
-    // String operations
-    "concat", "substring", "toString",
-    // Boolean operations
-    "and", "or", "not", "equals", "greaterThan", "lessThan", "toBoolean"
-] as const;
-export const ValueType = ["number", "string", "boolean", "team", "object", "player", "agent", "list", "any", "function"] as const;
+export const ValueType = ["number", "string", "boolean", "team", "object", "player", "agent", "any", "function"] as const;
 
-export type Value<T extends typeof ValueType[number] = typeof ValueType[number]> = (
-    { isLiteral: false; type: T; operation: typeof OperationList[number]; parameters: (Value<T> | Variable)[] } |
-    { isLiteral: true; type: T; value: T extends "number" ? number : T extends "boolean" ? boolean : string; }
+export type Value<T extends ValueType = ValueType> = (
+    {
+        isLiteral: false;
+        type: T;
+        operation: typeof OperationList[number];
+        parameters: (Value | ListValue<T> | Variable)[];
+    } |
+    {
+        isLiteral: true;
+        type: T;
+        value: T extends "number" ? number : T extends "boolean" ? boolean : string;
+    }
 ) & { nodeType: "value" };
 
-export const ValueTypeSchema = z.enum(ValueType);
-
-export const ValueParameterInfo: Record<Value["type"], {
+export const ValueParameterInfo: Record<ValueType, {
     description: string;
     bgColor: string;
     bgColorDark: string;
@@ -72,12 +70,6 @@ export const ValueParameterInfo: Record<Value["type"], {
         bgColorDark: "bg-violet-600",
         shape: "hex",
     },
-    list: {
-        description: "A list of values",
-        bgColor: "bg-amber-400",
-        bgColorDark: "bg-amber-600",
-        shape: "square",
-    },
     function: {
         description: "A function",
         bgColor: "bg-violet-500",
@@ -90,7 +82,10 @@ export type OperationVariant = {
     operation: string;
     description: string;
     visibleString: (string | number)[];
-    generics: [Value["type"][], ...Value["type"][][]];
+
+    // the list of allowed types for the operation's parameters
+    generics: [(ParameterType | number[])[], ...(ParameterType | number[])[][]];
+    // the list of parameter indices for the operation's parameters
     parameters: [number, ...number[]];
 };
 
@@ -203,10 +198,9 @@ export const OperationVariants = {
     "object": [],
     "player": [],
     "agent": [],
-    "list": [],
     "any": [],
     "function": [],
-} as const satisfies Record<Value["type"], OperationVariant[]>;
+} as const satisfies Record<ValueType, OperationVariant[]>;
 
 /**
  * EVERYTHING BELOW THIS LINE PRETTY MUCH NEVER NEEDS TO BE TOUCHED
@@ -216,28 +210,34 @@ export const OperationVariants = {
  */
 void undefined;
 
-export const ValueSchema: ZodType<Value> = z.lazy(() =>
-    z.discriminatedUnion("isLiteral", [
-        z.object({
-            isLiteral: z.literal(false),
-            type: z.enum(ValueType),
-            operation: z.enum(OperationList),
-            parameters: z.array(z.lazy(() => z.union([ValueSchema, VariableSchema]))),
-        }),
-        z.object({
-            isLiteral: z.literal(true),
-            type: z.enum(ValueType),
-            value: z.union([z.number(), z.string(), z.boolean()]),
-        }),
-    ]).and(z.object({ nodeType: z.literal("value") })),
-);
+export const OperationList = Object.keys(OperationVariants) as (typeof OperationVariants[keyof typeof OperationVariants][number]["operation"])[];
+export type OperationType = typeof OperationList[number];
 
-export const GenericValueSchema = <T extends Value["type"]>(type: T) => z.lazy(() =>
+export const ValueTypeSchema = z.enum(ValueType);
+export type ValueType = typeof ValueType[number];
+
+export const ParameterSchema = z.lazy(() => z.union([ValueSchema, ListValueSchema, VariableSchema]));
+
+export const ValueSchema: ZodType<Value> = z.discriminatedUnion("isLiteral", [
+    z.object({
+        isLiteral: z.literal(false),
+        type: ValueTypeSchema,
+        operation: z.enum(OperationList as unknown as readonly [string, ...string[]]),
+        parameters: z.array(ParameterSchema),
+    }),
+    z.object({
+        isLiteral: z.literal(true),
+        type: ValueTypeSchema,
+        value: z.union([z.number(), z.string(), z.boolean()]),
+    }),
+]).and(z.object({ nodeType: z.literal("value") })) as ZodType<Value>;
+
+/* export const GenericValueSchema = <T extends ValueType>(type: T) => z.lazy(() =>
     z.discriminatedUnion("isLiteral", [
         z.object({
             isLiteral: z.literal(false),
             type: z.literal(type),
-            operation: z.enum(OperationList),
+            operation: z.enum(OperationList as unknown as readonly [string, ...string[]]),
             parameters: z.array(z.lazy(() => z.union([ValueSchema, VariableSchema]))),
         }),
         z.object({
@@ -246,7 +246,64 @@ export const GenericValueSchema = <T extends Value["type"]>(type: T) => z.lazy((
             value: z.union([z.number(), z.string(), z.boolean()]),
         }),
     ]).and(z.object({ nodeType: z.literal("value") })),
-);
+); */
+
+export const ListValueOperationVariants = {
+    "concat": {
+        operation: "concat",
+        description: "Concatenate two lists together",
+        visibleString: [0, "+", 1],
+        generics: [[[1]], ["any"]],
+        parameters: [0, 0],
+    },
+    "slice": {
+        operation: "slice",
+        description: "Get a portion of a list",
+        visibleString: [0, "[", 1, ":", 2, "]"],
+        generics: [[{ itemType: "any", nodeType: "list" }], ["number"]],
+        parameters: [0, 1, 1],
+    }
+} as const satisfies Record<string, OperationVariant>;
+
+export const ListValueOperationList = Object.keys(ListValueOperationVariants) as (keyof typeof ListValueOperationVariants)[];
+export type ListValueOperationType = typeof ListValueOperationList[number];
+
+export type ListValueType<T extends ListValueType | ValueType = ValueType> = {
+    itemType: T;
+    nodeType: "list";
+};
+export const ListValueTypeSchema = z.lazy(() => z.object({
+    itemType: z.union([ValueTypeSchema, ListValueTypeSchema]),
+    nodeType: z.literal("list"),
+})) as ZodType<ListValueType>;
+
+export const ListValueSchema = z.lazy(() => z.discriminatedUnion("isLiteral", [
+    z.object({
+        isLiteral: z.literal(false),
+        itemType: z.union([ValueTypeSchema, ListValueTypeSchema]),
+        operation: z.enum(ListValueOperationList as unknown as readonly [string, ...string[]]),
+        parameters: z.array(ParameterSchema),
+    }),
+    z.object({
+        isLiteral: z.literal(true),
+        itemType: z.union([ValueTypeSchema, ListValueTypeSchema]),
+        values: z.array(z.union([ValueSchema, ListValueSchema])),
+    }),
+]).and(z.object({ nodeType: z.literal("list") }))) as ZodType<ListValue>;
+
+export type ListValue<T extends ValueType | ListValueType = ValueType | ListValueType> = (
+    {
+        isLiteral: false;
+        itemType: T;
+        operation: typeof OperationList[number];
+        parameters: (Value | ListValue | Variable)[];
+    } |
+    {
+        isLiteral: true;
+        itemType: T;
+        values: (T extends ListValueType ? ListValue<T["itemType"]> : Value<T extends ValueType ? T : never>)[];
+    }
+) & { nodeType: "list" };
 
 export type Variable = {
     nodeType: "variable";
@@ -262,9 +319,5 @@ export const VariableSchema = z.object({
     isSpawn: z.boolean(),
 });
 
-export const GenericVariableSchema = (isSpawn?: boolean) => z.object({
-    ownerNodeId: z.string(),
-    variableId: z.string(),
-    nodeType: z.literal("variable"),
-    isSpawn: z.literal(isSpawn ?? false),
-});
+export type Parameter = Value | Variable | ListValue;
+export type ParameterType = ValueType | ListValueType;

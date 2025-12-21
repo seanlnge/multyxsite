@@ -1,13 +1,13 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { ValueType, type Value, type Variable, type WorkflowNode, type WorkspaceNode, type EditorState } from "@edit/reducer/types";
+import { ValueType, type Value, type Variable, type ListValue, type ParameterType, type WorkflowNode, type WorkspaceNode, type EditorState } from "@edit/reducer/types";
 import { findWorkflowNode } from "@edit/workflow/ast";
 import { getVariableMetadata } from "@edit/workflow/utils";
 
 export const MULTYX_VALUE_MIME = "application/x-multyx-value";
 
-export type Expression = Value | Variable;
+export type Expression = Value | Variable | ListValue;
 
 export type DraggedExpression = {
     expr: Expression;
@@ -26,7 +26,7 @@ export type DraggedExpression = {
      * The expected types of the SOURCE slot (used to decide which placeholder to restore on move).
      * For union slots, include all accepted types.
      */
-    sourceExpectedTypes?: Value["type"][];
+    sourceExpectedTypes?: ParameterType[];
 
     /**
      * Whether the SOURCE slot requires the expression to be a variable.
@@ -91,6 +91,12 @@ export function readDraggedExpression(dataTransfer: DataTransfer | null): Expres
             if (typeof (v as any).isLiteral !== "boolean") return null;
             return parsed as Value;
         }
+        if (anyParsed.nodeType === "list") {
+            const l = parsed as Partial<ListValue>;
+            if (typeof (l as any).isLiteral !== "boolean") return null;
+            if (!l.itemType) return null;
+            return parsed as ListValue;
+        }
         if (anyParsed.nodeType === "variable") {
             const v = parsed as Partial<Variable>;
             if (typeof v.ownerNodeId !== "string") return null;
@@ -109,7 +115,9 @@ export function replaceExpressionInPlace(target: any, next: any) {
     // their parameters to keep the interior object identities stable.
     if (
         target && next &&
-        target.nodeType === "value" && next.nodeType === "value" &&
+        (target.nodeType === "value" || target.nodeType === "list") &&
+        (next.nodeType === "value" || next.nodeType === "list") &&
+        target.nodeType === next.nodeType &&
         !target.isLiteral && !next.isLiteral &&
         target.operation === next.operation &&
         target.parameters?.length === next.parameters?.length
@@ -138,8 +146,12 @@ export function resolveExpressionType(
     expr: Expression,
     workflowHead: WorkflowNode | undefined,
     state: EditorState
-): Value["type"] | null {
-    if (expr.nodeType === "value") return expr.type;
+): ParameterType | null {
+    if (expr.nodeType === "value") return expr.type as ParameterType;
+    if (expr.nodeType === "list") {
+        // For list values, return the list type structure
+        return { nodeType: "list", itemType: expr.itemType } as ParameterType;
+    }
     const meta = getVariableMetadata(state, expr, workflowHead?.id);
     return meta?.info.type ?? null;
 }

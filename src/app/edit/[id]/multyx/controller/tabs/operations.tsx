@@ -1,12 +1,13 @@
 "use client";
 
 import { ScrollArea } from "~/app/components/ui/scroll-area";
-import { OperationVariants, type Value } from "@edit/reducer/types";
-import { BooleanValueComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/booleans";
-import { NumberValueComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/numbers";
-import { StringValueComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/strings";
-import { MULTYX_VALUE_MIME, type DraggedExpression, useValueDrop } from "~/app/edit/[id]/multyx/graphview/components/parameters/valuedrop";
+import { OperationVariants, ListValueOperationVariants, type Value, ParameterType, ListValue, type Parameter } from "@edit/reducer/types";
+import { BooleanValueComponent } from "@edit/graphview/components/parameters/booleans";
+import { NumberValueComponent } from "@edit/graphview/components/parameters/numbers";
+import { StringValueComponent } from "@edit/graphview/components/parameters/strings";
+import { MULTYX_VALUE_MIME, type DraggedExpression, useValueDrop } from "@edit/graphview/components/parameters/valuedrop";
 import { useControl } from "../reducer";
+import { ListValueComponent } from "@edit/graphview/components/parameters/list";
 
 type Props = {
     activeSubcategoryId?: string;
@@ -28,24 +29,24 @@ const operationsBySubcategory: Record<string, readonly OperationItem[]> = {
     booleans: OperationVariants.boolean,
     numbers: OperationVariants.number,
     strings: OperationVariants.string,
-    lists: OperationVariants.list,
+    lists: Object.values(ListValueOperationVariants),
 };
 
-const valueTypeBySubcategory: Record<string, Value["type"] | undefined> = {
+const valueTypeBySubcategory: Record<string, ParameterType | undefined> = {
     booleans: "boolean",
     numbers: "number",
     strings: "string",
-    lists: undefined,
+    lists: { itemType: "any", nodeType: "list" },
 };
 
 const valueComponentBySubcategory: Record<
     string,
-    ((props: { value: Value }) => React.ReactNode) | undefined
+    ((props: { value: Value | ListValue }) => React.ReactNode) | undefined
 > = {
-    booleans: BooleanValueComponent as (props: { value: Value }) => React.ReactNode,
-    numbers: NumberValueComponent as (props: { value: Value }) => React.ReactNode,
-    strings: StringValueComponent as (props: { value: Value }) => React.ReactNode,
-    lists: undefined,
+    booleans: BooleanValueComponent as (props: { value: Value | ListValue }) => React.ReactNode,
+    numbers: NumberValueComponent as (props: { value: Value | ListValue }) => React.ReactNode,
+    strings: StringValueComponent as (props: { value: Value | ListValue }) => React.ReactNode,
+    lists: ListValueComponent as (props: { value: Value | ListValue }) => React.ReactNode,
 };
 
 function titleizeOperationName(operation: string) {
@@ -65,7 +66,22 @@ function literalString(value: string): Value<"string"> {
     return { nodeType: "value", isLiteral: true, type: "string", value };
 }
 
-function previewParameters(operation: string): Value[] {
+function literalList(itemType: ParameterType = "any"): ListValue {
+    return { nodeType: "list", isLiteral: true, itemType, values: [] };
+}
+
+function previewParameters(operation: string, subcategory: string): Parameter[] {
+    if (subcategory === "lists") {
+        switch (operation) {
+            case "concat":
+                return [literalList("any"), literalList("any")];
+            case "slice":
+                return [literalList("any"), literalNumber(0), literalNumber(1)];
+            default:
+                return [];
+        }
+    }
+    
     switch (operation) {
         case "and":
             return [literalBoolean(true), literalBoolean(false)];
@@ -162,6 +178,49 @@ export default function ValuesTab({ activeSubcategoryId }: Props) {
             <ScrollArea className="flex-1">
                 <div className="p-4 space-y-3 text-sm text-slate-700 dark:text-slate-200">
                     <div className="font-semibold">{title}</div>
+                    
+                    {/* Literal value at the top */}
+                    {valueType && (() => {
+                        let literalValue: Value | ListValue | null = null;
+                        if (sub === "booleans") {
+                            literalValue = literalBoolean(false);
+                        } else if (sub === "numbers") {
+                            literalValue = literalNumber(0);
+                        } else if (sub === "strings") {
+                            literalValue = literalString("");
+                        } else if (sub === "lists") {
+                            literalValue = literalList("any");
+                        }
+                        
+                        const LiteralComponent = valueComponentBySubcategory[sub];
+                        const literalPayload: DraggedExpression | null = literalValue ? { expr: literalValue, mode: "copy" } : null;
+                        
+                        return literalValue && LiteralComponent && literalPayload ? (
+                            <div className="rounded-md border border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/40 mb-3">
+                                <div className="px-3 pt-3">
+                                    <div className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">Literal</div>
+                                </div>
+                                <div className="p-3 pt-2">
+                                    <div className="rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/30 px-3 py-3">
+                                        <div
+                                            className="inline-flex cursor-grab active:cursor-grabbing select-none"
+                                            draggable={true}
+                                            onDragStart={(e) => {
+                                                e.dataTransfer.effectAllowed = "copy";
+                                                e.dataTransfer.setData(MULTYX_VALUE_MIME, JSON.stringify(literalValue));
+                                                e.dataTransfer.setData("text/plain", JSON.stringify(literalValue));
+                                                setDragged(literalPayload);
+                                            }}
+                                            onDragEnd={() => setDragged(null)}
+                                        >
+                                            <LiteralComponent value={literalValue} />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        ) : null;
+                    })()}
+                    
                     {operations.length === 0 ? (
                         <div className="rounded-md border border-dashed border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 px-3 py-2 text-xs text-slate-500">
                             No {title.toLowerCase()} operations are available yet.
@@ -169,15 +228,28 @@ export default function ValuesTab({ activeSubcategoryId }: Props) {
                     ) : (
                         <div className="space-y-3">
                             {operations.map((op) => {
-                                const dragValue: Value | null = valueType
-                                    ? ({
+                                let dragValue: Value | ListValue | null = null;
+                                
+                                if (sub === "lists" && valueType && typeof valueType === "object" && "nodeType" in valueType) {
+                                    // Create ListValue for list operations
+                                    dragValue = {
+                                        nodeType: "list",
+                                        isLiteral: false,
+                                        itemType: valueType.itemType ?? "any",
+                                        operation: op.operation as never,
+                                        parameters: previewParameters(op.operation, sub) as never,
+                                    } as ListValue;
+                                } else if (valueType && typeof valueType === "string") {
+                                    // Create Value for primitive operations
+                                    dragValue = {
                                         nodeType: "value",
                                         isLiteral: false,
-                                        type: valueType,
+                                        type: valueType as Value["type"],
                                         operation: op.operation as never,
-                                        parameters: previewParameters(op.operation) as never,
-                                    } as Value)
-                                    : null;
+                                        parameters: previewParameters(op.operation, sub) as never,
+                                    } as Value;
+                                }
+                                
                                 const dragPayload: DraggedExpression | null = dragValue ? { expr: dragValue, mode: "copy" } : null;
 
                                 return (

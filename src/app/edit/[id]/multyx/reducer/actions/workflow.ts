@@ -1,4 +1,4 @@
-import type { EditorState, Value, Variable, WorkflowNode, WorkflowNodeType, WorkspaceNode } from "../types";
+import type { EditorState, Value, Variable, WorkflowNode, WorkflowNodeType, WorkspaceNode, ParameterType } from "../types";
 
 import { addDeletion } from "../changes";
 import { createWorkflowAstNode } from "../generate";
@@ -330,4 +330,29 @@ export function deleteWorkflowNode(state: EditorState, nodeId: string) {
         changeTracker: { ...state.changeTracker, hasUnsavedChanges: true },
     };
     return next;
+}
+export function updateVariable(
+    state: EditorState,
+    containerId: string,
+    ownerNodeId: string,
+    variableId: string,
+    update: { name?: string; type?: ParameterType },
+) {
+    const head = state.nodes[containerId];
+    if (!head || head.nodeType !== "workflow") return state;
+
+    const loc = findWorkflowNode(head as WorkflowNode, ownerNodeId);
+    if (!loc) return state;
+
+    const variable = loc.node.variables[variableId];
+    if (!variable) return state;
+
+    if (update.name !== undefined) variable.name = update.name;
+    if (update.type !== undefined) variable.type = update.type as any;
+
+    return {
+        ...state,
+        nodes: { ...state.nodes, [head.id]: { ...head } },
+        changeTracker: { ...state.changeTracker, hasUnsavedChanges: true },
+    };
 }

@@ -1,4 +1,4 @@
-import { WorkflowNode, type Value, type Variable } from "@edit/reducer/types";
+import { WorkflowNode, type Value, type Variable, type Parameter, type ParameterType, type ListValue, type ListValueType } from "@edit/reducer/types";
 import { useEditor } from "@edit/reducer/provider";
 import { randomUUID } from "@edit/utils";
 import { createContext, useContext, useMemo, useRef } from "react";
@@ -35,11 +35,32 @@ function useHostWorkflowNodeId() {
     return useContext(HostWorkflowNodeIdContext);
 }
 
+function isListValueType(t: ParameterType): t is ListValueType {
+    return typeof t === "object" && t !== null && "nodeType" in t && t.nodeType === "list";
+}
+
+function extractPrimitiveType(t: ParameterType): Value["type"] | null {
+    if (typeof t === "string") return t;
+    // For ListValueType, we can't directly use it as a Value["type"], return null or handle specially
+    return null;
+}
+
+/**
+ * Resolves operation generics to ParameterType[].
+ * Operations should always have resolved types (no number[] dependencies),
+ * but we filter them out for type safety in case the type system allows them.
+ */
+export function resolveOperationGenerics(generics: (ParameterType | number[])[]): ParameterType[] {
+    return generics.filter((g): g is ParameterType => 
+        typeof g === "string" || (typeof g === "object" && g !== null && "nodeType" in g)
+    );
+}
+
 export function ParameterComponent(props: {
-    value: Value | Variable;
+    value: Parameter;
     inUse?: boolean;
     ownerNodeId?: string;
-    types: Value["type"][];
+    types: ParameterType[];
     mustBeVariable?: boolean;
     hostWorkflowNodeId?: string;
 }) {
@@ -61,12 +82,12 @@ export function ParameterComponent(props: {
 
     const targetIdRef = useRef<string>(randomUUID());
 
-    const expectedTypes: Value["type"][] = useMemo(() => {
-        const list = types && types.length > 0 ? types : ["any"];
-        return list as Value["type"][];
+    const expectedTypes: ParameterType[] = useMemo(() => {
+        const list = types && types.length > 0 ? types : (["any"] as ParameterType[]);
+        return list as ParameterType[];
     }, [types]);
 
-    const acceptsAny = expectedTypes.includes("any");
+    const acceptsAny = expectedTypes.some(t => typeof t === "string" && t === "any");
 
     const isPlaceholderVariable = (v: Variable) => v.ownerNodeId === "" && v.variableId === "";
 
@@ -77,15 +98,20 @@ export function ParameterComponent(props: {
         isSpawn: false,
     });
 
-    const makeLiteralPlaceholder = (t: Value["type"]): Value => {
-        if (t === "number") return { nodeType: "value", isLiteral: true, type: "number", value: 0 };
-        if (t === "boolean") return { nodeType: "value", isLiteral: true, type: "boolean", value: false };
-        if (t === "string") return { nodeType: "value", isLiteral: true, type: "string", value: "" };
-        // For team/object/player/agent/list/any, literal values are strings in the schema today.
-        return { nodeType: "value", isLiteral: true, type: t, value: "" };
+    const makeLiteralPlaceholder = (t: ParameterType): Parameter => {
+        if (typeof t === "string") {
+            const primitiveType = t as Value["type"];
+            if (primitiveType === "number") return { nodeType: "value", isLiteral: true, type: "number", value: 0 };
+            if (primitiveType === "boolean") return { nodeType: "value", isLiteral: true, type: "boolean", value: false };
+            if (primitiveType === "string") return { nodeType: "value", isLiteral: true, type: "string", value: "" };
+            // For team/object/player/agent/any, literal values are strings in the schema today.
+            return { nodeType: "value", isLiteral: true, type: primitiveType, value: "" };
+        }
+        // For ListValueType, create a literal list placeholder
+        return { nodeType: "list", isLiteral: true, itemType: t.itemType, values: [] };
     };
 
-    const resolveTypeForExpr = (expr: Expression): Value["type"] | null => {
+    const resolveTypeForExpr = (expr: Expression): ParameterType | null => {
         return resolveExpressionType(expr, workflowHead, state);
     };
 
@@ -126,24 +152,35 @@ export function ParameterComponent(props: {
             if (isPlaceholderVariable(expr)) return false;
             return isVariableInScope(expr);
         }
-        // It's a Value. If it's a literal, it's always in scope.
+        // It's a Value or ListValue. If it's a literal, it's always in scope.
         if (expr.isLiteral) return true;
         // If it's an operation, all its parameters must be in scope.
-        return expr.parameters.every(p => isExpressionInScope(p));
+        if ("parameters" in expr && Array.isArray(expr.parameters)) {
+            return expr.parameters.every(p => isExpressionInScope(p));
+        }
+        return true;
     };
     
-    const type = value.nodeType === "value" ? value.type : getVariableType(state, value as Variable, workflowHeadId!);
+    const getValueType = (): Value["type"] | null => {
+        if (value.nodeType === "value") return value.type;
+        if (value.nodeType === "list") return null; // Lists don't have a direct Value["type"]
+        const paramType = getVariableType(state, value as Variable, workflowHeadId!);
+        // Extract primitive type if it's a string, otherwise return null
+        return typeof paramType === "string" ? paramType : null;
+    };
+    
+    const type = getValueType();
 
     const dragInfo = useMemo(() => {
         const expr = dragged?.expr ?? null;
-        if (!expr) return { expr: null as Expression | null, exprType: null as Value["type"] | null, mode: null as DraggedExpression["mode"] | null };
+        if (!expr) return { expr: null as Expression | null, exprType: null as ParameterType | null, mode: null as DraggedExpression["mode"] | null };
         return { expr, exprType: resolveTypeForExpr(expr), mode: dragged?.mode ?? null };
     }, [dragged, workflowHead]);
 
     const canAcceptDrop = (expr: Expression | null): boolean => {
         if (!inUse || !expr) return false;
 
-        // Spawn variables are immutable “anchors”: draggable (copy) but never droppable onto.
+        // Spawn variables are immutable "anchors": draggable (copy) but never droppable onto.
         if (value.nodeType === "variable" && value.isSpawn) return false;
 
         if (mustBeVariable && expr.nodeType !== "variable") return false;
@@ -154,24 +191,40 @@ export function ParameterComponent(props: {
         const exprType = resolveTypeForExpr(expr);
         if (!exprType) return false;
         if (acceptsAny) return true;
-        return expectedTypes.includes(exprType);
+        
+        // Check if exprType matches any of the expected types
+        return expectedTypes.some(expectedType => {
+            if (typeof exprType === "string" && typeof expectedType === "string") {
+                return exprType === expectedType;
+            }
+            if (isListValueType(exprType) && isListValueType(expectedType)) {
+                // Deep comparison of list types (simplified - may need recursion for nested lists)
+                return JSON.stringify(exprType) === JSON.stringify(expectedType);
+            }
+            return false;
+        });
     };
 
     const isHovered = hoveredTargetId === targetIdRef.current;
 
     const highlightShape: "round" | "hex" | "square" = (() => {
-        // For union slots, prefer the explicit `type` hint when it’s a concrete shape.
-        const hint = type
-        if (hint === "number" || hint === "string" || hint === "boolean") return "round";
-        if (hint === "team" || hint === "object" || hint === "player" || hint === "agent") return "hex";
+        // For union slots, prefer the explicit `type` hint when it's a concrete shape.
+        if (type) {
+            if (type === "number" || type === "string" || type === "boolean") return "round";
+            if (type === "team" || type === "object" || type === "player" || type === "agent") return "hex";
+        }
+        // Lists are square shape
+        if (value.nodeType === "list") return "square";
         if (acceptsAny) return "square";
 
         // Otherwise infer from expectedTypes if possible.
-        const set = new Set(expectedTypes);
-        if (set.size === 1) {
+        if (expectedTypes.length === 1) {
             const only = expectedTypes[0];
-            if (only === "number" || only === "string" || only === "boolean") return "round";
-            if (only === "team" || only === "object" || only === "player" || only === "agent") return "hex";
+            if (only && typeof only === "string") {
+                if (only === "number" || only === "string" || only === "boolean") return "round";
+                if (only === "team" || only === "object" || only === "player" || only === "agent") return "hex";
+            }
+            if (only && isListValueType(only)) return "square";
         }
         return "square";
     })();
@@ -202,18 +255,18 @@ export function ParameterComponent(props: {
 
         const movedType = payload.expr ? resolveTypeForExpr(payload.expr) : null;
         const allowed = payload.sourceExpectedTypes && payload.sourceExpectedTypes.length > 0 ? payload.sourceExpectedTypes : null;
-        const sourceAcceptsAny = Boolean(allowed?.includes("any"));
-        const chosen =
-            movedType && (sourceAcceptsAny || !allowed || allowed.includes(movedType))
+        const sourceAcceptsAny = Boolean(allowed?.some(t => typeof t === "string" && t === "any"));
+        const chosen: ParameterType =
+            movedType && allowed && (sourceAcceptsAny || allowed.some(t => {
+                if (typeof movedType === "string" && typeof t === "string") return movedType === t;
+                if (isListValueType(movedType) && isListValueType(t)) {
+                    return JSON.stringify(movedType) === JSON.stringify(t);
+                }
+                return false;
+            }))
                 ? movedType
-                : (allowed?.[0] ?? "any");
+                : (allowed?.[0] ?? ("any" as ParameterType));
 
-        if (chosen === "number" || chosen === "string" || chosen === "boolean") {
-            replaceExpressionInPlace(payload.sourceRef, makeLiteralPlaceholder(chosen));
-            return;
-        }
-
-        // Non-primitive “empty parameter” placeholder.
         replaceExpressionInPlace(payload.sourceRef, makeLiteralPlaceholder(chosen));
     };
 
@@ -281,7 +334,9 @@ export function ParameterComponent(props: {
     const renderedValue = (
         <>
             {value?.nodeType === "variable" ?
-                <VariableComponent variable={value} ownerNodeId={workflowHeadId} expectedType={type} acceptsAny={acceptsAny} />
+                <VariableComponent variable={value as Variable} ownerNodeId={workflowHeadId} expectedType={type ? (type as ParameterType) : getVariableType(state, value as Variable, workflowHeadId!)} />
+                : value.nodeType === "list" ?
+                    <ListValueComponent value={value as ListValue} inUse={inUse} ownerNodeId={workflowHeadId} hostWorkflowNodeId={hostWorkflowNodeId} />
                 : value.type == "string" ? <StringValueComponent value={value as Value<"string">} inUse={inUse} ownerNodeId={workflowHeadId} hostWorkflowNodeId={hostWorkflowNodeId} />
                 : value.type == "number" ? <NumberValueComponent value={value as Value<"number">} inUse={inUse} ownerNodeId={workflowHeadId} hostWorkflowNodeId={hostWorkflowNodeId} />
                 : value.type == "boolean" ? <BooleanValueComponent value={value as Value<"boolean">} inUse={inUse} ownerNodeId={workflowHeadId} hostWorkflowNodeId={hostWorkflowNodeId} />
@@ -291,7 +346,6 @@ export function ParameterComponent(props: {
                 : value.type == "object" ? <ObjectValueComponent value={value as Value<"object">} inUse={inUse} />
                 : value.type == "function" ? <FunctionValueComponent value={value as Value<"function">} inUse={inUse} />
                 : value.type == "any" ? <AnyValueComponent value={value as Value<"any">} inUse={inUse} />
-                : value.type == "list" ? <ListValueComponent value={value as Value<"list">} inUse={inUse} />
                 : null
             }
         </>

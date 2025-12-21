@@ -7,7 +7,51 @@ import {
     type WorkspaceNode,
     type Value,
     type Variable,
+    type ParameterType,
+    type ListValueType,
 } from "./types";
+
+function isListValueType(t: ParameterType): t is ListValueType {
+    return typeof t === "object" && t !== null && "nodeType" in t && t.nodeType === "list";
+}
+
+/**
+ * Resolves a generic type definition to a ParameterType.
+ * For initialization, we resolve the first type in the generic definition.
+ */
+function resolveGenericTypeForInit(
+    genericDef: (ParameterType | number[])[],
+    nodeInfo: typeof WorkflowNodeInfo[WorkflowNodeType]
+): ParameterType {
+    if (genericDef.length === 0) return "any";
+    
+    function resolve(genDef: ParameterType | number[]): ParameterType {
+        // If it's a direct type (string or ListValueType object), return it
+        if (typeof genDef === "string" || (typeof genDef === "object" && genDef !== null && "nodeType" in genDef)) {
+            return genDef;
+        }
+        
+        // If it's an array, it represents a type dependency (e.g., [0] means "use generic 0")
+        if (Array.isArray(genDef) && genDef.length > 0) {
+            const depIndex = genDef[0];
+            if (typeof depIndex === "number" && nodeInfo.generics[depIndex]) {
+                // Recursively resolve the dependency
+                const baseType = resolve(nodeInfo.generics[depIndex]![0] ?? "any");
+                
+                // If there are more levels (e.g., [[0]] means "list of generic 0"), wrap it
+                let result: ParameterType = baseType;
+                for (let i = 1; i < genDef.length; i++) {
+                    result = { nodeType: "list", itemType: result } as ParameterType;
+                }
+                return result;
+            }
+        }
+        
+        return "any";
+    }
+    
+    return resolve(genericDef[0]!);
+}
 
 // Note: code file management has been removed from the reducer for now.
 // We still generate code *references* (uuids) where the node schema requires them.
@@ -96,24 +140,40 @@ const randomLiteralForValueType = (type: Value["type"]): Value => {
 };
 
 const defaultWorkflowParams = (nodeType: WorkflowNodeType, ownerNodeId: string, variablesOut: WorkflowNode["variables"]): (Value | Variable)[] => {
-    const paramTypes = WorkflowNodeInfo[nodeType as WorkflowNodeType]?.parameters ?? [];
+    const nodeInfo = WorkflowNodeInfo[nodeType];
+    const paramTypes = nodeInfo?.parameters ?? [];
     return paramTypes.map((t, idx) => {
         if ("isVariable" in t) {
             const variableId = randomUUID();
-            // Store variable metadata on the owning workflow node.
+            // Get the generic type for this parameter
+            const genericIndex = t.generic;
+            const genericDef = nodeInfo?.generics[genericIndex];
+            const resolvedType = genericDef ? resolveGenericTypeForInit(genericDef, nodeInfo) : "any";
+            
+            // Generate a default name based on the type
+            const typeName = typeof resolvedType === "string" ? resolvedType : "list";
             const nextIndex = Object.keys(variablesOut).length + 1;
+            
+            // Store variable metadata on the owning workflow node.
             variablesOut[variableId] = {
-                name: variableName(`${t.type}${nextIndex}`),
-                type: typeof t.type === "number" ? "any" : t.type,
+                name: variableName(`${typeName}${nextIndex}`),
+                type: resolvedType,
             };
+            const isSpawn = "isSpawn" in t && t.isSpawn === true;
             return {
                 nodeType: "variable",
                 ownerNodeId,
                 variableId,
-                isSpawn: Boolean((t as any).isSpawn),
+                isSpawn,
             } satisfies Variable;
         }
-        return randomLiteralForValueType(typeof t.type === "number" ? "any" : t.type);
+        // For non-variable parameters, get the type from the generic
+        const genericIndex = t.generic;
+        const genericDef = nodeInfo?.generics[genericIndex];
+        const resolvedType = genericDef ? resolveGenericTypeForInit(genericDef, nodeInfo) : "any";
+        // For now, only create literals for primitive types
+        const literalType = typeof resolvedType === "string" ? resolvedType : "any";
+        return randomLiteralForValueType(literalType as Value["type"]);
     });
 };
 

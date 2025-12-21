@@ -1,9 +1,21 @@
-import { ValueParameterInfo, ValueType, type Value, type Variable } from "@edit/reducer/types";
+import { ValueParameterInfo, ValueType, type Value, type Variable, type ParameterType, type ListValueType } from "@edit/reducer/types";
 import { useEditor } from "@edit/reducer/provider";
-import { findWorkflowNode } from "@edit/workflow/ast";
 import { variableName } from "@edit/utils";
 import { useEffect, useMemo, useState } from "react";
-import { getVariableMetadata } from "@edit/workflow/utils";
+import { getVariableMetadata, getSpawnVariableAllowedTypes } from "@edit/workflow/utils";
+
+function isListValueType(t: ParameterType): t is ListValueType {
+    return typeof t === "object" && t !== null && "nodeType" in t && t.nodeType === "list";
+}
+
+function getTypeInfo(t: ParameterType): { bgColor: string; shape: "square" | "hex" | "round" } {
+    if (typeof t === "string") {
+        const info = ValueParameterInfo[t as Value["type"]];
+        return info ? { bgColor: info.bgColor, shape: info.shape } : { bgColor: ValueParameterInfo.any.bgColor, shape: ValueParameterInfo.any.shape };
+    }
+    // For ListValueType, use square shape (lists are typically square)
+    return { bgColor: "bg-amber-400", shape: "square" };
+}
 
 import { Popover, PopoverAnchor, PopoverContent } from "~/app/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandItem, CommandList } from "~/app/components/ui/command";
@@ -12,12 +24,10 @@ export function VariableComponent({
     variable,
     ownerNodeId,
     expectedType,
-    acceptsAny
 }: {
     variable?: Variable;
     ownerNodeId?: string;
-    expectedType?: Value["type"];
-    acceptsAny?: boolean;
+    expectedType?: ParameterType;
 }) {
     if(!variable) return null;
 
@@ -27,25 +37,101 @@ export function VariableComponent({
     const isPlaceholder = variable.ownerNodeId === "" && variable.variableId === "";
     const canOpenPopover = Boolean(variable.isSpawn) && !isPlaceholder;
 
+    // Get the owner node (the workflow node that spawned this variable)
+    const ownerNode = useMemo(() => {
+        if (!variable.isSpawn || !variable.ownerNodeId) return undefined;
+        const node = state.nodes[variable.ownerNodeId];
+        return node?.nodeType === "workflow" ? node : undefined;
+    }, [variable.isSpawn, variable.ownerNodeId, state.nodes]);
+
+    // Get allowed types for spawn variables
+    // Serialize parameters to detect changes in parameter values (not just array reference)
+    const parametersKey = useMemo(() => {
+        if (!ownerNode) return null;
+        // Create a key from the parameters that affects type inference
+        return JSON.stringify(ownerNode.parameters.map(p => {
+            if (!p) return null;
+            if (p.nodeType === "value") {
+                return { nodeType: "value", type: p.type, isLiteral: p.isLiteral };
+            }
+            if (p.nodeType === "list") {
+                return { nodeType: "list", itemType: p.itemType, isLiteral: p.isLiteral };
+            }
+            if (p.nodeType === "variable") {
+                return { nodeType: "variable", variableId: p.variableId };
+            }
+            return p;
+        }));
+    }, [ownerNode?.id, ownerNode?.parameters]);
+
+    const allowedTypes = useMemo(() => {
+        if (!variable.isSpawn || !workflowHeadId) return null;
+        return getSpawnVariableAllowedTypes(state, variable, workflowHeadId);
+    }, [variable.isSpawn, variable.ownerNodeId, variable.variableId, state.nodes, parametersKey]);
+
     const meta = useMemo(() => {
         return getVariableMetadata(state, variable, workflowHeadId);
     }, [state.nodes, variable.ownerNodeId, variable.variableId, workflowHeadId]);
 
     const info = meta?.info;
-    const varType = info?.type ?? expectedType ?? "any";
-    const bg = ValueParameterInfo[varType]?.bgColor ?? ValueParameterInfo.any.bgColor;
+    const varType: ParameterType = info?.type ?? expectedType ?? "any";
+    
+    // Check if current type is allowed (for spawn variables)
+    const isTypeAllowed = useMemo(() => {
+        if (!variable.isSpawn || !allowedTypes || allowedTypes.length === 0) return true;
+        
+        // If context allows "any", then any type is allowed
+        if (allowedTypes.some(t => typeof t === "string" && t === "any")) return true;
+
+        return allowedTypes.some(allowedType => {
+            if (typeof varType === "string" && typeof allowedType === "string") {
+                return varType === allowedType;
+            }
+            if (isListValueType(varType) && isListValueType(allowedType)) {
+                return JSON.stringify(varType) === JSON.stringify(allowedType);
+            }
+            return false;
+        });
+    }, [variable.isSpawn, allowedTypes, varType]);
+    
+    const typeInfo = getTypeInfo(varType);
+    const bg = typeInfo.bgColor;
     const label = info?.name ?? (isPlaceholder ? "variable" : "var");
 
     const [draftName, setDraftName] = useState(label);
 
     const canPersist = !isPlaceholder && meta !== null;
-    const canPickType = acceptsAny && canPersist && !meta.isBasis;
+    // Only allow type picking for spawn variables if types are available
+    // If it's a spawn variable, we can pick a type if:
+    // 1. Context allows "any" (unconstrained)
+    // 2. There are multiple specific allowed types
+    const canPickType = variable.isSpawn && canPersist && !meta.isBasis && allowedTypes !== null && (
+        allowedTypes.some(t => typeof t === "string" && t === "any") ||
+        allowedTypes.length > 1
+    );
     const [typeMenuOpen, setTypeMenuOpen] = useState(false);
 
     useEffect(() => {
         if (typeMenuOpen) return;
         setDraftName(label);
     }, [label, typeMenuOpen]);
+
+    // Auto-fix spawn variable type if it's not allowed
+    useEffect(() => {
+        console.log('attempting to fix type');
+        if (!variable.isSpawn || !meta || !allowedTypes || allowedTypes.length === 0) return;
+        if (isTypeAllowed) return; // Type is already allowed
+
+        console.log('allowedTypes', allowedTypes);
+        // Find the first allowed type (or use "any" if available)
+        const newType = allowedTypes.find(t => typeof t === "string" && t === "any") 
+            ?? allowedTypes[0] 
+            ?? "any";
+        
+        if (newType !== varType && meta) {
+            editor.updateVariable(meta.containerId, variable.ownerNodeId, variable.variableId, { type: newType });
+        }
+    }, [variable.isSpawn, isTypeAllowed, allowedTypes, varType, meta, ownerNode?.id, parametersKey]);
 
     const persistName = (nextRaw: string) => {
         if (!canPersist || !meta) return;
@@ -55,19 +141,31 @@ export function VariableComponent({
         if (meta.isBasis) {
             editor.updateNode(meta.containerId, { node: { name: next } });
         } else {
-            meta.info.name = next;
-            editor.updateNode(meta.containerId, {});
+            editor.updateVariable(meta.containerId, variable.ownerNodeId, variable.variableId, { name: next });
         }
     };
 
-    const persistType = (nextType: Value["type"]) => {
+    const persistType = (nextType: ParameterType) => {
         if (!canPersist || !meta || meta.isBasis) return;
-        meta.info.type = nextType;
-        editor.updateNode(meta.containerId, {});
+        // For spawn variables, validate that the type is allowed
+        if (variable.isSpawn && allowedTypes) {
+            const contextAcceptsAny = allowedTypes.some(t => typeof t === "string" && t === "any");
+            const isAllowed = contextAcceptsAny || allowedTypes.some(allowedType => {
+                if (typeof nextType === "string" && typeof allowedType === "string") {
+                    return nextType === allowedType;
+                }
+                if (isListValueType(nextType) && isListValueType(allowedType)) {
+                    return JSON.stringify(nextType) === JSON.stringify(allowedType);
+                }
+                return false;
+            });
+            if (!isAllowed) return; // Don't persist invalid types
+        }
+        editor.updateVariable(meta.containerId, variable.ownerNodeId, variable.variableId, { type: nextType });
     };
 
     const pill = (() => {
-        const shape = ValueParameterInfo[varType]?.shape ?? ValueParameterInfo.any.shape;
+        const shape = typeInfo.shape;
 
         const onClick = (e: React.MouseEvent) => {
             e.stopPropagation();
@@ -161,7 +259,10 @@ export function VariableComponent({
                         <CommandList className="max-h-[220px]">
                             <CommandEmpty>No matches.</CommandEmpty>
                             <CommandGroup heading="Variable type">
-                                {ValueType.map((t) => (
+                                {(variable.isSpawn && allowedTypes && !allowedTypes.some(t => typeof t === "string" && t === "any")
+                                    ? allowedTypes.filter((t): t is Value["type"] => typeof t === "string")
+                                    : ValueType.map((t) => t)
+                                ).map((t) => (
                                     <CommandItem
                                         key={t}
                                         value={t}

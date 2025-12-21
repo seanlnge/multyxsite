@@ -40,7 +40,10 @@ function WorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
         for(const index of nodeInfo.parameters.keys()) {
             if(node.parameters[index]) continue;
             const types = getParameterTypes(state, node, index);
-            node.parameters[index] = createParameterDefault(types[0]);
+            const firstType = types[0];
+            if(firstType) {
+                node.parameters[index] = createParameterDefault(firstType);
+            }
         }
     }, [node.parameters, nodeInfo.parameters]);
 
