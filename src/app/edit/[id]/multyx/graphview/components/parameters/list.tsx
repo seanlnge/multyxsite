@@ -30,7 +30,7 @@ function ListLiteralComponent({
         : undefined;
 
     // Access values array - now properly typed when isLiteral is true
-    const values: Parameter[] = value.values ?? [];
+    const values: Parameter[] = value.values as Parameter[] ?? [];
 
     // Determine the item type based on the values
     const inferredItemType = useMemo((): ParameterType => {
@@ -143,7 +143,8 @@ function ListOperationComponent({
                         operation,
                         value.parameters,
                         label,
-                        state
+                        state,
+                        ownerNodeId
                     );
 
                     return (

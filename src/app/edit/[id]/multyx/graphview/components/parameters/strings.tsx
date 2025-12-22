@@ -45,7 +45,8 @@ export function StringValueComponent({ value, inUse, ownerNodeId, hostWorkflowNo
                     operation,
                     value.parameters,
                     label,
-                    state
+                    state,
+                    ownerNodeId
                 );
 
                 return <ParameterComponent

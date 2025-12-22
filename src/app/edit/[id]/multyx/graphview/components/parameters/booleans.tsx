@@ -56,7 +56,8 @@ export function BooleanValueComponent({ value, inUse, ownerNodeId, hostWorkflowN
                     operation,
                     value.parameters,
                     label,
-                    state
+                    state,
+                    ownerNodeId
                 );
 
                 return <ParameterComponent

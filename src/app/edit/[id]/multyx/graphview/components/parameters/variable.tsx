@@ -88,6 +88,9 @@ export function VariableComponent({
                 return varType === allowedType;
             }
             if (isListValueType(varType) && isListValueType(allowedType)) {
+                // If context allows list of "any", then any list is allowed
+                if (typeof allowedType.itemType === "string" && allowedType.itemType === "any") return true;
+
                 return JSON.stringify(varType) === JSON.stringify(allowedType);
             }
             return false;
@@ -155,6 +158,9 @@ export function VariableComponent({
                     return nextType === allowedType;
                 }
                 if (isListValueType(nextType) && isListValueType(allowedType)) {
+                    // If context allows list of "any", then any list is allowed
+                    if (typeof allowedType.itemType === "string" && allowedType.itemType === "any") return true;
+
                     return JSON.stringify(nextType) === JSON.stringify(allowedType);
                 }
                 return false;

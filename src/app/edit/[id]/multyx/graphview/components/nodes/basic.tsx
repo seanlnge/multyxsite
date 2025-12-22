@@ -39,7 +39,7 @@ function WorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
     useEffect(() => {
         for(const index of nodeInfo.parameters.keys()) {
             if(node.parameters[index]) continue;
-            const types = getParameterTypes(state, node, index);
+            const types = getParameterTypes(state, node, index, workflowId);
             const firstType = types[0];
             if(firstType) {
                 node.parameters[index] = createParameterDefault(firstType);
@@ -103,7 +103,7 @@ function WorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
                             <ParameterComponent
                                 key={index}
                                 value={node.parameters[label]!}
-                                types={getParameterTypes(state, node, label)}
+                                types={getParameterTypes(state, node, label, workflowId)}
                                 inUse={true}
                                 ownerNodeId={workflowId}
                                 hostWorkflowNodeId={node.id}

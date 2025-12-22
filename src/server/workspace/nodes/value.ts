@@ -268,7 +268,7 @@ export const ListValueOperationVariants = {
 export const ListValueOperationList = Object.keys(ListValueOperationVariants) as (keyof typeof ListValueOperationVariants)[];
 export type ListValueOperationType = typeof ListValueOperationList[number];
 
-export type ListValueType<T extends ListValueType | ValueType = ValueType> = {
+export type ListValueType<T extends ListValueType | ValueType = any> = {
     itemType: T;
     nodeType: "list";
 };
@@ -291,7 +291,7 @@ export const ListValueSchema = z.lazy(() => z.discriminatedUnion("isLiteral", [
     }),
 ]).and(z.object({ nodeType: z.literal("list") }))) as ZodType<ListValue>;
 
-export type ListValue<T extends ValueType | ListValueType = ValueType | ListValueType> = (
+export type ListValue<T extends ValueType | ListValueType = any> = (
     {
         isLiteral: false;
         itemType: T;

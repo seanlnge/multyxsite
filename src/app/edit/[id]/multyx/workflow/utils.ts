@@ -10,10 +10,16 @@ function isListValueType(t: ParameterType): t is ListValueType {
 /**
  * Extract the actual type from a Parameter value
  */
-function extractParameterType(param: Parameter, state: EditorState): ParameterType | null {
+function extractParameterType(param: Parameter, state: EditorState, workflowHeadId?: string): ParameterType | null {
     if (param.nodeType === "value") return param.type;
     if (param.nodeType === "list") return { nodeType: "list", itemType: param.itemType } as ParameterType;
     if (param.nodeType === "variable") {
+        if (workflowHeadId) {
+            // Use getVariableType to support local variables within the workflow
+            return getVariableType(state, param, workflowHeadId);
+        }
+        
+        // Fallback for global variables if no workflow head is provided
         const ownerNode = state.nodes[param.ownerNodeId];
         if (ownerNode?.nodeType === "workflow") {
             const varType = ownerNode.variables?.[param.variableId]?.type;
@@ -73,9 +79,10 @@ function resolveGenericType(
  * @param state - The editor state
  * @param node - The node to get the parameter types for
  * @param index - The index of the parameter to get the types for
+ * @param workflowHeadId - The current workflow head ID (for local variable resolution)
  * @returns The types of the parameter (at least one type)
  */
-export function getParameterTypes(state: EditorState, node: WorkflowNode, index: number): ParameterType[] {
+export function getParameterTypes(state: EditorState, node: WorkflowNode, index: number, workflowHeadId?: string): ParameterType[] {
     const nodeInfo = WorkflowNodeInfo[node.type];
 
     // Check if parameter exists
@@ -90,12 +97,15 @@ export function getParameterTypes(state: EditorState, node: WorkflowNode, index:
     // Build a map of inferred generic types from existing parameters
     const inferredGenerics = new Map<number, ParameterType>();
 
-    // Initial pass: extract types from all parameters
+    // Initial pass: extract types from all parameters EXCEPT the one we are evaluating
+    // This ensures we get the "widest" possible type for the target slot.
     for (const [i, p] of node.parameters.entries()) {
+        if (i === index) continue;
+
         const otherParam = nodeInfo.parameters[i];
         if (!otherParam || !p) continue;
 
-        const paramType = extractParameterType(p, state);
+        const paramType = extractParameterType(p, state, workflowHeadId);
         if (paramType) {
             inferredGenerics.set(otherParam.generic, paramType);
         }
@@ -257,7 +267,7 @@ export function getSpawnVariableAllowedTypes(
             param.isSpawn
         ) {
             // Found the parameter index, get its allowed types
-            return getParameterTypes(state, ownerNode.node, i);
+            return getParameterTypes(state, ownerNode.node, i, workflowHeadId);
         }
     }
 
@@ -270,13 +280,15 @@ export function getSpawnVariableAllowedTypes(
  * @param operationParameters - The current parameters of the operation
  * @param parameterIndex - The index into operation.parameters array (the number from visibleString)
  * @param state - The editor state (for resolving variable types)
+ * @param workflowHeadId - The current workflow head ID (for local variable resolution)
  * @returns The types of the parameter (at least one type)
  */
 export function getOperationParameterTypes(
     operation: OperationVariant,
     operationParameters: Parameter[],
     parameterIndex: number,
-    state: EditorState
+    state: EditorState,
+    workflowHeadId?: string
 ): ParameterType[] {
     // Get the generic index for this parameter position
     const genericIndex = operation.parameters[parameterIndex];
@@ -288,12 +300,15 @@ export function getOperationParameterTypes(
     // Build a map of inferred generic types from existing parameters
     const inferredGenerics = new Map<number, ParameterType>();
 
-    // Initial pass: extract types from all parameters
+    // Initial pass: extract types from all parameters EXCEPT the target one
+    // This ensures we get the "widest" possible type for the target slot.
     for (let i = 0; i < operationParameters.length; i++) {
+        if (i === parameterIndex) continue;
+
         const p = operationParameters[i];
         if (!p) continue;
 
-        const paramType = extractParameterType(p, state);
+        const paramType = extractParameterType(p, state, workflowHeadId);
         if (paramType) {
             const paramGenericIndex = operation.parameters[i];
             if (paramGenericIndex !== undefined) {

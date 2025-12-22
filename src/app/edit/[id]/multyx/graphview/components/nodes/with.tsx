@@ -149,7 +149,7 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
                                 <ParameterComponent
                                     key={index}
                                     value={node.parameters[label]!}
-                                    types={getParameterTypes(state, node, label)}
+                                    types={getParameterTypes(state, node, label, workflowId)}
                                     inUse={true}
                                     ownerNodeId={workflowId}
                                     hostWorkflowNodeId={node.id}

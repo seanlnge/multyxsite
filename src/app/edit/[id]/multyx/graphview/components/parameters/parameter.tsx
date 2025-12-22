@@ -198,6 +198,9 @@ export function ParameterComponent(props: {
                 return exprType === expectedType;
             }
             if (isListValueType(exprType) && isListValueType(expectedType)) {
+                // If target list expects "any" item type, it accepts any list.
+                if (typeof expectedType.itemType === "string" && expectedType.itemType === "any") return true;
+
                 // Deep comparison of list types (simplified - may need recursion for nested lists)
                 return JSON.stringify(exprType) === JSON.stringify(expectedType);
             }
