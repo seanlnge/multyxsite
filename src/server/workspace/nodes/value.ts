@@ -210,8 +210,10 @@ export const OperationVariants = {
  */
 void undefined;
 
-export const OperationList = Object.keys(OperationVariants) as (typeof OperationVariants[keyof typeof OperationVariants][number]["operation"])[];
-export type OperationType = typeof OperationList[number];
+export const OperationList = Object.values(OperationVariants)
+    .flat()
+    .map((v: any) => v.operation) as unknown as [string, ...string[]];
+export type OperationType = (typeof OperationList)[number];
 
 export const ValueTypeSchema = z.enum(ValueType);
 export type ValueType = typeof ValueType[number];

@@ -159,3 +159,47 @@ export async function CreatePresignedCodePut(gameId: number, codeId: string) {
         Key: key
     }), { expiresIn: 15 });
 }
+
+
+/**
+ * Get presigned GET URLs for object images
+ * @param gameId Game ID
+ * @param objectNodeIds Object node IDs
+ * @returns Presigned GET URLs for object images
+ */
+export async function CreateObjectImageGetUrls(gameId: number, objectNodeIds: string[]): Promise<Record<string, string>> {
+    const urls: Record<string, string> = {};
+    
+    await Promise.all(objectNodeIds.map(async (nodeId) => {
+        const key = `workspace/${gameId}/objects/${nodeId}.png`;
+        urls[nodeId] = await getSignedUrl(s3Client, new GetObjectCommand({
+            Bucket: env.S3_BUCKET,
+            Key: key
+        }), { expiresIn: 60 * 60 * 24 });
+    }));
+    
+    return urls;
+}
+
+/**
+ * Get presigned PUT URLs for object images
+ * @param gameId Game ID
+ * @param objectNodeIds Object node IDs
+ * @returns Presigned PUT URLs for object images
+ */
+export async function CreateObjectImagePutUrls(gameId: number, objectNodeIds: string[]): Promise<Record<string, string>> {
+    const urls: Record<string, string> = {};
+    
+    await Promise.all(objectNodeIds.map(async (nodeId) => {
+        const key = `workspace/${gameId}/objects/${nodeId}.png`;
+        const putUrl = await getSignedUrl(s3Client, new PutObjectCommand({
+            Bucket: env.S3_BUCKET,
+            Key: key,
+            ContentType: "image/png"
+        }), { expiresIn: 60 * 15 }); // 15 minutes
+        
+        urls[nodeId] = putUrl;
+    }));
+    
+    return urls;
+}

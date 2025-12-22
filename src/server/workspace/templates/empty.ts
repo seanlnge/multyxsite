@@ -11,6 +11,7 @@ export const EmptyTemplate = {
           "id": "9e7d7703-34b0-4c5a-a54e-cad6ea6d9bd3",
           "nodeType": "workflow",
           "type": "trigger",
+          "variables": {},
           "parameters": [
             {
               "nodeType": "value",

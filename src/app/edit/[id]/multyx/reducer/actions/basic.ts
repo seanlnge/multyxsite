@@ -31,3 +31,29 @@ export function setActiveComponentId(state: EditorState, componentId: string | u
 export function setCamera(state: EditorState, x: number, y: number, zoom: number) {
     return { ...state, cameraX: x, cameraY: y, cameraZoom: zoom };
 }
+
+export function setObjectImageRef(state: EditorState, nodeId: string, imageRef: HTMLImageElement) {
+    return {
+        ...state,
+        objectImageRefs: { ...state.objectImageRefs, [nodeId]: imageRef }
+    };
+}
+
+export function setPendingObjectImage(state: EditorState, nodeId: string, blob: Blob) {
+    return {
+        ...state,
+        pendingObjectImages: { ...state.pendingObjectImages, [nodeId]: blob }
+    };
+}
+
+export function setObjectImageAndPending(state: EditorState, nodeId: string, imageRef: HTMLImageElement, blob: Blob) {
+    return {
+        ...state,
+        objectImageRefs: { ...state.objectImageRefs, [nodeId]: imageRef },
+        pendingObjectImages: { ...state.pendingObjectImages, [nodeId]: blob }
+    };
+}
+
+export function clearPendingObjectImages(state: EditorState) {
+    return { ...state, pendingObjectImages: {} };
+}

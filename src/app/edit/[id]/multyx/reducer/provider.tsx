@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext } from "react";
+import { createContext, useContext, useEffect } from "react";
 import type { ReactNode } from "react";
 import type { EditorState, Group, WorkspaceNode } from "./types";
 import { useEditorState, type EditorStateAPI } from "./useeditor";
@@ -14,13 +14,18 @@ type EditorContextType = {
 
 const EditorContext = createContext<EditorContextType | undefined>(undefined);
 
+// Extended Workspace type with objectImageUrls
+type WorkspaceWithImages = Workspace & {
+    objectImageUrls?: Record<string, string>;
+};
+
 // Provider component
 export function ClientEditorProvider({ 
     children, 
     workspace, 
 }: { 
     children: ReactNode;
-    workspace: Workspace;
+    workspace: WorkspaceWithImages;
 }) {
     const parsedNodes = Object.fromEntries(
         workspace.nodes?.map((row) => [row.nodeId, row.node]) ?? []
@@ -42,7 +47,26 @@ export function ClientEditorProvider({
         });
     }
     
-    const { state, editor } = useEditorState(parsedNodes, workspace.gameId, workspace.template, groups);
+    const { state, editor } = useEditorState(
+        parsedNodes, 
+        workspace.gameId, 
+        workspace.template, 
+        groups
+    );
+
+    // Initialize object image refs when workspace loads
+    useEffect(() => {
+        if (workspace.objectImageUrls) {
+            // Load images and create refs for each object
+            Object.entries(workspace.objectImageUrls).forEach(([nodeId, getUrl]) => {
+                const img = new Image();
+                img.crossOrigin = "anonymous";
+                img.onload = () => editor.setObjectImageRef(nodeId, img);
+                img.onerror = () => console.error(`Image for object ${nodeId} not yet created`);
+                img.src = getUrl;
+            });
+        }
+    }, []);
 
     if (!workspace.nodes) return <>{children}</>;
 

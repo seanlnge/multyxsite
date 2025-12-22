@@ -1,5 +1,5 @@
 import { z, type ZodType, type ZodTypeAny, type ZodDiscriminatedUnionOption } from "zod";
-import { ValueSchema, ValueType, ValueTypeSchema, VariableSchema, ListValueSchema, ListValueTypeSchema, type ParameterType, type Parameter, type ListValueType } from "./value";
+import { ValueSchema, ValueType, ValueTypeSchema, VariableSchema, ListValueSchema, ListValueTypeSchema, type ParameterType, type Parameter, type ListValueType, ParameterSchema } from "./value";
 
 export type WorkflowNodeVariants = [
     {
@@ -144,7 +144,7 @@ export const WorkflowNodeInfo = {
     },
     implement: {
         generics: [["function"]],
-        parameters: [{ generic: 0 }],
+        parameters: [{ generic: 0, isVariable: true }],
         visibleString: ["Implement", 0],
         shortDescription: "Implements a function",
         hasBody: true,
@@ -283,10 +283,17 @@ export const WorkflowNodeSchema: ZodType<WorkflowNode> = z.lazy((): ZodType<Work
     return z.discriminatedUnion(
         "type",
         // `z.discriminatedUnion` expects a tuple of options; this is runtime-safe but TS can't infer it from `.map()`.
-        Object.keys(WorkflowNodeInfo).map(type => z.object({
-            type: z.literal(type),
-            parameters: z.tuple(WorkflowParameterSchemaMap[type as WorkflowNodeType]),
-        })) as unknown as [ZodDiscriminatedUnionOption<"type">, ...ZodDiscriminatedUnionOption<"type">[]],
+        Object.keys(WorkflowNodeInfo).map(type => {
+            const nodeInfo = WorkflowNodeInfo[type as WorkflowNodeType] as WorkflowNodeInfoEntry;
+            const baseTuple = z.tuple(WorkflowParameterSchemaMap[type as WorkflowNodeType]);
+            const hasWithVariant = nodeInfo.variant?.type === "with";
+
+            return z.object({
+                type: z.literal(type),
+                // Use .rest(ParameterSchema) to allow extra parameters added by the "with" variant
+                parameters: hasWithVariant ? baseTuple.rest(ParameterSchema) : baseTuple,
+            });
+        }) as unknown as [ZodDiscriminatedUnionOption<"type">, ...ZodDiscriminatedUnionOption<"type">[]],
     ).and(z.object({
         id: z.string(),
         body: z.array(z.lazy(() => WorkflowNodeSchema)).default([]),

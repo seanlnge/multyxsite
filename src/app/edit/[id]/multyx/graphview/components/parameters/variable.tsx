@@ -121,11 +121,9 @@ export function VariableComponent({
 
     // Auto-fix spawn variable type if it's not allowed
     useEffect(() => {
-        console.log('attempting to fix type');
         if (!variable.isSpawn || !meta || !allowedTypes || allowedTypes.length === 0) return;
         if (isTypeAllowed) return; // Type is already allowed
 
-        console.log('allowedTypes', allowedTypes);
         // Find the first allowed type (or use "any" if available)
         const newType = allowedTypes.find(t => typeof t === "string" && t === "any") 
             ?? allowedTypes[0] 

@@ -79,27 +79,26 @@ export function createBasisNode(nodeType: BasisNodeType, nodeName: string, works
             };
         }
         case "object": {
-            const createCode = makeCodeRef("ts");
-            const updateCode = makeCodeRef("ts");
-            const destroyCode = makeCodeRef("ts");
             return {
                 node: {
                     id: actualNodeId,
                     nodeType: "object" as const,
                     node: {
+                        id: actualNodeId,
                         name: nodeName,
-                        requiredParameters: [{ name: "x", type: "number" }, { name: "y", type: "number" }],
-                        fields: [
-                            { name: "x", type: "number" },
-                            { name: "y", type: "number" },
-                        ],
-                        display: { type: "shape", shape: "square", color: "#888888" },
-                        lifecycle: {
-                            create: createCode,
-                            update: updateCode,
-                            destroy: destroyCode,
-                        },
-                        methods: {},
+                    },
+                },
+            };
+        }
+        case "player": {
+            return {
+                node: {
+                    id: actualNodeId,
+                    nodeType: "player" as const,
+                    node: {
+                        id: actualNodeId,
+                        name: nodeName,
+                        schema: {}
                     },
                 },
             };

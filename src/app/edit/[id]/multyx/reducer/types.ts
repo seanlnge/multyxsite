@@ -75,6 +75,11 @@ export type EditorState = {
     nodeHashes: Map<string, string>; // nodeId to hash
     nodeDeletions: Set<string>; // node IDs that have been deleted
     groupHash?: string; // hash of workflow groups
+
+    // Image refs for canvas editing and display
+    objectImageRefs: Record<string, HTMLImageElement>;
+    // Images waiting to be uploaded on workspace save
+    pendingObjectImages: Record<string, Blob>;
 };
 
 export type RecursivePartial<T> = {

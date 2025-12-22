@@ -1,8 +1,23 @@
-import type { EditorState, RecursivePartial, WorkspaceNode, WorkspaceNodeType } from "../types";
+import type { EditorState, RecursivePartial, WorkspaceNode, WorkspaceNodeType, BasisNodeType } from "../types";
 
 import { addDeletion } from "@edit/reducer/changes";
 import { containsWorkflowNode, deleteAndSplice } from "@edit/workflow/ast";
 import { EditorDispatchState } from "@edit/reducer/useeditor";
+import { createBasisNode as generateBasisNode } from "../generate";
+
+export function createBasisNode(state: EditorState, nodeType: BasisNodeType, nodeName: string, nodeId?: string) {
+    const { node } = generateBasisNode(nodeType, nodeName, state.gameId, nodeId);
+    if (!node) return state;
+
+    return {
+        ...state,
+        nodes: {
+            ...state.nodes,
+            [node.id]: node,
+        },
+        changeTracker: { ...state.changeTracker, hasUnsavedChanges: true },
+    };
+}
 
 export function updateNode<T extends WorkspaceNodeType>(
     state: EditorState,

@@ -34,12 +34,6 @@ export const isNodeType = <T extends WorkspaceNodeType>(node: WorkspaceNode, nod
 
 export function GetAllCodes(node: WorkspaceNode): string[] {
     const codes: string[] = [];
-    if(isNodeType(node, "object")) {
-        // Object lifecycle codes
-        if (node.node.lifecycle.create?.uuid) codes.push(node.node.lifecycle.create.uuid);
-        if (node.node.lifecycle.update?.uuid) codes.push(node.node.lifecycle.update.uuid);
-        if (node.node.lifecycle.destroy?.uuid) codes.push(node.node.lifecycle.destroy.uuid);
-    }
     return codes;
 }
 

@@ -29,48 +29,10 @@ export const TeamSchema = z.object({
     })),
 });
 
-const ObjectDisplaySchema = z.discriminatedUnion("type", [
-    z.object({
-        type: z.literal("shape"),
-        shape: z.enum(["square", "circle"]),
-        color: z.string(),
-    }),
-    z.object({
-        type: z.literal("image"),
-        url: z.string().default(""),
-    }),
-]);
-
-const ObjectFieldSchema = z.object({
-    name: z.string(),
-    type: z.string(),
-});
-
-const ObjectLifecycleSchema = z.object({
-    create: CodeSchema,
-    update: CodeSchema,
-    destroy: CodeSchema,
-});
-
-const ObjectMethodSchema = z.object({
-    parameters: z.object({
-        name: z.string(),
-        type: z.string(),
-    }),
-    code: CodeSchema,
-});
-
 export const ObjectSchema = z.object({
-    name: z.string(),
-    requiredParameters: z.array(z.object({
-        name: z.string(),
-        type: z.enum(ValueType),
-    })),
-    fields: z.array(ObjectFieldSchema),
-    display: ObjectDisplaySchema,
-    lifecycle: ObjectLifecycleSchema,
-    methods: z.record(ObjectMethodSchema),
-});
+    id: z.string(),
+    name: z.string().default("Object"),
+})
 
 export type Team = z.infer<typeof TeamSchema>;
 export type Object = z.infer<typeof ObjectSchema>;

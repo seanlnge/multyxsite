@@ -13,7 +13,7 @@ import { WorkspaceNodeSchema, WorkspaceGroupSchema } from "~/server/workspace/no
 
 export const workspaceRouter = createTRPCRouter({
     get: protectedProcedure
-        .input(z.object({ gameId: z.number().int().positive() }))
+        .input(z.object({ gameId: z.number().int() }))
         .query(async ({ ctx, input }) => {
             const workspace = await ctx.db.query.workspaces.findFirst({
                 where: and(eq(workspaces.gameId, input.gameId), eq(workspaces.createdById, ctx.session.user.id)),
@@ -25,11 +25,22 @@ export const workspaceRouter = createTRPCRouter({
                 message: "Workspace does not exist in your games"
             });
 
-            return workspace;
+            // Get all object node IDs
+            const objectNodeIds = workspace.nodes
+                ?.filter(n => n.node && typeof n.node === 'object' && 'nodeType' in n.node && n.node.nodeType === 'object')
+                .map(n => n.nodeId) ?? [];
+
+            // Get presigned URLs for all object images
+            const objectImageUrls = await aws.s3.CreateObjectImageGetUrls(input.gameId, objectNodeIds);
+
+            return {
+                ...workspace,
+                objectImageUrls
+            };
         }),
 
     getPresignedCodes: protectedProcedure
-        .input(z.object({ gameId: z.number().int().positive() }))
+        .input(z.object({ gameId: z.number().int() }))
         .query(async ({ ctx, input }) => {
             const workspace = await ctx.db.query.workspaces.findFirst({
                 where: and(eq(workspaces.gameId, input.gameId), eq(workspaces.createdById, ctx.session.user.id))
@@ -44,7 +55,7 @@ export const workspaceRouter = createTRPCRouter({
 
     saveChanges: protectedProcedure
         .input(z.object({
-            workspaceId: z.number().int().positive(),
+            workspaceId: z.number().int(),
             additions: z.array(WorkspaceNodeSchema),
             deletions: z.array(z.string()),
             codeUpdates: z.array(z.string()).optional(),
@@ -137,12 +148,22 @@ export const workspaceRouter = createTRPCRouter({
             const deletedCodes = workspace.codes.filter(code => !updatedCodes.includes(code));
             await aws.s3.DeleteCodeFiles(input.workspaceId, deletedCodes);
 
+            // Generate PUT URLs for ALL objects being added or updated
+            const objectNodeIds = input.additions
+                .filter(n => n.nodeType === 'object')
+                .map(n => n.id);
+
+            const objectImageUrls = await aws.s3.CreateObjectImagePutUrls(input.workspaceId, objectNodeIds);
+
             return {
                 success: errors.length === 0,
                 codeUploadUrls: Object.keys(codeUploadUrls).length > 0 ? codeUploadUrls : undefined,
+                objectImageUrls,
                 errors: errors.length > 0 ? errors : undefined
             };
         }),
 
 
 });
+
+

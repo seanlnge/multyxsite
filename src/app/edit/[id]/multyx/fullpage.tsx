@@ -11,8 +11,7 @@ import { TutorialProvider } from "./tutorial/provider";
 
 export default function MultyxEditorPage({ session, workspace, game }: { session: Session, workspace: Workspace, game: Game }) {
     if(!workspace.nodes) return <div>Loading...</div>;
-    const nodes = workspace.nodes;
-
+    
     return (
         <main className="overflow-hidden flex flex-col h-screen">
             <Navigation user={session.user} />

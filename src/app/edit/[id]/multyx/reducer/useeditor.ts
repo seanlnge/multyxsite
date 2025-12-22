@@ -1,3 +1,4 @@
+import { useMemo, useRef } from "react";
 import { WorkspaceNode } from "~/server/workspace/nodes";
 import { EditorState, Group } from "./types";
 import { Template } from "~/server/workspace/templates";
@@ -41,19 +42,28 @@ export function useEditorState(
         nodeHashes: new Map<string, string>(),
         nodeDeletions: new Set<string>(),
         groupHash: "",
+
+        objectImageRefs: {},
+        pendingObjectImages: {},
     };
 
     const saveChangesMutation = api.workspace.saveChanges.useMutation().mutateAsync;
     const { state, dispatch } = useCustomReducer(initialState, actions);
 
+    // Use a ref for state to keep the editor object stable
+    const stateRef = useRef(state);
+    stateRef.current = state;
+
+    const editor = useMemo(() => ({
+        ...dispatch,
+
+        // Because saveChanges includes a hook, it must be separate from the reducer
+        saveChanges: () => saveChanges(saveChangesMutation, { ...stateRef.current, dispatch }),
+    }), [dispatch, saveChangesMutation]);
+
     return {
         state,
-        editor: {
-            ...dispatch,
-
-            // Because saveChanges includes a hook, it must be separate from the reducer
-            saveChanges: () => saveChanges.bind(null, saveChangesMutation, { ...state, dispatch })(),
-        },
+        editor,
     };
 }
 

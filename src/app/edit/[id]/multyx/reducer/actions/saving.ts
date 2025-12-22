@@ -1,6 +1,6 @@
 import type { api } from "~/trpc/react";
 import { createNodeHash } from "../changes";
-import type { Group, WorkspaceNode } from "../types";
+import { type Group, type WorkspaceNode, WorkspaceNodeSchema, WorkspaceNodeTypeList, WorkspaceGroupSchema } from "../types";
 import type { EditorDispatchState } from "../useeditor";
 
 type SaveChangesMutation = ReturnType<typeof api.workspace.saveChanges.useMutation>["mutateAsync"];
@@ -11,6 +11,7 @@ export async function saveChanges(saveChangesMutation: SaveChangesMutation, stat
     
     // Create current hashes
     Object.values(state.nodes).forEach(node => {
+        if (!node) return;
         const nodeData = JSON.stringify(node);
         const hash = createNodeHash(nodeData);
         currentHashes.set(node.id, hash);
@@ -41,17 +42,33 @@ export async function saveChanges(saveChangesMutation: SaveChangesMutation, stat
     const currentGroupHash = createNodeHash(JSON.stringify(groups));
     const groupsChanged = !state.groupHash || state.groupHash !== currentGroupHash;
     
-    const allowedNodeTypes = new Set([
-        "team",
-        "object",
-        "player",
-        "function",
-        "workflow",
-    ]);
-    const invalidNodes = changedNodes.filter((n) => !allowedNodeTypes.has(n.nodeType));
+    const invalidNodes = changedNodes.filter((n) => {
+        const validation = WorkspaceNodeSchema.safeParse(n);
+        if (!validation.success) {
+            console.log(n, validation);
+            console.error(`Validation failed for node ${n.id} (${n.nodeType}):`, validation.error.format());
+            return true;
+        }
+        return false;
+    });
+
     if (invalidNodes.length > 0) {
-        console.error("Invalid node types detected while saving:", invalidNodes.map((n) => ({ id: n.id, nodeType: n.nodeType })));
-        state.dispatch.error(`Cannot save: invalid node types ${invalidNodes.map((n) => n.nodeType).join(", ")}`);
+        const types = Array.from(new Set(invalidNodes.map((n) => n.nodeType ?? "unknown")));
+        state.dispatch.error(`Cannot save: invalid node types or data: ${types.join(", ")}`);
+        return;
+    }
+
+    const invalidGroups = groups.filter((g) => {
+        const validation = WorkspaceGroupSchema.safeParse(g);
+        if (!validation.success) {
+            console.error(`Validation failed for group ${g.id} (${g.label}):`, validation.error.format());
+            return true;
+        }
+        return false;
+    });
+
+    if (invalidGroups.length > 0) {
+        state.dispatch.error(`Cannot save: invalid group data detected`);
         return;
     }
 
@@ -62,13 +79,31 @@ export async function saveChanges(saveChangesMutation: SaveChangesMutation, stat
     try {
         const result = await saveChangesMutation({
             workspaceId: state.gameId,
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment
-            additions: changedNodes as any,
+            additions: changedNodes,
             deletions: deletions,
             groups: groups,
         });
 
         if (result.success) {
+            // Upload pending images if we received URLs for them
+            if (result.objectImageUrls) {
+                const uploads = Object.entries(result.objectImageUrls).map(async ([nodeId, putUrl]) => {
+                    const blob = state.pendingObjectImages[nodeId];
+                    if (!blob) {
+                        console.warn(`No pending image found for node ${nodeId} despite receiving a PUT URL`);
+                        return;
+                    }
+
+                    return fetch(putUrl, {
+                        method: "PUT",
+                        body: blob,
+                        headers: { "Content-Type": "image/png" }
+                    });
+                });
+                await Promise.all(uploads);
+                state.dispatch.clearPendingObjectImages();
+            }
+
             // Update node hashes
             state.dispatch.initializeNodeHashes();
             state.dispatch.markSaved();
@@ -76,7 +111,9 @@ export async function saveChanges(saveChangesMutation: SaveChangesMutation, stat
         } else {
             throw new Error(result.errors?.join(', ') ?? 'Failed to save changes');
         }
-    } catch {
-        state.dispatch.error("Failed to save changes");
+    } catch (e: any) {
+        console.error("Save failed:", e);
+        const message = e.message || "Failed to save changes";
+        state.dispatch.error(message);
     }
 }
