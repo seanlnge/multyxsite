@@ -25,7 +25,7 @@ export function capitalize(str: string) {
 
 // Helper function to identify node types
 export const isBasisNodeType = (nodeType: string): nodeType is BasisNodeType => {
-    return ["team", "object", "player"].includes(nodeType);
+    return ["team", "template", "player"].includes(nodeType);
 };
 
 export const isNodeType = <T extends WorkspaceNodeType>(node: WorkspaceNode, nodeType: T): node is WorkspaceNode<T> => {

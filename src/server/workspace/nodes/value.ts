@@ -1,6 +1,6 @@
 import { z, type ZodType } from "zod";
 
-export const ValueType = ["number", "string", "boolean", "team", "object", "player", "agent", "any", "function"] as const;
+export const ValueType = ["number", "string", "boolean", "team", "template", "player", "agent", "any", "function"] as const;
 
 export type Value<T extends ValueType = ValueType> = (
     {
@@ -52,8 +52,8 @@ export const ValueParameterInfo: Record<ValueType, {
         bgColorDark: "bg-fuchsia-600",
         shape: "hex",
     },
-    object: {
-        description: "An object",
+    template: {
+        description: "A template",
         bgColor: "bg-indigo-400",
         bgColorDark: "bg-indigo-600",
         shape: "hex",
@@ -195,7 +195,7 @@ export const OperationVariants = {
         }
     ],
     "team": [],
-    "object": [],
+    "template": [],
     "player": [],
     "agent": [],
     "any": [],

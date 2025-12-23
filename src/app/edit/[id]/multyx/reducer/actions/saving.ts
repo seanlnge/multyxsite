@@ -31,17 +31,27 @@ export async function saveChanges(saveChangesMutation: SaveChangesMutation, stat
         }
     });
     
-    const groups = Object.values(state.groups)
-        .filter((group): group is Group => group.type === "group")
-        .map(group => ({
+    const changedGroups: Group[] = [];
+    Object.values(state.groups).forEach(group => {
+        if (!group || group.type !== "group") return;
+        
+        const groupData = JSON.stringify({
             id: group.id,
             label: group.label,
             headIds: group.headIds,
             headPositions: group.headPositions,
-        }));
-    const currentGroupHash = createNodeHash(JSON.stringify(groups));
-    const groupsChanged = !state.groupHash || state.groupHash !== currentGroupHash;
-    
+        });
+        const hash = createNodeHash(groupData);
+        
+        const originalHash = state.groupHashes.get(group.id);
+        if (!originalHash || originalHash !== hash) {
+            changedGroups.push(group);
+        }
+    });
+
+    const groupDeletions = Array.from(state.groupDeletions);
+    const templateImageChanges = Array.from(state.templateImageChanges);
+
     const invalidNodes = changedNodes.filter((n) => {
         const validation = WorkspaceNodeSchema.safeParse(n);
         if (!validation.success) {
@@ -58,7 +68,7 @@ export async function saveChanges(saveChangesMutation: SaveChangesMutation, stat
         return;
     }
 
-    const invalidGroups = groups.filter((g) => {
+    const invalidGroups = changedGroups.filter((g) => {
         const validation = WorkspaceGroupSchema.safeParse(g);
         if (!validation.success) {
             console.error(`Validation failed for group ${g.id} (${g.label}):`, validation.error.format());
@@ -72,7 +82,7 @@ export async function saveChanges(saveChangesMutation: SaveChangesMutation, stat
         return;
     }
 
-    if (changedNodes.length === 0 && deletions.length === 0 && !groupsChanged) {
+    if (changedNodes.length === 0 && deletions.length === 0 && changedGroups.length === 0 && groupDeletions.length === 0 && templateImageChanges.length === 0) {
         return; // Nothing to save
     }
     
@@ -81,14 +91,16 @@ export async function saveChanges(saveChangesMutation: SaveChangesMutation, stat
             workspaceId: state.gameId,
             additions: changedNodes,
             deletions: deletions,
-            groups: groups,
+            groupAdditions: changedGroups,
+            groupDeletions: groupDeletions,
+            templateImageChanges: templateImageChanges,
         });
 
         if (result.success) {
             // Upload pending images if we received URLs for them
-            if (result.objectImageUrls) {
-                const uploads = Object.entries(result.objectImageUrls).map(async ([nodeId, putUrl]) => {
-                    const blob = state.pendingObjectImages[nodeId];
+            if (result.templateImageUrls) {
+                const uploads = Object.entries(result.templateImageUrls).map(async ([nodeId, putUrl]) => {
+                    const blob = state.pendingTemplateImages[nodeId];
                     if (!blob) {
                         console.warn(`No pending image found for node ${nodeId} despite receiving a PUT URL`);
                         return;
@@ -101,7 +113,7 @@ export async function saveChanges(saveChangesMutation: SaveChangesMutation, stat
                     });
                 });
                 await Promise.all(uploads);
-                state.dispatch.clearPendingObjectImages();
+                state.dispatch.clearPendingTemplateImages();
             }
 
             // Update node hashes

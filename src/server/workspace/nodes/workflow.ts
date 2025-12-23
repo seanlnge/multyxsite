@@ -157,12 +157,12 @@ export const WorkflowNodeInfo = {
     },
 
     create: {
-        generics: [["object"]],
+        generics: [["template"]],
         parameters: [{ generic: 0 }],
         visibleString: ["Create", 0],
         shortDescription: "Creates an object",
         hasBody: false,
-        category: "objects",
+        category: "templates",
         bgColor: "bg-violet-500",
         variant: {
             type: "with",

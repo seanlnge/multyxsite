@@ -77,21 +77,20 @@ export function updateNodeName(state: EditorState, nodeId: string, nodeName: str
     const node = state.nodes[nodeId];
     if (!node) return state;
 
-    // Basis nodes store their display name inside `node.name`.
+    // Basis nodes store their display name inside `node.node.name`.
     // Workflow nodes don't have a name (they are identified by `type`/id).
     const updatedNode =
         node.nodeType === "workflow"
             ? node
-            : ({ ...node, name: nodeName });
+            : { ...node, node: { ...node.node, name: nodeName } };
 
     return {
         ...state,
         nodes: {
             ...state.nodes,
             [nodeId]: updatedNode,
-        },
-        changeTracker: { ...state.changeTracker, hasUnsavedChanges: true },
-    };
+        }
+    } as EditorState;
 }
 
 export function deleteNode(state: EditorDispatchState, nodeId: string) {

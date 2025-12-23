@@ -33,7 +33,6 @@ export function FunctionValueComponent({ value, inUse }: { value: Value<"functio
     void inUse;
     const { state } = useEditor();
 
-    console.log(value);
     const text = useMemo(() => {
         if (!value.isLiteral) return "Function";
         if (typeof value.value !== "string" || !value.value) return "Function";
@@ -61,5 +60,3 @@ export function FunctionValueComponent({ value, inUse }: { value: Value<"functio
         </WrapPolygon>
     );
 }
-
-

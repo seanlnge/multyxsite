@@ -44,7 +44,14 @@ export function deleteGroup(state: EditorState, groupId: string) {
     const activeGroup =
         state.activeGroup === groupId ? (remainingGroupIds[0] ?? state.activeGroup) : state.activeGroup;
 
-    return { ...state, groups: updatedGroups, pinnedGroupIds, activeGroup };
+    return {
+        ...state,
+        groups: updatedGroups,
+        pinnedGroupIds,
+        activeGroup,
+        groupDeletions: new Set(state.groupDeletions).add(groupId),
+        changeTracker: { ...state.changeTracker, hasUnsavedChanges: true },
+    };
 }
 
 export function createGroup(state: EditorState, label?: string) {
@@ -56,7 +63,12 @@ export function createGroup(state: EditorState, label?: string) {
         headIds: [],
         headPositions: {},
     };
-    return { ...state, groups: { ...state.groups, [id]: newGroup }, activeGroup: id };
+    return {
+        ...state,
+        groups: { ...state.groups, [id]: newGroup },
+        activeGroup: id,
+        changeTracker: { ...state.changeTracker, hasUnsavedChanges: true },
+    };
 }
 
 export function addHeadToGroup(state: EditorState, groupId: string, headId: string) {
@@ -71,7 +83,11 @@ export function addHeadToGroup(state: EditorState, groupId: string, headId: stri
             [headId]: group.headPositions[headId] ?? { x: 0, y: 0 },
         },
     };
-    return { ...state, groups: { ...state.groups, [groupId]: updatedGroup } };
+    return {
+        ...state,
+        groups: { ...state.groups, [groupId]: updatedGroup },
+        changeTracker: { ...state.changeTracker, hasUnsavedChanges: true },
+    };
 }
 
 export function removeHeadFromGroup(state: EditorState, groupId: string, headId: string) {
@@ -83,13 +99,23 @@ export function removeHeadFromGroup(state: EditorState, groupId: string, headId:
     const nextGroups: Record<string, Group> = { ...state.groups, [groupId]: updatedGroup };
     let nextPinned = state.pinnedGroupIds?.filter((x) => x !== groupId) ?? [];
     let nextActive = state.activeGroup;
+    const groupDeletions = new Set(state.groupDeletions);
+
     if (nextHeadIds.length === 0) {
         delete nextGroups[groupId];
         const remainingGroupIds = Object.keys(nextGroups);
         nextActive = state.activeGroup === groupId ? (remainingGroupIds[0] ?? state.activeGroup) : state.activeGroup;
         nextPinned = nextPinned.filter((x) => x !== groupId);
+        groupDeletions.add(groupId);
     }
-    return { ...state, groups: nextGroups, pinnedGroupIds: nextPinned, activeGroup: nextActive };
+    return {
+        ...state,
+        groups: nextGroups,
+        pinnedGroupIds: nextPinned,
+        activeGroup: nextActive,
+        groupDeletions,
+        changeTracker: { ...state.changeTracker, hasUnsavedChanges: true },
+    };
 }
 
 export function updateHeadPosition(state: EditorState, groupId: string, headId: string, x: number, y: number) {
@@ -99,12 +125,20 @@ export function updateHeadPosition(state: EditorState, groupId: string, headId: 
         ...group,
         headPositions: { ...group.headPositions, [headId]: { x, y } },
     };
-    return { ...state, groups: { ...state.groups, [groupId]: updatedGroup } };
+    return {
+        ...state,
+        groups: { ...state.groups, [groupId]: updatedGroup },
+        changeTracker: { ...state.changeTracker, hasUnsavedChanges: true },
+    };
 }
 
 export function renameGroup(state: EditorState, groupId: string, label: string) {
     const group = state.groups[groupId];
     if (!group) return state;
     const updatedGroup: Group = { ...group, label };
-    return { ...state, groups: { ...state.groups, [groupId]: updatedGroup } };
+    return {
+        ...state,
+        groups: { ...state.groups, [groupId]: updatedGroup },
+        changeTracker: { ...state.changeTracker, hasUnsavedChanges: true },
+    };
 }

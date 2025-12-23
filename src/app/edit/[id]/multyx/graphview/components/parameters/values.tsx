@@ -6,7 +6,7 @@ import { BooleanValueComponent } from "./booleans";
 import { PlayerValueComponent } from "./player";
 import { AgentValueComponent } from "./agent";
 import { TeamValueComponent } from "./team";
-import { ObjectValueComponent } from "./object";
+import { TemplateValueComponent } from "./template";
 import { ValueOwnerProvider } from "./valueowner";
 import { VariableComponent } from "./variable";
 
@@ -35,7 +35,7 @@ export function ValueComponent({
             {value.nodeType === "value" && value.type == "player" ? <PlayerValueComponent value={value as Value<"player">} inUse={inUse} /> : null}
             {value.nodeType === "value" && value.type == "agent" ? <AgentValueComponent value={value as Value<"agent">} inUse={inUse} /> : null}
             {value.nodeType === "value" && value.type == "team" ? <TeamValueComponent value={value as Value<"team">} inUse={inUse} /> : null}
-            {value.nodeType === "value" && value.type == "object" ? <ObjectValueComponent value={value as Value<"object">} inUse={inUse} /> : null}
+            {value.nodeType === "value" && value.type == "template" ? <TemplateValueComponent value={value as Value<"template">} inUse={inUse} /> : null}
         </ValueOwnerProvider>
     );
 }

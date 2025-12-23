@@ -222,7 +222,7 @@ export function getVariableMetadata(
             const info = ownerNode.variables?.[variable.variableId];
             if (info) return { info, containerId: variable.ownerNodeId, isBasis: false };
         }
-        if (ownerNode.nodeType === "team" || ownerNode.nodeType === "object" || ownerNode.nodeType === "player") {
+        if (ownerNode.nodeType === "team" || ownerNode.nodeType === "template" || ownerNode.nodeType === "player") {
             return {
                 info: {
                     name: (ownerNode.node as any).name ?? ownerNode.nodeType,

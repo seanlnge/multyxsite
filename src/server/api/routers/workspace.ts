@@ -9,7 +9,7 @@ import {
 import { workspaceNodes, workspaces } from "~/server/db/schema";
 import { TRPCError } from "@trpc/server";
 import { aws } from "~/server/aws";
-import { WorkspaceNodeSchema, WorkspaceGroupSchema } from "~/server/workspace/nodes";
+import { WorkspaceNodeSchema, WorkspaceGroupSchema, type WorkspaceGroup } from "~/server/workspace/nodes";
 
 export const workspaceRouter = createTRPCRouter({
     get: protectedProcedure
@@ -25,17 +25,17 @@ export const workspaceRouter = createTRPCRouter({
                 message: "Workspace does not exist in your games"
             });
 
-            // Get all object node IDs
-            const objectNodeIds = workspace.nodes
-                ?.filter(n => n.node && typeof n.node === 'object' && 'nodeType' in n.node && n.node.nodeType === 'object')
+            // Get all template node IDs
+            const templateNodeIds = workspace.nodes
+                ?.filter(n => n.node && typeof n.node === 'object' && 'nodeType' in n.node && n.node.nodeType === 'template')
                 .map(n => n.nodeId) ?? [];
 
-            // Get presigned URLs for all object images
-            const objectImageUrls = await aws.s3.CreateObjectImageGetUrls(input.gameId, objectNodeIds);
+            // Get presigned URLs for all template images
+            const templateImageUrls = await aws.s3.CreateTemplateImageGetUrls(input.gameId, templateNodeIds);
 
             return {
                 ...workspace,
-                objectImageUrls
+                templateImageUrls
             };
         }),
 
@@ -59,7 +59,9 @@ export const workspaceRouter = createTRPCRouter({
             additions: z.array(WorkspaceNodeSchema),
             deletions: z.array(z.string()),
             codeUpdates: z.array(z.string()).optional(),
-            groups: z.array(WorkspaceGroupSchema)
+            groupAdditions: z.array(WorkspaceGroupSchema).optional(),
+            groupDeletions: z.array(z.string()).optional(),
+            templateImageChanges: z.array(z.string()).optional(),
         }))
         .mutation(async ({ ctx, input }) => {
             // Verify workspace ownership
@@ -128,10 +130,29 @@ export const workspaceRouter = createTRPCRouter({
                 }
             }
 
-            // Update workspace codes array
+            // Process group updates
+            const currentGroups = (workspace.groups as WorkspaceGroup[]) ?? [];
+            let updatedGroups = [...currentGroups];
+
+            if (input.groupDeletions) {
+                updatedGroups = updatedGroups.filter(g => !input.groupDeletions?.includes(g.id));
+            }
+
+            if (input.groupAdditions) {
+                for (const group of input.groupAdditions) {
+                    const index = updatedGroups.findIndex(g => g.id === group.id);
+                    if (index !== -1) {
+                        updatedGroups[index] = group;
+                    } else {
+                        updatedGroups.push(group);
+                    }
+                }
+            }
+
+            // Update workspace codes and groups
             const updatedCodes = Array.from(codesSet);
             await ctx.db.update(workspaces)
-                .set({ codes: updatedCodes, groups: input.groups })
+                .set({ codes: updatedCodes, groups: updatedGroups })
                 .where(eq(workspaces.gameId, input.workspaceId));
 
             // Create presigned URLs for code updates
@@ -148,17 +169,18 @@ export const workspaceRouter = createTRPCRouter({
             const deletedCodes = workspace.codes.filter(code => !updatedCodes.includes(code));
             await aws.s3.DeleteCodeFiles(input.workspaceId, deletedCodes);
 
-            // Generate PUT URLs for ALL objects being added or updated
-            const objectNodeIds = input.additions
-                .filter(n => n.nodeType === 'object')
-                .map(n => n.id);
+            // Generate PUT URLs for templates being added/updated OR having explicit image changes
+            const imageUpdateNodeIds = new Set<string>(input.templateImageChanges ?? []);
+            input.additions
+                .filter(n => n.nodeType === 'template')
+                .forEach(n => imageUpdateNodeIds.add(n.id));
 
-            const objectImageUrls = await aws.s3.CreateObjectImagePutUrls(input.workspaceId, objectNodeIds);
+            const templateImageUrls = await aws.s3.CreateTemplateImagePutUrls(input.workspaceId, Array.from(imageUpdateNodeIds));
 
             return {
                 success: errors.length === 0,
                 codeUploadUrls: Object.keys(codeUploadUrls).length > 0 ? codeUploadUrls : undefined,
-                objectImageUrls,
+                templateImageUrls,
                 errors: errors.length > 0 ? errors : undefined
             };
         }),

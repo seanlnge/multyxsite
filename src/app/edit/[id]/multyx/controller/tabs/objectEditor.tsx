@@ -8,19 +8,19 @@ import { Input } from "~/app/components/ui/input";
 import type { WorkspaceNode } from "../../reducer/types";
 import { useEditor } from "../../reducer/provider";
 
-type ObjectNode = WorkspaceNode<"object">;
+type TemplateNode = WorkspaceNode<"template">;
 
 type Tool = "color" | "pen" | "square" | "circle" | "text" | "eraser";
 
 type Props = {
-    object: ObjectNode;
+    template: TemplateNode;
     isOpen: boolean;
     onClose: () => void;
 };
 
 const CANVAS_SIZE = 256;
 
-export function ObjectEditorDialog({ object, isOpen, onClose }: Props) {
+export function TemplateEditorDialog({ template, isOpen, onClose }: Props) {
     const { state, editor } = useEditor();
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -31,35 +31,50 @@ export function ObjectEditorDialog({ object, isOpen, onClose }: Props) {
     const [currentPos, setCurrentPos] = useState<{ x: number; y: number } | null>(null);
     const [textInput, setTextInput] = useState<{ x: number; y: number; value: string } | null>(null);
     const textInputRef = useRef<HTMLInputElement>(null);
+    const [canvasMounted, setCanvasMounted] = useState(false);
 
     // Initialize canvas and disable anti-aliasing
     useEffect(() => {
-        if (!isOpen || !canvasRef.current) return;
+        if (!isOpen || !canvasRef.current) {
+            if (!isOpen && canvasMounted) setCanvasMounted(false);
+            return;
+        }
 
         const canvas = canvasRef.current;
         const ctx = canvas.getContext("2d");
         if (!ctx) return;
 
-        // Pixel-perfect settings
-        ctx.imageSmoothingEnabled = false;
+        const imageRef = state.templateImageRefs[template.id];
         
-        // Clear canvas
-        ctx.fillStyle = "white";
-        ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
-
-        // Load existing image if available
-        const imageRef = state.objectImageRefs[object.id];
-        if (imageRef) {
-            const draw = () => {
-                ctx.drawImage(imageRef, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
-            };
-            if (imageRef.complete) {
-                draw();
-            } else {
-                imageRef.onload = draw;
+        const drawImage = () => {
+            if (!canvas) return;
+            const innerCtx = canvas.getContext("2d");
+            if (innerCtx) {
+                // Clear canvas first
+                innerCtx.fillStyle = "white";
+                innerCtx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+                
+                if (imageRef) {
+                    innerCtx.imageSmoothingEnabled = false;
+                    innerCtx.drawImage(imageRef, 0, 0, CANVAS_SIZE, CANVAS_SIZE);
+                }
             }
+        };
+
+        if (imageRef) {
+            if (imageRef.complete && imageRef.naturalWidth !== 0) {
+                drawImage();
+            } else {
+                imageRef.addEventListener("load", drawImage);
+                return () => imageRef.removeEventListener("load", drawImage);
+            }
+        } else {
+            // If no image, just clear to white
+            ctx.fillStyle = "white";
+            console.log("CLEAR");
+            ctx.fillRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
         }
-    }, [isOpen, object.id, state.objectImageRefs]);
+    }, [isOpen, canvasMounted, template.id, state.templateImageRefs]);
 
     // Focus text input when it appears
     useEffect(() => {
@@ -218,7 +233,7 @@ export function ObjectEditorDialog({ object, isOpen, onClose }: Props) {
         // We do this in one action to avoid race conditions
         const img = new Image();
         img.onload = () => {
-            editor.setObjectImageAndPending(object.id, img, blob);
+            editor.setTemplateImageAndPending(template.id, img, blob);
         };
         img.src = canvas.toDataURL();
 
@@ -230,7 +245,7 @@ export function ObjectEditorDialog({ object, isOpen, onClose }: Props) {
             <DialogContent className="max-w-4xl dark:bg-m-black dark:text-m-white">
                 <DialogHeader>
                     <DialogTitle>
-                        Editing <span className="text-m-accent">{object.node.name}</span>
+                        Editing <span className="text-m-accent">{template.node.name}</span>
                     </DialogTitle>
                 </DialogHeader>
 
@@ -341,7 +356,10 @@ export function ObjectEditorDialog({ object, isOpen, onClose }: Props) {
                     <div className="relative">
                         <div className="p-2 rounded-sm bg-white border-2 border-slate-300 dark:border-slate-700">
                             <canvas
-                                ref={canvasRef}
+                                ref={(el) => {
+                                    canvasRef.current = el;
+                                    if (el && !canvasMounted) setCanvasMounted(true);
+                                }}
                                 width={CANVAS_SIZE}
                                 height={CANVAS_SIZE}
                                 className="cursor-crosshair"

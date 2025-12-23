@@ -29,22 +29,22 @@ export const TeamSchema = z.object({
     })),
 });
 
-export const ObjectSchema = z.object({
+export const TemplateSchema = z.object({
     id: z.string(),
-    name: z.string().default("Object"),
+    name: z.string().default("Template"),
 })
 
 export type Team = z.infer<typeof TeamSchema>;
-export type Object = z.infer<typeof ObjectSchema>;
+export type Template = z.infer<typeof TemplateSchema>;
 export type Player = z.infer<typeof PlayerSchema>;
 
 export const BasisNodeSchemaUnion = z.discriminatedUnion("nodeType", [
     z.object({ nodeType: z.literal("team"), node: TeamSchema, id: z.string() }),
-    z.object({ nodeType: z.literal("object"), node: ObjectSchema, id: z.string() }),
+    z.object({ nodeType: z.literal("template"), node: TemplateSchema, id: z.string() }),
     z.object({ nodeType: z.literal("player"), node: PlayerSchema, id: z.string() }),
 ]);
 
-export const BasisNodeTypes = ["team", "object", "player"] as const;
+export const BasisNodeTypes = ["team", "template", "player"] as const;
 export type BasisNodeType = z.infer<typeof BasisNodeSchemaUnion>["nodeType"];
 
 /**

@@ -18,7 +18,7 @@ export type EditorAction = {
     [key: string]: unknown;
 };
 
-export type NodeTabType = "events" | "control" | "loops" | "other" | "objects";
+export type NodeTabType = "events" | "control" | "loops" | "other" | "templates";
 
 export type Group = {
     id: string;
@@ -34,7 +34,7 @@ export type WorkflowNodeConfig = {
     expression?: Value;
     iterateCount?: Value;
     action?: {
-        basisType: "team" | "object" | "player";
+        basisType: "team" | "template" | "player";
         basisNode: string;
         actionType: string;
         arguments: Value[];
@@ -74,12 +74,14 @@ export type EditorState = {
     // New save tracking
     nodeHashes: Map<string, string>; // nodeId to hash
     nodeDeletions: Set<string>; // node IDs that have been deleted
-    groupHash?: string; // hash of workflow groups
+    groupHashes: Map<string, string>; // groupId to hash
+    groupDeletions: Set<string>; // group IDs that have been deleted
+    templateImageChanges: Set<string>; // node IDs of templates with image changes
 
     // Image refs for canvas editing and display
-    objectImageRefs: Record<string, HTMLImageElement>;
+    templateImageRefs: Record<string, HTMLImageElement>;
     // Images waiting to be uploaded on workspace save
-    pendingObjectImages: Record<string, Blob>;
+    pendingTemplateImages: Record<string, Blob>;
 };
 
 export type RecursivePartial<T> = {

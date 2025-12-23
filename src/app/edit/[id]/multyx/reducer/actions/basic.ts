@@ -32,28 +32,36 @@ export function setCamera(state: EditorState, x: number, y: number, zoom: number
     return { ...state, cameraX: x, cameraY: y, cameraZoom: zoom };
 }
 
-export function setObjectImageRef(state: EditorState, nodeId: string, imageRef: HTMLImageElement) {
+export function setTemplateImageRef(state: EditorState, nodeId: string, imageRef: HTMLImageElement) {
     return {
         ...state,
-        objectImageRefs: { ...state.objectImageRefs, [nodeId]: imageRef }
+        templateImageRefs: { ...state.templateImageRefs, [nodeId]: imageRef }
     };
 }
 
-export function setPendingObjectImage(state: EditorState, nodeId: string, blob: Blob) {
+export function setPendingTemplateImage(state: EditorState, nodeId: string, blob: Blob) {
+    const templateImageChanges = new Set(state.templateImageChanges);
+    templateImageChanges.add(nodeId);
     return {
         ...state,
-        pendingObjectImages: { ...state.pendingObjectImages, [nodeId]: blob }
+        pendingTemplateImages: { ...state.pendingTemplateImages, [nodeId]: blob },
+        templateImageChanges,
+        changeTracker: { ...state.changeTracker, hasUnsavedChanges: true }
     };
 }
 
-export function setObjectImageAndPending(state: EditorState, nodeId: string, imageRef: HTMLImageElement, blob: Blob) {
+export function setTemplateImageAndPending(state: EditorState, nodeId: string, imageRef: HTMLImageElement, blob: Blob) {
+    const templateImageChanges = new Set(state.templateImageChanges);
+    templateImageChanges.add(nodeId);
     return {
         ...state,
-        objectImageRefs: { ...state.objectImageRefs, [nodeId]: imageRef },
-        pendingObjectImages: { ...state.pendingObjectImages, [nodeId]: blob }
+        templateImageRefs: { ...state.templateImageRefs, [nodeId]: imageRef },
+        pendingTemplateImages: { ...state.pendingTemplateImages, [nodeId]: blob },
+        templateImageChanges,
+        changeTracker: { ...state.changeTracker, hasUnsavedChanges: true }
     };
 }
 
-export function clearPendingObjectImages(state: EditorState) {
-    return { ...state, pendingObjectImages: {} };
+export function clearPendingTemplateImages(state: EditorState) {
+    return { ...state, pendingTemplateImages: {} };
 }

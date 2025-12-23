@@ -6,6 +6,11 @@ import type { EditorState, Group, WorkspaceNode } from "./types";
 import { useEditorState, type EditorStateAPI } from "./useeditor";
 import type { Workspace } from "~/server/db/schema";
 
+// Extended Workspace type with templateImageUrls
+type WorkspaceWithImages = Workspace & {
+    templateImageUrls?: Record<string, string>;
+};
+
 // Context for the editor state
 type EditorContextType = {
     state: EditorState;
@@ -13,11 +18,6 @@ type EditorContextType = {
 };
 
 const EditorContext = createContext<EditorContextType | undefined>(undefined);
-
-// Extended Workspace type with objectImageUrls
-type WorkspaceWithImages = Workspace & {
-    objectImageUrls?: Record<string, string>;
-};
 
 // Provider component
 export function ClientEditorProvider({ 
@@ -54,15 +54,20 @@ export function ClientEditorProvider({
         groups
     );
 
-    // Initialize object image refs when workspace loads
+    // Initialize node hashes on mount
     useEffect(() => {
-        if (workspace.objectImageUrls) {
-            // Load images and create refs for each object
-            Object.entries(workspace.objectImageUrls).forEach(([nodeId, getUrl]) => {
+        editor.initializeNodeHashes();
+    }, []);
+
+    // Initialize template image refs when workspace loads
+    useEffect(() => {
+        if (workspace.templateImageUrls) {
+            // Load images and create refs for each template
+            Object.entries(workspace.templateImageUrls).forEach(([nodeId, getUrl]) => {
                 const img = new Image();
                 img.crossOrigin = "anonymous";
-                img.onload = () => editor.setObjectImageRef(nodeId, img);
-                img.onerror = () => console.error(`Image for object ${nodeId} not yet created`);
+                img.onload = () => editor.setTemplateImageRef(nodeId, img);
+                img.onerror = () => console.error(`Image for template ${nodeId} not yet created`);
                 img.src = getUrl;
             });
         }

@@ -9,9 +9,9 @@ import { ControlProvider, type ControlCategory } from "./reducer";
 import type { WorkspaceNode } from "../reducer/types";
 
 type TeamNode = WorkspaceNode<"team">;
-type ObjectNode = WorkspaceNode<"object">;
+type TemplateNode = WorkspaceNode<"template">;
 
-function buildCategories(teams: TeamNode[], objects: ObjectNode[]): ControlCategory[] {
+function buildCategories(teams: TeamNode[], templates: TemplateNode[]): ControlCategory[] {
     return [
         {
             id: "workflow",
@@ -47,10 +47,10 @@ function buildCategories(teams: TeamNode[], objects: ObjectNode[]): ControlCateg
             subcategories: [],
         },
         {
-            id: "objects",
-            label: "Objects",
+            id: "templates",
+            label: "Templates",
             icon: Shapes,
-            subcategories: objects.map((obj) => ({
+            subcategories: templates.map((obj) => ({
                 id: obj.id,
                 label: obj.node.name,
                 color: "bg-amber-500",
@@ -63,22 +63,22 @@ export default function ControlPanel() {
     const { state } = useEditor();
 
     const teams = useMemo(
-        () => Object.values(state.nodes).filter((n) => n.nodeType === "team") as TeamNode[],
+        () => Object.values(state.nodes).filter((n): n is TeamNode => n?.nodeType === "team"),
         [state.nodes]
     );
-    const objects = useMemo(
-        () => Object.values(state.nodes).filter((n) => n.nodeType === "object") as ObjectNode[],
+    const templates = useMemo(
+        () => Object.values(state.nodes).filter((n): n is TemplateNode => n?.nodeType === "template"),
         [state.nodes]
     );
 
-    const categories = useMemo(() => buildCategories(teams, objects), [teams, objects]);
+    const categories = useMemo(() => buildCategories(teams, templates), [teams, templates]);
 
     return (
         <ControlProvider categories={categories}>
             <div className="flex h-full w-full">
                 <CategorySelector />
                 <div id="modal-panel" className="flex-1 min-h-0 bg-m-white dark:bg-slate-900 overflow-hidden border-l border-slate-200 dark:border-slate-800">
-                    <WorkflowTemplatePanel teams={teams} objects={objects} />
+                    <WorkflowTemplatePanel teams={teams} templates={templates} />
                 </div>
             </div>
         </ControlProvider>

@@ -1,9 +1,5 @@
 import { createNodeHash } from "../changes";
-import { type EditorDispatchState } from "../useeditor";
-import { EditorState, Group, WorkspaceNode } from "../types";
-import { api } from "~/trpc/react";
-import { UseMutateAsyncFunction } from "@tanstack/react-query";
-
+import { EditorState, Group } from "../types";
 
 export function initializeNodeHashes(state: EditorState) {
     const nodeHashes = new Map<string, string>();
@@ -12,20 +8,28 @@ export function initializeNodeHashes(state: EditorState) {
         const hash = createNodeHash(nodeData);
         nodeHashes.set(node.id, hash);
     });
-    const groups = Object.values(state.groups)
+    
+    const groupHashes = new Map<string, string>();
+    Object.values(state.groups)
         .filter((group): group is Group => group.type === "group")
-        .map(group => ({
-            id: group.id,
-            label: group.label,
-            headIds: group.headIds,
-            headPositions: group.headPositions,
-        }));
-    const groupHash = createNodeHash(JSON.stringify(groups));
+        .forEach(group => {
+            const groupData = JSON.stringify({
+                id: group.id,
+                label: group.label,
+                headIds: group.headIds,
+                headPositions: group.headPositions,
+            });
+            const hash = createNodeHash(groupData);
+            groupHashes.set(group.id, hash);
+        });
     
     return {
         ...state,
         nodeHashes,
-        groupHash,
+        groupHashes,
+        nodeDeletions: new Set<string>(),
+        groupDeletions: new Set<string>(),
+        templateImageChanges: new Set<string>(),
     };
 }
 
@@ -36,6 +40,9 @@ export function clearChanges(state: EditorState) {
             nodeDeletions: new Set() as Set<string>,
             hasUnsavedChanges: false,
         },
+        nodeDeletions: new Set<string>(),
+        groupDeletions: new Set<string>(),
+        templateImageChanges: new Set<string>(),
     };
 }
 

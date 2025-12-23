@@ -78,11 +78,11 @@ export function createBasisNode(nodeType: BasisNodeType, nodeName: string, works
                 },
             };
         }
-        case "object": {
+        case "template": {
             return {
                 node: {
                     id: actualNodeId,
-                    nodeType: "object" as const,
+                    nodeType: "template" as const,
                     node: {
                         id: actualNodeId,
                         name: nodeName,
@@ -134,7 +134,7 @@ const randomLiteralForValueType = (type: Value["type"]): Value => {
             value: slightlyFunnyShortStringsList[Math.floor(Math.random() * slightlyFunnyShortStringsList.length)] ?? "",
         };
     }
-    // For team/object/player/agent (or anything else), literal values are strings in the schema.
+    // For team/template/player/agent (or anything else), literal values are strings in the schema.
     return { nodeType: "value", isLiteral: true, type, value: "" };
 };
 

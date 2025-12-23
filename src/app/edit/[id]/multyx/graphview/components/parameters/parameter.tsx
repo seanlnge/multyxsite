@@ -1,7 +1,8 @@
 import { WorkflowNode, type Value, type Variable, type Parameter, type ParameterType, type ListValue, type ListValueType } from "@edit/reducer/types";
 import { useEditor } from "@edit/reducer/provider";
 import { randomUUID } from "@edit/utils";
-import { createContext, useContext, useMemo, useRef } from "react";
+import { createContext, useContext, useMemo, useRef, useState } from "react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "~/app/components/ui/tooltip";
 
 import { StringValueComponent } from "./strings";
 import { NumberValueComponent } from "./numbers";
@@ -9,7 +10,7 @@ import { BooleanValueComponent } from "./booleans";
 import { PlayerValueComponent } from "./player";
 import { AgentValueComponent } from "./agent";
 import { TeamValueComponent } from "./team";
-import { ObjectValueComponent } from "./object";
+import { TemplateValueComponent } from "./template";
 import { FunctionValueComponent } from "./function";
 import { AnyValueComponent } from "./any";
 import { ListValueComponent } from "./list";
@@ -68,6 +69,8 @@ export function ParameterComponent(props: {
     const mustBeVariable = Boolean(props.mustBeVariable);
 
     const { state, editor } = useEditor();
+
+    const [isTooltipOpen, setIsTooltipOpen] = useState(false);
 
     const { hoveredTargetId, setHoveredTargetId, dragged, setDragged } = useValueDrop();
     const ownerFromCtx = useValueOwnerNodeId();
@@ -171,6 +174,26 @@ export function ParameterComponent(props: {
     
     const type = getValueType();
 
+    const currentType = useMemo(() => {
+        return resolveTypeForExpr(value);
+    }, [value, workflowHead, state]);
+
+    const typeString = useMemo(() => {
+        const fmt = (t: ParameterType | null | undefined): string => {
+            if (!t) return "any";
+            if (typeof t === "string") return t;
+            if (isListValueType(t)) return `List<${fmt(t.itemType)}>`;
+            return "any";
+        };
+
+        const cur = fmt(currentType);
+        if (value.nodeType === "variable" && isPlaceholderVariable(value as Variable)) {
+            if (expectedTypes.length === 1) return `Expected: ${fmt(expectedTypes[0])}`;
+            return `Expected: ${expectedTypes.map(t => fmt(t)).join(" | ")}`;
+        }
+        return cur;
+    }, [currentType, value, expectedTypes]);
+
     const dragInfo = useMemo(() => {
         const expr = dragged?.expr ?? null;
         if (!expr) return { expr: null as Expression | null, exprType: null as ParameterType | null, mode: null as DraggedExpression["mode"] | null };
@@ -214,7 +237,7 @@ export function ParameterComponent(props: {
         // For union slots, prefer the explicit `type` hint when it's a concrete shape.
         if (type) {
             if (type === "number" || type === "string" || type === "boolean") return "round";
-            if (type === "team" || type === "object" || type === "player" || type === "agent") return "hex";
+            if (type === "team" || type === "template" || type === "player" || type === "agent") return "hex";
         }
         // Lists are square shape
         if (value.nodeType === "list") return "square";
@@ -225,7 +248,7 @@ export function ParameterComponent(props: {
             const only = expectedTypes[0];
             if (only && typeof only === "string") {
                 if (only === "number" || only === "string" || only === "boolean") return "round";
-                if (only === "team" || only === "object" || only === "player" || only === "agent") return "hex";
+                if (only === "team" || only === "template" || only === "player" || only === "agent") return "hex";
             }
             if (only && isListValueType(only)) return "square";
         }
@@ -346,7 +369,7 @@ export function ParameterComponent(props: {
                 : value.type == "player" ? <PlayerValueComponent value={value as Value<"player">} inUse={inUse} />
                 : value.type == "agent" ? <AgentValueComponent value={value as Value<"agent">} inUse={inUse} />
                 : value.type == "team" ? <TeamValueComponent value={value as Value<"team">} inUse={inUse} />
-                : value.type == "object" ? <ObjectValueComponent value={value as Value<"object">} inUse={inUse} />
+                : value.type == "template" ? <TemplateValueComponent value={value as Value<"template">} inUse={inUse} />
                 : value.type == "function" ? <FunctionValueComponent value={value as Value<"function">} inUse={inUse} />
                 : value.type == "any" ? <AnyValueComponent value={value as Value<"any">} inUse={inUse} />
                 : null
@@ -364,29 +387,36 @@ export function ParameterComponent(props: {
     return (
         <ValueOwnerProvider ownerNodeId={workflowHeadId}>
             <HostWorkflowNodeIdContext.Provider value={hostWorkflowNodeId}>
-                <div
-                    className="nodrag inline-flex relative"
-                    draggable={isDraggable}
-                    onPointerDown={(e) => {
-                        // Prevent ReactFlow node-drag from hijacking pointer events intended for parameter drag/drop.
-                        e.stopPropagation();
-                    }}
-                    onDragStart={onDragStart}
-                    onDragEnd={onDragEnd}
-                    onDragOver={onDragOver}
-                    onDragLeave={onDragLeave}
-                    onDrop={onDrop}
-                >
-                    <div className="relative z-0 inline-flex">
-                        {renderedValue}
-                    </div>
-                    {isHovered ? (
+                <Tooltip open={isTooltipOpen} onOpenChange={setIsTooltipOpen}>
+                    <TooltipTrigger asChild>
                         <div
-                            className={`pointer-events-none absolute inset-0 z-10 border-2 border-white ${overlayClass}`}
-                            style={highlightShape === "hex" ? hexClip : undefined}
-                        />
-                    ) : null}
-                </div>
+                            className="nodrag inline-flex relative"
+                            draggable={isDraggable}
+                            onPointerDown={(e) => {
+                                // Prevent ReactFlow node-drag from hijacking pointer events intended for parameter drag/drop.
+                                e.stopPropagation();
+                            }}
+                            onDragStart={onDragStart}
+                            onDragEnd={onDragEnd}
+                            onDragOver={onDragOver}
+                            onDragLeave={onDragLeave}
+                            onDrop={onDrop}
+                        >
+                            <div className="relative z-0 inline-flex">
+                                {renderedValue}
+                            </div>
+                            {(isHovered || isTooltipOpen) ? (
+                                <div
+                                    className={`pointer-events-none absolute inset-0 z-10 border-2 border-white ${overlayClass}`}
+                                    style={highlightShape === "hex" ? hexClip : undefined}
+                                />
+                            ) : null}
+                        </div>
+                    </TooltipTrigger>
+                    <TooltipContent side="top" className="bg-slate-900 text-white border-none text-xs font-mono">
+                        {typeString}
+                    </TooltipContent>
+                </Tooltip>
             </HostWorkflowNodeIdContext.Provider>
         </ValueOwnerProvider>
     );

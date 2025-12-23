@@ -6,7 +6,6 @@ import { flushSync } from "react-dom";
 import { getVerticalWorkflowLayout } from './graphlayout';
 import { extractWorkflowEdges } from './edges';
 import { CustomEdge } from './components/customedge';
-import { TooltipProvider } from "~/app/components/ui/tooltip";
 import { ContextMenu } from './components/contextmenu';
 import { useDarkMode } from '~/app/components/hooks/use-darkmode';
 import type { WorkspaceNode, WorkflowNode, WorkflowNodeType } from '@edit/reducer/types';
@@ -219,47 +218,45 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
 
     if (headNodes.length === 0) {
         return (
-            <TooltipProvider>
-                <ReactFlow
-                    nodes={[]}
-                    edges={[]}
-                    nodeTypes={nodeTypes}
-                    edgeTypes={edgeTypes}
-                    onNodesChange={onNodesChange}
-                    nodesDraggable={false}
-                    noPanClassName="no-pan"
-                    onDragOver={onPaneDragOver}
-                    onDrop={onPaneDrop}
-                    className="bg-gray-50 dark:bg-gray-900"
-                    proOptions={{ hideAttribution: true }}
-                    defaultViewport={{ x: 0, y: 0, zoom: 1 }}
-                    id="graphview-reactflow"
-                >
-                    <Background
-                        variant={BackgroundVariant.Dots}
-                        gap={20}
-                        size={1}
-                        color="#e5e7eb"
-                        className="dark:opacity-30"
-                    />
-                    <CustomControls />
+            <ReactFlow
+                nodes={[]}
+                edges={[]}
+                nodeTypes={nodeTypes}
+                edgeTypes={edgeTypes}
+                onNodesChange={onNodesChange}
+                nodesDraggable={false}
+                noPanClassName="no-pan"
+                onDragOver={onPaneDragOver}
+                onDrop={onPaneDrop}
+                className="bg-gray-50 dark:bg-gray-900"
+                proOptions={{ hideAttribution: true }}
+                defaultViewport={{ x: 0, y: 0, zoom: 1 }}
+                id="graphview-reactflow"
+            >
+                <Background
+                    variant={BackgroundVariant.Dots}
+                    gap={20}
+                    size={1}
+                    color="#e5e7eb"
+                    className="dark:opacity-30"
+                />
+                <CustomControls />
 
-                    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-4 text-center p-8">
-                        <div className="text-gray-500 dark:text-gray-400">
-                            <h3 className="text-lg font-semibold mb-2">No triggers yet</h3>
-                            <p className="text-sm">Create a trigger or drag a block onto the canvas to start.</p>
-                        </div>
-                        <div className="pointer-events-auto">
-                            <button
-                                onClick={() => editor.createWorkflowNode("trigger", undefined, undefined, undefined)}
-                                className="px-4 py-2 bg-fuchsia-500 hover:bg-fuchsia-600 text-white rounded-lg font-medium transition-colors"
-                            >
-                                + Create Trigger
-                            </button>
-                        </div>
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-4 text-center p-8">
+                    <div className="text-gray-500 dark:text-gray-400">
+                        <h3 className="text-lg font-semibold mb-2">No triggers yet</h3>
+                        <p className="text-sm">Create a trigger or drag a block onto the canvas to start.</p>
                     </div>
-                </ReactFlow>
-            </TooltipProvider>
+                    <div className="pointer-events-auto">
+                        <button
+                            onClick={() => editor.createWorkflowNode("trigger", undefined, undefined, undefined)}
+                            className="px-4 py-2 bg-fuchsia-500 hover:bg-fuchsia-600 text-white rounded-lg font-medium transition-colors"
+                        >
+                            + Create Trigger
+                        </button>
+                    </div>
+                </div>
+            </ReactFlow>
         );
     }
         
@@ -361,7 +358,6 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
     };
 
     return (<>
-        <TooltipProvider>
         <ReactFlow
             nodes={nodes}
             edges={edges}
@@ -393,7 +389,6 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
             />
             <CustomControls />
         </ReactFlow>
-        </TooltipProvider>
         
         {/* Context Menu */}
         <ContextMenu
