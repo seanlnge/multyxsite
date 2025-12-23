@@ -17,9 +17,10 @@ function getTypeInfo(t: ParameterType): { bgColor: string; shape: "square" | "he
     return { bgColor: "bg-amber-400", shape: "square" };
 }
 
-import { Popover, PopoverAnchor, PopoverContent } from "~/app/components/ui/popover";
+import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "~/app/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandItem, CommandList } from "~/app/components/ui/command";
 import { BasisFieldMenu } from "./parameter";
+import { ChevronDown } from "lucide-react";
 
 export function VariableComponent({
     variable,
@@ -122,7 +123,8 @@ export function VariableComponent({
         allowedTypes.some(t => typeof t === "string" && t === "any") ||
         allowedTypes.length > 1
     );
-    const [typeMenuOpen, setTypeMenuOpen] = useState(false);
+    const [fieldMenuOpen, setFieldMenuOpen] = useState(false);
+    const [typeSelectionOpen, setTypeSelectionOpen] = useState(false);
 
     const basisType = useMemo(() => {
         if (!varType || typeof varType !== "string") return null;
@@ -132,7 +134,7 @@ export function VariableComponent({
         return null;
     }, [varType]);
 
-    const canOpenPopover = !isPlaceholder && Boolean(variable.isSpawn);
+    const canOpenFieldPopover = !isPlaceholder && Boolean(variable.isSpawn);
 
     const basisId = useMemo(() => {
         if (!basisType) return "";
@@ -143,9 +145,9 @@ export function VariableComponent({
     }, [meta, basisType, state.nodes]);
 
     useEffect(() => {
-        if (typeMenuOpen) return;
+        if (fieldMenuOpen || typeSelectionOpen) return;
         setDraftName(label);
-    }, [label, typeMenuOpen]);
+    }, [label, fieldMenuOpen, typeSelectionOpen]);
 
     // Auto-fix spawn variable type if it's not allowed
     useEffect(() => {
@@ -201,8 +203,8 @@ export function VariableComponent({
 
         const onClick = (e: React.MouseEvent) => {
             e.stopPropagation();
-            if (!canOpenPopover) return;
-            setTypeMenuOpen((prev) => !prev);
+            if (!canOpenFieldPopover) return;
+            setFieldMenuOpen((prev) => !prev);
         };
 
         // Hex tokens need a wrapper "border" + inner clipped body to look right (same as object/team pills).
@@ -215,7 +217,7 @@ export function VariableComponent({
                     className={[
                         "p-[2px]",
                         isPlaceholder ? "bg-slate-900/70 opacity-80" : "bg-slate-900",
-                        canOpenPopover ? "cursor-pointer" : "cursor-default",
+                        canOpenFieldPopover ? "cursor-pointer" : "cursor-default",
                     ].join(" ")}
                     style={wrapperClip}
                     onClick={onClick}
@@ -244,7 +246,7 @@ export function VariableComponent({
                     rounding,
                     "border-2 border-slate-900",
                     isPlaceholder ? "border-dashed opacity-80" : "",
-                    canOpenPopover ? "cursor-pointer" : "cursor-default",
+                    canOpenFieldPopover ? "cursor-pointer" : "cursor-default",
                 ].filter(Boolean).join(" ")}
                 onClick={onClick}
             >
@@ -253,42 +255,31 @@ export function VariableComponent({
         );
     };
 
-    return (
-        <Popover
-            open={typeMenuOpen}
-            onOpenChange={(open) => {
-                if (!canOpenPopover) {
-                    // Prevent opening for non-spawn variables.
-                    if (!open) setTypeMenuOpen(false);
-                    return;
-                }
-                setTypeMenuOpen(open);
-            }}
-        >
-            <PopoverAnchor asChild>
-                {renderPill(typeMenuOpen ? draftName : renderedLabel)}
-            </PopoverAnchor>
-            <PopoverContent
-                className="p-0 w-64 dark:bg-m-black dark:text-m-white dark:border-m-white/20"
-                align="start"
-                sideOffset={6}
-                onOpenAutoFocus={(e) => {
-                    // Keep focus on the variable-name input; user can click into the combobox if desired.
-                    e.preventDefault();
-                }}
-            >
-                <div className="px-3 py-2 border-b border-slate-900/30 dark:border-m-white/15">
-                    <div className="text-xs font-semibold opacity-80 mb-1">Name</div>
-                    <input
-                        className="w-full bg-transparent outline-hidden text-sm font-mono px-2 py-1 rounded-md border border-slate-900/25 focus:border-slate-900/60 dark:border-m-white/15 dark:focus:border-m-white/35"
-                        disabled={!canPersist}
-                        value={draftName}
-                        onChange={(e) => setDraftName(e.target.value)}
-                        onBlur={() => persistName(draftName)}
-                    />
-                </div>
+    const renderTypeSelector = () => {
+        if (!canPickType) return null;
 
-                {canPickType ? (
+        const typeName = typeof varType === "string" ? varType : "any";
+        
+        return (
+            <Popover open={typeSelectionOpen} onOpenChange={setTypeSelectionOpen}>
+                <PopoverTrigger asChild>
+                    <div
+                        className={[
+                            "inline-flex items-center gap-1 px-2 py-1 rounded-sm",
+                            "bg-white/20 text-slate-100 text-xs font-mono",
+                            "hover:underline hover:bg-white/30",
+                            "cursor-pointer transition-colors",
+                        ].join(" ")}
+                    >
+                        <span>{typeName}</span>
+                        <ChevronDown className="w-3 h-3" />
+                    </div>
+                </PopoverTrigger>
+                <PopoverContent
+                    className="p-0 w-48 dark:bg-m-black dark:text-m-white dark:border-m-white/20"
+                    align="start"
+                    sideOffset={4}
+                >
                     <Command className="dark:bg-m-black dark:text-m-white">
                         <CommandList className="max-h-[220px]">
                             <CommandEmpty>No matches.</CommandEmpty>
@@ -303,7 +294,7 @@ export function VariableComponent({
                                         className="dark:text-m-white"
                                         onSelect={() => {
                                             persistType(t);
-                                            setTypeMenuOpen(false);
+                                            setTypeSelectionOpen(false);
                                         }}
                                     >
                                         {t}
@@ -312,20 +303,65 @@ export function VariableComponent({
                             </CommandGroup>
                         </CommandList>
                     </Command>
-                ) : null}
+                </PopoverContent>
+            </Popover>
+        );
+    };
 
-                {basisType && (
-                    <div className="border-t border-slate-900/30 dark:border-m-white/15">
-                        <BasisFieldMenu 
-                            basisNodeId={basisId} 
-                            type={basisType} 
-                            onDragStart={() => setTypeMenuOpen(false)}
-                            variableIdPrefix={variable.variableId}
-                            ownerNodeIdOverride={variable.ownerNodeId}
-                        />
-                    </div>
+    return (
+        <div className="inline-flex items-center gap-1">
+            {renderTypeSelector()}
+            <Popover
+                open={fieldMenuOpen}
+                onOpenChange={(open) => {
+                    if (!canOpenFieldPopover && !canPersist) {
+                        // Prevent opening for non-spawn variables without basis type.
+                        if (!open) setFieldMenuOpen(false);
+                        return;
+                    }
+                    setFieldMenuOpen(open);
+                }}
+            >
+                <PopoverAnchor asChild>
+                    {renderPill(fieldMenuOpen ? draftName : renderedLabel)}
+                </PopoverAnchor>
+                {(canPersist || canOpenFieldPopover) && (
+                    <PopoverContent
+                        className="p-0 w-64 dark:bg-m-black dark:text-m-white dark:border-m-white/20"
+                        align="start"
+                        sideOffset={6}
+                        onOpenAutoFocus={(e) => {
+                            // Keep focus on the variable-name input; user can click into the combobox if desired.
+                            e.preventDefault();
+                        }}
+                    >
+                        {canPersist && (
+                            <div className="px-3 py-2 border-b border-slate-900/30 dark:border-m-white/15">
+                                <div className="text-xs font-semibold opacity-80 mb-1">Name</div>
+                                <input
+                                    className="w-full bg-transparent outline-hidden text-sm font-mono px-2 py-1 rounded-md border border-slate-900/25 focus:border-slate-900/60 dark:border-m-white/15 dark:focus:border-m-white/35"
+                                    disabled={!canPersist}
+                                    value={draftName}
+                                    onChange={(e) => setDraftName(e.target.value)}
+                                    onBlur={() => persistName(draftName)}
+                                />
+                            </div>
+                        )}
+
+                        {basisType && (
+                            <div className={canPersist ? "border-t border-slate-900/30 dark:border-m-white/15" : ""}>
+                                <BasisFieldMenu 
+                                    basisNodeId={basisId} 
+                                    type={basisType} 
+                                    onDragStart={() => setFieldMenuOpen(false)}
+                                    variableIdPrefix={variable.variableId}
+                                    ownerNodeIdOverride={variable.ownerNodeId}
+                                />
+                            </div>
+                        )}
+                    </PopoverContent>
                 )}
-            </PopoverContent>
-        </Popover>
+            </Popover>
+        </div>
     );
 }

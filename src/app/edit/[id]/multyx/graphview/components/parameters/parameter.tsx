@@ -175,12 +175,6 @@ function isListValueType(t: ParameterType): t is ListValueType {
     return typeof t === "object" && t !== null && "nodeType" in t && t.nodeType === "list";
 }
 
-function extractPrimitiveType(t: ParameterType): Value["type"] | null {
-    if (typeof t === "string") return t;
-    // For ListValueType, we can't directly use it as a Value["type"], return null or handle specially
-    return null;
-}
-
 /**
  * Resolves operation generics to ParameterType[].
  * Operations should always have resolved types (no number[] dependencies),
