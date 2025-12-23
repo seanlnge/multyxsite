@@ -1,4 +1,4 @@
-import { Variable, type EditorState, type Value, type WorkflowNode, type ParameterType, type Parameter, type ListValueType, type ListValue } from "@edit/reducer/types";
+import { Variable, type EditorState, type Value, type WorkflowNode, type ParameterType, type Parameter, type ListValueType, type ListValue, WorkspaceNode } from "@edit/reducer/types";
 import { WorkflowNodeInfo } from "@edit/utils";
 import { type OperationVariant } from "@edit/reducer/types";
 import { findWorkflowNode } from "./ast";
@@ -190,17 +190,12 @@ export function createParameterDefault(type: ParameterType): Parameter {
 export type VariableMetadata = {
     info: { name: string; type: ParameterType };
     containerId: string;
+    containerName?: string;
+    containerType?: "player" | "team" | "template";
     isBasis: boolean;
 };
 
-/**
- * Get the metadata for a variable, searching locally and then globally.
- * @param state - The editor state
- * @param variable - The variable to get metadata for
- * @param workflowHeadId - The current workflow head ID (for local search)
- * @returns The variable metadata or null if not found
- */
-export function getVariableMetadata(
+function getBaseVariableMetadata(
     state: EditorState,
     variable: Variable,
     workflowHeadId?: string,
@@ -223,18 +218,114 @@ export function getVariableMetadata(
             if (info) return { info, containerId: variable.ownerNodeId, isBasis: false };
         }
         if (ownerNode.nodeType === "team" || ownerNode.nodeType === "template" || ownerNode.nodeType === "player") {
+            const basisNode = ownerNode.node as WorkspaceNode<"team" | "player" | "template">["node"];
+            const fieldInfo = variable.variableId ? (basisNode as any).schema?.[variable.variableId] : null;
+
+            if (fieldInfo) {
+                return {
+                    info: {
+                        name: variable.variableId,
+                        type: fieldInfo.type,
+                    },
+                    containerId: variable.ownerNodeId,
+                    containerName: (basisNode as any).name ?? ownerNode.nodeType,
+                    containerType: ownerNode.nodeType as "player" | "team" | "template",
+                    isBasis: true,
+                };
+            }
+
             return {
                 info: {
-                    name: (ownerNode.node as any).name ?? ownerNode.nodeType,
+                    name: (basisNode as any).name ?? ownerNode.nodeType,
                     type: ownerNode.nodeType as Value["type"],
                 },
                 containerId: variable.ownerNodeId,
+                containerName: (basisNode as any).name ?? ownerNode.nodeType,
+                containerType: ownerNode.nodeType as "player" | "team" | "template",
                 isBasis: true,
             };
         }
     }
 
     return null;
+}
+
+/**
+ * Get the metadata for a variable, searching locally and then globally.
+ * Supports nested field access via dot notation (e.g. "player1.health").
+ * @param state - The editor state
+ * @param variable - The variable to get metadata for
+ * @param workflowHeadId - The current workflow head ID (for local search)
+ * @returns The variable metadata or null if not found
+ */
+export function getVariableMetadata(
+    state: EditorState,
+    variable: Variable,
+    workflowHeadId?: string,
+): VariableMetadata | null {
+    const parts = variable.variableId.split(".");
+    if (parts.length <= 1) {
+        return getBaseVariableMetadata(state, variable, workflowHeadId);
+    }
+
+    // Resolve the root variable first
+    const rootVar: Variable = { ...variable, variableId: parts[0]! };
+    let meta = getBaseVariableMetadata(state, rootVar, workflowHeadId);
+    if (!meta) return null;
+
+    // Resolve each field in the path
+    for (let i = 1; i < parts.length; i++) {
+        const fieldName = parts[i]!;
+        const currentType = meta.info.type;
+
+        // Fields can only be accessed on basis types (player, team, template)
+        if (typeof currentType !== "string" || !["player", "team", "template"].includes(currentType)) {
+            return null;
+        }
+
+        const basisType = currentType as "player" | "team" | "template";
+
+        // To resolve the field type, we need the schema from a basis node of this type.
+        // If the current meta is a basis node, we use it directly.
+        // Otherwise, we find the first basis node of that type.
+        let basisNode: WorkspaceNode<"player" | "team" | "template"> | undefined = state.nodes[meta.containerId] as any;
+        if (!basisNode || basisNode.nodeType !== basisType) {
+            basisNode = Object.values(state.nodes).find((n): n is WorkspaceNode<"player" | "team" | "template"> => n?.nodeType === basisType);
+        }
+
+        if (!basisNode) return null;
+
+        const basisData = basisNode.node as any;
+        const fieldInfo = basisData.schema?.[fieldName];
+
+        // Accumulate the path: "root.field1.field2"
+        const nextContainerName: string = meta.isBasis 
+            ? meta.containerName! // Keep the basis node name as root
+            : (meta.containerName ? `${meta.containerName}.${meta.info.name}` : meta.info.name);
+
+        if (fieldInfo) {
+            meta = {
+                info: { name: fieldName, type: fieldInfo.type },
+                containerId: meta.containerId,
+                containerName: nextContainerName,
+                containerType: basisType,
+                isBasis: false,
+            };
+        } else if (basisType === "template" && ["x", "y", "width", "height", "angle"].includes(fieldName)) {
+            // Built-in template fields
+            meta = {
+                info: { name: fieldName, type: "number" },
+                containerId: meta.containerId,
+                containerName: nextContainerName,
+                containerType: basisType,
+                isBasis: false,
+            };
+        } else {
+            return null;
+        }
+    }
+
+    return meta;
 }
 
 export function getVariableType(state: EditorState, variable: Variable, workflowHeadId: string): ParameterType {

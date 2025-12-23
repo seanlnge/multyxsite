@@ -1,4 +1,6 @@
+import { useMemo } from "react";
 import type { Value } from "@edit/reducer/types";
+import { useEditor } from "@edit/reducer/provider";
 
 const baseShape = "inline-flex items-center justify-center px-[8px] py-[2px] font-mono text-lg text-nowrap text-white bg-rose-500";
 const clip = { clipPath: "polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%)" };
@@ -23,7 +25,18 @@ export function PlayerTemplateComponent({ label }: { label?: string }) {
 
 export function PlayerValueComponent({ value, inUse }: { value: Value<"player">; inUse?: boolean }) {
     void inUse;
-    const text = value.isLiteral && typeof value.value === "string" ? value.value : "Player";
+    const { state } = useEditor();
+
+    const text = useMemo(() => {
+        if (!value.isLiteral || !value.value) return "Player";
+
+        const obj = state.nodes[value.value];
+        if (obj?.nodeType === "player") {
+            return obj.node.name;
+        }
+
+        return "Unknown Player";
+    }, [state.nodes, value.isLiteral, value.isLiteral ? value.value : undefined]);
 
     return (
         <WrapPolygon highlighted={false}>
@@ -31,7 +44,7 @@ export function PlayerValueComponent({ value, inUse }: { value: Value<"player">;
                 className={baseShape}
                 style={clip}
             >
-                <span>{text}</span>
+                <span className="font-semibold">{text}</span>
             </div>
         </WrapPolygon>
     );

@@ -1,4 +1,6 @@
+import { useMemo } from "react";
 import type { Value } from "@edit/reducer/types";
+import { useEditor } from "@edit/reducer/provider";
 
 const baseShape = "inline-flex items-center justify-center px-[8px] py-[2px] font-mono text-nowrap text-lg text-white bg-fuchsia-500";
 const clip = { clipPath: "polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%)" };
@@ -24,8 +26,18 @@ export function TeamTemplateComponent({ label, variant }: { label?: string; vari
 
 export function TeamValueComponent({ value, inUse }: { value: Value<"team">; inUse?: boolean }) {
     void inUse;
+    const { state } = useEditor();
 
-    const text = value.isLiteral && typeof value.value === "string" && value.value ? value.value : "Team";
+    const text = useMemo(() => {
+        if (!value.isLiteral || !value.value) return "Team";
+
+        const obj = state.nodes[value.value];
+        if (obj?.nodeType === "team") {
+            return obj.node.name;
+        }
+
+        return "Unknown Team";
+    }, [state.nodes, value.isLiteral, value.isLiteral ? value.value : undefined]);
 
     return (
         <WrapPolygon highlighted={false}>

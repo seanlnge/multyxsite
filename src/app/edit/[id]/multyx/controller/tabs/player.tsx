@@ -15,7 +15,7 @@ import {
     DropdownMenuTrigger,
 } from "~/app/components/ui/dropdown-menu";
 import { useEditor } from "../../reducer/provider";
-import type { WorkspaceNode, Value } from "../../reducer/types";
+import type { WorkspaceNode, Value, Variable } from "../../reducer/types";
 import { NumberTemplateComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/numbers";
 import { StringTemplateComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/strings";
 import { BooleanTemplateComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/booleans";
@@ -23,6 +23,7 @@ import { PlayerTemplateComponent } from "~/app/edit/[id]/multyx/graphview/compon
 import { AgentTemplateComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/agent";
 import { TeamTemplateComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/team";
 import { TemplateComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/template";
+import { MULTYX_VALUE_MIME, useValueDrop } from "../../graphview/components/parameters/valuedrop";
 
 type PlayerNode = WorkspaceNode<"player">;
 type TeamNode = WorkspaceNode<"team">;
@@ -64,6 +65,7 @@ function SchemaRow({
     onRemove,
     teams,
     templates,
+    playerId,
 }: {
     field: string;
     entry: SchemaEntry;
@@ -72,7 +74,9 @@ function SchemaRow({
     onRemove: () => void;
     teams: TeamNode[];
     templates: TemplateNode[];
+    playerId: string;
 }) {
+    const { setDragged } = useValueDrop();
     const [editing, setEditing] = useState(false);
     const [draftName, setDraftName] = useState(field);
 
@@ -82,8 +86,29 @@ function SchemaRow({
         setEditing(false);
     };
 
+    const dragValue: Variable = {
+        nodeType: "variable",
+        ownerNodeId: playerId,
+        variableId: field,
+        isSpawn: false,
+    };
+
     return (
-        <div className="flex items-center gap-3 rounded-md border border-slate-200 dark:border-slate-800 p-3">
+        <div 
+            className="flex items-center gap-3 rounded-md border border-slate-200 dark:border-slate-800 p-3 cursor-grab active:cursor-grabbing"
+            draggable={!editing}
+            onDragStart={(e) => {
+                if (editing) {
+                    e.preventDefault();
+                    return;
+                }
+                e.dataTransfer.effectAllowed = "copy";
+                e.dataTransfer.setData(MULTYX_VALUE_MIME, JSON.stringify(dragValue));
+                e.dataTransfer.setData("text/plain", JSON.stringify(dragValue));
+                setDragged({ expr: dragValue, mode: "copy" });
+            }}
+            onDragEnd={() => setDragged(null)}
+        >
             <div className="w-1/3">
                 {editing ? (
                     <Input
@@ -281,6 +306,7 @@ export default function PlayerTab() {
                                                     onRemove={() => removeField(player, field)}
                                                     teams={teams}
                                                     templates={templates}
+                                                    playerId={player.id}
                                                 />
                                             ))
                                         )}

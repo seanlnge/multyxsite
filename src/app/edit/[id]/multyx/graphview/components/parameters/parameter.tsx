@@ -5,20 +5,20 @@ import { createContext, useContext, useMemo, useRef, useState } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/app/components/ui/tooltip";
 
 import { StringValueComponent } from "./strings";
-import { NumberValueComponent } from "./numbers";
-import { BooleanValueComponent } from "./booleans";
-import { PlayerValueComponent } from "./player";
-import { AgentValueComponent } from "./agent";
-import { TeamValueComponent } from "./team";
-import { TemplateValueComponent } from "./template";
-import { FunctionValueComponent } from "./function";
+import { NumberValueComponent, NumberTemplateComponent } from "./numbers";
+import { BooleanValueComponent, BooleanTemplateComponent } from "./booleans";
+import { PlayerValueComponent, PlayerTemplateComponent } from "./player";
+import { AgentValueComponent, AgentTemplateComponent } from "./agent";
+import { TeamValueComponent, TeamTemplateComponent } from "./team";
+import { TemplateValueComponent, TemplateComponent } from "./template";
+import { FunctionValueComponent, FunctionTemplateComponent } from "./function";
 import { AnyValueComponent } from "./any";
 import { ListValueComponent } from "./list";
 import { VariableComponent } from "./variable";
 
 import { ValueOwnerProvider, useValueOwnerNodeId } from "./valueowner";
 import { containsWorkflowNode, findWorkflowNode } from "@edit/workflow/ast";
-import { getVariableType } from "@edit/workflow/utils";
+import { getVariableMetadata, getVariableType } from "@edit/workflow/utils";
 
 import {
     MULTYX_VALUE_MIME,
@@ -30,10 +30,145 @@ import {
     type Expression,
     useValueDrop,
 } from "./valuedrop";
+import { Popover, PopoverContent, PopoverTrigger } from "~/app/components/ui/popover";
+import { StringTemplateComponent } from "./strings";
 
 const HostWorkflowNodeIdContext = createContext<string | undefined>(undefined);
 function useHostWorkflowNodeId() {
     return useContext(HostWorkflowNodeIdContext);
+}
+
+const TEMPLATE_FIELDS = [
+    { name: "x", type: "number", description: "The horizontal position in the world" },
+    { name: "y", type: "number", description: "The vertical position in the world" },
+    { name: "width", type: "number", description: "The width of the template" },
+    { name: "height", type: "number", description: "The height of the template" },
+    { name: "angle", type: "number", description: "The rotation angle in degrees" },
+] as const;
+
+function TypeBadge({ type }: { type: ParameterType }) {
+    if (typeof type !== "string") return null; // Simplified for now
+    switch (type) {
+        case "number": return <NumberTemplateComponent />;
+        case "string": return <StringTemplateComponent />;
+        case "boolean": return <BooleanTemplateComponent />;
+        case "player": return <PlayerTemplateComponent />;
+        case "team": return <TeamTemplateComponent />;
+        case "template": return <TemplateComponent />;
+        case "agent": return <AgentTemplateComponent />;
+        case "function": return <FunctionTemplateComponent />;
+        default: return null;
+    }
+}
+
+function DraggableFieldItem({
+    name,
+    type,
+    description,
+    basisNodeId,
+    onDragStart: onDragStartProp,
+    variableIdPrefix,
+    ownerNodeIdOverride,
+}: {
+    name: string;
+    type: ParameterType;
+    description: string;
+    basisNodeId: string;
+    onDragStart?: () => void;
+    variableIdPrefix?: string;
+    ownerNodeIdOverride?: string;
+}) {
+    const { setDragged } = useValueDrop();
+
+    const dragValue: Variable = {
+        nodeType: "variable",
+        ownerNodeId: ownerNodeIdOverride ?? basisNodeId,
+        variableId: variableIdPrefix ? `${variableIdPrefix}.${name}` : name,
+        isSpawn: false,
+    };
+
+    return (
+        <div
+            className="flex items-center gap-3 p-2 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 cursor-grab active:cursor-grabbing"
+            draggable
+            onDragStart={(e) => {
+                e.stopPropagation();
+                e.dataTransfer.effectAllowed = "copy";
+                e.dataTransfer.setData(MULTYX_VALUE_MIME, JSON.stringify(dragValue));
+                e.dataTransfer.setData("text/plain", JSON.stringify(dragValue));
+                setDragged({ expr: dragValue, mode: "copy" });
+                onDragStartProp?.();
+            }}
+            onDragEnd={() => setDragged(null)}
+        >
+            <div className="shrink-0 transform scale-75">
+                <TypeBadge type={type} />
+            </div>
+            <div className="flex flex-col min-w-0">
+                <span className="text-sm font-semibold truncate dark:text-slate-200">{name}</span>
+                <span className="text-xs text-slate-500 truncate">{description}</span>
+            </div>
+        </div>
+    );
+}
+
+export function BasisFieldMenu({
+    basisNodeId,
+    type,
+    onDragStart,
+    variableIdPrefix,
+    ownerNodeIdOverride,
+}: {
+    basisNodeId: string;
+    type: "player" | "team" | "template" | "function";
+    onDragStart?: () => void;
+    variableIdPrefix?: string;
+    ownerNodeIdOverride?: string;
+}) {
+    const { state } = useEditor();
+    const node = state.nodes[basisNodeId];
+
+    const fields = useMemo(() => {
+        if (type === "template") return TEMPLATE_FIELDS;
+        if (type === "player" || type === "team") {
+            if (node?.nodeType === "player" || node?.nodeType === "team") {
+                return Object.entries(node.node.schema ?? {}).map(([name, entry]) => ({
+                    name,
+                    type: entry.type,
+                    description: "No description",
+                }));
+            }
+        }
+        return [];
+    }, [type, node]);
+
+    if (fields.length === 0 && type !== "function") return (
+        <div className="p-4 text-xs text-slate-500 italic">No fields found for this {type}.</div>
+    );
+
+    if (type === "function") return (
+        <div className="p-4 text-xs text-slate-500 italic">Functions do not have fields yet.</div>
+    );
+
+    return (
+        <div className="flex flex-col p-1 min-w-[220px] max-h-[300px] overflow-y-auto">
+            <div className="px-2 py-1.5 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                {type} Fields
+            </div>
+            {fields.map((f) => (
+                <DraggableFieldItem
+                    key={f.name}
+                    name={f.name}
+                    type={f.type}
+                    description={f.description}
+                    basisNodeId={basisNodeId}
+                    onDragStart={onDragStart}
+                    variableIdPrefix={variableIdPrefix}
+                    ownerNodeIdOverride={ownerNodeIdOverride}
+                />
+            ))}
+        </div>
+    );
 }
 
 function isListValueType(t: ParameterType): t is ListValueType {
@@ -384,11 +519,7 @@ export function ParameterComponent(props: {
                 ? ""
                 : "rounded-sm";
 
-    return (
-        <ValueOwnerProvider ownerNodeId={workflowHeadId}>
-            <HostWorkflowNodeIdContext.Provider value={hostWorkflowNodeId}>
-                <Tooltip open={isTooltipOpen} onOpenChange={setIsTooltipOpen}>
-                    <TooltipTrigger asChild>
+    const trigger = (
                         <div
                             className="nodrag inline-flex relative"
                             draggable={isDraggable}
@@ -412,6 +543,14 @@ export function ParameterComponent(props: {
                                 />
                             ) : null}
                         </div>
+    );
+
+    return (
+        <ValueOwnerProvider ownerNodeId={workflowHeadId}>
+            <HostWorkflowNodeIdContext.Provider value={hostWorkflowNodeId}>
+                <Tooltip open={isTooltipOpen} onOpenChange={setIsTooltipOpen}>
+                    <TooltipTrigger asChild>
+                        {trigger}
                     </TooltipTrigger>
                     <TooltipContent side="top" className="bg-slate-900 text-white border-none text-xs font-mono">
                         {typeString}

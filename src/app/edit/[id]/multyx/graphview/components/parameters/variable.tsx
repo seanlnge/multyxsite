@@ -19,6 +19,7 @@ function getTypeInfo(t: ParameterType): { bgColor: string; shape: "square" | "he
 
 import { Popover, PopoverAnchor, PopoverContent } from "~/app/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandItem, CommandList } from "~/app/components/ui/command";
+import { BasisFieldMenu } from "./parameter";
 
 export function VariableComponent({
     variable,
@@ -35,7 +36,6 @@ export function VariableComponent({
     const workflowHeadId = ownerNodeId;
 
     const isPlaceholder = variable.ownerNodeId === "" && variable.variableId === "";
-    const canOpenPopover = Boolean(variable.isSpawn) && !isPlaceholder;
 
     // Get the owner node (the workflow node that spawned this variable)
     const ownerNode = useMemo(() => {
@@ -100,6 +100,16 @@ export function VariableComponent({
     const typeInfo = getTypeInfo(varType);
     const bg = typeInfo.bgColor;
     const label = info?.name ?? (isPlaceholder ? "variable" : "var");
+    const containerName = meta?.containerName;
+
+    const renderedLabel = useMemo(() => {
+        if (containerName && variable.variableId !== "") {
+            // If it's a basis node, it's something like "Player 1.health"
+            // If it's a nested variable, it's something like "myVar.health"
+            return `${containerName}.${label}`;
+        }
+        return label;
+    }, [label, containerName, variable.variableId]);
 
     const [draftName, setDraftName] = useState(label);
 
@@ -113,6 +123,24 @@ export function VariableComponent({
         allowedTypes.length > 1
     );
     const [typeMenuOpen, setTypeMenuOpen] = useState(false);
+
+    const basisType = useMemo(() => {
+        if (!varType || typeof varType !== "string") return null;
+        if (["player", "team", "template", "function"].includes(varType)) {
+            return varType as "player" | "team" | "template" | "function";
+        }
+        return null;
+    }, [varType]);
+
+    const canOpenPopover = !isPlaceholder && Boolean(variable.isSpawn);
+
+    const basisId = useMemo(() => {
+        if (!basisType) return "";
+        if (meta?.isBasis) return meta.containerId;
+        // Fallback to find the basis node of this type to get the schema
+        const first = Object.values(state.nodes).find((n) => n?.nodeType === basisType);
+        return first?.id ?? "";
+    }, [meta, basisType, state.nodes]);
 
     useEffect(() => {
         if (typeMenuOpen) return;
@@ -168,7 +196,7 @@ export function VariableComponent({
         editor.updateVariable(meta.containerId, variable.ownerNodeId, variable.variableId, { type: nextType });
     };
 
-    const pill = (() => {
+    const renderPill = (nameToDisplay: string) => {
         const shape = typeInfo.shape;
 
         const onClick = (e: React.MouseEvent) => {
@@ -200,7 +228,7 @@ export function VariableComponent({
                         ].join(" ")}
                         style={innerClip}
                     >
-                        <span className="font-semibold">{draftName ?? label}</span>
+                        <span className="font-semibold">{nameToDisplay}</span>
                     </div>
                 </div>
             );
@@ -220,10 +248,10 @@ export function VariableComponent({
                 ].filter(Boolean).join(" ")}
                 onClick={onClick}
             >
-                <span className="font-semibold">{draftName ?? label}</span>
+                <span className="font-semibold">{nameToDisplay}</span>
             </div>
         );
-    })();
+    };
 
     return (
         <Popover
@@ -237,7 +265,9 @@ export function VariableComponent({
                 setTypeMenuOpen(open);
             }}
         >
-            <PopoverAnchor asChild>{pill}</PopoverAnchor>
+            <PopoverAnchor asChild>
+                {renderPill(typeMenuOpen ? draftName : renderedLabel)}
+            </PopoverAnchor>
             <PopoverContent
                 className="p-0 w-64 dark:bg-m-black dark:text-m-white dark:border-m-white/20"
                 align="start"
@@ -283,6 +313,18 @@ export function VariableComponent({
                         </CommandList>
                     </Command>
                 ) : null}
+
+                {basisType && (
+                    <div className="border-t border-slate-900/30 dark:border-m-white/15">
+                        <BasisFieldMenu 
+                            basisNodeId={basisId} 
+                            type={basisType} 
+                            onDragStart={() => setTypeMenuOpen(false)}
+                            variableIdPrefix={variable.variableId}
+                            ownerNodeIdOverride={variable.ownerNodeId}
+                        />
+                    </div>
+                )}
             </PopoverContent>
         </Popover>
     );
