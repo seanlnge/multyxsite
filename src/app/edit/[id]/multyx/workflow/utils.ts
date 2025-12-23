@@ -14,17 +14,7 @@ function extractParameterType(param: Parameter, state: EditorState, workflowHead
     if (param.nodeType === "value") return param.type;
     if (param.nodeType === "list") return { nodeType: "list", itemType: param.itemType } as ParameterType;
     if (param.nodeType === "variable") {
-        if (workflowHeadId) {
-            // Use getVariableType to support local variables within the workflow
-            return getVariableType(state, param, workflowHeadId);
-        }
-        
-        // Fallback for global variables if no workflow head is provided
-        const ownerNode = state.nodes[param.ownerNodeId];
-        if (ownerNode?.nodeType === "workflow") {
-            const varType = ownerNode.variables?.[param.variableId]?.type;
-            if (varType) return varType;
-        }
+        return getVariableMetadata(state, param, workflowHeadId)?.info.type ?? null;
     }
     return null;
 }
@@ -191,7 +181,7 @@ export type VariableMetadata = {
     info: { name: string; type: ParameterType };
     containerId: string;
     containerName?: string;
-    containerType?: "player" | "team" | "template";
+    containerType?: "player" | "team" | "template" | "agent";
     isBasis: boolean;
 };
 
@@ -219,13 +209,26 @@ function getBaseVariableMetadata(
         }
         if (ownerNode.nodeType === "team" || ownerNode.nodeType === "template" || ownerNode.nodeType === "player") {
             const basisNode = ownerNode.node as WorkspaceNode<"team" | "player" | "template">["node"];
-            const fieldInfo = variable.variableId ? (basisNode as any).schema?.[variable.variableId] : null;
+            
+            // Check preset fields first
+            let presetType: ParameterType | undefined;
+            if (ownerNode.nodeType === "player") {
+                if (variable.variableId === "id" || variable.variableId === "name") presetType = "string";
+            } else if (ownerNode.nodeType === "team") {
+                if (variable.variableId === "id" || variable.variableId === "name") presetType = "string";
+                if (variable.variableId === "players") presetType = { nodeType: "list", itemType: "player" };
+            } else if (ownerNode.nodeType === "template") {
+                if (["x", "y", "width", "height", "angle"].includes(variable.variableId)) presetType = "number";
+            }
 
-            if (fieldInfo) {
+            const fieldInfo = variable.variableId ? (basisNode as any).schema?.[variable.variableId] : null;
+            const finalType = presetType ?? fieldInfo?.type;
+
+            if (finalType) {
                 return {
                     info: {
                         name: variable.variableId,
-                        type: fieldInfo.type,
+                        type: finalType,
                     },
                     containerId: variable.ownerNodeId,
                     containerName: (basisNode as any).name ?? ownerNode.nodeType,
@@ -243,6 +246,41 @@ function getBaseVariableMetadata(
                 containerName: (basisNode as any).name ?? ownerNode.nodeType,
                 containerType: ownerNode.nodeType as "player" | "team" | "template",
                 isBasis: true,
+            };
+        }
+    } else if (["player", "team", "template", "agent"].includes(variable.ownerNodeId)) {
+        // Fallback for cases where ownerNodeId is just the type name (for general fields)
+        const type = variable.ownerNodeId as any;
+        let presetType: ParameterType | undefined;
+        if (type === "player") {
+            if (variable.variableId === "id" || variable.variableId === "name") presetType = "string";
+        } else if (type === "team") {
+            if (variable.variableId === "id" || variable.variableId === "name") presetType = "string";
+            if (variable.variableId === "players") presetType = { nodeType: "list", itemType: "player" };
+        } else if (type === "agent") {
+            if (variable.variableId === "id" || variable.variableId === "name") presetType = "string";
+        } else if (type === "template") {
+            if (["x", "y", "width", "height", "angle"].includes(variable.variableId)) presetType = "number";
+        }
+
+        if (presetType) {
+            return {
+                info: { name: variable.variableId, type: presetType },
+                containerId: variable.ownerNodeId,
+                isBasis: true,
+                containerType: type,
+                containerName: type.charAt(0).toUpperCase() + type.slice(1),
+            };
+        }
+
+        // If it's just the type name itself (not a field), return the type
+        if (variable.variableId === "") {
+            return {
+                info: { name: type, type: type as any },
+                containerId: variable.ownerNodeId,
+                isBasis: true,
+                containerType: type,
+                containerName: type.charAt(0).toUpperCase() + type.slice(1),
             };
         }
     }
@@ -278,51 +316,56 @@ export function getVariableMetadata(
         const fieldName = parts[i]!;
         const currentType = meta.info.type;
 
-        // Fields can only be accessed on basis types (player, team, template)
-        if (typeof currentType !== "string" || !["player", "team", "template"].includes(currentType)) {
+        // Fields can only be accessed on basis types (player, team, template, agent)
+        if (typeof currentType !== "string" || !["player", "team", "template", "agent"].includes(currentType)) {
             return null;
         }
 
-        const basisType = currentType as "player" | "team" | "template";
+        const basisType = currentType as "player" | "team" | "template" | "agent";
 
-        // To resolve the field type, we need the schema from a basis node of this type.
-        // If the current meta is a basis node, we use it directly.
-        // Otherwise, we find the first basis node of that type.
-        let basisNode: WorkspaceNode<"player" | "team" | "template"> | undefined = state.nodes[meta.containerId] as any;
-        if (!basisNode || basisNode.nodeType !== basisType) {
-            basisNode = Object.values(state.nodes).find((n): n is WorkspaceNode<"player" | "team" | "template"> => n?.nodeType === basisType);
+        // Resolve field type: check presets first, then custom schema
+        let fieldType: ParameterType | undefined;
+        if (basisType === "player") {
+            if (fieldName === "id" || fieldName === "name") fieldType = "string";
+        } else if (basisType === "team") {
+            if (fieldName === "id" || fieldName === "name") fieldType = "string";
+            if (fieldName === "players") fieldType = { nodeType: "list", itemType: "player" };
+        } else if (basisType === "agent") {
+            if (fieldName === "id" || fieldName === "name") fieldType = "string";
+        } else if (basisType === "template") {
+            if (["x", "y", "width", "height", "angle"].includes(fieldName)) fieldType = "number";
         }
 
-        if (!basisNode) return null;
+        if (!fieldType) {
+            // To resolve custom fields, we need the schema from a basis node of this type.
+            // If the current meta is a basis node, we use it directly.
+            // Otherwise, we find the first basis node of that type.
+            let basisNode: WorkspaceNode<"player" | "team" | "template"> | undefined = state.nodes[meta.containerId] as any;
+            if (!basisNode || basisNode.nodeType !== basisType) {
+                basisNode = Object.values(state.nodes).find((n): n is WorkspaceNode<"player" | "team" | "template"> => n?.nodeType === basisType);
+            }
 
-        const basisData = basisNode.node as any;
-        const fieldInfo = basisData.schema?.[fieldName];
+            if (basisNode && (basisNode.nodeType === "player" || basisNode.nodeType === "team")) {
+                const basisData = basisNode.node as any;
+                const fieldInfo = basisData.schema?.[fieldName];
+                if (fieldInfo) fieldType = fieldInfo.type;
+            }
+        }
+
+        if (!fieldType) return null;
 
         // Accumulate the path: "root.field1.field2"
         const nextContainerName: string = meta.isBasis 
             ? meta.containerName! // Keep the basis node name as root
             : (meta.containerName ? `${meta.containerName}.${meta.info.name}` : meta.info.name);
 
-        if (fieldInfo) {
-            meta = {
-                info: { name: fieldName, type: fieldInfo.type },
-                containerId: meta.containerId,
-                containerName: nextContainerName,
-                containerType: basisType,
-                isBasis: false,
-            };
-        } else if (basisType === "template" && ["x", "y", "width", "height", "angle"].includes(fieldName)) {
-            // Built-in template fields
-            meta = {
-                info: { name: fieldName, type: "number" },
-                containerId: meta.containerId,
-                containerName: nextContainerName,
-                containerType: basisType,
-                isBasis: false,
-            };
-        } else {
-            return null;
-        }
+        meta = {
+            info: { name: fieldName, type: fieldType },
+            containerId: meta.containerId,
+            containerName: nextContainerName,
+            containerType: (basisType === "agent" ? "player" : basisType) as any,
+            isBasis: false,
+        };
     }
 
     return meta;

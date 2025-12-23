@@ -19,7 +19,7 @@ function getTypeInfo(t: ParameterType): { bgColor: string; shape: "square" | "he
 
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "~/app/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandItem, CommandList } from "~/app/components/ui/command";
-import { BasisFieldMenu } from "./parameter";
+import { BasisFieldMenu } from "./fields";
 import { ChevronDown } from "lucide-react";
 
 export function VariableComponent({
@@ -128,8 +128,8 @@ export function VariableComponent({
 
     const basisType = useMemo(() => {
         if (!varType || typeof varType !== "string") return null;
-        if (["player", "team", "template", "function"].includes(varType)) {
-            return varType as "player" | "team" | "template" | "function";
+        if (["player", "team", "template", "function", "agent"].includes(varType)) {
+            return varType as "player" | "team" | "template" | "function" | "agent";
         }
         return null;
     }, [varType]);
@@ -141,7 +141,7 @@ export function VariableComponent({
         if (meta?.isBasis) return meta.containerId;
         // Fallback to find the basis node of this type to get the schema
         const first = Object.values(state.nodes).find((n) => n?.nodeType === basisType);
-        return first?.id ?? "";
+        return first?.id ?? basisType;
     }, [meta, basisType, state.nodes]);
 
     useEffect(() => {
@@ -337,7 +337,6 @@ export function VariableComponent({
                     >
                         {canPersist && (
                             <div className="px-3 py-2 border-b border-slate-900/30 dark:border-m-white/15">
-                                <div className="text-xs font-semibold opacity-80 mb-1">Name</div>
                                 <input
                                     className="w-full bg-transparent outline-hidden text-sm font-mono px-2 py-1 rounded-md border border-slate-900/25 focus:border-slate-900/60 dark:border-m-white/15 dark:focus:border-m-white/35"
                                     disabled={!canPersist}
@@ -356,6 +355,7 @@ export function VariableComponent({
                                     onDragStart={() => setFieldMenuOpen(false)}
                                     variableIdPrefix={variable.variableId}
                                     ownerNodeIdOverride={variable.ownerNodeId}
+                                    isInstance={Boolean(meta?.isBasis)}
                                 />
                             </div>
                         )}

@@ -7,9 +7,9 @@ import { ParameterComponent } from "./parameter";
 
 const baseShape = "inline-flex items-center justify-center font-mono text-nowrap text-white w-min text-lg rounded-full p-px border-2 border-black/20";
 
-export function BooleanTemplateComponent() {
+export function BooleanTemplateComponent({ label }: { label?: string }) {
     return <div className={`${baseShape} ${ValueParameterInfo.boolean.bgColor}`}>
-        <span>Boolean</span>
+        <span>{label ?? "Boolean"}</span>
     </div>;
 }
 

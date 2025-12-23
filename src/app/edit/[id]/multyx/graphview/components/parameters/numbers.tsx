@@ -6,9 +6,9 @@ import { ParameterComponent } from "./parameter";
 
 const baseShape = "inline-flex items-center justify-center font-mono text-nowrap text-white w-min text-lg rounded-full p-px border-2 border-black/20";
 
-export function NumberTemplateComponent() {
+export function NumberTemplateComponent({ label }: { label?: string }) {
     return <div className={`${baseShape} ${ValueParameterInfo.number.bgColor}`}>
-        <span>Number</span>
+        <span>{label ?? "Number"}</span>
     </div>;
 }
 
