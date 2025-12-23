@@ -26,10 +26,12 @@ export function VariableComponent({
     variable,
     ownerNodeId,
     expectedType,
+    highlighted,
 }: {
     variable?: Variable;
     ownerNodeId?: string;
     expectedType?: ParameterType;
+    highlighted?: boolean;
 }) {
     if(!variable) return null;
 
@@ -200,6 +202,7 @@ export function VariableComponent({
 
     const renderPill = (nameToDisplay: string) => {
         const shape = typeInfo.shape;
+        const isSpawn = variable.isSpawn;
 
         const onClick = (e: React.MouseEvent) => {
             e.stopPropagation();
@@ -207,30 +210,34 @@ export function VariableComponent({
             setFieldMenuOpen((prev) => !prev);
         };
 
+        const hoverClasses = isSpawn ? "hover:drop-shadow-[0_0_8px_rgba(0,0,0,0.6)] transition-all duration-300" : "";
+
         // Hex tokens need a wrapper "border" + inner clipped body to look right (same as object/team pills).
         if (shape === "hex") {
             const wrapperClip = { clipPath: "polygon(13px 0, calc(100% - 13px) 0, 100% 50%, calc(100% - 13px) 100%, 13px 100%, 0 50%)" } as const;
             const innerClip = { clipPath: "polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%)" } as const;
 
             return (
-                <div
-                    className={[
-                        "p-[2px]",
-                        isPlaceholder ? "bg-slate-900/70 opacity-80" : "bg-slate-900",
-                        canOpenFieldPopover ? "cursor-pointer" : "cursor-default",
-                    ].join(" ")}
-                    style={wrapperClip}
-                    onClick={onClick}
-                >
+                <div className={hoverClasses}>
                     <div
                         className={[
-                            bg,
-                            "inline-flex items-center gap-2",
-                            "font-mono text-nowrap text-white w-min text-lg px-2 py-1",
+                            "p-[2px]",
+                            highlighted ? "bg-white" : (isPlaceholder ? "bg-slate-900/70 opacity-80" : "bg-slate-900"),
+                            canOpenFieldPopover ? "cursor-pointer" : "cursor-default",
                         ].join(" ")}
-                        style={innerClip}
+                        style={wrapperClip}
+                        onClick={onClick}
                     >
-                        <span className="font-semibold">{nameToDisplay}</span>
+                        <div
+                            className={[
+                                bg,
+                                "inline-flex items-center gap-2",
+                                "font-mono text-nowrap text-white w-min text-lg px-2 py-1",
+                            ].join(" ")}
+                            style={innerClip}
+                        >
+                            <span className="font-semibold">{nameToDisplay}</span>
+                        </div>
                     </div>
                 </div>
             );
@@ -244,9 +251,11 @@ export function VariableComponent({
                     bg,
                     "font-mono text-nowrap text-white w-min text-lg px-2 py-1",
                     rounding,
-                    "border-2 border-slate-900",
+                    highlighted ? "border-white" : "border-slate-900",
+                    "border-2",
                     isPlaceholder ? "border-dashed opacity-80" : "",
                     canOpenFieldPopover ? "cursor-pointer" : "cursor-default",
+                    hoverClasses,
                 ].filter(Boolean).join(" ")}
                 onClick={onClick}
             >
@@ -327,7 +336,7 @@ export function VariableComponent({
                 </PopoverAnchor>
                 {(canPersist || canOpenFieldPopover) && (
                     <PopoverContent
-                        className="p-0 w-64 dark:bg-m-black dark:text-m-white dark:border-m-white/20"
+                        className="p-0 w-fit dark:bg-m-black dark:text-m-white dark:border-m-white/20 overflow-hidden"
                         align="start"
                         sideOffset={6}
                         onOpenAutoFocus={(e) => {
@@ -335,30 +344,18 @@ export function VariableComponent({
                             e.preventDefault();
                         }}
                     >
-                        {canPersist && (
-                            <div className="px-3 py-2 border-b border-slate-900/30 dark:border-m-white/15">
-                                <input
-                                    className="w-full bg-transparent outline-hidden text-sm font-mono px-2 py-1 rounded-md border border-slate-900/25 focus:border-slate-900/60 dark:border-m-white/15 dark:focus:border-m-white/35"
-                                    disabled={!canPersist}
-                                    value={draftName}
-                                    onChange={(e) => setDraftName(e.target.value)}
-                                    onBlur={() => persistName(draftName)}
-                                />
-                            </div>
-                        )}
-
-                        {basisType && (
-                            <div className={canPersist ? "border-t border-slate-900/30 dark:border-m-white/15" : ""}>
-                                <BasisFieldMenu 
-                                    basisNodeId={basisId} 
-                                    type={basisType} 
-                                    onDragStart={() => setFieldMenuOpen(false)}
-                                    variableIdPrefix={variable.variableId}
-                                    ownerNodeIdOverride={variable.ownerNodeId}
-                                    isInstance={Boolean(meta?.isBasis)}
-                                />
-                            </div>
-                        )}
+                        <BasisFieldMenu 
+                            basisNodeId={basisId} 
+                            type={basisType ?? undefined} 
+                            onDragStart={() => setFieldMenuOpen(false)}
+                            variableIdPrefix={variable.variableId}
+                            ownerNodeIdOverride={variable.ownerNodeId}
+                            isInstance={Boolean(meta?.isBasis)}
+                            name={draftName}
+                            onNameChange={setDraftName}
+                            onNameBlur={() => persistName(draftName)}
+                            canRename={canPersist}
+                        />
                     </PopoverContent>
                 )}
             </Popover>

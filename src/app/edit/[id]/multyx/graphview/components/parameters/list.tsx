@@ -13,12 +13,14 @@ function ListLiteralComponent({
     value, 
     inUse, 
     ownerNodeId,
-    hostWorkflowNodeId 
+    hostWorkflowNodeId,
+    highlighted,
 }: { 
     value: ListValue & { isLiteral: true };
     inUse?: boolean;
     ownerNodeId?: string;
     hostWorkflowNodeId?: string;
+    highlighted?: boolean;
 }) {
     const { state, editor } = useEditor();
     const ownerFromCtx = useValueOwnerNodeId();
@@ -90,7 +92,7 @@ function ListLiteralComponent({
     };
 
     return (
-        <div className="inline-flex items-center gap-2 bg-amber-400 rounded-sm px-2 py-1 border-2 border-black/20">
+        <div className={`inline-flex items-center gap-2 bg-amber-400 rounded-sm px-2 py-1 border-2 ${highlighted ? "border-white" : "border-black/20"}`}>
             <span className="text-white font-mono text-lg">List of</span>
             <div className="flex items-center gap-1">
                 {values.map((val, index) => (
@@ -119,12 +121,14 @@ function ListOperationComponent({
     value,
     inUse,
     ownerNodeId,
-    hostWorkflowNodeId
+    hostWorkflowNodeId,
+    highlighted,
 }: {
     value: ListValue & { isLiteral: false };
     inUse?: boolean;
     ownerNodeId?: string;
     hostWorkflowNodeId?: string;
+    highlighted?: boolean;
 }) {
     const { state } = useEditor();
     
@@ -132,7 +136,7 @@ function ListOperationComponent({
     if (!operation) return null;
 
     return (
-        <div className={`${baseShape} bg-amber-400`}>
+        <div className={`${baseShape} bg-amber-400 ${highlighted ? "border-white" : "border-black/20"}`}>
             <div className="flex items-center gap-2">
                 {operation.visibleString.map((label, index) => {
                     if (typeof label === "string") return <span key={index}>{label}</span>;
@@ -167,20 +171,23 @@ export function ListValueComponent({
     value, 
     inUse, 
     ownerNodeId,
-    hostWorkflowNodeId 
+    hostWorkflowNodeId,
+    highlighted,
 }: { 
     value: ListValue;
     inUse?: boolean;
     ownerNodeId?: string;
     hostWorkflowNodeId?: string;
+    highlighted?: boolean;
 }) {
     if (value.isLiteral) {
         return (
             <ListLiteralComponent 
                 value={value} 
                 inUse={inUse}
-                ownerNodeId={ownerNodeId}
+                ownerNodeId={workflowHeadId}
                 hostWorkflowNodeId={hostWorkflowNodeId}
+                highlighted={highlighted}
             />
         );
     }
@@ -191,6 +198,7 @@ export function ListValueComponent({
             inUse={inUse}
             ownerNodeId={ownerNodeId}
             hostWorkflowNodeId={hostWorkflowNodeId}
+            highlighted={highlighted}
         />
     );
 }

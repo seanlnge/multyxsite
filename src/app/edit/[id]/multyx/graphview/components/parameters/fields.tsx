@@ -218,18 +218,27 @@ export function BasisFieldMenu({
     variableIdPrefix,
     ownerNodeIdOverride,
     isInstance,
+    name,
+    onNameChange,
+    onNameBlur,
+    canRename,
 }: {
-    basisNodeId: string;
-    type: "player" | "team" | "template" | "function" | "agent";
+    basisNodeId?: string;
+    type?: "player" | "team" | "template" | "function" | "agent";
     onDragStart?: () => void;
     variableIdPrefix?: string;
     ownerNodeIdOverride?: string;
     isInstance?: boolean;
+    name?: string;
+    onNameChange?: (val: string) => void;
+    onNameBlur?: () => void;
+    canRename?: boolean;
 }) {
     const { state } = useEditor();
-    const node = state.nodes[basisNodeId];
+    const node = basisNodeId ? state.nodes[basisNodeId] : undefined;
 
     const fields = useMemo(() => {
+        if (!type) return [];
         const base = type === "template" ? TEMPLATE_FIELDS 
                    : type === "player" ? PLAYER_FIELDS
                    : type === "team" ? TEAM_FIELDS
@@ -238,8 +247,8 @@ export function BasisFieldMenu({
         
         const showSchema = (type === "player") || (isInstance && type === "team");
         const schemaFields = (showSchema && (node?.nodeType === "player" || node?.nodeType === "team"))
-            ? Object.entries(node.node.schema ?? {}).map(([name, entry]) => ({
-                name,
+            ? Object.entries(node.node.schema ?? {}).map(([fname, entry]) => ({
+                name: fname,
                 type: entry.type as ParameterType,
                 description: "No description",
             }))
@@ -248,33 +257,45 @@ export function BasisFieldMenu({
         return [...base, ...schemaFields];
     }, [type, node, isInstance]);
 
-    if (fields.length === 0 && type !== "function") return (
-        <div className="p-4 text-xs text-slate-500 italic">No fields found for this {type}.</div>
-    );
-
-    if (type === "function") return (
-        <div className="p-4 text-xs text-slate-500 italic">Functions do not have fields yet.</div>
-    );
-
     return (
-        <ScrollArea className="flex flex-col p-1 min-w-[220px] max-h-[300px] w-fit">
-            <div className="px-2 py-1.5 text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                {type} Fields
-            </div>
-            {fields.map((f) => (
-                <DraggableFieldItem
-                    key={f.name}
-                    name={f.name}
-                    type={f.type}
-                    description={f.description}
-                    basisNodeId={basisNodeId}
-                    onDragStart={onDragStart}
-                    variableIdPrefix={variableIdPrefix}
-                    ownerNodeIdOverride={ownerNodeIdOverride}
-                />
-            ))}
-            <ScrollBar orientation="vertical" />
-        </ScrollArea>
+        <div className="flex flex-col min-w-[220px] w-fit">
+            {canRename && (
+                <div className="px-3 py-2 border-b border-slate-900/30 dark:border-m-white/15">
+                    <input
+                        className="w-full bg-transparent outline-hidden text-sm font-mono px-2 py-1 rounded-md border border-slate-900/25 focus:border-slate-900/60 dark:border-m-white/15 dark:focus:border-m-white/35"
+                        value={name}
+                        onChange={(e) => onNameChange?.(e.target.value)}
+                        onBlur={onNameBlur}
+                    />
+                </div>
+            )}
+            {type && (
+                <ScrollArea className="flex flex-col p-1 max-h-[300px] w-full">
+                    <div className="px-2 py-1.5 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                        {type} Fields
+                    </div>
+                    {fields.length === 0 && type !== "function" && (
+                        <div className="p-4 text-xs text-slate-500 italic">No fields found for this {type}.</div>
+                    )}
+                    {type === "function" && (
+                        <div className="p-4 text-xs text-slate-500 italic">Functions do not have fields yet.</div>
+                    )}
+                    {fields.map((f) => (
+                        <DraggableFieldItem
+                            key={f.name}
+                            name={f.name}
+                            type={f.type}
+                            description={f.description}
+                            basisNodeId={basisNodeId ?? ""}
+                            onDragStart={onDragStart}
+                            variableIdPrefix={variableIdPrefix}
+                            ownerNodeIdOverride={ownerNodeIdOverride}
+                        />
+                    ))}
+                    <ScrollBar orientation="vertical" />
+                </ScrollArea>
+            )}
+        </div>
     );
 }
 

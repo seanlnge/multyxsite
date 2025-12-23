@@ -24,7 +24,7 @@ export function TeamTemplateComponent({ label, variant }: { label?: string; vari
     );
 }
 
-export function TeamValueComponent({ value, inUse }: { value: Value<"team">; inUse?: boolean }) {
+export function TeamValueComponent({ value, inUse, highlighted }: { value: Value<"team">; inUse?: boolean; highlighted?: boolean }) {
     void inUse;
     const { state } = useEditor();
 
@@ -40,7 +40,7 @@ export function TeamValueComponent({ value, inUse }: { value: Value<"team">; inU
     }, [state.nodes, value.isLiteral, value.isLiteral ? value.value : undefined]);
 
     return (
-        <WrapPolygon highlighted={false}>
+        <WrapPolygon highlighted={highlighted}>
             <div
                 className={baseShape}
                 style={clip}

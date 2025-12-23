@@ -29,7 +29,7 @@ export function TemplateComponent({ label, variant, children }: { label?: string
     );
 }
 
-export function TemplateValueComponent({ value, inUse }: { value: Value<"template">; inUse?: boolean }) {
+export function TemplateValueComponent({ value, inUse, highlighted }: { value: Value<"template">; inUse?: boolean; highlighted?: boolean }) {
     void inUse;
     const { state } = useEditor();
 
@@ -46,7 +46,7 @@ export function TemplateValueComponent({ value, inUse }: { value: Value<"templat
     }, [state.nodes, value.isLiteral, value.isLiteral ? value.value : undefined]);
 
     return (
-        <WrapPolygon highlighted={false}>
+        <WrapPolygon highlighted={highlighted}>
             <div className={`${baseShape} ${ValueParameterInfo.template.bgColor}`} style={clip}>
                 <span className="font-semibold">{text}</span>
             </div>

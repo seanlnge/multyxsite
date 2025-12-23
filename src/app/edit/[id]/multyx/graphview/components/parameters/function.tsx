@@ -29,7 +29,7 @@ export function FunctionTemplateComponent({ label, variant }: { label?: string; 
     );
 }
 
-export function FunctionValueComponent({ value, inUse }: { value: Value<"function">; inUse?: boolean }) {
+export function FunctionValueComponent({ value, inUse, highlighted }: { value: Value<"function">; inUse?: boolean; highlighted?: boolean }) {
     void inUse;
     const { state } = useEditor();
 
@@ -53,7 +53,7 @@ export function FunctionValueComponent({ value, inUse }: { value: Value<"functio
     }, [state.nodes, value.isLiteral, (value as any).value]);
 
     return (
-        <WrapPolygon highlighted={false}>
+        <WrapPolygon highlighted={highlighted}>
             <div className={`${baseShape} ${ValueParameterInfo.function.bgColor}`} style={clip}>
                 <span className="font-semibold">{text}</span>
             </div>

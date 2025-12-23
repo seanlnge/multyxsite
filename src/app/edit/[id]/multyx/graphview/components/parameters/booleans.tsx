@@ -13,7 +13,7 @@ export function BooleanTemplateComponent({ label }: { label?: string }) {
     </div>;
 }
 
-function BooleanInput({ value }: { value: Value<"boolean"> }) {
+function BooleanInput({ value, highlighted }: { value: Value<"boolean">, highlighted?: boolean }) {
     if(value.isLiteral == false) return null;
 
     const [currentValue, setCurrentValue] = useState(value.value);
@@ -27,7 +27,7 @@ function BooleanInput({ value }: { value: Value<"boolean"> }) {
     return <div className="flex flex-row items-center justify-center">
         <button
             type="button"
-            className={`px-2 py-px min-w-12 rounded-full border-2 border-black/20 text-center font-medium ${ValueParameterInfo.boolean.bgColor}`}
+            className={`px-2 py-px min-w-12 rounded-full border-2 ${highlighted ? "border-white" : "border-black/20"} text-center font-medium ${ValueParameterInfo.boolean.bgColor}`}
             onClick={toggle}
         >
             {currentValue ? "true" : "false"}
@@ -35,17 +35,17 @@ function BooleanInput({ value }: { value: Value<"boolean"> }) {
     </div>
 }
 
-export function BooleanValueComponent({ value, inUse, ownerNodeId, hostWorkflowNodeId }: { value: Value<"boolean">, inUse?: boolean, ownerNodeId?: string, hostWorkflowNodeId?: string }) {
+export function BooleanValueComponent({ value, inUse, ownerNodeId, hostWorkflowNodeId, highlighted }: { value: Value<"boolean">, inUse?: boolean, ownerNodeId?: string, hostWorkflowNodeId?: string, highlighted?: boolean }) {
     const { state } = useEditor();
     
     if(value.isLiteral == true) {
-        return <BooleanInput key={value.value ? "true" : "false"} value={value} />;
+        return <BooleanInput key={value.value ? "true" : "false"} value={value} highlighted={highlighted} />;
     }
 
     const operation = OperationVariants.boolean.find(o => o.operation == value.operation);
     if(!operation) return null;
 
-    return <div className={`${baseShape} ${ValueParameterInfo.boolean.bgColor}`}>
+    return <div className={`${baseShape} ${ValueParameterInfo.boolean.bgColor} ${highlighted ? "border-white" : "border-black/20"}`}>
         <div className="flex items-center gap-2">
             {operation.visibleString.map((label, index) => {
                 if(typeof label === "string") return <span key={index}>{label}</span>;

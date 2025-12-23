@@ -355,18 +355,18 @@ export function ParameterComponent(props: {
     const renderedValue = (
         <>
             {value?.nodeType === "variable" ?
-                <VariableComponent variable={value as Variable} ownerNodeId={workflowHeadId} expectedType={type ? (type as ParameterType) : getVariableType(state, value as Variable, workflowHeadId!)} />
+                <VariableComponent variable={value as Variable} ownerNodeId={workflowHeadId} expectedType={type ? (type as ParameterType) : getVariableType(state, value as Variable, workflowHeadId!)} highlighted={isHovered || isTooltipOpen} />
                 : value.nodeType === "list" ?
-                    <ListValueComponent value={value as ListValue} inUse={inUse} ownerNodeId={workflowHeadId} hostWorkflowNodeId={hostWorkflowNodeId} />
-                : value.type == "string" ? <StringValueComponent value={value as Value<"string">} inUse={inUse} ownerNodeId={workflowHeadId} hostWorkflowNodeId={hostWorkflowNodeId} />
-                : value.type == "number" ? <NumberValueComponent value={value as Value<"number">} inUse={inUse} ownerNodeId={workflowHeadId} hostWorkflowNodeId={hostWorkflowNodeId} />
-                : value.type == "boolean" ? <BooleanValueComponent value={value as Value<"boolean">} inUse={inUse} ownerNodeId={workflowHeadId} hostWorkflowNodeId={hostWorkflowNodeId} />
-                : value.type == "player" ? <PlayerValueComponent value={value as Value<"player">} inUse={inUse} />
-                : value.type == "agent" ? <AgentValueComponent value={value as Value<"agent">} inUse={inUse} />
-                : value.type == "team" ? <TeamValueComponent value={value as Value<"team">} inUse={inUse} />
-                : value.type == "template" ? <TemplateValueComponent value={value as Value<"template">} inUse={inUse} />
-                : value.type == "function" ? <FunctionValueComponent value={value as Value<"function">} inUse={inUse} />
-                : value.type == "any" ? <AnyValueComponent value={value as Value<"any">} inUse={inUse} />
+                    <ListValueComponent value={value as ListValue} inUse={inUse} ownerNodeId={workflowHeadId} hostWorkflowNodeId={hostWorkflowNodeId} highlighted={isHovered || isTooltipOpen} />
+                : value.type == "string" ? <StringValueComponent value={value as Value<"string">} inUse={inUse} ownerNodeId={workflowHeadId} hostWorkflowNodeId={hostWorkflowNodeId} highlighted={isHovered || isTooltipOpen} />
+                : value.type == "number" ? <NumberValueComponent value={value as Value<"number">} inUse={inUse} ownerNodeId={workflowHeadId} hostWorkflowNodeId={hostWorkflowNodeId} highlighted={isHovered || isTooltipOpen} />
+                : value.type == "boolean" ? <BooleanValueComponent value={value as Value<"boolean">} inUse={inUse} ownerNodeId={workflowHeadId} hostWorkflowNodeId={hostWorkflowNodeId} highlighted={isHovered || isTooltipOpen} />
+                : value.type == "player" ? <PlayerValueComponent value={value as Value<"player">} inUse={inUse} highlighted={isHovered || isTooltipOpen} />
+                : value.type == "agent" ? <AgentValueComponent value={value as Value<"agent">} inUse={inUse} highlighted={isHovered || isTooltipOpen} />
+                : value.type == "team" ? <TeamValueComponent value={value as Value<"team">} inUse={inUse} highlighted={isHovered || isTooltipOpen} />
+                : value.type == "template" ? <TemplateValueComponent value={value as Value<"template">} inUse={inUse} highlighted={isHovered || isTooltipOpen} />
+                : value.type == "function" ? <FunctionValueComponent value={value as Value<"function">} inUse={inUse} highlighted={isHovered || isTooltipOpen} />
+                : value.type == "any" ? <AnyValueComponent value={value as Value<"any">} inUse={inUse} highlighted={isHovered || isTooltipOpen} />
                 : null
             }
         </>
@@ -396,12 +396,6 @@ export function ParameterComponent(props: {
                             <div className="relative z-0 inline-flex">
                                 {renderedValue}
                             </div>
-                            {(isHovered || isTooltipOpen) ? (
-                                <div
-                                    className={`pointer-events-none absolute inset-0 z-10 border-2 border-white ${overlayClass}`}
-                                    style={highlightShape === "hex" ? hexClip : undefined}
-                                />
-                            ) : null}
                         </div>
     );
 

@@ -12,8 +12,8 @@ export function StringTemplateComponent({ label }: { label?: string }) {
     </div>;
 }
 
-function StringInput({ value }: { value: Extract<Value<"string">, { isLiteral: true }> }) {
-    return <div className={`p-px rounded-full ${ValueParameterInfo.string.bgColorDark} border-2 border-black/20 flex items-center`}>
+function StringInput({ value, highlighted }: { value: Extract<Value<"string">, { isLiteral: true }>, highlighted?: boolean }) {
+    return <div className={`p-px rounded-full ${ValueParameterInfo.string.bgColorDark} border-2 ${highlighted ? "border-white" : "border-black/20"} flex items-center`}>
         <input
             key={value.value}
             type="text"
@@ -24,17 +24,17 @@ function StringInput({ value }: { value: Extract<Value<"string">, { isLiteral: t
     </div>
 }
 
-export function StringValueComponent({ value, inUse, ownerNodeId, hostWorkflowNodeId }: { value: Value<"string">, inUse?: boolean, ownerNodeId?: string, hostWorkflowNodeId?: string }) {
+export function StringValueComponent({ value, inUse, ownerNodeId, hostWorkflowNodeId, highlighted }: { value: Value<"string">, inUse?: boolean, ownerNodeId?: string, hostWorkflowNodeId?: string, highlighted?: boolean }) {
     const { state } = useEditor();
     
     if(value?.isLiteral == true) {
-        return <StringInput value={value} />;
+        return <StringInput value={value} highlighted={highlighted} />;
     }
 
     const operation = OperationVariants.string.find(o => o.operation == value.operation);
     if(!operation) return null;
 
-    return <div className={`${baseShape} ${ValueParameterInfo.string.bgColor}`}>
+    return <div className={`${baseShape} ${ValueParameterInfo.string.bgColor} ${highlighted ? "border-white" : "border-black/20"}`}>
         <div className="flex items-center gap-2">
             {operation.visibleString.map((label, index) => {
                 if(typeof label === "string") return <span key={index}>{label}</span>;

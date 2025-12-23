@@ -23,7 +23,7 @@ export function PlayerTemplateComponent({ label }: { label?: string }) {
     );
 }
 
-export function PlayerValueComponent({ value, inUse }: { value: Value<"player">; inUse?: boolean }) {
+export function PlayerValueComponent({ value, inUse, highlighted }: { value: Value<"player">; inUse?: boolean; highlighted?: boolean }) {
     void inUse;
     const { state } = useEditor();
 
@@ -39,7 +39,7 @@ export function PlayerValueComponent({ value, inUse }: { value: Value<"player">;
     }, [state.nodes, value.isLiteral, value.isLiteral ? value.value : undefined]);
 
     return (
-        <WrapPolygon highlighted={false}>
+        <WrapPolygon highlighted={highlighted}>
             <div
                 className={baseShape}
                 style={clip}

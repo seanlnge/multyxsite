@@ -12,10 +12,10 @@ export function NumberTemplateComponent({ label }: { label?: string }) {
     </div>;
 }
 
-function NumberInput({ value }: { value: Value<"number"> }) {
+function NumberInput({ value, highlighted }: { value: Value<"number">, highlighted?: boolean }) {
     if(value.isLiteral == false) return null;
 
-    return <div className={`p-px rounded-full ${ValueParameterInfo.number.bgColorDark} border-2 border-black/20 flex items-center`}>
+    return <div className={`p-px rounded-full ${ValueParameterInfo.number.bgColorDark} border-2 ${highlighted ? "border-white" : "border-black/20"} flex items-center`}>
         <input
             key={value.value}
             type="text"
@@ -26,17 +26,17 @@ function NumberInput({ value }: { value: Value<"number"> }) {
     </div>
 }
 
-export function NumberValueComponent({ value, inUse, ownerNodeId, hostWorkflowNodeId }: { value: Value<"number">, inUse?: boolean, ownerNodeId?: string, hostWorkflowNodeId?: string }) {
+export function NumberValueComponent({ value, inUse, ownerNodeId, hostWorkflowNodeId, highlighted }: { value: Value<"number">, inUse?: boolean, ownerNodeId?: string, hostWorkflowNodeId?: string, highlighted?: boolean }) {
     const { state } = useEditor();
     
     if(value.isLiteral == true) {
-        return <NumberInput value={value} />;
+        return <NumberInput value={value} highlighted={highlighted} />;
     }
 
     const operation = OperationVariants.number.find(o => o.operation == value.operation);
     if(!operation) return null;
 
-    return <div className={`${baseShape} ${ValueParameterInfo.number.bgColor}`}>
+    return <div className={`${baseShape} ${ValueParameterInfo.number.bgColor} ${highlighted ? "border-white" : "border-black/20"}`}>
         <div className="flex items-center gap-2">
             {operation.visibleString.map((label, index) => {
                 if(typeof label === "string") return <span key={index}>{label}</span>;

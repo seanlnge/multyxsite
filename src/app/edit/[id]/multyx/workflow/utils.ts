@@ -338,16 +338,16 @@ export function getVariableMetadata(
 
         if (!fieldType) {
             // To resolve custom fields, we need the schema from a basis node of this type.
-            // If the current meta is a basis node, we use it directly.
-            // Otherwise, we find the first basis node of that type.
-            let basisNode: WorkspaceNode<"player" | "team" | "template"> | undefined = state.nodes[meta.containerId] as any;
-            if (!basisNode || basisNode.nodeType !== basisType) {
-                basisNode = Object.values(state.nodes).find((n): n is WorkspaceNode<"player" | "team" | "template"> => n?.nodeType === basisType);
-            }
+        // If the current meta is a basis node, we use it directly.
+        // Otherwise, we find the first basis node of that type.
+        let basisNode: WorkspaceNode<"player" | "team" | "template"> | undefined = state.nodes[meta.containerId] as any;
+        if (!basisNode || basisNode.nodeType !== basisType) {
+            basisNode = Object.values(state.nodes).find((n): n is WorkspaceNode<"player" | "team" | "template"> => n?.nodeType === basisType);
+        }
 
             if (basisNode && (basisNode.nodeType === "player" || basisNode.nodeType === "team")) {
-                const basisData = basisNode.node as any;
-                const fieldInfo = basisData.schema?.[fieldName];
+        const basisData = basisNode.node as any;
+        const fieldInfo = basisData.schema?.[fieldName];
                 if (fieldInfo) fieldType = fieldInfo.type;
             }
         }
@@ -359,13 +359,13 @@ export function getVariableMetadata(
             ? meta.containerName! // Keep the basis node name as root
             : (meta.containerName ? `${meta.containerName}.${meta.info.name}` : meta.info.name);
 
-        meta = {
+            meta = {
             info: { name: fieldName, type: fieldType },
-            containerId: meta.containerId,
-            containerName: nextContainerName,
+                containerId: meta.containerId,
+                containerName: nextContainerName,
             containerType: (basisType === "agent" ? "player" : basisType) as any,
-            isBasis: false,
-        };
+                isBasis: false,
+            };
     }
 
     return meta;

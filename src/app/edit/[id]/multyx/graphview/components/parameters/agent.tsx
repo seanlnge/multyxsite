@@ -23,7 +23,7 @@ export function AgentTemplateComponent({ label }: { label?: string }) {
     );
 }
 
-export function AgentValueComponent({ value, inUse }: { value: Value<"agent">; inUse?: boolean }) {
+export function AgentValueComponent({ value, inUse, highlighted }: { value: Value<"agent">; inUse?: boolean; highlighted?: boolean }) {
     void inUse;
     const { state } = useEditor();
 
@@ -39,7 +39,7 @@ export function AgentValueComponent({ value, inUse }: { value: Value<"agent">; i
     }, [state.nodes, value.isLiteral, value.isLiteral ? value.value : undefined]);
 
     return (
-        <WrapPolygon highlighted={false}>
+        <WrapPolygon highlighted={highlighted}>
             <div
                 className={baseShape}
                 style={clip}
