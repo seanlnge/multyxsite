@@ -254,6 +254,7 @@ export type WorkflowNode = {
         name: string;
         type: ParameterType;
         isInput?: boolean;
+        mustBeVariable?: boolean;
     }>;
 };
 
@@ -302,6 +303,7 @@ export const WorkflowNodeSchema: ZodType<WorkflowNode> = z.lazy((): ZodType<Work
             name: z.string(),
             type: z.union([ValueTypeSchema, ListValueTypeSchema]),
             isInput: z.boolean().optional(),
+            mustBeVariable: z.boolean().optional(),
         })).optional(),
     })) as unknown as ZodType<WorkflowNode>;
 });

@@ -25,6 +25,7 @@ import type { ParameterType } from "@edit/reducer/types";
 type RequiredParameter = {
     name: string;
     type: ParameterType;
+    mustBeVariable?: boolean;
 };
 
 function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
@@ -68,6 +69,7 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
             .map(info => ({
                 name: info.name,
                 type: info.type,
+                mustBeVariable: info.mustBeVariable,
             }));
     }, [node.parameters, node.id, state.nodes, state.nodes[workflowId]]);
 
@@ -168,6 +170,7 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
                                 inUse={true}
                                 ownerNodeId={workflowId}
                                 hostWorkflowNodeId={node.id}
+                                mustBeVariable={param.mustBeVariable}
                             />
                         </div>
                     </div>

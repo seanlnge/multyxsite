@@ -321,6 +321,15 @@ export function BasisFieldMenu({
         }
     };
 
+    const setFunctionFieldMustBeVariable = (id: string, mustBeVariable: boolean) => {
+        if (!describeNode) return;
+        const schema = { ...(describeNode.schema ?? {}) };
+        if (schema[id]) {
+            schema[id] = { ...schema[id]!, mustBeVariable };
+            editor.updateNode(describeNode.id, { schema });
+        }
+    };
+
     return (
         <div className="flex flex-col min-w-[220px] w-fit">
             {canRename && (
@@ -401,6 +410,23 @@ export function BasisFieldMenu({
                                         </div>
 
                                         <div className="flex-1" />
+
+                                        {info.isInput !== false && (
+                                            <button
+                                                className={`px-1 py-0.5 rounded-xs border text-[9px] font-bold uppercase transition-colors cursor-pointer ${
+                                                    info.mustBeVariable
+                                                        ? "bg-slate-500 border-slate-300 text-white"
+                                                        : "bg-slate-500/20 border-slate-300/20 text-slate-500/50"
+                                                }`}
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    setFunctionFieldMustBeVariable(id, !info.mustBeVariable);
+                                                }}
+                                                title="Must be a variable"
+                                            >
+                                                var
+                                            </button>
+                                        )}
 
                                         <select
                                             className="bg-slate-800 text-[10px] rounded px-1 py-0.5 border-none outline-hidden text-slate-300"

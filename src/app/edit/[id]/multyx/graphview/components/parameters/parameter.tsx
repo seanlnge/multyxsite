@@ -119,9 +119,11 @@ export function ParameterComponent(props: {
 
         // Workspace nodes (basis nodes) are always in scope, UNLESS they are workflow nodes.
         // Workflow nodes (like Function Implementations / Describe nodes) must follow hierarchy rules.
+        // HOWEVER, Describe nodes define functions, which are global definitions and thus always in scope.
         const workspaceOwner = state.nodes[v.ownerNodeId];
-        if (workspaceOwner && workspaceOwner.nodeType !== "workflow") {
-            return true;
+        if (workspaceOwner) {
+            if (workspaceOwner.nodeType !== "workflow") return true;
+            if (workspaceOwner.type === "describe") return true;
         }
 
         // If we don't have enough context (or the owner isn't in this workflow), don't restrict.
