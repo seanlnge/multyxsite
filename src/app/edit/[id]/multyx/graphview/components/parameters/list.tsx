@@ -185,7 +185,7 @@ export function ListValueComponent({
             <ListLiteralComponent 
                 value={value} 
                 inUse={inUse}
-                ownerNodeId={workflowHeadId}
+                ownerNodeId={ownerNodeId}
                 hostWorkflowNodeId={hostWorkflowNodeId}
                 highlighted={highlighted}
             />

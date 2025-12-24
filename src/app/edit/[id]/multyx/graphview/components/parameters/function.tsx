@@ -18,7 +18,7 @@ export function WrapPolygon({ children, highlighted }: { children: React.ReactNo
     );
 }
 
-export function FunctionTemplateComponent({ label, variant }: { label?: string; variant?: "any" | "specific" }) {
+export function FunctionTemplateComponent({ label, variant }: { label?: React.ReactNode; variant?: "any" | "specific" }) {
     const text = label ?? (variant === "specific" ? "Function (specific)" : "Function");
     return (
         <WrapPolygon>

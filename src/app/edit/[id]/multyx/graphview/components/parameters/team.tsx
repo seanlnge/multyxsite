@@ -13,7 +13,7 @@ export function WrapPolygon({ children, highlighted }: { children: React.ReactNo
     </div>
 }
 
-export function TeamTemplateComponent({ label, variant }: { label?: string; variant?: "any" | "specific" }) {
+export function TeamTemplateComponent({ label, variant }: { label?: React.ReactNode; variant?: "any" | "specific" }) {
     const text = label ?? (variant === "specific" ? "Team (specific)" : "Team");
     return (
         <WrapPolygon>

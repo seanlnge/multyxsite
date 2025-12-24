@@ -50,8 +50,11 @@ export function updateNode<T extends WorkspaceNodeType>(
                 into[key] ??= {};
                 recurseUpdate(into[key] as RecursiveRecord, from[key] as RecursiveRecord);
             } else if (Object.prototype.hasOwnProperty.call(from, key)) {
-                // Update the property even if it's undefined (for deletions)
-                into[key] = from[key];
+                if (from[key] === undefined) {
+                    delete into[key];
+                } else {
+                    into[key] = from[key];
+                }
             }
         }
     }

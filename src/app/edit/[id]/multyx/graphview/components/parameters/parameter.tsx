@@ -114,14 +114,24 @@ export function ParameterComponent(props: {
     };
 
     const isVariableInScope = (v: Variable): boolean => {
-        // Global variables (spawned in workflow heads or basis nodes) are always in scope.
-        if (v.ownerNodeId in state.nodes) return true;
+        // Generic type-based fields (e.g. "player.id", "team.name") are always in scope.
+        if (["player", "team", "template", "agent", "function"].includes(v.ownerNodeId)) return true;
+
+        // Workspace nodes (basis nodes) are always in scope, UNLESS they are workflow nodes.
+        // Workflow nodes (like Function Implementations / Describe nodes) must follow hierarchy rules.
+        const workspaceOwner = state.nodes[v.ownerNodeId];
+        if (workspaceOwner && workspaceOwner.nodeType !== "workflow") {
+            return true;
+        }
 
         // If we don't have enough context (or the owner isn't in this workflow), don't restrict.
         if (!workflowHead || !hostWorkflowNodeId) return true;
 
         const ownerLoc = findWorkflowNode(workflowHead, v.ownerNodeId);
-        if (!ownerLoc) return false; // local variable from another workflow
+        if (!ownerLoc) return false; // local variable from another workflow head
+
+        // If the owner IS the current workflow head, it's in scope for everything in this workflow.
+        if (ownerLoc.node.id === workflowHead.id) return true;
 
         // Not usable on the owner node itself (only in its body or after it in parent's body).
         if (ownerLoc.node.id === hostWorkflowNodeId) return false;

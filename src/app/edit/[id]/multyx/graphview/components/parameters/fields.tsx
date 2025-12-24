@@ -1,8 +1,10 @@
-import { WorkflowNode, type Variable, type ParameterType } from "@edit/reducer/types";
+import { WorkflowNode, type Variable, type ParameterType, WorkspaceNode } from "@edit/reducer/types";
 import { useEditor } from "@edit/reducer/provider";
 import { useMemo, useState } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight, Plus, Trash2, CheckCircle2, Circle, GripVertical } from "lucide-react";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
+import { Button } from "~/app/components/ui/button";
+import { randomUUID } from "@edit/utils";
 
 import { StringTemplateComponent } from "./strings";
 import { NumberTemplateComponent } from "./numbers";
@@ -42,7 +44,7 @@ export const TEMPLATE_FIELDS = [
     { name: "angle", type: "number", description: "The rotation angle in degrees" },
 ] as const;
 
-export function ListTemplateComponent({ label, itemType }: { label?: string; itemType: ParameterType }) {
+export function ListTemplateComponent({ label, itemType }: { label?: React.ReactNode; itemType: ParameterType }) {
     const itemTypeText = typeof itemType === "string" ? itemType : "List";
     return (
         <div className="inline-flex items-center gap-2 bg-amber-400 rounded-sm px-2 py-1 border-2 border-black/20 font-mono text-lg text-white">
@@ -52,7 +54,7 @@ export function ListTemplateComponent({ label, itemType }: { label?: string; ite
     );
 }
 
-export function TypeBadge({ type, label }: { type: ParameterType; label?: string }) {
+export function TypeBadge({ type, label }: { type: ParameterType; label?: React.ReactNode }) {
     if (typeof type === "object" && type !== null && "nodeType" in type && type.nodeType === "list") {
         return <ListTemplateComponent label={label} itemType={type.itemType} />;
     }
@@ -136,8 +138,19 @@ export function DraggableFieldItem({
             description: f.description,
             basisNodeId: undefined as string | undefined,
         }));
+        if (type === "function") {
+            const node = state.nodes[basisNodeId];
+            if (node?.nodeType === "workflow" && node.schema) {
+                return Object.values(node.schema).map(entry => ({
+                    name: entry.name,
+                    type: entry.type as ParameterType,
+                    description: "No description",
+                    basisNodeId: node.id,
+                }));
+            }
+        }
         return [];
-    }, [isOpen, isExpandable, type, state.nodes]);
+    }, [isOpen, isExpandable, type, state.nodes, basisNodeId]);
 
     const dragValue: Variable = {
         nodeType: "variable",
@@ -170,8 +183,8 @@ export function DraggableFieldItem({
                 <div className="shrink-0 scale-75 origin-left">
                     <TypeBadge type={type} label={name} />
                 </div>
-                <div className="flex-1 min-w-0 ml-1">
-                    <span className="text-[10px] text-slate-500 truncate block">{description}</span>
+                <div className="flex-1 min-w-0 ml-4">
+                    <span className="text-[10px] text-slate-500 truncate block text-right">{description}</span>
                 </div>
                 {isExpandable && (
                     <button
@@ -234,8 +247,15 @@ export function BasisFieldMenu({
     onNameBlur?: () => void;
     canRename?: boolean;
 }) {
-    const { state } = useEditor();
+    const { state, editor } = useEditor();
+    const { setDragged } = useValueDrop();
     const node = basisNodeId ? state.nodes[basisNodeId] : undefined;
+
+    const describeNode = useMemo(() => {
+        if (type !== "function") return undefined;
+        if (node?.nodeType === "workflow" && node.type === "describe") return node;
+        return undefined;
+    }, [type, node]);
 
     const fields = useMemo(() => {
         if (!type) return [];
@@ -245,22 +265,67 @@ export function BasisFieldMenu({
                    : type === "agent" ? AGENT_FIELDS
                    : [];
         
-        const showSchema = (type === "player") || (isInstance && type === "team");
-        const schemaFields = (showSchema && (node?.nodeType === "player" || node?.nodeType === "team"))
-            ? Object.entries(node.node.schema ?? {}).map(([fname, entry]) => ({
-                name: fname,
+        const showSchema = (type === "player") || (isInstance && type === "team") || (type === "function");
+        const schemaFields = (showSchema && (node?.nodeType === "player" || node?.nodeType === "team" || (describeNode)))
+            ? Object.entries((describeNode ? describeNode.schema : (node as WorkspaceNode<"player" | "team">)?.node?.schema) ?? {}).map(([fname, entry]) => ({
+                name: entry.name ?? fname,
                 type: entry.type as ParameterType,
                 description: "No description",
             }))
             : [];
 
         return [...base, ...schemaFields];
-    }, [type, node, isInstance]);
+    }, [type, node, isInstance, describeNode]);
+
+    const addFunctionField = () => {
+        if (!describeNode) return;
+        const schema = { ...(describeNode.schema ?? {}) };
+        const id = randomUUID();
+        schema[id] = { name: `arg${Object.keys(schema).length + 1}`, type: "number", isInput: true };
+        editor.updateNode(describeNode.id, { schema });
+    };
+
+    const removeFunctionField = (id: string) => {
+        if (!describeNode) return;
+        const schema = { ...(describeNode.schema ?? {}) };
+        // Set to undefined so recurseUpdate deletes the key from the state record
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        schema[id] = undefined as any;
+        editor.updateNode(describeNode.id, { schema });
+    };
+
+    const renameFunctionField = (id: string, nextName: string) => {
+        if (!describeNode) return;
+        const schema = { ...(describeNode.schema ?? {}) };
+        if (schema[id]) {
+            schema[id] = { ...schema[id]!, name: nextName };
+            editor.updateNode(describeNode.id, { schema });
+        }
+    };
+
+    const setFunctionFieldType = (id: string, nextType: ParameterType) => {
+        if (!describeNode) return;
+        const schema = { ...(describeNode.schema ?? {}) };
+        if (schema[id]) {
+            schema[id] = { ...schema[id]!, type: nextType };
+            editor.updateNode(describeNode.id, { schema });
+        }
+    };
+
+    const setFunctionFieldIsInput = (id: string, isInput: boolean) => {
+        if (!describeNode) return;
+        const schema = { ...(describeNode.schema ?? {}) };
+        if (schema[id]) {
+            schema[id] = { ...schema[id]!, isInput };
+            editor.updateNode(describeNode.id, { schema });
+        }
+    };
 
     return (
         <div className="flex flex-col min-w-[220px] w-fit">
             {canRename && (
-                <div className="px-3 py-2 border-b border-slate-900/30 dark:border-m-white/15">
+                <div className="px-3 py-2 border-b flex flex-row items-center gap-2 border-slate-900/30 dark:border-m-white/15">
+                    <span className="text-xs font-semibold text-nowrap text-slate-200">Name</span>
                     <input
                         className="w-full bg-transparent outline-hidden text-sm font-mono px-2 py-1 rounded-md border border-slate-900/25 focus:border-slate-900/60 dark:border-m-white/15 dark:focus:border-m-white/35"
                         value={name}
@@ -271,16 +336,123 @@ export function BasisFieldMenu({
             )}
             {type && (
                 <ScrollArea className="flex flex-col p-1 max-h-[300px] w-full">
-                    <div className="px-2 py-1.5 text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                        {type} Fields
+                    <div className="px-2 py-1.5 flex items-center justify-between">
+                        <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                            {type} Fields
+                        </span>
+                        {type === "function" && (
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-6 w-6 text-slate-500 hover:text-slate-200"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    addFunctionField();
+                                }}
+                            >
+                                <Plus size={14} />
+                            </Button>
+                        )}
                     </div>
-                    {fields.length === 0 && type !== "function" && (
-                        <div className="p-4 text-xs text-slate-500 italic">No fields found for this {type}.</div>
-                    )}
-                    {type === "function" && (
-                        <div className="p-4 text-xs text-slate-500 italic">Functions do not have fields yet.</div>
-                    )}
-                    {fields.map((f) => (
+                    
+                    {type === "function" && describeNode && (
+                        <div className="flex flex-col p-1">
+                            {Object.entries(describeNode.schema ?? {}).map(([id, info]: [string, any]) => {
+                                const dragValue: Variable = {
+                                    nodeType: "variable",
+                                    ownerNodeId: ownerNodeIdOverride ?? basisNodeId ?? "",
+                                    variableId: variableIdPrefix ? `${variableIdPrefix}.${info.name}` : info.name,
+                                    isSpawn: false,
+                                };
+
+                                return (
+                                    <div key={id} className="flex items-center gap-1.5 p-1 group">
+                                        <div 
+                                            className="cursor-grab active:cursor-grabbing text-slate-500 hover:text-slate-300"
+                                            draggable
+                                            onDragStart={(e) => {
+                                                e.stopPropagation();
+                                                e.dataTransfer.effectAllowed = "copy";
+                                                e.dataTransfer.setData(MULTYX_VALUE_MIME, JSON.stringify(dragValue));
+                                                e.dataTransfer.setData("text/plain", JSON.stringify(dragValue));
+                                                setDragged({ expr: dragValue, mode: "copy" });
+                                                onDragStart?.();
+                                            }}
+                                            onDragEnd={() => setDragged(null)}
+                                            onPointerDown={(e) => e.stopPropagation()}
+                                        >
+                                            <GripVertical size={14} />
+                                        </div>
+
+                                        <div className="scale-75 origin-left shrink-0">
+                                            <TypeBadge 
+                                                type={info.type} 
+                                                label={(
+                                                    <input
+                                                        className="bg-transparent outline-hidden font-mono min-w-[60px] max-w-[120px] border-b border-white/20 focus:border-white/50 px-0.5 text-center"
+                                                        style={{ width: `${Math.max(info.name.length, 4)}ch` }}
+                                                        value={info.name}
+                                                        onChange={(e) => renameFunctionField(id, e.target.value)}
+                                                        onClick={(e) => e.stopPropagation()}
+                                                        onPointerDown={(e) => e.stopPropagation()}
+                                                    />
+                                                )} 
+                                            />
+                                        </div>
+
+                                        <div className="flex-1" />
+
+                                        <select
+                                            className="bg-slate-800 text-[10px] rounded px-1 py-0.5 border-none outline-hidden text-slate-300"
+                                            value={typeof info.type === "string" ? info.type : "list"}
+                                            onChange={(e) => {
+                                                const val = e.target.value;
+                                                if (val === "list") {
+                                                    setFunctionFieldType(id, { nodeType: "list", itemType: "number" });
+                                                } else {
+                                                    setFunctionFieldType(id, val as ParameterType);
+                                                }
+                                            }}
+                                            onClick={(e) => e.stopPropagation()}
+                                        >
+                                            {["number", "string", "boolean", "player", "team", "template", "agent", "list"].map(t => (
+                                                <option key={t} value={t}>{t}</option>
+                                            ))}
+                                        </select>
+
+                                        <button
+                                            className="flex items-center justify-center h-6 w-6 rounded hover:bg-slate-800 transition-colors shrink-0"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                setFunctionFieldIsInput(id, info.isInput === false);
+                                            }}
+                                            title={info.isInput !== false ? "Is Input" : "Is Output/Local"}
+                                        >
+                                            {info.isInput !== false ? (
+                                                <CheckCircle2 size={14} className="text-emerald-400" />
+                                            ) : (
+                                                <Circle size={14} className="text-slate-500" />
+                                            )}
+                                        </button>
+
+                                        <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            className="h-6 w-6 text-slate-600 hover:text-rose-400 opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                removeFunctionField(id);
+                                            }}
+                                        >
+                                            <Trash2 size={14} />
+                                        </Button>
+                                    </div>
+                                );
+                             })}
+                         </div>
+                     )}
+
+                    {type !== "function" && fields.map((f) => (
                         <DraggableFieldItem
                             key={f.name}
                             name={f.name}
@@ -292,6 +464,11 @@ export function BasisFieldMenu({
                             ownerNodeIdOverride={ownerNodeIdOverride}
                         />
                     ))}
+                    
+                    {fields.length === 0 && type !== "function" && (
+                        <div className="p-4 text-xs text-slate-500 italic">No fields found for this {type}.</div>
+                    )}
+                    
                     <ScrollBar orientation="vertical" />
                 </ScrollArea>
             )}

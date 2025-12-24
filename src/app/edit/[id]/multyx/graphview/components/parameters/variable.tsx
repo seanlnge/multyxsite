@@ -141,8 +141,19 @@ export function VariableComponent({
     const basisId = useMemo(() => {
         if (!basisType) return "";
         if (meta?.isBasis) return meta.containerId;
-        // Fallback to find the basis node of this type to get the schema
-        const first = Object.values(state.nodes).find((n) => n?.nodeType === basisType);
+        
+        // For function types, try to find the specific describe node if meta provides a containerId
+        if (basisType === "function" && meta?.containerId) {
+            const node = state.nodes[meta.containerId];
+            if (node?.nodeType === "workflow" && node.type === "describe") return node.id;
+        }
+
+        // Fallback to find the first basis node of this type only for non-function types
+        // (or if we really have no other choice, but function schemas are unique)
+        const first = Object.values(state.nodes).find((n) => {
+            if (basisType === "function") return n?.nodeType === "workflow" && n.type === "describe";
+            return n?.nodeType === basisType;
+        });
         return first?.id ?? basisType;
     }, [meta, basisType, state.nodes]);
 

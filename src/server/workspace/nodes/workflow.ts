@@ -133,15 +133,6 @@ export const WorkflowNodeInfo = {
         category: "functions",
         bgColor: "bg-violet-500",
     },
-    require: {
-        generics: [["any"]],
-        parameters: [{ generic: 0, isVariable: true, isSpawn: true }],
-        visibleString: ["Require", 0],
-        shortDescription: "Requires a function",
-        hasBody: false,
-        category: "functions",
-        bgColor: "bg-violet-500",
-    },
     implement: {
         generics: [["function"]],
         parameters: [{ generic: 0, isVariable: true }],
@@ -259,6 +250,11 @@ export type WorkflowNode = {
     }>;
     parameters: Parameter[];
     body: WorkflowNode[];
+    schema?: Record<string, {
+        name: string;
+        type: ParameterType;
+        isInput?: boolean;
+    }>;
 };
 
 /**
@@ -302,5 +298,10 @@ export const WorkflowNodeSchema: ZodType<WorkflowNode> = z.lazy((): ZodType<Work
             name: z.string(),
             type: z.union([ValueTypeSchema, ListValueTypeSchema]),
         })),
+        schema: z.record(z.string(), z.object({
+            name: z.string(),
+            type: z.union([ValueTypeSchema, ListValueTypeSchema]),
+            isInput: z.boolean().optional(),
+        })).optional(),
     })) as unknown as ZodType<WorkflowNode>;
 });

@@ -61,23 +61,14 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
 
         // Find the describe node instead of a basis function node
         const describeNode = findDescribeNode(state.nodes, node.id, ownerNodeId);
-        if (!describeNode) return [];
+        if (!describeNode || !describeNode.schema) return [];
 
-        const top = Array.isArray(describeNode.body) ? describeNode.body : [];
-        return top
-            .filter((n) => n?.type === "require")
-            .map((req): RequiredParameter | null => {
-                const param = req.parameters?.[0];
-                if (!param) return null;
-                const v = param as Partial<Variable>;
-                if (v.nodeType !== "variable") return null;
-                const meta = req.variables?.[v.variableId ?? ""];
-                return {
-                    name: meta?.name ?? "param",
-                    type: meta?.type ?? "any",
-                };
-            })
-            .filter((x): x is RequiredParameter => x !== null);
+        return Object.values(describeNode.schema)
+            .filter(info => info.isInput !== false)
+            .map(info => ({
+                name: info.name,
+                type: info.type,
+            }));
     }, [node.parameters, node.id, state.nodes, state.nodes[workflowId]]);
 
     // Index that the "with" parameters start at

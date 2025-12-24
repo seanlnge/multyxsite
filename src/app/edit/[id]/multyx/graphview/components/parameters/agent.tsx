@@ -13,7 +13,7 @@ export function WrapPolygon({ children, highlighted }: { children: React.ReactNo
     </div>
 }
 
-export function AgentTemplateComponent({ label }: { label?: string }) {
+export function AgentTemplateComponent({ label }: { label?: React.ReactNode }) {
     return (
         <WrapPolygon>
             <div className={baseShape} style={clip}>

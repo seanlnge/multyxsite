@@ -13,7 +13,7 @@ export function WrapPolygon({ children, highlighted }: { children: React.ReactNo
     </div>
 }
 
-export function PlayerTemplateComponent({ label }: { label?: string }) {
+export function PlayerTemplateComponent({ label }: { label?: React.ReactNode }) {
     return (
         <WrapPolygon>
             <div className={baseShape} style={clip}>
