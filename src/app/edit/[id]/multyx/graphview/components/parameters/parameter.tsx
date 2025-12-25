@@ -119,11 +119,13 @@ export function ParameterComponent(props: {
 
         // Workspace nodes (basis nodes) are always in scope, UNLESS they are workflow nodes.
         // Workflow nodes (like Function Implementations / Describe nodes) must follow hierarchy rules.
-        // HOWEVER, Describe nodes define functions, which are global definitions and thus always in scope.
         const workspaceOwner = state.nodes[v.ownerNodeId];
         if (workspaceOwner) {
             if (workspaceOwner.nodeType !== "workflow") return true;
-            if (workspaceOwner.type === "describe") return true;
+
+            // Describe nodes are global definitions; their spawned function variables are always in scope.
+            // Fields (inputs/locals) are handled by the standard hierarchy rules below.
+            if (workspaceOwner.nodeType === "workflow" && workspaceOwner.type === "describe" && v.isSpawn) return true;
         }
 
         // If we don't have enough context (or the owner isn't in this workflow), don't restrict.
@@ -141,6 +143,12 @@ export function ParameterComponent(props: {
         // Allowed inside owner's body subtree.
         for (const child of ownerLoc.node.body ?? []) {
             if (child && containsWorkflowNode(child, hostWorkflowNodeId)) return true;
+        }
+
+        // Function fields (inputs/locals) are only allowed in the body of their describe node.
+        // We already handled the spawned function variable (isSpawn: true) above.
+        if (workspaceOwner?.nodeType === "workflow" && workspaceOwner.type === "describe") {
+            return false;
         }
 
         // Allowed in any following siblings after owner in parent's body subtree.

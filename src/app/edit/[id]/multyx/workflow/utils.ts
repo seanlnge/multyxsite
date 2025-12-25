@@ -204,17 +204,7 @@ function getBaseVariableMetadata(
     const ownerNode = state.nodes[variable.ownerNodeId];
     if (ownerNode) {
         if (ownerNode.nodeType === "workflow") {
-            let info = ownerNode.variables?.[variable.variableId];
-
-            // If it's a describe node, and we haven't found the variable in the variables map, 
-            // check if it's the function name itself (spawned by parameter 0).
-            if (!info && ownerNode.type === "describe") {
-                const firstParam = ownerNode.parameters[0];
-                if (firstParam?.nodeType === "variable" && firstParam.variableId === variable.variableId) {
-                    info = { name: variable.variableId, type: "function" };
-                }
-            }
-
+            const info = ownerNode.variables?.[variable.variableId];
             if (info) {
                 if (ownerNode.type === "describe") {
                     return { 

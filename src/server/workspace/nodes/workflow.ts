@@ -215,6 +215,43 @@ export const WorkflowNodeInfo = {
         category: "variables",
         bgColor: "bg-rose-400",
     },
+
+    cameraFollow: {
+        generics: [["player"], ["template"]],
+        parameters: [{ generic: 0 }, { generic: 1, isVariable: true }],
+        visibleString: ["Move", 0, "camera with", 1],
+        shortDescription: "Makes the camera follow a player or template",
+        hasBody: false,
+        category: "camera",
+        bgColor: "bg-sky-500",
+    },
+    cameraLookAt: {
+        generics: [["player"], ["template"]],
+        parameters: [{ generic: 0 }, { generic: 1, isVariable: true }],
+        visibleString: ["Look at", 0, "with", 1],
+        shortDescription: "Makes the camera look at a player or template",
+        hasBody: false,
+        category: "camera",
+        bgColor: "bg-sky-500",
+    },
+    cameraZoom: {
+        generics: [["number"], ["player"]],
+        parameters: [{ generic: 0 }, { generic: 1, isVariable: true }],
+        visibleString: ["Zoom in by", 0, "for", 1],
+        shortDescription: "Zooms the camera for player",
+        hasBody: false,
+        category: "camera",
+        bgColor: "bg-sky-500",
+    },
+    cameraSetPosition: {
+        generics: [["number"], ["number"], ["player"]],
+        parameters: [{ generic: 0 }, { generic: 1 }, { generic: 2, isVariable: true }],
+        visibleString: ["Set camera position to (", 0, ", ", 1, ") for", 2],
+        shortDescription: "Sets the camera position for player",
+        hasBody: false,
+        category: "camera",
+        bgColor: "bg-sky-500",
+    },
 } as const satisfies Record<string, WorkflowNodeInfoEntry>;
 
 /**
