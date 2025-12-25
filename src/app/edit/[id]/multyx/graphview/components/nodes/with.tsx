@@ -9,7 +9,7 @@ import { ParameterComponent } from "../parameters/parameter";
 import { useEditor } from "@edit/reducer/provider";
 import { WorkflowNodeInfo } from "@edit/utils";
 import { useDragAndDrop, useHeadDrag } from "./draganddrop";
-import { createParameterDefault, getParameterTypes } from '@edit/workflow/utils';
+import { createParameterDefault, getParameterTypes, getVariableType } from '@edit/workflow/utils';
 import { findDescribeNode } from "@edit/workflow/ast";
 
 interface WorkflowNodeData {
@@ -62,24 +62,63 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
 
         // Find the describe node instead of a basis function node
         const describeNode = findDescribeNode(state.nodes, node.id, ownerNodeId);
-        if (!describeNode || !describeNode.schema) return [];
+        if (describeNode && describeNode.schema) {
+            return Object.values(describeNode.schema)
+                .filter(info => info.isInput !== false)
+                .map(info => ({
+                    name: info.name,
+                    type: info.type,
+                    mustBeVariable: info.mustBeVariable,
+                }));
+        }
 
-        return Object.values(describeNode.schema)
-            .filter(info => info.isInput !== false)
-            .map(info => ({
-                name: info.name,
-                type: info.type,
-                mustBeVariable: info.mustBeVariable,
-            }));
-    }, [node.parameters, node.id, state.nodes, state.nodes[workflowId]]);
+        // Special case for "create" node and "template" type
+        if (node.type === "create") {
+            const varType = getVariableType(state, candidate as Variable, workflowId);
+            if (varType === "template") {
+                return [
+                    { name: "x", type: "number", mustBeVariable: true },
+                    { name: "y", type: "number", mustBeVariable: true },
+                ];
+            }
+        }
+
+        return [];
+    }, [node.parameters, node.id, state.nodes, state.nodes[workflowId], node.type]);
 
     // Index that the "with" parameters start at
     const reqParamStartIndex = useMemo(() => nodeInfo.visibleString.reduce<number>((acc, curr) => typeof curr === "number" ? acc + 1 : acc, 0), [nodeInfo.visibleString]);
 
     // Create default values for required parameters (if not already set)
     for(const [index, param] of requiredParameters.entries()) {
-        if(node.parameters[reqParamStartIndex + index]) continue;
-        node.parameters[reqParamStartIndex + index] = createParameterDefault(param.type);
+        const paramIdx = reqParamStartIndex + index;
+        if(node.parameters[paramIdx]) continue;
+
+        if (node.type === "create" && param.mustBeVariable) {
+            const variant = "variant" in nodeInfo ? nodeInfo.variant : undefined;
+            const spawnVar = variant ? node.parameters[variant.parameterIndex] as Variable : undefined;
+            if (spawnVar && spawnVar.nodeType === "variable") {
+                const fieldVarId = `${spawnVar.variableId}.${param.name}`;
+                node.parameters[paramIdx] = {
+                    nodeType: "variable",
+                    ownerNodeId: node.id,
+                    variableId: fieldVarId,
+                    isSpawn: true,
+                } satisfies Variable;
+                
+                // Ensure metadata exists in variables record
+                if (!node.variables[fieldVarId]) {
+                    const spawnVarName = node.variables[spawnVar.variableId]?.name ?? "obj";
+                    node.variables[fieldVarId] = {
+                        name: `${spawnVarName}.${param.name}`,
+                        type: param.type as ParameterType,
+                    };
+                }
+                continue;
+            }
+        }
+
+        node.parameters[paramIdx] = createParameterDefault(param.type);
     }
 
     return (

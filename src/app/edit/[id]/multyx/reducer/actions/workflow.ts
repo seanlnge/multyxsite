@@ -347,8 +347,22 @@ export function updateVariable(
     const variable = loc.node.variables[variableId];
     if (!variable) return state;
 
-    if (update.name !== undefined) variable.name = update.name;
-    if (update.type !== undefined) variable.type = update.type as any;
+    if (update.name !== undefined) {
+        const oldName = variable.name;
+        variable.name = update.name;
+
+        // Also update any fields if this is a root variable
+        if (!variableId.includes(".")) {
+            for (const [vId, vInfo] of Object.entries(loc.node.variables)) {
+                if (vId.startsWith(`${variableId}.`)) {
+                    const fieldSuffix = vId.slice(variableId.length);
+                    // fieldSuffix is something like ".x" or ".y"
+                    vInfo.name = update.name + fieldSuffix;
+                }
+            }
+        }
+    }
+    if (update.type !== undefined) variable.type = update.type as ParameterType;
 
     return {
         ...state,

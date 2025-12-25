@@ -194,8 +194,8 @@ export const WorkflowNodeInfo = {
     },
     implement: {
         generics: [["function"]],
-        parameters: [{ generic: 0, isVariable: true }],
-        visibleString: ["Implement", 0],
+        parameters: [{ generic: 0 }, { generic: 0, isVariable: true, isSpawn: true }],
+        visibleString: ["Implement", 0, "as", 1],
         shortDescription: "Implements a function",
         hasBody: true,
         category: "functions",
@@ -207,10 +207,10 @@ export const WorkflowNodeInfo = {
     },
 
     create: {
-        generics: [["template"]],
-        parameters: [{ generic: 0 }],
-        visibleString: ["Create", 0],
-        shortDescription: "Creates an object",
+        generics: [["template"], ["template"]],
+        parameters: [{ generic: 0, isVariable: true, isSpawn: true }, { generic: 1 }],
+        visibleString: ["Create", 0, "from", 1],
+        shortDescription: "Creates an object from a template",
         hasBody: false,
         category: "templates",
         bgColor: "bg-violet-500",

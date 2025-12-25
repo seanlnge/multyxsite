@@ -422,15 +422,19 @@ export function getSpawnVariableAllowedTypes(
 ): ParameterType[] | null {
     if (!variable.isSpawn) return null;
 
+    // Handle nested field spawn variables (e.g. "obj.x")
+    const parts = variable.variableId.split(".");
+    const rootVariableId = parts[0]!;
+
     const ownerNode = findWorkflowNode(state.nodes[workflowHeadId] as WorkflowNode, variable.ownerNodeId);
     if (!ownerNode) return null;
 
-    // Find which parameter index this spawn variable corresponds to
+    // Find which parameter index this spawn variable (or its root) corresponds to
     for (let i = 0; i < ownerNode.node.parameters.length; i++) {
         const param = ownerNode.node.parameters[i];
         if (
             param?.nodeType === "variable" &&
-            param.variableId === variable.variableId &&
+            param.variableId === rootVariableId &&
             param.isSpawn
         ) {
             // Found the parameter index, get its allowed types

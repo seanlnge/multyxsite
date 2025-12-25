@@ -4,32 +4,66 @@ import { useMemo } from "react";
 import { ScrollArea } from "~/app/components/ui/scroll-area";
 import { useControl } from "@edit/controller/reducer";
 import { WorkflowNodeInfo, capitalize } from "@edit/utils";
-import { WorkflowNodeCategoryList, type WorkflowNodeType } from "@edit/reducer/types";
+import { WorkflowNodeCategoryList, type WorkflowNodeType, type WorkflowNode } from "@edit/reducer/types";
 import { WORKFLOW_TEMPLATE_DRAG_TYPE } from "@edit/constants/dragTypes";
+import { useEditor } from "@edit/reducer/provider";
+import { createParameterDefault, getParameterTypes } from "@edit/workflow/utils";
+import { ParameterComponent } from "@edit/graphview/components/parameters/parameter";
 
 function TemplateCard({ nodeType }: { nodeType: WorkflowNodeType }) {
+    const { state } = useEditor();
     const nodeInfo = WorkflowNodeInfo[nodeType];
 
-    const pillClass = `inline-flex items-center gap-2 rounded-lg ${nodeInfo.bgColor} border-2 border-black/20 text-white shadow-md px-4 py-2 font-semibold whitespace-nowrap`;
+    const dummyNode = useMemo(() => {
+        const node: WorkflowNode = {
+            id: "template",
+            type: nodeType,
+            parameters: [],
+            body: [],
+            variables: {},
+            nodeType: "workflow",
+        };
+        for (const index of nodeInfo.parameters.keys()) {
+            const types = getParameterTypes(state, node, index);
+            const firstType = types[0];
+            if (firstType) {
+                node.parameters[index] = createParameterDefault(firstType);
+            }
+        }
+        return node;
+    }, [nodeType, state, nodeInfo.parameters]);
+
+    const pillClass = `inline-flex min-w-[100px] items-center gap-2 ${nodeInfo.bgColor} min-h-18 border-2 border-black/20 text-white shadow-md px-4 py-2 font-semibold whitespace-nowrap rounded-lg`;
 
     const handleDragStart = (event: React.DragEvent) => {
-        const payload = {nodeType};
+        const payload = { nodeType };
         event.dataTransfer.setData(WORKFLOW_TEMPLATE_DRAG_TYPE, JSON.stringify(payload));
         event.dataTransfer.effectAllowed = "move";
         window.dispatchEvent(new CustomEvent("workflow-template-start"));
     };
 
     return (
-        <div className="rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-xs">
-            <div className="space-y-3">
-                <div
-                    className="relative inline-flex cursor-grab active:cursor-grabbing"
-                    draggable
-                    onDragStart={handleDragStart}
-                    onDragEnd={() => window.dispatchEvent(new CustomEvent("workflow-template-end"))}
-                >
-                    <div className={pillClass}>
-                        <span className="text-[11px] tracking-wide">{nodeInfo.visibleString.join(" ")}</span>
+        <div className="rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 shadow-xs overflow-hidden">
+            <div
+                className="relative inline-flex cursor-grab active:cursor-grabbing origin-left scale-70"
+                draggable
+                onDragStart={handleDragStart}
+                onDragEnd={() => window.dispatchEvent(new CustomEvent("workflow-template-end"))}
+            >
+                <div className={pillClass}>
+                    <div className="flex font-mono items-center gap-4 tracking-wide text-xl">
+                        {nodeInfo.visibleString.map((label, index) => typeof label === 'string'
+                            ? <span key={index}>{label}</span>
+                            : (
+                                <ParameterComponent
+                                    key={index}
+                                    value={dummyNode.parameters[label]!}
+                                    types={getParameterTypes(state, dummyNode, label)}
+                                    inUse={false}
+                                    mustBeVariable={"isVariable" in nodeInfo.parameters[label]!}
+                                />
+                            )
+                        )}
                     </div>
                 </div>
             </div>

@@ -158,7 +158,22 @@ const defaultWorkflowParams = (nodeType: WorkflowNodeType, ownerNodeId: string, 
                 name: variableName(`${typeName}${nextIndex}`),
                 type: resolvedType,
             };
+
             const isSpawn = "isSpawn" in t && t.isSpawn === true;
+
+            // If this is a template spawn, we also spawn its field variables (x, y)
+            if (isSpawn && resolvedType === "template") {
+                const parentName = variablesOut[variableId].name;
+                variablesOut[`${variableId}.x`] = {
+                    name: `${parentName}.x`,
+                    type: "number",
+                };
+                variablesOut[`${variableId}.y`] = {
+                    name: `${parentName}.y`,
+                    type: "number",
+                };
+            }
+
             return {
                 nodeType: "variable",
                 ownerNodeId,

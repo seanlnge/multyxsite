@@ -226,23 +226,37 @@ export function ParameterComponent(props: {
         // Recursively check if all variables in the expression are in scope.
         if (!isExpressionInScope(expr)) return false;
 
+        // Collect all potential types for the expression.
+        // For field spawn variables (like "obj.x"), we allow them where their parent ("obj") is allowed.
+        const exprTypes: ParameterType[] = [];
         const exprType = resolveTypeForExpr(expr);
-        if (!exprType) return false;
+        if (exprType) exprTypes.push(exprType);
+
+        if (expr.nodeType === "variable" && expr.isSpawn && expr.variableId.includes(".")) {
+            const parts = expr.variableId.split(".");
+            const parentVar: Variable = { ...expr, variableId: parts.slice(0, -1).join(".") };
+            const parentType = resolveTypeForExpr(parentVar);
+            if (parentType) exprTypes.push(parentType);
+        }
+
+        if (exprTypes.length === 0) return false;
         if (acceptsAny) return true;
         
-        // Check if exprType matches any of the expected types
+        // Check if ANY of the expression's possible types matches any of the expected types
         return expectedTypes.some(expectedType => {
-            if (typeof exprType === "string" && typeof expectedType === "string") {
-                return exprType === expectedType;
-            }
-            if (isListValueType(exprType) && isListValueType(expectedType)) {
-                // If target list expects "any" item type, it accepts any list.
-                if (typeof expectedType.itemType === "string" && expectedType.itemType === "any") return true;
+            return exprTypes.some(et => {
+                if (typeof et === "string" && typeof expectedType === "string") {
+                    return et === expectedType;
+                }
+                if (isListValueType(et) && isListValueType(expectedType)) {
+                    // If target list expects "any" item type, it accepts any list.
+                    if (typeof expectedType.itemType === "string" && expectedType.itemType === "any") return true;
 
-                // Deep comparison of list types (simplified - may need recursion for nested lists)
-                return JSON.stringify(exprType) === JSON.stringify(expectedType);
-            }
-            return false;
+                    // Deep comparison of list types (simplified - may need recursion for nested lists)
+                    return JSON.stringify(et) === JSON.stringify(expectedType);
+                }
+                return false;
+            });
         });
     };
 
