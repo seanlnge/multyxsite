@@ -1,4 +1,4 @@
-import { WorkflowNode, type Variable, type ParameterType, WorkspaceNode } from "@edit/reducer/types";
+import { WorkflowNode, type Variable, type ParameterType, WorkspaceNode, BasisFields, ValueParameterInfo } from "@edit/reducer/types";
 import { useEditor } from "@edit/reducer/provider";
 import { useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, Plus, Trash2, CheckCircle2, Circle, GripVertical } from "lucide-react";
@@ -20,34 +20,33 @@ import {
     useValueDrop,
 } from "./valuedrop";
 
-export const TEAM_FIELDS = [
-    { name: "id", type: "string", description: "The team's id" },
-    { name: "name", type: "string", description: "The team's name" },
-    { name: "players", type: { nodeType: "list", itemType: "player" }, description: "The team's players" },
-] as const;
+export const TEAM_FIELDS = Object.entries(BasisFields.team).map(([name, type]) => ({
+    name,
+    type: type as ParameterType,
+    description: `The team's ${name}`,
+}));
 
-export const PLAYER_FIELDS = [
-    { name: "id", type: "string", description: "The player's id" },
-    { name: "name", type: "string", description: "The player's name" },
-] as const;
+export const PLAYER_FIELDS = Object.entries(BasisFields.player).map(([name, type]) => ({
+    name,
+    type: type as ParameterType,
+    description: `The player's ${name}`,
+}));
 
 export const AGENT_FIELDS = [
     { name: "id", type: "string", description: "The agent's id" },
     { name: "name", type: "string", description: "The agent's name" },
 ] as const;
 
-export const TEMPLATE_FIELDS = [
-    { name: "x", type: "number", description: "The horizontal position in the world" },
-    { name: "y", type: "number", description: "The vertical position in the world" },
-    { name: "width", type: "number", description: "The width of the template" },
-    { name: "height", type: "number", description: "The height of the template" },
-    { name: "angle", type: "number", description: "The rotation angle in degrees" },
-] as const;
+export const TEMPLATE_FIELDS = Object.entries(BasisFields.template).map(([name, type]) => ({
+    name,
+    type: type as ParameterType,
+    description: `The template's ${name}`,
+}));
 
 export function ListTemplateComponent({ label, itemType }: { label?: React.ReactNode; itemType: ParameterType }) {
     const itemTypeText = typeof itemType === "string" ? itemType : "List";
     return (
-        <div className="inline-flex items-center gap-2 bg-amber-400 rounded-sm px-2 py-1 border-2 border-black/20 font-mono text-lg text-white">
+        <div className={`inline-flex items-center gap-2 ${ValueParameterInfo.list.bgColor} rounded-sm px-2 py-1 border-2 border-black/20 font-mono text-lg text-white`}>
             <span className="font-semibold">{label ?? "List"}</span>
             <TypeBadge type={itemType} label={itemTypeText} />
         </div>
@@ -80,6 +79,7 @@ export function DraggableFieldItem({
     onDragStart: onDragStartProp,
     variableIdPrefix,
     ownerNodeIdOverride,
+    indicator,
 }: {
     name: string;
     type: ParameterType;
@@ -88,6 +88,7 @@ export function DraggableFieldItem({
     onDragStart?: () => void;
     variableIdPrefix?: string;
     ownerNodeIdOverride?: string;
+    indicator?: React.ReactNode;
 }) {
     const { state } = useEditor();
     const { setDragged } = useValueDrop();
@@ -180,11 +181,15 @@ export function DraggableFieldItem({
                     e.stopPropagation();
                 }}
             >
+                <div className="shrink-0 text-slate-500 mr-1 group-hover:text-slate-300 transition-colors">
+                    <GripVertical size={12} />
+                </div>
                 <div className="shrink-0 scale-75 origin-left">
                     <TypeBadge type={type} label={name} />
                 </div>
-                <div className="flex-1 min-w-0 ml-4">
+                <div className="flex-1 min-w-0 ml-4 flex items-center justify-end gap-1.5">
                     <span className="text-[10px] text-slate-500 truncate block text-right">{description}</span>
+                    {indicator}
                 </div>
                 {isExpandable && (
                     <button
@@ -249,6 +254,7 @@ export function BasisFieldMenu({
 }) {
     const { state, editor } = useEditor();
     const { setDragged } = useValueDrop();
+    const [isEditing, setIsEditing] = useState(false);
     const node = basisNodeId ? state.nodes[basisNodeId] : undefined;
 
     const describeNode = useMemo(() => {
@@ -349,50 +355,59 @@ export function BasisFieldMenu({
                         <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
                             {type} Fields
                         </span>
-                        {type === "function" && (
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-6 w-6 text-slate-500 hover:text-slate-200"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    addFunctionField();
-                                }}
-                            >
-                                <Plus size={14} />
-                            </Button>
-                        )}
+                        <div className="flex items-center gap-1">
+                            {type === "function" && (
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-6 px-2 text-[10px] uppercase font-bold text-slate-500 hover:text-slate-200"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        setIsEditing(!isEditing);
+                                    }}
+                                >
+                                    {isEditing ? "View" : "Edit"}
+                                </Button>
+                            )}
+                            {type === "function" && isEditing && (
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-6 w-6 text-slate-500 hover:text-slate-200"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        addFunctionField();
+                                    }}
+                                >
+                                    <Plus size={14} />
+                                </Button>
+                            )}
+                        </div>
                     </div>
                     
                     {type === "function" && describeNode && (
                         <div className="flex flex-col p-1">
-                            {Object.entries(describeNode.schema ?? {}).map(([id, info]: [string, any]) => {
-                                const dragValue: Variable = {
-                                    nodeType: "variable",
-                                    ownerNodeId: ownerNodeIdOverride ?? basisNodeId ?? "",
-                                    variableId: variableIdPrefix ? `${variableIdPrefix}.${info.name}` : info.name,
-                                    isSpawn: false,
-                                };
-
-                                return (
+                            {!isEditing ? (
+                                Object.entries(describeNode.schema ?? {}).map(([id, info]: [string, any]) => (
+                                    <DraggableFieldItem
+                                        key={id}
+                                        name={info.name}
+                                        type={info.type}
+                                        description={info.isInput !== false ? "Input" : "Local"}
+                                        basisNodeId={describeNode.id}
+                                        onDragStart={onDragStart}
+                                        variableIdPrefix={variableIdPrefix}
+                                        ownerNodeIdOverride={ownerNodeIdOverride}
+                                        indicator={info.isInput !== false ? (
+                                            <CheckCircle2 size={10} className="text-emerald-500" />
+                                        ) : (
+                                            <Circle size={10} className="text-slate-500" />
+                                        )}
+                                    />
+                                ))
+                            ) : (
+                                Object.entries(describeNode.schema ?? {}).map(([id, info]: [string, any]) => (
                                     <div key={id} className="flex items-center gap-1.5 p-1 group">
-                                        <div 
-                                            className="cursor-grab active:cursor-grabbing text-slate-500 hover:text-slate-300"
-                                            draggable
-                                            onDragStart={(e) => {
-                                                e.stopPropagation();
-                                                e.dataTransfer.effectAllowed = "copy";
-                                                e.dataTransfer.setData(MULTYX_VALUE_MIME, JSON.stringify(dragValue));
-                                                e.dataTransfer.setData("text/plain", JSON.stringify(dragValue));
-                                                setDragged({ expr: dragValue, mode: "copy" });
-                                                onDragStart?.();
-                                            }}
-                                            onDragEnd={() => setDragged(null)}
-                                            onPointerDown={(e) => e.stopPropagation()}
-                                        >
-                                            <GripVertical size={14} />
-                                        </div>
-
                                         <div className="scale-75 origin-left shrink-0">
                                             <TypeBadge 
                                                 type={info.type} 
@@ -473,10 +488,10 @@ export function BasisFieldMenu({
                                             <Trash2 size={14} />
                                         </Button>
                                     </div>
-                                );
-                             })}
-                         </div>
-                     )}
+                                ))
+                            )}
+                        </div>
+                    )}
 
                     {type !== "function" && fields.map((f) => (
                         <DraggableFieldItem

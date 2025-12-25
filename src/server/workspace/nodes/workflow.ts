@@ -44,6 +44,65 @@ export const WorkflowNodeInfo = {
         category: "events",
         bgColor: "bg-purple-500",
     },
+
+    playerJoin: {
+        generics: [["player"]],
+        parameters: [{ generic: 0, isVariable: true, isSpawn: true }],
+        visibleString: ["When", 0, "joins"],
+        shortDescription: "Starts a workflow when a player joins",
+        hasBody: true,
+        category: "events",
+        bgColor: "bg-purple-500",
+    },
+    playerLeave: {
+        generics: [["player"]],
+        parameters: [{ generic: 0, isVariable: true, isSpawn: true }],
+        visibleString: ["When", 0, "leaves"],
+        shortDescription: "Starts a workflow when a player leaves",
+        hasBody: true,
+        category: "events",
+        bgColor: "bg-purple-500",
+    },
+
+    playerClicks: {
+        generics: [["player"]],
+        parameters: [{ generic: 0, isVariable: true, isSpawn: true }],
+        visibleString: ["When", 0, "clicks"],
+        shortDescription: "Starts a workflow when a player clicks",
+        hasBody: true,
+        category: "events",
+        bgColor: "bg-purple-500",
+    },
+    playerRightClicks: {
+        generics: [["player"]],
+        parameters: [{ generic: 0, isVariable: true, isSpawn: true }],
+        visibleString: ["When", 0, "right clicks"],
+        shortDescription: "Starts a workflow when a player clicks",
+        hasBody: true,
+        category: "events",
+        bgColor: "bg-purple-500",
+    },
+
+    playerMouseMove: {
+        generics: [["player"]],
+        parameters: [{ generic: 0, isVariable: true, isSpawn: true }],
+        visibleString: ["When", 0, "moves mouse"],
+        shortDescription: "Starts a workflow when a player moves mouse",
+        hasBody: true,
+        category: "events",
+        bgColor: "bg-purple-500",
+    },
+
+    playerKeyPress: {
+        generics: [["player"], ["string"]],
+        parameters: [{ generic: 0, isVariable: true, isSpawn: true }, { generic: 1 }],
+        visibleString: ["When", 0, "presses key", 1],
+        shortDescription: "Starts a workflow when a player presses a key",
+        hasBody: true,
+        category: "events",
+        bgColor: "bg-purple-500",
+    },
+
     loopFor: {
         generics: [["number"]],
         parameters: [{ generic: 0 }],

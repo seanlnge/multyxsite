@@ -12,7 +12,7 @@ export function WrapPolygon({ children, highlighted }: { children: React.ReactNo
     // Wrapper clip path angles are 1px deeper to maintain same angle (2px border / 2) = 1px diff
     const wrapperClip = { clipPath: "polygon(13px 0, calc(100% - 13px) 0, 100% 50%, calc(100% - 13px) 100%, 13px 100%, 0 50%)" };
     return (
-        <div className={`p-[2px] ${highlighted ? "bg-white" : "bg-[#4c1d95]"}`} style={wrapperClip}>
+        <div className={`p-[2px] ${highlighted ? "bg-white" : ValueParameterInfo.template.bgColorDark}`} style={wrapperClip}>
             {children}
         </div>
     );

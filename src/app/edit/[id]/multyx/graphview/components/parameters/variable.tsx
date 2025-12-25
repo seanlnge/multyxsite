@@ -114,7 +114,7 @@ export function VariableComponent({
         return label;
     }, [label, containerName, variable.variableId]);
 
-    const [draftName, setDraftName] = useState(label);
+    const [draftName, setDraftName] = useState(renderedLabel);
 
     const canPersist = !isPlaceholder && meta !== null;
     // Only allow type picking for spawn variables if types are available
@@ -136,7 +136,7 @@ export function VariableComponent({
         return null;
     }, [varType]);
 
-    const canOpenFieldPopover = !isPlaceholder && Boolean(variable.isSpawn);
+    const canOpenFieldPopover = !isPlaceholder && (Boolean(variable.isSpawn) || basisType !== null);
 
     const basisId = useMemo(() => {
         if (!basisType) return "";
@@ -159,8 +159,8 @@ export function VariableComponent({
 
     useEffect(() => {
         if (fieldMenuOpen || typeSelectionOpen) return;
-        setDraftName(label);
-    }, [label, fieldMenuOpen, typeSelectionOpen]);
+        setDraftName(renderedLabel);
+    }, [renderedLabel, fieldMenuOpen, typeSelectionOpen]);
 
     // Auto-fix spawn variable type if it's not allowed
     useEffect(() => {
@@ -365,7 +365,7 @@ export function VariableComponent({
                             name={draftName}
                             onNameChange={setDraftName}
                             onNameBlur={() => persistName(draftName)}
-                            canRename={canPersist}
+                            canRename={canPersist && (variable.isSpawn || meta?.isBasis)}
                         />
                     </PopoverContent>
                 )}

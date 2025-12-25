@@ -16,7 +16,7 @@ export type Value<T extends ValueType = ValueType> = (
     }
 ) & { nodeType: "value" };
 
-export const ValueParameterInfo: Record<ValueType, {
+export const ValueParameterInfo: Record<ValueType | "list", {
     description: string;
     bgColor: string;
     bgColorDark: string;
@@ -30,51 +30,57 @@ export const ValueParameterInfo: Record<ValueType, {
     },
     string: {
         description: "A string of text",
-        bgColor: "bg-sky-400",
-        bgColorDark: "bg-sky-500",
+        bgColor: "bg-orange-400",
+        bgColorDark: "bg-orange-500",
         shape: "round",
     },
     boolean: {
         description: "True or false",
-        bgColor: "bg-purple-500",
-        bgColorDark: "bg-purple-600",
+        bgColor: "bg-pink-500",
+        bgColorDark: "bg-pink-600",
         shape: "round",
     },
     any: {
         description: "Any primitive value (string, number, boolean)",
-        bgColor: "bg-zinc-300",
+        bgColor: "bg-zinc-400",
         bgColorDark: "bg-zinc-500",
         shape: "round",
     },
     team: {
         description: "A team",
-        bgColor: "bg-fuchsia-400",
-        bgColorDark: "bg-fuchsia-600",
-        shape: "hex",
-    },
-    template: {
-        description: "A template",
         bgColor: "bg-indigo-400",
         bgColorDark: "bg-indigo-600",
         shape: "hex",
     },
+    template: {
+        description: "A template",
+        bgColor: "bg-emerald-400",
+        bgColorDark: "bg-emerald-600",
+        shape: "hex",
+    },
     player: {
         description: "An individual player",
-        bgColor: "bg-rose-400",
-        bgColorDark: "bg-rose-600",
+        bgColor: "bg-violet-500",
+        bgColorDark: "bg-violet-600",
         shape: "hex",
     },
     agent: {
         description: "Either a player or team",
-        bgColor: "bg-violet-400",
-        bgColorDark: "bg-violet-600",
+        bgColor: "bg-fuchsia-500",
+        bgColorDark: "bg-fuchsia-600",
         shape: "hex",
     },
     function: {
         description: "A function",
-        bgColor: "bg-violet-500",
-        bgColorDark: "bg-violet-600",
+        bgColor: "bg-cyan-500",
+        bgColorDark: "bg-cyan-600",
         shape: "hex",
+    },
+    list: {
+        description: "A list of values",
+        bgColor: "bg-amber-400",
+        bgColorDark: "bg-amber-500",
+        shape: "square",
     },
 };
 

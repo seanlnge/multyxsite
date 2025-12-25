@@ -1,4 +1,4 @@
-import { type ListValue, type Parameter, type ParameterType, ListValueOperationVariants } from "../../../reducer/types";
+import { type ListValue, type Parameter, type ParameterType, ListValueOperationVariants, ValueParameterInfo } from "../../../reducer/types";
 import { ParameterComponent } from "./parameter";
 import { useEditor } from "@edit/reducer/provider";
 import { useValueOwnerNodeId } from "./valueowner";
@@ -92,7 +92,7 @@ function ListLiteralComponent({
     };
 
     return (
-        <div className={`inline-flex items-center gap-2 bg-amber-400 rounded-sm px-2 py-1 border-2 ${highlighted ? "border-white" : "border-black/20"}`}>
+        <div className={`inline-flex items-center gap-2 ${ValueParameterInfo.list.bgColor} rounded-sm px-2 py-1 border-2 ${highlighted ? "border-white" : "border-black/20"}`}>
             <span className="text-white font-mono text-lg">List of</span>
             <div className="flex items-center gap-1">
                 {values.map((val, index) => (
@@ -107,7 +107,7 @@ function ListLiteralComponent({
                 ))}
                 <button
                     onClick={addValue}
-                    className="flex items-center justify-center w-6 h-6 rounded-full bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm border-2 border-black/20"
+                    className={`flex items-center justify-center w-6 h-6 rounded-full ${ValueParameterInfo.list.bgColorDark} hover:opacity-80 text-white font-bold text-sm border-2 border-black/20`}
                     type="button"
                 >
                     <Plus className="w-4 h-4" />
@@ -136,7 +136,7 @@ function ListOperationComponent({
     if (!operation) return null;
 
     return (
-        <div className={`${baseShape} bg-amber-400 ${highlighted ? "border-white" : "border-black/20"}`}>
+        <div className={`${baseShape} ${ValueParameterInfo.list.bgColor} ${highlighted ? "border-white" : "border-black/20"}`}>
             <div className="flex items-center gap-2">
                 {operation.visibleString.map((label, index) => {
                     if (typeof label === "string") return <span key={index}>{label}</span>;

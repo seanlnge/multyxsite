@@ -27,7 +27,7 @@ function BooleanInput({ value, highlighted }: { value: Value<"boolean">, highlig
     return <div className="flex flex-row items-center justify-center">
         <button
             type="button"
-            className={`px-2 py-px min-w-12 rounded-full border-2 ${highlighted ? "border-white" : "border-black/20"} text-center font-medium ${ValueParameterInfo.boolean.bgColor}`}
+            className={`px-2 py-px min-w-12 rounded-full border-2 ${highlighted ? "border-white" : "border-black/20"} text-center font-medium ${ValueParameterInfo.boolean.bgColorDark} text-white`}
             onClick={toggle}
         >
             {currentValue ? "true" : "false"}

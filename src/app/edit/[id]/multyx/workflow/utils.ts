@@ -1,4 +1,4 @@
-import { Variable, type EditorState, type Value, type WorkflowNode, type ParameterType, type Parameter, type ListValueType, type ListValue, WorkspaceNode } from "@edit/reducer/types";
+import { Variable, type EditorState, type Value, type WorkflowNode, type ParameterType, type Parameter, type ListValueType, type ListValue, WorkspaceNode, BasisFields, isBasisNodeType } from "@edit/reducer/types";
 import { WorkflowNodeInfo } from "@edit/utils";
 import { type OperationVariant } from "@edit/reducer/types";
 import { findWorkflowNode } from "./ast";
@@ -223,13 +223,8 @@ function getBaseVariableMetadata(
             
             // Check preset fields first
             let presetType: ParameterType | undefined;
-            if (ownerNode.nodeType === "player") {
-                if (variable.variableId === "id" || variable.variableId === "name") presetType = "string";
-            } else if (ownerNode.nodeType === "team") {
-                if (variable.variableId === "id" || variable.variableId === "name") presetType = "string";
-                if (variable.variableId === "players") presetType = { nodeType: "list", itemType: "player" };
-            } else if (ownerNode.nodeType === "template") {
-                if (["x", "y", "width", "height", "angle"].includes(variable.variableId)) presetType = "number";
+            if (isBasisNodeType(ownerNode.nodeType)) {
+                presetType = (BasisFields[ownerNode.nodeType] as Record<string, ParameterType>)[variable.variableId];
             }
 
             const fieldInfo = variable.variableId ? (basisNode as WorkspaceNode<"player" | "team">["node"]).schema?.[variable.variableId] : null;
@@ -263,15 +258,10 @@ function getBaseVariableMetadata(
         // Fallback for cases where ownerNodeId is just the type name (for general fields)
         const type = variable.ownerNodeId as "player" | "team" | "template" | "agent" | "function";
         let presetType: ParameterType | undefined;
-        if (type === "player") {
-            if (variable.variableId === "id" || variable.variableId === "name") presetType = "string";
-        } else if (type === "team") {
-            if (variable.variableId === "id" || variable.variableId === "name") presetType = "string";
-            if (variable.variableId === "players") presetType = { nodeType: "list", itemType: "player" };
+        if (isBasisNodeType(type)) {
+            presetType = (BasisFields[type] as Record<string, ParameterType>)[variable.variableId];
         } else if (type === "agent") {
             if (variable.variableId === "id" || variable.variableId === "name") presetType = "string";
-        } else if (type === "template") {
-            if (["x", "y", "width", "height", "angle"].includes(variable.variableId)) presetType = "number";
         } else if (type === "function") {
             // Find the describe node to get the field type
             const describeNode = Object.values(state.nodes).find(
@@ -354,15 +344,10 @@ export function getVariableMetadata(
 
         // Resolve field type: check presets first, then custom schema
         let fieldType: ParameterType | undefined;
-        if (basisType === "player") {
-            if (fieldName === "id" || fieldName === "name") fieldType = "string";
-        } else if (basisType === "team") {
-            if (fieldName === "id" || fieldName === "name") fieldType = "string";
-            if (fieldName === "players") fieldType = { nodeType: "list", itemType: "player" };
+        if (isBasisNodeType(basisType)) {
+            fieldType = (BasisFields[basisType] as Record<string, ParameterType>)[fieldName];
         } else if (basisType === "agent") {
             if (fieldName === "id" || fieldName === "name") fieldType = "string";
-        } else if (basisType === "template") {
-            if (["x", "y", "width", "height", "angle"].includes(fieldName)) fieldType = "number";
         } else if (basisType === "function") {
             let describeNode = state.nodes[meta.containerId];
             if (!(describeNode?.nodeType === "workflow" && describeNode.type === "describe")) {

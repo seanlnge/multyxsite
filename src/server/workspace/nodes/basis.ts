@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { CodeSchema } from "../code";
-import { ValueSchema, ValueType } from "./value";
+import { ParameterType, ValueSchema, ValueType } from "./value";
 
 
 /**
@@ -46,6 +46,31 @@ export const BasisNodeSchemaUnion = z.discriminatedUnion("nodeType", [
 
 export const BasisNodeTypes = ["team", "template", "player"] as const;
 export type BasisNodeType = z.infer<typeof BasisNodeSchemaUnion>["nodeType"];
+
+export const BasisFields = {
+    "player": {
+        "id": "string",
+        "name": "string",
+        "cameraX": "number",
+        "cameraY": "number",
+        "cameraRotation": "number",
+        "cameraWidth": "number",
+        "cameraHeight": "number"
+    },
+    "team": {
+        "id": "string",
+        "name": "string",
+        "players": { nodeType: "list", itemType: "player" },
+    },
+    "template": {
+        "id": "string",
+        "x": "number",
+        "y": "number",
+        "width": "number",
+        "height": "number",
+        "angle": "number",
+    },
+} as const satisfies Record<BasisNodeType, Record<string, ParameterType>>;
 
 /**
  * Type guard function that checks if a string is a valid BasisNodeType.
