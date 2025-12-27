@@ -91,6 +91,7 @@ function SchemaRow({
         ownerNodeId: playerId,
         variableId: field,
         isSpawn: false,
+        isLiteral: false,
     };
 
     return (

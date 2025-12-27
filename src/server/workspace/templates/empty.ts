@@ -24,7 +24,23 @@ export const EmptyTemplate = {
         },
         "createdAt": "2025-11-07T17:30:55.419Z",
         "updatedAt": "2025-11-14T05:02:54.457Z"
-      }
+      },
+      
+      {
+        workspaceId: -696969,
+        nodeId: "f77b0f8c-62d5-4f3e-9d4a-6fce2a5c1b12",
+        node: {
+            id: "f77b0f8c-62d5-4f3e-9d4a-6fce2a5c1b12",
+            nodeType: "player",
+            node: {
+                id: "f77b0f8c-62d5-4f3e-9d4a-6fce2a5c1b12",
+                name: "Player",
+                schema: {},
+            }
+        },
+        createdAt: "2025-12-13T00:00:00.000Z",
+        updatedAt: "2025-12-13T00:00:00.000Z",
+    },
     ],
     "groups": [
       {

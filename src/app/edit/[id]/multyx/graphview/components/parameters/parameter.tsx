@@ -61,6 +61,8 @@ export function ParameterComponent(props: {
     hostWorkflowNodeId?: string;
 }) {
     const { value, inUse, ownerNodeId, types } = props;
+    if (!value) return null;
+
     const mustBeVariable = Boolean(props.mustBeVariable);
 
     const { state, editor } = useEditor();
@@ -94,6 +96,7 @@ export function ParameterComponent(props: {
         ownerNodeId: "",
         variableId: "",
         isSpawn: false,
+        isLiteral: false,
     });
 
     const makeLiteralPlaceholder = (t: ParameterType): Parameter => {

@@ -158,6 +158,7 @@ export function DraggableFieldItem({
         ownerNodeId: ownerNodeIdOverride ?? basisNodeId,
         variableId: variableIdPrefix ? `${variableIdPrefix}.${name}` : name,
         isSpawn: false,
+        isLiteral: false,
     };
 
     const currentFullVariableId = variableIdPrefix ? `${variableIdPrefix}.${name}` : name;

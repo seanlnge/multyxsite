@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { useReactFlow } from "@xyflow/react";
 
-import type { WorkflowNode, WorkflowNodeType } from "@edit/reducer/types";
+import type { WorkflowNode, WorkflowNodeType, Variable, Value } from "@edit/reducer/types";
 import { WORKFLOW_TEMPLATE_DRAG_TYPE } from "@edit/constants/dragTypes";
+import { MULTYX_VALUE_MIME } from "../parameters/valuedrop";
 import { BODY_INDENT_X } from "@edit/graphview/utils";
 import { findWorkflowNode, type WorkflowNodeLocation } from "@edit/workflow/ast";
 import { useEditor } from "@edit/reducer/provider";
@@ -39,7 +40,8 @@ export function useDragAndDrop(opts: {
     const dropHandledRef = useRef(false);
 
     const isWorkflowTemplateDrag = useCallback((event: DragEvent) => {
-        return Boolean(event.dataTransfer.types?.includes(WORKFLOW_TEMPLATE_DRAG_TYPE));
+        return Boolean(event.dataTransfer.types?.includes(WORKFLOW_TEMPLATE_DRAG_TYPE)) ||
+               Boolean(event.dataTransfer.types?.includes(MULTYX_VALUE_MIME));
     }, []);
 
     const getHeadEl = useCallback(() => {
@@ -307,14 +309,31 @@ export function useDragAndDrop(opts: {
         setDndActive(false);
         window.dispatchEvent(new CustomEvent("workflow-template-end"));
 
-        const raw = event.dataTransfer.getData(WORKFLOW_TEMPLATE_DRAG_TYPE);
-        if (!raw) return;
+        let nodeType: WorkflowNodeType | undefined;
+        let initialParameters: (Variable | Value)[] | undefined;
+
+        const workflowRaw = event.dataTransfer.getData(WORKFLOW_TEMPLATE_DRAG_TYPE);
+        if (workflowRaw) {
+            try {
+                const payload = JSON.parse(workflowRaw) as { nodeType?: WorkflowNodeType };
+                nodeType = payload?.nodeType;
+            } catch { /* ignore */ }
+        } else {
+            const valueRaw = event.dataTransfer.getData(MULTYX_VALUE_MIME);
+            if (valueRaw) {
+                try {
+                    const variable = JSON.parse(valueRaw) as Variable;
+                    if (variable && variable.nodeType === "variable") {
+                        nodeType = "set";
+                        initialParameters = [variable];
+                    }
+                } catch { /* ignore */ }
+            }
+        }
+
+        if (!nodeType || !(nodeType in WorkflowNodeInfo)) return;
 
         try {
-            const payload = JSON.parse(raw) as { nodeType?: WorkflowNodeType };
-            const nodeType = payload?.nodeType;
-            if (typeof nodeType !== "string" || !(nodeType in WorkflowNodeInfo)) return;
-
             const head = state.nodes[workflowId];
             if (!head || head.nodeType !== "workflow") return;
 
@@ -324,9 +343,11 @@ export function useDragAndDrop(opts: {
             const loc = findWorkflowNode(head, node.id);
             if (!loc) return;
 
+            const config = initialParameters ? { parameters: initialParameters } : undefined;
+
             if (hint.action === "intoBody") {
                 const firstChildId = loc.node.body?.[0]?.id;
-                editor.createWorkflowNode(nodeType, node.id, firstChildId);
+                editor.createWorkflowNode(nodeType, node.id, firstChildId, undefined, config);
                 return;
             }
 
@@ -336,7 +357,7 @@ export function useDragAndDrop(opts: {
                 const idx = anchorLoc?.parentIndex ?? null;
                 if (!parent || typeof idx !== "number") return;
                 const beforeChildId = parent.body?.[idx + 1]?.id;
-                editor.createWorkflowNode(nodeType, parent.id, beforeChildId);
+                editor.createWorkflowNode(nodeType, parent.id, beforeChildId, undefined, config);
                 return;
             }
 
@@ -345,14 +366,14 @@ export function useDragAndDrop(opts: {
             if (!parent) return; // workflow head: no-op for before/after
 
             if (hint.action === "before") {
-                editor.createWorkflowNode(nodeType, parent.id, node.id);
+                editor.createWorkflowNode(nodeType, parent.id, node.id, undefined, config);
                 return;
             }
 
             // after: insert before next sibling if any, else append
             const idx = loc.parentIndex ?? -1;
             const nextSiblingId = idx >= 0 ? parent.body?.[idx + 1]?.id : undefined;
-            editor.createWorkflowNode(nodeType, parent.id, nextSiblingId);
+            editor.createWorkflowNode(nodeType, parent.id, nextSiblingId, undefined, config);
         } catch {
             // ignore malformed drops
         }

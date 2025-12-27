@@ -19,11 +19,12 @@ export function createWorkflowNode(
     parentId?: string,
     beforeChildId?: string,
     nodeId?: string,
+    config?: { parameters?: (Value | Variable)[] },
 ) {
     // If no parent is provided, create a brand new workflow head.
     if (!parentId) {
         const headId = nodeId ?? randomUUID();
-        const headAst = createWorkflowAstNode(nodeType, { }, headId);
+        const headAst = createWorkflowAstNode(nodeType, config ?? {}, headId);
         const headNode: WorkspaceNode<"workflow"> = headAst;
 
         const groupId = state.activeGroup;
@@ -50,7 +51,7 @@ export function createWorkflowNode(
         return nextState;
     }
 
-    const newAst = createWorkflowAstNode(nodeType, {}, nodeId);
+    const newAst = createWorkflowAstNode(nodeType, config ?? {}, nodeId);
 
     const workflowHeads = Object.values(state.nodes).filter(
         (n): n is WorkspaceNode<"workflow"> => n.nodeType === "workflow",
@@ -95,6 +96,7 @@ export function createWorkflowHeadAtPosition(
     x: number,
     y: number,
     nodeId?: string,
+    config?: { parameters?: (Value | Variable)[] },
 ) {
     const group = state.groups[groupId];
     if (!group || group.type !== "group") {
@@ -106,7 +108,7 @@ export function createWorkflowHeadAtPosition(
         return { ...state, error: "Workflow head id already exists" };
     }
 
-    const headAst = createWorkflowAstNode(nodeType, {}, headId);
+    const headAst = createWorkflowAstNode(nodeType, config ?? {}, headId);
     const headNode: WorkspaceNode<"workflow"> = headAst;
 
     const nextHeadIds = group.headIds.includes(headId) ? group.headIds : [...group.headIds, headId];

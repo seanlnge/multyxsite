@@ -30,7 +30,7 @@ type RequiredParameter = {
 
 function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
     const { node, workflowId, onNodeClick } = data;
-    const { state } = useEditor();
+    const { state, editor } = useEditor();
 
     const nodeInfo = WorkflowNodeInfo[node.type];
     const hasBodyField = useMemo(() => WorkflowNodeInfo[node.type].hasBody, [node.type]);
@@ -74,11 +74,28 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
 
         // Special case for "create" node and "template" type
         if (node.type === "create") {
-            const varType = getVariableType(state, candidate as Variable, workflowId);
-            if (varType === "template") {
+            const sourceParam = node.parameters[1];
+            if (!sourceParam) return [];
+
+            let isTemplate = false;
+            if (sourceParam.nodeType === "value" && sourceParam.type === "template") {
+                // If it's a literal template, only show x/y if it points to a valid basis node
+                const literalValue = sourceParam as Extract<Value<"template">, { isLiteral: true }>;
+                if (literalValue.isLiteral && literalValue.value && state.nodes[literalValue.value]?.nodeType === "template") {
+                    isTemplate = true;
+                }
+            } else if (sourceParam.nodeType === "variable") {
+                // If it's a variable, check its type
+                const varType = getVariableType(state, sourceParam as Variable, workflowId);
+                if (varType === "template") {
+                    isTemplate = true;
+                }
+            }
+
+            if (isTemplate) {
                 return [
-                    { name: "x", type: "number", mustBeVariable: true },
-                    { name: "y", type: "number", mustBeVariable: true },
+                    { name: "x", type: "number" },
+                    { name: "y", type: "number" },
                 ];
             }
         }
@@ -90,36 +107,48 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
     const reqParamStartIndex = useMemo(() => nodeInfo.visibleString.reduce<number>((acc, curr) => typeof curr === "number" ? acc + 1 : acc, 0), [nodeInfo.visibleString]);
 
     // Create default values for required parameters (if not already set)
-    for(const [index, param] of requiredParameters.entries()) {
-        const paramIdx = reqParamStartIndex + index;
-        if(node.parameters[paramIdx]) continue;
+    useEffect(() => {
+        let changed = false;
+        const nextParameters = [...node.parameters];
+        const nextVariables = { ...node.variables };
 
-        if (node.type === "create" && param.mustBeVariable) {
-            const variant = "variant" in nodeInfo ? nodeInfo.variant : undefined;
-            const spawnVar = variant ? node.parameters[variant.parameterIndex] as Variable : undefined;
-            if (spawnVar && spawnVar.nodeType === "variable") {
-                const fieldVarId = `${spawnVar.variableId}.${param.name}`;
-                node.parameters[paramIdx] = {
-                    nodeType: "variable",
-                    ownerNodeId: node.id,
-                    variableId: fieldVarId,
-                    isSpawn: true,
-                } satisfies Variable;
-                
-                // Ensure metadata exists in variables record
-                if (!node.variables[fieldVarId]) {
-                    const spawnVarName = node.variables[spawnVar.variableId]?.name ?? "obj";
-                    node.variables[fieldVarId] = {
-                        name: `${spawnVarName}.${param.name}`,
-                        type: param.type as ParameterType,
-                    };
+        for (const [index, param] of requiredParameters.entries()) {
+            const paramIdx = reqParamStartIndex + index;
+            if (nextParameters[paramIdx]) continue;
+
+            changed = true;
+            if (node.type === "create" && param.mustBeVariable) {
+                const variant = "variant" in nodeInfo ? nodeInfo.variant : undefined;
+                const spawnVar = variant ? nextParameters[variant.parameterIndex] as Variable : undefined;
+                if (spawnVar && spawnVar.nodeType === "variable") {
+                    const fieldVarId = `${spawnVar.variableId}.${param.name}`;
+                    nextParameters[paramIdx] = {
+                        nodeType: "variable",
+                        ownerNodeId: node.id,
+                        variableId: fieldVarId,
+                        isSpawn: true,
+                        isLiteral: false,
+                    } satisfies Variable;
+
+                    // Ensure metadata exists in variables record
+                    if (!nextVariables[fieldVarId]) {
+                        const spawnVarName = nextVariables[spawnVar.variableId]?.name ?? "obj";
+                        nextVariables[fieldVarId] = {
+                            name: `${spawnVarName}.${param.name}`,
+                            type: param.type as ParameterType,
+                        };
+                    }
+                    continue;
                 }
-                continue;
             }
+
+            nextParameters[paramIdx] = createParameterDefault(param.type);
         }
 
-        node.parameters[paramIdx] = createParameterDefault(param.type);
-    }
+        if (changed) {
+            editor.updateNode(node.id, { parameters: nextParameters, variables: nextVariables });
+        }
+    }, [node.id, node.type, node.parameters, node.variables, requiredParameters, reqParamStartIndex, nodeInfo, editor]);
 
     return (
         <div
@@ -175,7 +204,7 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
                 {/* Main row */}
                 <div className={`inline-flex min-w-[100px] items-center gap-2 ${nodeInfo.bgColor} min-h-18 px-4 py-2 font-semibold whitespace-nowrap`}>
                     <div className="flex font-mono items-center gap-4 tracking-wide text-xl">
-                        {nodeInfo.visibleString.map((label, index) => typeof label === "string"
+                            {nodeInfo.visibleString.map((label, index) => typeof label === "string"
                             ? <span key={index}>{label}</span>
                             : (
                                 <ParameterComponent
@@ -193,27 +222,32 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
                 </div>
 
                 {/* Indented requiredParameters rows */}
-                {requiredParameters.map((param, idx) => (
-                    <div
-                        key={`${param.name}-${idx}`}
-                        className={`inline-flex items-center px-4 py-2 border-t border-black/20`}
-                    >
-                        <div className="flex font-mono items-center gap-3 tracking-wide text-xl pl-6 font-semibold">
-                            <span>With</span>
-                            <span className="font-mono">{param.name}</span>
-                            <span>as</span>
-                            <ParameterComponent
-                                key={param.name}
-                                value={node.parameters[reqParamStartIndex + idx]!}
-                                types={[param.type]}
-                                inUse={true}
-                                ownerNodeId={workflowId}
-                                hostWorkflowNodeId={node.id}
-                                mustBeVariable={param.mustBeVariable}
-                            />
+                {requiredParameters.map((param, idx) => {
+                    const paramValue = node.parameters[reqParamStartIndex + idx];
+                    if (!paramValue) return null;
+
+                    return (
+                        <div
+                            key={`${param.name}-${idx}`}
+                            className={`inline-flex items-center px-4 py-2 border-t border-black/20`}
+                        >
+                            <div className="flex font-mono items-center gap-3 tracking-wide text-xl pl-6 font-semibold">
+                                <span>With</span>
+                                <span className="font-mono">{param.name}</span>
+                                <span>as</span>
+                                <ParameterComponent
+                                    key={param.name}
+                                    value={paramValue}
+                                    types={[param.type]}
+                                    inUse={true}
+                                    ownerNodeId={workflowId}
+                                    hostWorkflowNodeId={node.id}
+                                    mustBeVariable={param.mustBeVariable ?? false}
+                                />
+                            </div>
                         </div>
-                    </div>
-                ))}
+                    );
+                })}
 
                 {/* Source: bottom-left */}
                 <Handle

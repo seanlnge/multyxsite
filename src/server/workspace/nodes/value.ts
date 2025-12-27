@@ -124,6 +124,27 @@ export const OperationVariants = {
             visibleString: ["turn", 0, "into a number"],
             generics: [["string", "boolean"]],
             parameters: [0],
+        },
+        {
+            operation: "random",
+            description: "Generate a random number between two numbers",
+            visibleString: ["random real between", 0, "and", 1],
+            generics: [["number"]],
+            parameters: [0, 0],
+        },
+        {
+            operation: "randomInt",
+            description: "Generate a random integer between two numbers",
+            visibleString: ["random integer between", 0, "and", 1],
+            generics: [["number"]],
+            parameters: [0, 0],
+        },
+        {
+            operation: "getDirection",
+            description: "Get the direction of a vector",
+            visibleString: ["direction of x", 0, "and y", 1],
+            generics: [["number"]],
+            parameters: [0, 0],
         }
     ],
     "string": [
@@ -318,6 +339,7 @@ export type Variable = {
     ownerNodeId: string;
     variableId: string;
     isSpawn: boolean;
+    isLiteral: false;
 };
 
 export const VariableSchema = z.object({
@@ -325,6 +347,7 @@ export const VariableSchema = z.object({
     variableId: z.string(),
     nodeType: z.literal("variable"),
     isSpawn: z.boolean(),
+    isLiteral: z.literal(false),
 });
 
 export type Parameter = Value | Variable | ListValue;

@@ -373,9 +373,12 @@ export function getVariableMetadata(
             // To resolve custom fields, we need the schema from a basis node of this type.
             // If the current meta is a basis node, we use it directly.
             // Otherwise, we find the first basis node of that type.
-            let basisNode = state.nodes[meta.containerId] as WorkspaceNode<"player" | "team" | "template"> | undefined;
-            if (!basisNode || basisNode.nodeType !== basisType) {
-                basisNode = Object.values(state.nodes).find((n): n is WorkspaceNode<"player" | "team" | "template"> => n?.nodeType === basisType);
+            // Only player and team nodes have custom schemas today.
+            let basisNode = state.nodes[meta.containerId] as WorkspaceNode<"player" | "team"> | undefined;
+            if (!basisNode || !["player", "team"].includes(basisNode.nodeType) || basisNode.nodeType !== basisType) {
+                basisNode = Object.values(state.nodes).find((n): n is WorkspaceNode<"player" | "team"> => 
+                    (n?.nodeType === "player" || n?.nodeType === "team") && n.nodeType === basisType
+                );
             }
 
             if (basisNode && (basisNode.nodeType === "player" || basisNode.nodeType === "team")) {
@@ -423,9 +426,15 @@ export function getSpawnVariableAllowedTypes(
     if (!variable.isSpawn) return null;
 
     // Handle nested field spawn variables (e.g. "obj.x")
+    // Currently, owner nodes only constrain the root variable of a spawn.
     const parts = variable.variableId.split(".");
-    const rootVariableId = parts[0]!;
+    if (parts.length > 1) {
+        // If it's a nested field of a spawn variable, the owner node doesn't 
+        // directly constrain its type via parameter generics.
+        return null;
+    }
 
+    const rootVariableId = parts[0]!;
     const ownerNode = findWorkflowNode(state.nodes[workflowHeadId] as WorkflowNode, variable.ownerNodeId);
     if (!ownerNode) return null;
 

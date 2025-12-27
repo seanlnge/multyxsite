@@ -1,13 +1,14 @@
 "use client";
 
 import { ScrollArea } from "~/app/components/ui/scroll-area";
-import { OperationVariants, ListValueOperationVariants, type Value, ParameterType, ListValue, type Parameter } from "@edit/reducer/types";
+import { OperationVariants, ListValueOperationVariants, type Value, ParameterType, ListValue, type Parameter, type OperationVariant, ValueType } from "@edit/reducer/types";
 import { BooleanValueComponent } from "@edit/graphview/components/parameters/booleans";
 import { NumberValueComponent } from "@edit/graphview/components/parameters/numbers";
 import { StringValueComponent } from "@edit/graphview/components/parameters/strings";
 import { MULTYX_VALUE_MIME, type DraggedExpression, useValueDrop } from "@edit/graphview/components/parameters/valuedrop";
 import { useControl } from "../reducer";
 import { ListValueComponent } from "@edit/graphview/components/parameters/list";
+import { createParameterDefault } from "@edit/workflow/utils";
 
 type Props = {
     activeSubcategoryId?: string;
@@ -37,6 +38,12 @@ const valueTypeBySubcategory: Record<string, ParameterType | undefined> = {
     numbers: "number",
     strings: "string",
     lists: { itemType: "any", nodeType: "list" },
+};
+
+const subcategoryToValueType: Record<string, ValueType> = {
+    booleans: "boolean",
+    numbers: "number",
+    strings: "string",
 };
 
 const valueComponentBySubcategory: Record<
@@ -71,49 +78,50 @@ function literalList(itemType: ParameterType = "any"): ListValue {
 }
 
 function previewParameters(operation: string, subcategory: string): Parameter[] {
+    let variant: OperationVariant | undefined;
+
     if (subcategory === "lists") {
-        switch (operation) {
-            case "concat":
-                return [literalList("any"), literalList("any")];
-            case "slice":
-                return [literalList("any"), literalNumber(0), literalNumber(1)];
-            default:
-                return [];
+        variant = ListValueOperationVariants[operation as keyof typeof ListValueOperationVariants];
+    } else {
+        const typeKey = subcategoryToValueType[subcategory] as ValueType;
+        if (typeKey) {
+            variant = OperationVariants[typeKey]?.find(v => v.operation === operation);
         }
     }
-    
-    switch (operation) {
-        case "and":
-            return [literalBoolean(true), literalBoolean(false)];
-        case "or":
-            return [literalBoolean(false), literalBoolean(true)];
-        case "not":
-            return [literalBoolean(true)];
-        case "equals":
-            return [literalNumber(1), literalNumber(2)];
-        case "greaterThan":
-            return [literalNumber(10), literalNumber(3)];
-        case "lessThan":
-            return [literalNumber(2), literalNumber(9)];
-        case "toBoolean":
-            return [literalNumber(1)];
-        case "add":
-            return [literalNumber(2), literalNumber(3)];
-        case "subtract":
-            return [literalNumber(10), literalNumber(5)];
-        case "round":
-            return [literalNumber(42)];
-        case "toNumber":
-            return [literalString("42")];
-        case "concat":
-            return [literalString("hello"), literalString("world")];
-        case "substring":
-            return [literalString("multyx"), literalNumber(1), literalNumber(4)];
-        case "toString":
-            return [literalNumber(123)];
-        default:
-            return [];
-    }
+
+    if (!variant) return [];
+
+    return variant.parameters.map((genericIndex) => {
+        const genericDef = variant!.generics[genericIndex];
+        if (!genericDef || genericDef.length === 0) return createParameterDefault("any");
+
+        const firstOption = genericDef[0]!;
+
+        // Simple preview resolution for generics
+        const resolvePreviewType = (genDef: ParameterType | number[]): ParameterType => {
+            if (typeof genDef === "string" || (typeof genDef === "object" && genDef !== null && "nodeType" in genDef)) {
+                return genDef;
+            }
+            if (Array.isArray(genDef) && genDef.length > 0) {
+                const depIndex = genDef[0];
+                if (typeof depIndex === "number") {
+                    const depDef = variant!.generics[depIndex];
+                    if (depDef && depDef.length > 0) {
+                        const base = resolvePreviewType(depDef[0]!);
+                        let result = base;
+                        // Wrap in lists based on depth (e.g. [[0]] is list of generic 0)
+                        for (let i = 1; i < genDef.length; i++) {
+                            result = { nodeType: "list", itemType: result } as ParameterType;
+                        }
+                        return result;
+                    }
+                }
+            }
+            return "any";
+        };
+
+        return createParameterDefault(resolvePreviewType(firstOption));
+    });
 }
 
 export default function ValuesTab({ activeSubcategoryId }: Props) {

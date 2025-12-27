@@ -1,7 +1,7 @@
 import type { EditorState, RecursivePartial, WorkspaceNode, WorkspaceNodeType, BasisNodeType } from "../types";
 
 import { addDeletion } from "@edit/reducer/changes";
-import { containsWorkflowNode, deleteAndSplice } from "@edit/workflow/ast";
+import { containsWorkflowNode, deleteAndSplice, findWorkflowNode } from "@edit/workflow/ast";
 import { EditorDispatchState } from "@edit/reducer/useeditor";
 import { createBasisNode as generateBasisNode } from "../generate";
 
@@ -19,6 +19,23 @@ export function createBasisNode(state: EditorState, nodeType: BasisNodeType, nod
     };
 }
 
+// Copy all leaf properties from node to toUpdate
+type RecursiveRecord = { [key: string]: RecursiveRecord | string | number | boolean | undefined };
+function recurseUpdate(into: RecursiveRecord, from: RecursiveRecord) {
+    for (const key in from) {
+        if (typeof from[key] === "object" && from[key] !== null && from[key] !== undefined) {
+            into[key] ??= {};
+            recurseUpdate(into[key] as RecursiveRecord, from[key] as RecursiveRecord);
+        } else if (Object.prototype.hasOwnProperty.call(from, key)) {
+            if (from[key] === undefined) {
+                delete into[key];
+            } else {
+                into[key] = from[key];
+            }
+        }
+    }
+}
+
 export function updateNode<T extends WorkspaceNodeType>(
     state: EditorState,
     nodeId: string,
@@ -34,6 +51,12 @@ export function updateNode<T extends WorkspaceNodeType>(
         const head = workflowHeads.find((h) => containsWorkflowNode(h, nodeId));
         if (!head) return state;
 
+        // Apply update to the AST node if found
+        const loc = findWorkflowNode(head, nodeId);
+        if (loc) {
+            recurseUpdate(loc.node as unknown as RecursiveRecord, node as unknown as RecursiveRecord);
+        }
+
         const next: EditorState = {
             ...state,
             nodes: { ...state.nodes, [head.id]: { ...head } },
@@ -42,22 +65,6 @@ export function updateNode<T extends WorkspaceNodeType>(
         return next;
     }
 
-    // Copy all leaf properties from node to toUpdate
-    type RecursiveRecord = { [key: string]: RecursiveRecord | string | number | boolean | undefined };
-    function recurseUpdate(into: RecursiveRecord, from: RecursiveRecord) {
-        for (const key in from) {
-            if (typeof from[key] === "object" && from[key] !== null && from[key] !== undefined) {
-                into[key] ??= {};
-                recurseUpdate(into[key] as RecursiveRecord, from[key] as RecursiveRecord);
-            } else if (Object.prototype.hasOwnProperty.call(from, key)) {
-                if (from[key] === undefined) {
-                    delete into[key];
-                } else {
-                    into[key] = from[key];
-                }
-            }
-        }
-    }
     recurseUpdate(toUpdate as RecursiveRecord, node as RecursiveRecord);
 
     // Create a new nodes object so React detects the change

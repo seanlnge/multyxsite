@@ -179,6 +179,7 @@ const defaultWorkflowParams = (nodeType: WorkflowNodeType, ownerNodeId: string, 
                 ownerNodeId,
                 variableId,
                 isSpawn,
+                isLiteral: false,
             } satisfies Variable;
         }
         // For non-variable parameters, get the type from the generic

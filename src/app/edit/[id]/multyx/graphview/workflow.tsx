@@ -11,6 +11,7 @@ import { useDarkMode } from '~/app/components/hooks/use-darkmode';
 import type { WorkspaceNode, WorkflowNode, WorkflowNodeType } from '@edit/reducer/types';
 import WorkflowNodeComponent from './components/nodes/basic';
 import { WORKFLOW_TEMPLATE_DRAG_TYPE } from '@edit/constants/dragTypes';
+import { MULTYX_VALUE_MIME } from './components/parameters/valuedrop';
 import { WorkflowNodeInfo } from '@edit/utils';
 //import { useTutorialContext } from '@edit/tutorial/provider';
 import WithWorkflowNodeComponent from './components/nodes/with';
@@ -182,12 +183,9 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
         };
     }, [editor]);
     
-    if (!group) {
-        return <div className="flex items-center justify-center h-full text-gray-500">Workflow group not found</div>;
-    }
-
     const isWorkflowTemplateDrag = (event: DragEvent) => {
-        return Boolean(event.dataTransfer.types?.includes(WORKFLOW_TEMPLATE_DRAG_TYPE));
+        return Boolean(event.dataTransfer.types?.includes(WORKFLOW_TEMPLATE_DRAG_TYPE)) ||
+               Boolean(event.dataTransfer.types?.includes(MULTYX_VALUE_MIME));
     };
 
     const onPaneDragOver = useCallback((event: DragEvent) => {
@@ -201,65 +199,39 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
         event.preventDefault();
         window.dispatchEvent(new CustomEvent("workflow-template-end"));
 
-        const raw = event.dataTransfer.getData(WORKFLOW_TEMPLATE_DRAG_TYPE);
-        if (!raw) return;
+        let nodeType: WorkflowNodeType | undefined;
+        let initialParameters: any[] | undefined;
+
+        const workflowRaw = event.dataTransfer.getData(WORKFLOW_TEMPLATE_DRAG_TYPE);
+        if (workflowRaw) {
+            try {
+                const payload = JSON.parse(workflowRaw) as { nodeType?: WorkflowNodeType };
+                nodeType = payload?.nodeType;
+            } catch { /* ignore */ }
+        } else {
+            const valueRaw = event.dataTransfer.getData(MULTYX_VALUE_MIME);
+            if (valueRaw) {
+                try {
+                    const variable = JSON.parse(valueRaw);
+                    if (variable && variable.nodeType === "variable") {
+                        nodeType = "set";
+                        initialParameters = [variable];
+                    }
+                } catch { /* ignore */ }
+            }
+        }
+
+        if (!nodeType || !(nodeType in WorkflowNodeInfo)) return;
 
         try {
-            const payload = JSON.parse(raw) as { nodeType?: WorkflowNodeType };
-            const nodeType = payload?.nodeType;
-            if (typeof nodeType !== "string" || !(nodeType in WorkflowNodeInfo)) return;
-
             const pos = screenToFlowPosition({ x: event.clientX, y: event.clientY });
-            editor.createWorkflowHeadAtPosition(groupId, nodeType, pos.x, pos.y);
+            const config = initialParameters ? { parameters: initialParameters } : undefined;
+            editor.createWorkflowHeadAtPosition(groupId, nodeType, pos.x, pos.y, undefined, config);
         } catch {
             // ignore malformed drops
         }
     }, [editor, groupId, screenToFlowPosition]);
 
-    if (headNodes.length === 0) {
-        return (
-            <ReactFlow
-                nodes={[]}
-                edges={[]}
-                nodeTypes={nodeTypes}
-                edgeTypes={edgeTypes}
-                onNodesChange={onNodesChange}
-                nodesDraggable={false}
-                noPanClassName="no-pan"
-                onDragOver={onPaneDragOver}
-                onDrop={onPaneDrop}
-                className="bg-gray-50 dark:bg-gray-900"
-                proOptions={{ hideAttribution: true }}
-                defaultViewport={{ x: 0, y: 0, zoom: 1 }}
-                id="graphview-reactflow"
-            >
-                <Background
-                    variant={BackgroundVariant.Dots}
-                    gap={20}
-                    size={1}
-                    color="#e5e7eb"
-                    className="dark:opacity-30"
-                />
-                <CustomControls />
-
-                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-4 text-center p-8">
-                    <div className="text-gray-500 dark:text-gray-400">
-                        <h3 className="text-lg font-semibold mb-2">No triggers yet</h3>
-                        <p className="text-sm">Create a trigger or drag a block onto the canvas to start.</p>
-                    </div>
-                    <div className="pointer-events-auto">
-                        <button
-                            onClick={() => editor.createWorkflowNode("trigger", undefined, undefined, undefined)}
-                            className="px-4 py-2 bg-fuchsia-500 hover:bg-fuchsia-600 text-white rounded-lg font-medium transition-colors"
-                        >
-                            + Create Trigger
-                        </button>
-                    </div>
-                </div>
-            </ReactFlow>
-        );
-    }
-        
     // Traverse workflow AST nodes by recursively visiting `body[]` from each workflow head.
     const { allWorkflowNodes, nodeData } = useMemo(() => {
         const collectWorkflowAstNodes = (
@@ -306,12 +278,12 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
         });
 
         return { allWorkflowNodes, nodeData };
-    }, [editor, headNodes]);
+    }, [groupId, headNodes]);
     
     // Use vertical layout algorithm with head position seeds, using measured node heights from React Flow.
     const baseNodes = useMemo(() => {
-        return getVerticalWorkflowLayout(allWorkflowNodes, nodeData, group.headPositions, dimensionsById);
-    }, [allWorkflowNodes, dimensionsById, group.headPositions, nodeData]);
+        return getVerticalWorkflowLayout(allWorkflowNodes, nodeData, group?.headPositions ?? {}, dimensionsById);
+    }, [allWorkflowNodes, dimensionsById, group?.headPositions, nodeData]);
 
     const nodes = useMemo(() => {
         if (!headDrag.headId) return baseNodes;
@@ -356,6 +328,54 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
             },
         });
     };
+
+    if (!group) {
+        return <div className="flex items-center justify-center h-full text-gray-500">Workflow group not found</div>;
+    }
+
+    if (headNodes.length === 0) {
+        return (
+            <ReactFlow
+                nodes={[]}
+                edges={[]}
+                nodeTypes={nodeTypes}
+                edgeTypes={edgeTypes}
+                onNodesChange={onNodesChange}
+                nodesDraggable={false}
+                noPanClassName="no-pan"
+                onDragOver={onPaneDragOver}
+                onDrop={onPaneDrop}
+                className="bg-gray-50 dark:bg-gray-900"
+                proOptions={{ hideAttribution: true }}
+                defaultViewport={{ x: 0, y: 0, zoom: 1 }}
+                id="graphview-reactflow"
+            >
+                <Background
+                    variant={BackgroundVariant.Dots}
+                    gap={20}
+                    size={1}
+                    color="#e5e7eb"
+                    className="dark:opacity-30"
+                />
+                <CustomControls />
+
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-4 text-center p-8">
+                    <div className="text-gray-500 dark:text-gray-400">
+                        <h3 className="text-lg font-semibold mb-2">No triggers yet</h3>
+                        <p className="text-sm">Create a trigger or drag a block onto the canvas to start.</p>
+                    </div>
+                    <div className="pointer-events-auto">
+                        <button
+                            onClick={() => editor.createWorkflowNode("trigger", undefined, undefined, undefined)}
+                            className="px-4 py-2 bg-fuchsia-500 hover:bg-fuchsia-600 text-white rounded-lg font-medium transition-colors"
+                        >
+                            + Create Trigger
+                        </button>
+                    </div>
+                </div>
+            </ReactFlow>
+        );
+    }
 
     return (<>
         <ReactFlow

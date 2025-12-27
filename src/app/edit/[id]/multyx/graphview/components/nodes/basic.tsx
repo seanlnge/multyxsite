@@ -20,7 +20,7 @@ interface WorkflowNodeData {
 
 function WorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
     const { node, workflowId, onNodeClick } = data;
-    const { state } = useEditor();
+    const { state, editor } = useEditor();
 
     const hasBodyField = useMemo(() => WorkflowNodeInfo[node.type].hasBody, [node.type]);
     const { containerRef, dropHint, dndActive, hoverBox, handlers } = useDragAndDrop({
@@ -37,15 +37,24 @@ function WorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
 
     const nodeInfo = WorkflowNodeInfo[node.type];
     useEffect(() => {
-        for(const index of nodeInfo.parameters.keys()) {
-            if(node.parameters[index]) continue;
+        let changed = false;
+        const nextParameters = [...node.parameters];
+
+        for (const index of nodeInfo.parameters.keys()) {
+            if (nextParameters[index]) continue;
+            
             const types = getParameterTypes(state, node, index, workflowId);
             const firstType = types[0];
-            if(firstType) {
-                node.parameters[index] = createParameterDefault(firstType);
+            if (firstType) {
+                nextParameters[index] = createParameterDefault(firstType);
+                changed = true;
             }
         }
-    }, [node.parameters, nodeInfo.parameters]);
+
+        if (changed) {
+            editor.updateNode(node.id, { parameters: nextParameters });
+        }
+    }, [node.id, node.parameters, nodeInfo.parameters, state, workflowId, editor]);
 
     return (
         <div

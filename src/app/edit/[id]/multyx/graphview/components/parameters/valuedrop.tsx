@@ -102,6 +102,7 @@ export function readDraggedExpression(dataTransfer: DataTransfer | null): Expres
             if (typeof v.ownerNodeId !== "string") return null;
             if (typeof v.variableId !== "string") return null;
             if (typeof v.isSpawn !== "boolean") return null;
+            if (typeof v.isLiteral !== "boolean") return null;
             return parsed as Variable;
         }
         return null;

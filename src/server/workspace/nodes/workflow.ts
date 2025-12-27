@@ -367,8 +367,7 @@ export function isWorkflowNodeType(value: string): value is WorkflowNodeType {
 const WorkflowParameterSchemaMap = Object.fromEntries(Object.keys(WorkflowNodeInfo).map(type =>
     [type, WorkflowNodeInfo[type as WorkflowNodeType].parameters.map(paramType => {
         if("isVariable" in paramType) return VariableSchema;
-        const a = WorkflowNodeInfo[type as WorkflowNodeType].generics[paramType.generic]!;
-        return typeof a[0] == "object" ? ListValueSchema : ValueSchema;
+        return ParameterSchema;
     })]
 )) as unknown as Record<WorkflowNodeType, [ZodTypeAny, ...ZodTypeAny[]]>;
 
