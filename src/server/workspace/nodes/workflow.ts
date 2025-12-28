@@ -207,9 +207,9 @@ export const WorkflowNodeInfo = {
     },
 
     create: {
-        generics: [["template"], ["template"]],
-        parameters: [{ generic: 0, isVariable: true, isSpawn: true }, { generic: 1 }],
-        visibleString: ["Create", 0, "from", 1],
+        generics: [["template"]],
+        parameters: [{ generic: 0 }, { generic: 0, isVariable: true, isSpawn: true }],
+        visibleString: ["Create", 0, "as", 1],
         shortDescription: "Creates an object from a template",
         hasBody: false,
         category: "templates",
@@ -303,9 +303,9 @@ export const WorkflowNodeInfo = {
         bgColor: "bg-sky-500",
     },
     cameraSetPosition: {
-        generics: [["number"], ["number"], ["player"]],
-        parameters: [{ generic: 0 }, { generic: 1 }, { generic: 2, isVariable: true }],
-        visibleString: ["Set camera position to (", 0, ", ", 1, ") for", 2],
+        generics: [["vector"], ["player"]],
+        parameters: [{ generic: 0 }, { generic: 1, isVariable: true }],
+        visibleString: ["Set camera position to", 0, "for", 1],
         shortDescription: "Sets the camera position for player",
         hasBody: false,
         category: "camera",

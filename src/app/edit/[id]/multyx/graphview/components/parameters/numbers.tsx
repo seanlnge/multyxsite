@@ -21,7 +21,7 @@ function NumberInput({ value, highlighted }: { value: Value<"number">, highlight
             type="text"
             className="min-w-10 h-8 text-xl border-none field-sizing-content text-center leading-none"
             defaultValue={value.value.toString()}
-            onBlur={e => value.value = parseInt(e.target.value)}
+            onBlur={e => value.value = parseFloat(e.target.value)}
         />
     </div>
 }

@@ -1,6 +1,6 @@
 import { z, type ZodType } from "zod";
 
-export const ValueType = ["number", "string", "boolean", "team", "template", "player", "agent", "any", "function"] as const;
+export const ValueType = ["number", "string", "boolean", "team", "template", "player", "agent", "any", "function", "vector"] as const;
 
 export type Value<T extends ValueType = ValueType> = (
     {
@@ -12,7 +12,7 @@ export type Value<T extends ValueType = ValueType> = (
     {
         isLiteral: true;
         type: T;
-        value: T extends "number" ? number : T extends "boolean" ? boolean : string;
+        value: T extends "number" ? number : T extends "boolean" ? boolean : T extends "vector" ? { x: number; y: number } : string;
     }
 ) & { nodeType: "value" };
 
@@ -75,6 +75,12 @@ export const ValueParameterInfo: Record<ValueType | "list", {
         bgColor: "bg-cyan-500",
         bgColorDark: "bg-cyan-600",
         shape: "hex",
+    },
+    vector: {
+        description: "A 2D vector",
+        bgColor: "bg-pink-400",
+        bgColorDark: "bg-pink-500",
+        shape: "round",
     },
     list: {
         description: "A list of values",
@@ -144,6 +150,27 @@ export const OperationVariants = {
             description: "Get the direction of a vector",
             visibleString: ["direction of x", 0, "and y", 1],
             generics: [["number"]],
+            parameters: [0, 0],
+        },
+        {
+            operation: "getX",
+            description: "Get the X coordinate of a vector",
+            visibleString: ["x of", 0],
+            generics: [["vector"]],
+            parameters: [0],
+        },
+        {
+            operation: "getY",
+            description: "Get the Y coordinate of a vector",
+            visibleString: ["y of", 0],
+            generics: [["vector"]],
+            parameters: [0],
+        },
+        {
+            operation: "distance",
+            description: "Get the distance between two vectors",
+            visibleString: ["distance between", 0, "and", 1],
+            generics: [["vector"]],
             parameters: [0, 0],
         }
     ],
@@ -227,6 +254,43 @@ export const OperationVariants = {
     "agent": [],
     "any": [],
     "function": [],
+    "vector": [
+        {
+            operation: "vector",
+            description: "Create a vector from x and y",
+            visibleString: ["vector(", 0, ",", 1, ")"],
+            generics: [["number"]],
+            parameters: [0, 0],
+        },
+        {
+            operation: "add",
+            description: "Add two vectors together",
+            visibleString: [0, "+", 1],
+            generics: [["vector"]],
+            parameters: [0, 0],
+        },
+        {
+            operation: "subtract",
+            description: "Subtract two vectors",
+            visibleString: [0, "-", 1],
+            generics: [["vector"]],
+            parameters: [0, 0],
+        },
+        {
+            operation: "multiply",
+            description: "Multiply a vector by a number",
+            visibleString: [0, "*", 1],
+            generics: [["vector"], ["number"]],
+            parameters: [0, 1],
+        },
+        {
+            operation: "divide",
+            description: "Divide a vector by a number",
+            visibleString: [0, "/", 1],
+            generics: [["vector"], ["number"]],
+            parameters: [0, 1],
+        }
+    ],
 } as const satisfies Record<ValueType, OperationVariant[]>;
 
 /**
@@ -257,7 +321,7 @@ export const ValueSchema: ZodType<Value> = z.discriminatedUnion("isLiteral", [
     z.object({
         isLiteral: z.literal(true),
         type: ValueTypeSchema,
-        value: z.union([z.number(), z.string(), z.boolean()]),
+        value: z.union([z.number(), z.string(), z.boolean(), z.object({ x: z.number(), y: z.number() })]),
     }),
 ]).and(z.object({ nodeType: z.literal("value") })) as ZodType<Value>;
 

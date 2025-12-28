@@ -358,7 +358,7 @@ export function updateVariable(
             for (const [vId, vInfo] of Object.entries(loc.node.variables)) {
                 if (vId.startsWith(`${variableId}.`)) {
                     const fieldSuffix = vId.slice(variableId.length);
-                    // fieldSuffix is something like ".x" or ".y"
+                    // fieldSuffix is something like ".position" or ".cameraPosition"
                     vInfo.name = update.name + fieldSuffix;
                 }
             }

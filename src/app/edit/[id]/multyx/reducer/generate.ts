@@ -134,6 +134,9 @@ const randomLiteralForValueType = (type: Value["type"]): Value => {
             value: slightlyFunnyShortStringsList[Math.floor(Math.random() * slightlyFunnyShortStringsList.length)] ?? "",
         };
     }
+    if (type === "vector") {
+        return { nodeType: "value", isLiteral: true, type, value: { x: 0, y: 0 } };
+    }
     // For team/template/player/agent (or anything else), literal values are strings in the schema.
     return { nodeType: "value", isLiteral: true, type, value: "" };
 };
@@ -161,16 +164,29 @@ const defaultWorkflowParams = (nodeType: WorkflowNodeType, ownerNodeId: string, 
 
             const isSpawn = "isSpawn" in t && t.isSpawn === true;
 
-            // If this is a template spawn, we also spawn its field variables (x, y)
+            // If this is a template spawn, we also spawn its field variables (position)
             if (isSpawn && resolvedType === "template") {
                 const parentName = variablesOut[variableId].name;
-                variablesOut[`${variableId}.x`] = {
-                    name: `${parentName}.x`,
-                    type: "number",
+                variablesOut[`${variableId}.position`] = {
+                    name: `${parentName}.position`,
+                    type: "vector",
                 };
-                variablesOut[`${variableId}.y`] = {
-                    name: `${parentName}.y`,
-                    type: "number",
+            }
+
+            // If this is a player spawn, we also spawn its camera position variable
+            if (isSpawn && resolvedType === "player") {
+                const parentName = variablesOut[variableId].name;
+                variablesOut[`${variableId}.cameraPosition`] = {
+                    name: `${parentName}.cameraPosition`,
+                    type: "vector",
+                };
+                variablesOut[`${variableId}.mousePosition`] = {
+                    name: `${parentName}.mousePosition`,
+                    type: "vector",
+                };
+                variablesOut[`${variableId}.mouseDown`] = {
+                    name: `${parentName}.mouseDown`,
+                    type: "boolean",
                 };
             }
 

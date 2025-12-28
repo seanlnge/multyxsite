@@ -94,8 +94,7 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
 
             if (isTemplate) {
                 return [
-                    { name: "x", type: "number" },
-                    { name: "y", type: "number" },
+                    { name: "position", type: "vector" },
                 ];
             }
         }

@@ -5,6 +5,7 @@ import { OperationVariants, ListValueOperationVariants, type Value, ParameterTyp
 import { BooleanValueComponent } from "@edit/graphview/components/parameters/booleans";
 import { NumberValueComponent } from "@edit/graphview/components/parameters/numbers";
 import { StringValueComponent } from "@edit/graphview/components/parameters/strings";
+import { VectorValueComponent } from "@edit/graphview/components/parameters/vector";
 import { MULTYX_VALUE_MIME, type DraggedExpression, useValueDrop } from "@edit/graphview/components/parameters/valuedrop";
 import { useControl } from "../reducer";
 import { ListValueComponent } from "@edit/graphview/components/parameters/list";
@@ -14,46 +15,20 @@ type Props = {
     activeSubcategoryId?: string;
 };
 
-const descriptions: Record<string, string> = {
-    booleans: "True/false flags to branch your workflow.",
-    numbers: "Numeric values for counters, timers, and scoring.",
-    strings: "Text values for labels, messages, and metadata.",
-    lists: "Collections you can iterate or search through.",
+const subcategoryInfo: Record<string, { label: string; description: string }> = {
+    boolean: { label: "Booleans", description: "True/false flags to branch your workflow." },
+    number: { label: "Numbers", description: "Numeric values for counters, timers, and scoring." },
+    string: { label: "Strings", description: "Text values for labels, messages, and metadata." },
+    list: { label: "Lists", description: "Collections you can iterate or search through." },
+    vector: { label: "Vectors", description: "2D coordinates for positions and movements." },
 };
 
-type OperationItem = {
-    operation: string;
-    description: string;
-};
-
-const operationsBySubcategory: Record<string, readonly OperationItem[]> = {
-    booleans: OperationVariants.boolean,
-    numbers: OperationVariants.number,
-    strings: OperationVariants.string,
-    lists: Object.values(ListValueOperationVariants),
-};
-
-const valueTypeBySubcategory: Record<string, ParameterType | undefined> = {
-    booleans: "boolean",
-    numbers: "number",
-    strings: "string",
-    lists: { itemType: "any", nodeType: "list" },
-};
-
-const subcategoryToValueType: Record<string, ValueType> = {
-    booleans: "boolean",
-    numbers: "number",
-    strings: "string",
-};
-
-const valueComponentBySubcategory: Record<
-    string,
-    ((props: { value: Value | ListValue }) => React.ReactNode) | undefined
-> = {
-    booleans: BooleanValueComponent as (props: { value: Value | ListValue }) => React.ReactNode,
-    numbers: NumberValueComponent as (props: { value: Value | ListValue }) => React.ReactNode,
-    strings: StringValueComponent as (props: { value: Value | ListValue }) => React.ReactNode,
-    lists: ListValueComponent as (props: { value: Value | ListValue }) => React.ReactNode,
+const valueComponents: Record<string, (props: { value: any }) => React.ReactNode> = {
+    boolean: BooleanValueComponent,
+    number: NumberValueComponent,
+    string: StringValueComponent,
+    vector: VectorValueComponent,
+    list: ListValueComponent,
 };
 
 function titleizeOperationName(operation: string) {
@@ -61,32 +36,23 @@ function titleizeOperationName(operation: string) {
     return spaced.slice(0, 1).toUpperCase() + spaced.slice(1);
 }
 
-function literalBoolean(value: boolean): Value<"boolean"> {
-    return { nodeType: "value", isLiteral: true, type: "boolean", value };
-}
-
-function literalNumber(value: number): Value<"number"> {
-    return { nodeType: "value", isLiteral: true, type: "number", value };
-}
-
-function literalString(value: string): Value<"string"> {
-    return { nodeType: "value", isLiteral: true, type: "string", value };
-}
-
-function literalList(itemType: ParameterType = "any"): ListValue {
-    return { nodeType: "list", isLiteral: true, itemType, values: [] };
+function createLiteral(type: string): Value | ListValue {
+    if (type === "list") return { nodeType: "list", isLiteral: true, itemType: "any", values: [] };
+    if (type === "vector") return { nodeType: "value", isLiteral: true, type: "vector", value: { x: 0, y: 0 } };
+    if (type === "boolean") return { nodeType: "value", isLiteral: true, type: "boolean", value: false };
+    if (type === "number") return { nodeType: "value", isLiteral: true, type: "number", value: 0 };
+    if (type === "string") return { nodeType: "value", isLiteral: true, type: "string", value: "" };
+    // fallback
+    return { nodeType: "value", isLiteral: true, type: type as ValueType, value: "" };
 }
 
 function previewParameters(operation: string, subcategory: string): Parameter[] {
     let variant: OperationVariant | undefined;
 
-    if (subcategory === "lists") {
+    if (subcategory === "list") {
         variant = ListValueOperationVariants[operation as keyof typeof ListValueOperationVariants];
     } else {
-        const typeKey = subcategoryToValueType[subcategory] as ValueType;
-        if (typeKey) {
-            variant = OperationVariants[typeKey]?.find(v => v.operation === operation);
-        }
+        variant = OperationVariants[subcategory as ValueType]?.find(v => v.operation === operation);
     }
 
     if (!variant) return [];
@@ -126,11 +92,30 @@ function previewParameters(operation: string, subcategory: string): Parameter[] 
 
 export default function ValuesTab({ activeSubcategoryId }: Props) {
     const { selectSubcategory } = useControl();
-    const sub = activeSubcategoryId ?? "booleans";
-    const title = sub[0]?.toUpperCase() + sub.slice(1);
-    const operations = operationsBySubcategory[sub] ?? [];
-    const ValueComponent = valueComponentBySubcategory[sub];
-    const valueType = valueTypeBySubcategory[sub];
+    
+    // Dynamic subcategories from OperationVariants + list
+    const subcategories = [
+        ...Object.keys(OperationVariants).filter(k => OperationVariants[k as ValueType].length > 0),
+        "list"
+    ];
+
+    const sub = activeSubcategoryId && subcategories.includes(activeSubcategoryId) 
+        ? activeSubcategoryId 
+        : subcategories[0] || "boolean";
+        
+    const info = subcategoryInfo[sub] || { label: titleizeOperationName(sub), description: "" };
+    const title = info.label;
+    const description = info.description;
+    
+    const operations = sub === "list" 
+        ? Object.values(ListValueOperationVariants) 
+        : (OperationVariants[sub as ValueType] ?? []);
+        
+    const ValueComponent = valueComponents[sub];
+    const valueType = sub === "list" 
+        ? ({ itemType: "any", nodeType: "list" } as ParameterType)
+        : (sub as ParameterType);
+        
     const { setDragged } = useValueDrop();
 
     return (
@@ -138,49 +123,22 @@ export default function ValuesTab({ activeSubcategoryId }: Props) {
             <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800">
                 <div className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">Operations</div>
                 <div className="text-sm text-slate-700 dark:text-slate-300">
-                    {descriptions[sub] ?? "Manage value blocks for your game."}
+                    {description}
                 </div>
-                <div className="mt-2 flex flex-row justify-start gap-2">
-                    <button
-                        className={`rounded-md border px-2 py-1 text-xs transition ${
-                            sub === "booleans"
-                                ? "bg-slate-200 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
-                                : "bg-transparent border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900"
-                        }`}
-                        onClick={() => selectSubcategory("booleans")}
-                    >
-                        Booleans
-                    </button>
-                    <button
-                        className={`rounded-md border px-2 py-1 text-xs transition ${
-                            sub === "numbers"
-                                ? "bg-slate-200 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
-                                : "bg-transparent border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900"
-                        }`}
-                        onClick={() => selectSubcategory("numbers")}
-                    >
-                        Numbers
-                    </button>
-                    <button
-                        className={`rounded-md border px-2 py-1 text-xs transition ${
-                            sub === "strings"
-                                ? "bg-slate-200 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
-                                : "bg-transparent border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900"
-                        }`}
-                        onClick={() => selectSubcategory("strings")}
-                    >
-                        Strings
-                    </button>
-                    <button
-                        className={`rounded-md border px-2 py-1 text-xs transition ${
-                            sub === "lists"
-                                ? "bg-slate-200 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
-                                : "bg-transparent border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900"
-                        }`}
-                        onClick={() => selectSubcategory("lists")}
-                    >
-                        Lists
-                    </button>
+                <div className="mt-2 flex flex-row flex-wrap justify-start gap-2">
+                    {subcategories.map(catId => (
+                        <button
+                            key={catId}
+                            className={`rounded-md border px-2 py-1 text-xs transition ${
+                                sub === catId
+                                    ? "bg-slate-200 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
+                                    : "bg-transparent border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900"
+                            }`}
+                            onClick={() => selectSubcategory(catId)}
+                        >
+                            {subcategoryInfo[catId]?.label ?? titleizeOperationName(catId)}
+                        </button>
+                    ))}
                 </div>
             </div>
             <ScrollArea className="flex-1">
@@ -189,18 +147,9 @@ export default function ValuesTab({ activeSubcategoryId }: Props) {
                     
                     {/* Literal value at the top */}
                     {valueType && (() => {
-                        let literalValue: Value | ListValue | null = null;
-                        if (sub === "booleans") {
-                            literalValue = literalBoolean(false);
-                        } else if (sub === "numbers") {
-                            literalValue = literalNumber(0);
-                        } else if (sub === "strings") {
-                            literalValue = literalString("");
-                        } else if (sub === "lists") {
-                            literalValue = literalList("any");
-                        }
+                        const literalValue = createLiteral(sub);
                         
-                        const LiteralComponent = valueComponentBySubcategory[sub];
+                        const LiteralComponent = valueComponents[sub];
                         const literalPayload: DraggedExpression | null = literalValue ? { expr: literalValue, mode: "copy" } : null;
                         
                         return literalValue && LiteralComponent && literalPayload ? (
@@ -238,7 +187,7 @@ export default function ValuesTab({ activeSubcategoryId }: Props) {
                             {operations.map((op) => {
                                 let dragValue: Value | ListValue | null = null;
                                 
-                                if (sub === "lists" && valueType && typeof valueType === "object" && "nodeType" in valueType) {
+                                if (sub === "list" && valueType && typeof valueType === "object" && "nodeType" in valueType) {
                                     // Create ListValue for list operations
                                     dragValue = {
                                         nodeType: "list",

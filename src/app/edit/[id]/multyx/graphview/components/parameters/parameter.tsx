@@ -12,6 +12,7 @@ import { AgentValueComponent, AgentTemplateComponent } from "./agent";
 import { TeamValueComponent, TeamTemplateComponent } from "./team";
 import { TemplateValueComponent, TemplateComponent } from "./template";
 import { FunctionValueComponent, FunctionTemplateComponent } from "./function";
+import { VectorValueComponent } from "./vector";
 import { AnyValueComponent } from "./any";
 import { ListValueComponent } from "./list";
 import { VariableComponent } from "./variable";
@@ -105,6 +106,7 @@ export function ParameterComponent(props: {
             if (primitiveType === "number") return { nodeType: "value", isLiteral: true, type: "number", value: 0 };
             if (primitiveType === "boolean") return { nodeType: "value", isLiteral: true, type: "boolean", value: false };
             if (primitiveType === "string") return { nodeType: "value", isLiteral: true, type: "string", value: "" };
+            if (primitiveType === "vector") return { nodeType: "value", isLiteral: true, type: "vector", value: { x: 0, y: 0 } };
             // For team/object/player/agent/any, literal values are strings in the schema today.
             return { nodeType: "value", isLiteral: true, type: primitiveType, value: "" };
         }
@@ -403,6 +405,7 @@ export function ParameterComponent(props: {
                 : value.type == "team" ? <TeamValueComponent value={value as Value<"team">} inUse={inUse} highlighted={isHovered || isTooltipOpen} />
                 : value.type == "template" ? <TemplateValueComponent value={value as Value<"template">} inUse={inUse} highlighted={isHovered || isTooltipOpen} />
                 : value.type == "function" ? <FunctionValueComponent value={value as Value<"function">} inUse={inUse} highlighted={isHovered || isTooltipOpen} />
+                : value.type == "vector" ? <VectorValueComponent value={value as Value<"vector">} inUse={inUse} ownerNodeId={workflowHeadId} hostWorkflowNodeId={hostWorkflowNodeId} highlighted={isHovered || isTooltipOpen} />
                 : value.type == "any" ? <AnyValueComponent value={value as Value<"any">} inUse={inUse} highlighted={isHovered || isTooltipOpen} />
                 : null
             }

@@ -171,6 +171,7 @@ export function createParameterDefault(type: ParameterType): Parameter {
         if (primitiveType === "number") return { nodeType: "value", isLiteral: true, type: "number", value: 0 };
         if (primitiveType === "boolean") return { nodeType: "value", isLiteral: true, type: "boolean", value: false };
         if (primitiveType === "string") return { nodeType: "value", isLiteral: true, type: "string", value: "" };
+        if (primitiveType === "vector") return { nodeType: "value", isLiteral: true, type: "vector", value: { x: 0, y: 0 } };
         return { nodeType: "value", isLiteral: true, type: primitiveType, value: "" };
     }
     // For ListValueType, create a literal list placeholder
@@ -181,7 +182,7 @@ export type VariableMetadata = {
     info: { name: string; type: ParameterType };
     containerId: string;
     containerName?: string;
-    containerType?: "player" | "team" | "template" | "agent" | "function";
+    containerType?: "player" | "team" | "template" | "agent" | "function" | "vector";
     isBasis: boolean;
 };
 
@@ -335,17 +336,17 @@ export function getVariableMetadata(
         const fieldName = parts[i]!;
         const currentType = meta.info.type;
 
-        // Fields can only be accessed on basis types (player, team, template, agent, function)
-        if (typeof currentType !== "string" || !["player", "team", "template", "agent", "function"].includes(currentType)) {
+        // Fields can only be accessed on basis types (player, team, template, agent, function) or vector
+        if (typeof currentType !== "string" || !["player", "team", "template", "agent", "function", "vector"].includes(currentType)) {
             return null;
         }
 
-        const basisType = currentType as "player" | "team" | "template" | "agent" | "function";
+        const basisType = currentType as "player" | "team" | "template" | "agent" | "function" | "vector";
 
         // Resolve field type: check presets first, then custom schema
         let fieldType: ParameterType | undefined;
-        if (isBasisNodeType(basisType)) {
-            fieldType = (BasisFields[basisType] as Record<string, ParameterType>)[fieldName];
+        if (basisType === "vector") {
+            if (fieldName === "x" || fieldName === "y") fieldType = "number";
         } else if (basisType === "agent") {
             if (fieldName === "id" || fieldName === "name") fieldType = "string";
         } else if (basisType === "function") {
@@ -367,6 +368,8 @@ export function getVariableMetadata(
                     meta.containerId = describeNode.id;
                 }
             }
+        } else if (isBasisNodeType(basisType)) {
+            fieldType = (BasisFields[basisType] as Record<string, ParameterType>)[fieldName];
         }
 
         if (!fieldType) {

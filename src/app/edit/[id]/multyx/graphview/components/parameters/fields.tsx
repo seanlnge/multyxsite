@@ -14,6 +14,7 @@ import { AgentTemplateComponent } from "./agent";
 import { TeamTemplateComponent } from "./team";
 import { TemplateComponent } from "./template";
 import { FunctionTemplateComponent } from "./function";
+import { VectorTemplateComponent } from "./vector";
 
 import {
     MULTYX_VALUE_MIME,
@@ -43,6 +44,11 @@ export const TEMPLATE_FIELDS = Object.entries(BasisFields.template).map(([name, 
     description: `The template's ${name}`,
 }));
 
+export const VECTOR_FIELDS = [
+    { name: "x", type: "number" as const, description: "The vector's x coordinate" },
+    { name: "y", type: "number" as const, description: "The vector's y coordinate" },
+] as const;
+
 export function ListTemplateComponent({ label, itemType }: { label?: React.ReactNode; itemType: ParameterType }) {
     const itemTypeText = typeof itemType === "string" ? itemType : "List";
     return (
@@ -67,6 +73,7 @@ export function TypeBadge({ type, label }: { type: ParameterType; label?: React.
         case "template": return <TemplateComponent label={label} />;
         case "agent": return <AgentTemplateComponent label={label} />;
         case "function": return <FunctionTemplateComponent label={label} />;
+        case "vector": return <VectorTemplateComponent label={label} />;
         default: return null;
     }
 }
@@ -95,11 +102,17 @@ export function DraggableFieldItem({
     const [isOpen, setIsOpen] = useState(false);
 
     const isExpandable = useMemo(() => {
-        return typeof type === "string" && ["player", "team", "template", "function", "agent"].includes(type);
+        return typeof type === "string" && ["player", "team", "template", "function", "agent", "vector"].includes(type);
     }, [type]);
 
     const nestedFields = useMemo(() => {
         if (!isOpen || !isExpandable) return [];
+        if (type === "vector") return VECTOR_FIELDS.map(f => ({
+            name: f.name,
+            type: f.type as ParameterType,
+            description: f.description,
+            basisNodeId: undefined as string | undefined,
+        }));
         if (type === "template") return TEMPLATE_FIELDS.map(f => ({
             name: f.name,
             type: f.type as ParameterType,
@@ -243,7 +256,7 @@ export function BasisFieldMenu({
     canRename,
 }: {
     basisNodeId?: string;
-    type?: "player" | "team" | "template" | "function" | "agent";
+    type?: "player" | "team" | "template" | "function" | "agent" | "vector";
     onDragStart?: () => void;
     variableIdPrefix?: string;
     ownerNodeIdOverride?: string;
@@ -270,6 +283,7 @@ export function BasisFieldMenu({
                    : type === "player" ? PLAYER_FIELDS
                    : type === "team" ? TEAM_FIELDS
                    : type === "agent" ? AGENT_FIELDS
+                   : type === "vector" ? VECTOR_FIELDS
                    : [];
         
         const showSchema = (type === "player") || (isInstance && type === "team") || (type === "function");
@@ -457,7 +471,7 @@ export function BasisFieldMenu({
                                             }}
                                             onClick={(e) => e.stopPropagation()}
                                         >
-                                            {["number", "string", "boolean", "player", "team", "template", "agent", "list"].map(t => (
+                                            {["number", "string", "boolean", "player", "team", "template", "agent", "vector", "list"].map(t => (
                                                 <option key={t} value={t}>{t}</option>
                                             ))}
                                         </select>

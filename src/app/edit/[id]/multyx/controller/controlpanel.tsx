@@ -6,12 +6,35 @@ import CategorySelector from "./category";
 import WorkflowTemplatePanel from "./workflowtemplatepanel";
 import { useEditor } from "../reducer/provider";
 import { ControlProvider, type ControlCategory } from "./reducer";
-import type { WorkspaceNode } from "../reducer/types";
+import { OperationVariants, ValueParameterInfo, type ValueType, type WorkspaceNode } from "../reducer/types";
 
 type TeamNode = WorkspaceNode<"team">;
 type TemplateNode = WorkspaceNode<"template">;
 
+const subcategoryLabels: Record<string, string> = {
+    boolean: "Booleans",
+    number: "Numbers",
+    string: "Strings",
+    list: "Lists",
+    vector: "Vectors",
+};
+
+function titleize(s: string) {
+    return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 function buildCategories(teams: TeamNode[], templates: TemplateNode[]): ControlCategory[] {
+    const operationsSubcategories = [
+        ...Object.entries(OperationVariants)
+            .filter(([_, ops]) => ops.length > 0)
+            .map(([type, _]) => ({
+                id: type,
+                label: subcategoryLabels[type] ?? titleize(type),
+                color: ValueParameterInfo[type as ValueType].bgColor,
+            })),
+        { id: "list", label: "Lists", color: ValueParameterInfo.list.bgColor },
+    ];
+
     return [
         {
             id: "workflow",
@@ -27,12 +50,7 @@ function buildCategories(teams: TeamNode[], templates: TemplateNode[]): ControlC
             id: "operations",
             label: "Operations",
             icon: Variable,
-            subcategories: [
-                { id: "booleans", label: "Booleans", color: "bg-sky-500" },
-                { id: "numbers", label: "Numbers", color: "bg-sky-500" },
-                { id: "strings", label: "Strings", color: "bg-sky-500" },
-                { id: "lists", label: "Lists", color: "bg-sky-500" },
-            ],
+            subcategories: operationsSubcategories,
         },
         {
             id: "player",

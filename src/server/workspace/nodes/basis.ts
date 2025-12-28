@@ -51,11 +51,12 @@ export const BasisFields = {
     "player": {
         "id": "string",
         "name": "string",
-        "cameraX": "number",
-        "cameraY": "number",
+        "cameraPosition": "vector",
         "cameraRotation": "number",
         "cameraWidth": "number",
-        "cameraHeight": "number"
+        "cameraHeight": "number",
+        "mousePosition": "vector",
+        "mouseDown": "boolean"
     },
     "team": {
         "id": "string",
@@ -64,8 +65,7 @@ export const BasisFields = {
     },
     "template": {
         "id": "string",
-        "x": "number",
-        "y": "number",
+        "position": "vector",
         "width": "number",
         "height": "number",
         "angle": "number",
