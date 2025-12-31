@@ -214,6 +214,8 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
                                     ownerNodeId={workflowId}
                                     hostWorkflowNodeId={node.id}
                                     mustBeVariable={"isVariable" in nodeInfo.parameters[label]!}
+                                    isSpawnSlot={Boolean((nodeInfo.parameters[label] as any).isSpawn)}
+                                    parameterIndex={label}
                                 />
                             )
                         )}

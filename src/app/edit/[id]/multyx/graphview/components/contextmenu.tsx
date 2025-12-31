@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { Unlink, Unlink2, Trash2 } from "lucide-react";
+import { Unlink, Unlink2, Trash2, Copy } from "lucide-react";
 import { useEditor } from "@edit/reducer/provider";
 import type { WorkspaceNode } from "@edit/reducer/types";
 import { Button } from "~/app/components/ui/button";
@@ -10,10 +10,12 @@ import { containsWorkflowNode, findWorkflowNode } from "@edit/workflow/ast";
 interface ContextMenuProps {
     nodeId: string | null;
     position: { x: number; y: number } | null;
+    nodePosition: { x: number; y: number } | null;
+    allNodePositions: Record<string, { x: number; y: number }> | null;
     onClose: () => void;
 }
 
-export function ContextMenu({ nodeId, position, onClose }: ContextMenuProps) {
+export function ContextMenu({ nodeId, position, nodePosition, allNodePositions, onClose }: ContextMenuProps) {
     const { state, editor } = useEditor();
     const menuRef = useRef<HTMLDivElement>(null);
 
@@ -62,27 +64,42 @@ export function ContextMenu({ nodeId, position, onClose }: ContextMenuProps) {
     if (!astNode) return null;
 
     const hasParent = Boolean(workflowLoc.loc?.parent);
-    const hasChildren = Array.isArray(astNode.body) && astNode.body.length > 0;
+    const isLastChild = workflowLoc.loc?.parent 
+        ? workflowLoc.loc.parentIndex === workflowLoc.loc.parent.body.length - 1
+        : true;
 
-    const handleDisconnectFromParent = () => {
-        editor.detachWorkflowNodeToHead(nodeId);
+    const handleDisconnectSelf = () => {
+        if (nodeId) {
+            editor.detachWorkflowNodeToHead(nodeId, nodePosition?.x, nodePosition?.y);
+        }
         onClose();
     };
 
-    const handleDisconnectChildren = () => {
-        editor.detachWorkflowChildrenToHeads(nodeId);
+    const handleDisconnectSubsequent = () => {
+        if (nodeId) {
+            editor.detachWorkflowSubsequentToHeads(nodeId, allNodePositions ?? undefined);
+        }
         onClose();
     };
 
-    const handleDisconnectFromBoth = () => {
-        // Detach children first (so we don't lose access if the node becomes a new head).
-        editor.detachWorkflowChildrenToHeads(nodeId);
-        editor.detachWorkflowNodeToHead(nodeId);
+    const handleDeleteSelf = () => {
+        if (nodeId) {
+            editor.deleteWorkflowNode(nodeId);
+        }
         onClose();
     };
 
-    const handleDelete = () => {
-        editor.deleteWorkflowNode(nodeId);
+    const handleDeleteSubsequent = () => {
+        if (nodeId) {
+            editor.deleteWorkflowSubsequent(nodeId);
+        }
+        onClose();
+    };
+
+    const handleCopySelf = () => {
+        if (nodeId && nodePosition) {
+            editor.copyWorkflowNodeToHead(nodeId, nodePosition.x, nodePosition.y);
+        }
         onClose();
     };
 
@@ -101,44 +118,55 @@ export function ContextMenu({ nodeId, position, onClose }: ContextMenuProps) {
                 <Button
                     variant="ghost"
                     className="w-full justify-start gap-2 text-sm font-normal hover:bg-gray-100 dark:hover:bg-gray-800"
-                    onClick={handleDisconnectFromParent}
+                    onClick={handleDisconnectSelf}
                 >
                     <Unlink className="h-4 w-4" />
-                    Disconnect parent
+                    Disconnect self
                 </Button>
             )}
-            
-            {hasChildren && (
+
+            {hasParent && !isLastChild && (
                 <Button
                     variant="ghost"
                     className="w-full justify-start gap-2 text-sm font-normal hover:bg-gray-100 dark:hover:bg-gray-800"
-                    onClick={handleDisconnectChildren}
-                >
-                    <Unlink className="h-4 w-4" />
-                    Disconnect children
-                </Button>
-            )}
-            
-            {hasParent && hasChildren && (
-                <Button
-                    variant="ghost"
-                    className="w-full justify-start gap-2 text-sm font-normal hover:bg-gray-100 dark:hover:bg-gray-800"
-                    onClick={handleDisconnectFromBoth}
+                    onClick={handleDisconnectSubsequent}
                 >
                     <Unlink2 className="h-4 w-4" />
-                    Disconnect both
+                    Disconnect subsequent
                 </Button>
             )}
-            
+
             <div className="my-1 h-px bg-gray-200 dark:bg-gray-800" />
-            
+
             <Button
                 variant="ghost"
                 className="w-full justify-start gap-2 text-sm font-normal text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20"
-                onClick={handleDelete}
+                onClick={handleDeleteSelf}
             >
                 <Trash2 className="h-4 w-4" />
-                Delete
+                Delete self
+            </Button>
+
+            {hasParent && !isLastChild && (
+                <Button
+                    variant="ghost"
+                    className="w-full justify-start gap-2 text-sm font-normal text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20"
+                    onClick={handleDeleteSubsequent}
+                >
+                    <Trash2 className="h-4 w-4" />
+                    Delete subsequent
+                </Button>
+            )}
+
+            <div className="my-1 h-px bg-gray-200 dark:bg-gray-800" />
+
+            <Button
+                variant="ghost"
+                className="w-full justify-start gap-2 text-sm font-normal hover:bg-gray-100 dark:hover:bg-gray-800"
+                onClick={handleCopySelf}
+            >
+                <Copy className="h-4 w-4" />
+                Copy self
             </Button>
         </div>
     );

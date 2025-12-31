@@ -16,6 +16,8 @@ export type WorkflowNodeInfoEntry = {
         isVariable?: true;
         // whether the variable spawns from this node
         isSpawn?: true;
+        // whether the parameter is only used in the body of the node
+        onlyBody?: true;
     }[];
 
     // the list of allowed types for the node's parameters
@@ -103,6 +105,36 @@ export const WorkflowNodeInfo = {
         bgColor: "bg-purple-500",
     },
 
+    playerKeyRelease: {
+        generics: [["player"], ["string"]],
+        parameters: [{ generic: 0, isVariable: true, isSpawn: true }, { generic: 1 }],
+        visibleString: ["When", 0, "releases key", 1],
+        shortDescription: "Starts a workflow when a player releases a key",
+        hasBody: true,
+        category: "events",
+        bgColor: "bg-purple-500",
+    },
+
+    playerIsPressing: {
+        generics: [["player"], ["string"]],
+        parameters: [{ generic: 0, isVariable: true, isSpawn: true }, { generic: 1 }],
+        visibleString: ["When", 0, "is pressing key", 1],
+        shortDescription: "Starts a workflow when a player is pressing a key",
+        hasBody: true,
+        category: "events",
+        bgColor: "bg-purple-500",
+    },
+
+    playerClicksOn: {
+        generics: [["player"], ["template"]],
+        parameters: [{ generic: 0, isVariable: true, isSpawn: true }, { generic: 1, isVariable: true }],
+        visibleString: ["When", 0, "clicks on", 1],
+        shortDescription: "Starts a workflow when a player clicks on an object",
+        hasBody: true,
+        category: "events",
+        bgColor: "bg-purple-500",
+    },
+
     loopFor: {
         generics: [["number"]],
         parameters: [{ generic: 0 }],
@@ -115,7 +147,7 @@ export const WorkflowNodeInfo = {
     loopForIndex: {
         generics: [["number"]],
         parameters: [
-            { generic: 0, isVariable: true, isSpawn: true },
+            { generic: 0, isVariable: true, isSpawn: true, onlyBody: true },
             { generic: 0 },
             { generic: 0 }
         ],
@@ -137,7 +169,7 @@ export const WorkflowNodeInfo = {
     loopOverList: {
         generics: [["any"], [[0]]],
         parameters: [
-            { generic: 0, isVariable: true, isSpawn: true },
+            { generic: 0, isVariable: true, isSpawn: true, onlyBody: true },
             { generic: 1 },
         ],
         visibleString: ["Loop over each", 0, "in", 1],
@@ -192,11 +224,12 @@ export const WorkflowNodeInfo = {
         category: "functions",
         bgColor: "bg-violet-500",
     },
-    implement: {
+
+    start: {
         generics: [["function"]],
-        parameters: [{ generic: 0 }, { generic: 0, isVariable: true, isSpawn: true }],
-        visibleString: ["Implement", 0, "as", 1],
-        shortDescription: "Implements a function",
+        parameters: [{ generic: 0 }],
+        visibleString: ["Start", 0],
+        shortDescription: "Starts a function",
         hasBody: true,
         category: "functions",
         bgColor: "bg-violet-500",
@@ -205,19 +238,123 @@ export const WorkflowNodeInfo = {
             parameterIndex: 0,
         },
     },
+    startAs: {
+        generics: [["function"]],
+        parameters: [{ generic: 0 }, { generic: 0, isVariable: true, isSpawn: true }],
+        visibleString: ["Start", 0, "and save as", 1],
+        shortDescription: "Starts a function and saves the result",
+        hasBody: true,
+        category: "functions",
+        bgColor: "bg-violet-500",
+        variant: {
+            type: "with",
+            parameterIndex: 0,
+        },
+    },
+    stop: {
+        generics: [["function"]],
+        parameters: [{ generic: 0, isVariable: true }],
+        visibleString: ["Stop", 0],
+        shortDescription: "Stops a function",
+        hasBody: true,
+        category: "functions",
+        bgColor: "bg-violet-500",
+    },
 
     create: {
         generics: [["template"]],
         parameters: [{ generic: 0 }, { generic: 0, isVariable: true, isSpawn: true }],
-        visibleString: ["Create", 0, "as", 1],
+        visibleString: ["Create", 0, "and save as", 1],
         shortDescription: "Creates an object from a template",
         hasBody: false,
         category: "templates",
         bgColor: "bg-violet-500",
         variant: {
             type: "with",
-            parameterIndex: 0,
+            parameterIndex: 1,
         },
+    },
+    destroy: {
+        generics: [["template"]],
+        parameters: [{ generic: 0, isVariable: true }],
+        visibleString: ["Destroy", 0],
+        shortDescription: "Destroys an object",
+        hasBody: false,
+        category: "templates",
+        bgColor: "bg-violet-500",
+    },
+
+    moveObject: {
+        generics: [["template"], ["vector"]],
+        parameters: [{ generic: 0, isVariable: true }, { generic: 1 }],
+        visibleString: ["Move", 0, "to", 1],
+        shortDescription: "Moves an object to a position",
+        hasBody: false,
+        category: "templates",
+        bgColor: "bg-violet-500",
+    },
+    moveObjectBy: {
+        generics: [["template"], ["vector"]],
+        parameters: [{ generic: 0, isVariable: true }, { generic: 1 }],
+        visibleString: ["Move", 0, "by", 1],
+        shortDescription: "Moves an object by a vector",
+        hasBody: false,
+        category: "templates",
+        bgColor: "bg-violet-500",
+    },
+    moveObjectLeft: {
+        generics: [["template"], ["number"]],
+        parameters: [{ generic: 0, isVariable: true }, { generic: 1 }],
+        visibleString: ["Move", 0, "left", 1, "units"],
+        shortDescription: "Moves an object left",
+        hasBody: false,
+        category: "templates",
+        bgColor: "bg-violet-500",
+    },
+    moveObjectRight: {
+        generics: [["template"], ["number"]],
+        parameters: [{ generic: 0, isVariable: true }, { generic: 1 }],
+        visibleString: ["Move", 0, "right", 1, "units"],
+        shortDescription: "Moves an object right",
+        hasBody: false,
+        category: "templates",
+        bgColor: "bg-violet-500",
+    },
+    moveObjectUp: {
+        generics: [["template"], ["number"]],
+        parameters: [{ generic: 0, isVariable: true }, { generic: 1 }],
+        visibleString: ["Move", 0, "up", 1, "units"],
+        shortDescription: "Moves an object up",
+        hasBody: false,
+        category: "templates",
+        bgColor: "bg-violet-500",
+    },
+    moveObjectDown: {
+        generics: [["template"], ["number"]],
+        parameters: [{ generic: 0, isVariable: true }, { generic: 1 }],
+        visibleString: ["Move", 0, "down", 1, "units"],
+        shortDescription: "Moves an object down",
+        hasBody: false,
+        category: "templates",
+        bgColor: "bg-violet-500",
+    },
+    moveObjectSpeed: {
+        generics: [["template"], ["number"], ["vector"]],
+        parameters: [{ generic: 0, isVariable: true }, { generic: 1 }, { generic: 2 }],
+        visibleString: ["Move", 0, "at speed", 1, "in direction", 2],
+        shortDescription: "Moves an object at a speed in a direction",
+        hasBody: false,
+        category: "templates",
+        bgColor: "bg-violet-500",
+    },
+    moveObjectDirection: {
+        generics: [["template"], ["number"], ["vector"]],
+        parameters: [{ generic: 0, isVariable: true }, { generic: 1 }, { generic: 2 }],
+        visibleString: ["Move", 0, 1, "units in direction", 2],
+        shortDescription: "Moves an object in a direction",
+        hasBody: false,
+        category: "templates",
+        bgColor: "bg-violet-500",
     },
 
     set: {

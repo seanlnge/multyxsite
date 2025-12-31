@@ -59,9 +59,11 @@ export function ParameterComponent(props: {
     ownerNodeId?: string;
     types: ParameterType[];
     mustBeVariable?: boolean;
+    isSpawnSlot?: boolean;
+    parameterIndex?: number;
     hostWorkflowNodeId?: string;
 }) {
-    const { value, inUse, ownerNodeId, types } = props;
+    const { value, inUse, ownerNodeId, types, isSpawnSlot, parameterIndex } = props;
     if (!value) return null;
 
     const mustBeVariable = Boolean(props.mustBeVariable);
@@ -223,8 +225,9 @@ export function ParameterComponent(props: {
     const canAcceptDrop = (expr: Expression | null): boolean => {
         if (!inUse || !expr) return false;
 
-        // Spawn variables are immutable "anchors": draggable (copy) but never droppable onto.
-        if (value.nodeType === "variable" && value.isSpawn) return false;
+        // Spawn variables are immutable "anchors": draggable (copy) but never droppable onto,
+        // unless the slot itself is designated as a spawn slot that can be overridden.
+        if (value.nodeType === "variable" && value.isSpawn && !isSpawnSlot) return false;
 
         if (mustBeVariable && expr.nodeType !== "variable") return false;
 
@@ -307,6 +310,11 @@ export function ParameterComponent(props: {
     const clearSourceAfterMove = (payload: DraggedExpression) => {
         if (!payload.sourceRef) return;
 
+        if (payload.sourceIsSpawnSlot && payload.sourceNodeId && typeof payload.sourceParameterIndex === "number") {
+            editor.restoreSpawnVariable(payload.sourceNodeId, payload.sourceParameterIndex);
+            return;
+        }
+
         const sourceMustBeVar = Boolean(payload.sourceMustBeVariable);
         if (sourceMustBeVar) {
             replaceExpressionInPlace(payload.sourceRef, makeEmptyVariablePlaceholder());
@@ -361,17 +369,19 @@ export function ParameterComponent(props: {
     );
 
     const startDragPayload = (): DraggedExpression | null => {
+        const isSpawn = value.nodeType === "variable" && value.isSpawn;
+        const mode = (isSpawnSlot || isSpawn) ? "copy" : "move";
+
         const base: DraggedExpression = {
             expr: value,
-            mode: "move",
+            mode,
             sourceRef: value,
             sourceExpectedTypes: expectedTypes,
             sourceMustBeVariable: mustBeVariable,
+            sourceIsSpawnSlot: isSpawnSlot,
+            sourceNodeId: hostWorkflowNodeId,
+            sourceParameterIndex: parameterIndex,
         };
-        // Spawn variables always copy.
-        if (value.nodeType === "variable" && value.isSpawn) {
-            return { expr: value, mode: "copy" };
-        }
         return base;
     };
 

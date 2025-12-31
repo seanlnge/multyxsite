@@ -32,6 +32,17 @@ export type DraggedExpression = {
      * Whether the SOURCE slot requires the expression to be a variable.
      */
     sourceMustBeVariable?: boolean;
+
+    /**
+     * Whether the SOURCE slot is a spawn variable slot.
+     */
+    sourceIsSpawnSlot?: boolean;
+
+    /**
+     * The node ID and parameter index of the SOURCE slot (used to restore spawn variables).
+     */
+    sourceNodeId?: string;
+    sourceParameterIndex?: number;
 };
 
 type ValueDropContextType = {

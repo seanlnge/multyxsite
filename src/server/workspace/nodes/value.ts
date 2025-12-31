@@ -289,7 +289,14 @@ export const OperationVariants = {
             visibleString: [0, "/", 1],
             generics: [["vector"], ["number"]],
             parameters: [0, 1],
-        }
+        },
+        {
+            operation: "randomVectorCircle",
+            description: "Generate a random vector",
+            visibleString: ["random vector in radius", 0],
+            generics: [["number"]],
+            parameters: [0],
+        },
     ],
 } as const satisfies Record<ValueType, OperationVariant[]>;
 

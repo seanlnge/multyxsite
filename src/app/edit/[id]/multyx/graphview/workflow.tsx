@@ -1,4 +1,4 @@
-import { ReactFlow, Background, BackgroundVariant, useReactFlow, type NodeChange } from '@xyflow/react';
+import { ReactFlow, Background, BackgroundVariant, useReactFlow, type NodeChange, type Node } from '@xyflow/react';
 import { CustomControls } from './components/controls';
 import { useEditor } from '@edit/reducer/provider';
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react';
@@ -60,13 +60,17 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
     const [contextMenuState, setContextMenuState] = useState<{
         nodeId: string | null;
         position: { x: number; y: number } | null;
+        nodePosition: { x: number; y: number } | null;
+        allNodePositions: Record<string, { x: number; y: number }> | null;
     }>({
         nodeId: null,
         position: null,
+        nodePosition: null,
+        allNodePositions: null,
     });
     
     const closeContextMenu = () => {
-        setContextMenuState({ nodeId: null, position: null });
+        setContextMenuState({ nodeId: null, position: null, nodePosition: null, allNodePositions: null });
     };
 
     // Track measured node dimensions coming from React Flow.
@@ -316,9 +320,15 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
     };
     
     // Handle node context menu
-    const onNodeContextMenu = (event: React.MouseEvent, node: { id: string; type?: string }) => {
+    const onNodeContextMenu = (event: React.MouseEvent, node: Node) => {
         event.preventDefault();
         
+        // Map of all node positions for subsequent disconnect
+        const allNodePositions: Record<string, { x: number; y: number }> = {};
+        nodes.forEach(n => {
+            allNodePositions[n.id] = n.position;
+        });
+
         // Use screen coordinates for fixed positioning
         setContextMenuState({
             nodeId: node.id,
@@ -326,6 +336,8 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
                 x: event.clientX,
                 y: event.clientY,
             },
+            nodePosition: node.position,
+            allNodePositions,
         });
     };
 
@@ -414,6 +426,8 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
         <ContextMenu
             nodeId={contextMenuState.nodeId}
             position={contextMenuState.position}
+            nodePosition={contextMenuState.nodePosition}
+            allNodePositions={contextMenuState.allNodePositions}
             onClose={closeContextMenu}
         />
     </>

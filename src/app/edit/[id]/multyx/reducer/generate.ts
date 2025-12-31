@@ -208,6 +208,67 @@ const defaultWorkflowParams = (nodeType: WorkflowNodeType, ownerNodeId: string, 
     });
 };
 
+export function createSpawnVariableForParameter(
+    node: WorkflowNode,
+    parameterIndex: number,
+): Variable | null {
+    const nodeInfo = WorkflowNodeInfo[node.type];
+    const t = nodeInfo.parameters[parameterIndex];
+    if (!t || !("isVariable" in t) || !(t as any).isSpawn) return null;
+
+    const variableId = randomUUID();
+    // Get the generic type for this parameter
+    const genericIndex = t.generic;
+    const genericDef = nodeInfo?.generics[genericIndex];
+    const resolvedType = genericDef ? resolveGenericTypeForInit(genericDef, nodeInfo) : "any";
+    
+    // Generate a default name based on the type
+    const typeName = typeof resolvedType === "string" ? resolvedType : "list";
+    const nextIndex = Object.keys(node.variables).length + 1;
+    
+    // Store variable metadata on the owning workflow node.
+    node.variables[variableId] = {
+        name: variableName(`${typeName}${nextIndex}`),
+        type: resolvedType,
+    };
+
+    const isSpawn = true;
+
+    // If this is a template spawn, we also spawn its field variables (position)
+    if (isSpawn && resolvedType === "template") {
+        const parentName = node.variables[variableId].name;
+        node.variables[`${variableId}.position`] = {
+            name: `${parentName}.position`,
+            type: "vector",
+        };
+    }
+
+    // If this is a player spawn, we also spawn its camera position variable
+    if (isSpawn && resolvedType === "player") {
+        const parentName = node.variables[variableId].name;
+        node.variables[`${variableId}.cameraPosition`] = {
+            name: `${parentName}.cameraPosition`,
+            type: "vector",
+        };
+        node.variables[`${variableId}.mousePosition`] = {
+            name: `${parentName}.mousePosition`,
+            type: "vector",
+        };
+        node.variables[`${variableId}.mouseDown`] = {
+            name: `${parentName}.mouseDown`,
+            type: "boolean",
+        };
+    }
+
+    return {
+        nodeType: "variable",
+        ownerNodeId: node.id,
+        variableId,
+        isSpawn,
+        isLiteral: false,
+    };
+}
+
 export function createWorkflowAstNode(
     nodeType: WorkflowNodeType,
     config?: { parameters?: (Value | Variable)[]; variables?: WorkflowNode["variables"] },
