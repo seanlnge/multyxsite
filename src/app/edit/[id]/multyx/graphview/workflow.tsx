@@ -8,7 +8,7 @@ import { extractWorkflowEdges } from './edges';
 import { CustomEdge } from './components/customedge';
 import { ContextMenu } from './components/contextmenu';
 import { useDarkMode } from '~/app/components/hooks/use-darkmode';
-import type { WorkspaceNode, WorkflowNode, WorkflowNodeType } from '@edit/reducer/types';
+import type { Value, Variable, WorkspaceNode, WorkflowNode, WorkflowNodeType } from '@edit/reducer/types';
 import WorkflowNodeComponent from './components/nodes/basic';
 import { WORKFLOW_TEMPLATE_DRAG_TYPE } from '@edit/constants/dragTypes';
 import { MULTYX_VALUE_MIME } from './components/parameters/valuedrop';
@@ -204,7 +204,7 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
         window.dispatchEvent(new CustomEvent("workflow-template-end"));
 
         let nodeType: WorkflowNodeType | undefined;
-        let initialParameters: any[] | undefined;
+        let initialParameters: (Variable | Value)[] | undefined;
 
         const workflowRaw = event.dataTransfer.getData(WORKFLOW_TEMPLATE_DRAG_TYPE);
         if (workflowRaw) {
@@ -292,11 +292,11 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
     const nodes = useMemo(() => {
         if (!headDrag.headId) return baseNodes;
 
-        // Only translate the nodes belonging to the dragged workflow head's subtree.
-        // Each ReactFlow node's data includes `workflowId` (the head id).
+        // PERFORMANCE: with React Flow parent/child nodes (subflows), all descendants have `parentId = headId`
+        // and are positioned relative to the head. So we only need to move the head node; React Flow will move
+        // all descendants automatically without re-rendering them.
         return baseNodes.map((n) => {
-            const workflowId = (n.data as any)?.workflowId as string | undefined;
-            if (workflowId !== headDrag.headId) return n;
+            if (n.id !== headDrag.headId) return n;
             return {
                 ...n,
                 position: {
@@ -311,6 +311,10 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
     const edges = useMemo(() => {
         return extractWorkflowEdges(allWorkflowNodes, isDarkMode);
     }, [allWorkflowNodes, isDarkMode]);
+
+    // Big perf win: SVG edges are expensive to recompute/paint for large workflows.
+    // During head dragging, we temporarily hide edges to keep dragging smooth.
+    const isHeadDragging = headDrag.headId !== null;
     
     // Handle node connections
     const onConnect = (params: { source?: string | null; target?: string | null; sourceHandle?: string | null; targetHandle?: string | null }) => {
@@ -323,10 +327,25 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
     const onNodeContextMenu = (event: React.MouseEvent, node: Node) => {
         event.preventDefault();
         
-        // Map of all node positions for subsequent disconnect
+        // Editor actions expect ABSOLUTE canvas coordinates.
+        // With React Flow subflows, descendants use positions RELATIVE to the head (`parentId`).
+        // Convert to absolute on-demand for context menu actions.
+        const headPositionsById: Record<string, { x: number; y: number }> = {};
+        nodes.forEach((n) => {
+            if (!n.parentId) headPositionsById[n.id] = n.position;
+        });
+
+        const toAbsolute = (n: Node): { x: number; y: number } => {
+            const parentId = n.parentId;
+            if (!parentId) return n.position;
+            const headPos = headPositionsById[parentId];
+            if (!headPos) return n.position;
+            return { x: headPos.x + n.position.x, y: headPos.y + n.position.y };
+        };
+
         const allNodePositions: Record<string, { x: number; y: number }> = {};
-        nodes.forEach(n => {
-            allNodePositions[n.id] = n.position;
+        nodes.forEach((n) => {
+            allNodePositions[n.id] = toAbsolute(n);
         });
 
         // Use screen coordinates for fixed positioning
@@ -336,7 +355,7 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
                 x: event.clientX,
                 y: event.clientY,
             },
-            nodePosition: node.position,
+            nodePosition: toAbsolute(node),
             allNodePositions,
         });
     };
@@ -392,7 +411,7 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
     return (<>
         <ReactFlow
             nodes={nodes}
-            edges={edges}
+            edges={isHeadDragging ? [] : edges}
             nodeTypes={nodeTypes}
             edgeTypes={edgeTypes}
             onNodesChange={onNodesChange}
@@ -400,6 +419,9 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
             onNodeContextMenu={onNodeContextMenu}
             nodesDraggable={false}
             noPanClassName="no-pan"
+            onlyRenderVisibleElements
+            nodesFocusable={false}
+            edgesFocusable={false}
             onDragOver={onPaneDragOver}
             onDrop={onPaneDrop}
             onPaneContextMenu={(e) => {

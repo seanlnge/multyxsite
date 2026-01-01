@@ -447,6 +447,13 @@ export function useHeadDrag(opts: {
         if (e.button !== 0) return; // left click only
         if (isInteractiveTarget(e.target)) return;
 
+        // With React Flow parent/child nodes ("subflows"), descendants can be DOM-nested under the head.
+        // Ensure we only start a head-drag when the pointer event originated on the head node itself,
+        // not on a descendant workflow node.
+        const originWorkflowNode = (e.target as HTMLElement | null)?.closest<HTMLElement>("[data-workflow-node-id]");
+        const originWorkflowNodeId = originWorkflowNode?.dataset.workflowNodeId;
+        if (originWorkflowNodeId && originWorkflowNodeId !== headId) return;
+
         const startFlow = screenToFlowPosition({ x: e.clientX, y: e.clientY });
 
         // Prevent selection while dragging (helps avoid "sticky" browser interactions on fast drags).

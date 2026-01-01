@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Plus, ArrowLeft, Trash2, ChevronDown } from "lucide-react";
+import { Plus, ArrowLeft, Trash2, ChevronDown, GripVertical } from "lucide-react";
 import { ScrollArea } from "~/app/components/ui/scroll-area";
 import { Button } from "~/app/components/ui/button";
 import { Input } from "~/app/components/ui/input";
@@ -37,25 +37,27 @@ type Props = {
 
 const allowedTypes: SchemaEntry["type"][] = ["number", "string", "boolean", "player", "agent", "team", "template"];
 
-function TypeBadge({ entry, teams, templates }: { entry: SchemaEntry; teams: TeamNode[]; templates: TemplateNode[] }) {
+function TypeBadge({ entry, teams, templates, label }: { entry: SchemaEntry; teams: TeamNode[]; templates: TemplateNode[]; label?: React.ReactNode }) {
     const teamName = entry.type === "team" ? teams.find((t) => t.id === entry.id)?.node.name : undefined;
     const templateName = entry.type === "template" ? templates.find((o) => o.id === entry.id)?.node.name : undefined;
 
+    const displayLabel = label ?? (entry.type === "team" ? (teamName ?? "Team") : entry.type === "template" ? (templateName ?? "Template") : entry.type);
+
     switch (entry.type) {
         case "number":
-            return <NumberTemplateComponent />;
+            return <NumberTemplateComponent label={displayLabel} />;
         case "string":
-            return <StringTemplateComponent />;
+            return <StringTemplateComponent label={displayLabel} />;
         case "boolean":
-            return <BooleanTemplateComponent />;
+            return <BooleanTemplateComponent label={displayLabel} />;
         case "player":
-            return <PlayerTemplateComponent />;
+            return <PlayerTemplateComponent label={displayLabel} />;
         case "agent":
-            return <AgentTemplateComponent />;
+            return <AgentTemplateComponent label={displayLabel} />;
         case "team":
-            return <TeamTemplateComponent label={teamName} variant={entry.id ? "specific" : "any"} />;
+            return <TeamTemplateComponent label={displayLabel} variant={entry.id ? "specific" : "any"} />;
         case "template":
-            return <TemplateComponent label={templateName} variant={entry.id ? "specific" : "any"} />;
+            return <TemplateComponent label={displayLabel} variant={entry.id ? "specific" : "any"} />;
         default:
             return null;
     }
@@ -100,7 +102,7 @@ function SchemaRow({
 
     return (
         <div 
-            className="flex items-center gap-3 rounded-md border border-slate-200 dark:border-slate-800 p-3 cursor-grab active:cursor-grabbing"
+            className="flex items-center gap-1 p-1 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 group min-w-0"
             draggable={!editing}
             onDragStart={(e) => {
                 if (editing) {
@@ -114,40 +116,56 @@ function SchemaRow({
             }}
             onDragEnd={() => setDragged(null)}
         >
-            <div className="w-1/3">
-                {editing ? (
-                    <Input
-                        autoFocus
-                        defaultValue={field}
-                        onChange={(e) => setDraftName(e.target.value)}
-                        onBlur={finishRename}
-                        onKeyDown={(e) => {
-                            if (e.key === "Enter") {
-                                e.preventDefault();
-                                finishRename();
-                            }
-                            if (e.key === "Escape") {
-                                e.preventDefault();
-                                setEditing(false);
-                                setDraftName(field);
-                            }
-                        }}
-                    />
-                ) : (
-                    <button className="text-left w-full text-sm font-medium text-slate-800 dark:text-slate-100" onClick={() => setEditing(true)}>
-                        {field}
-                    </button>
-                )}
+            <div className="shrink-0 text-slate-500 mr-1 group-hover:text-slate-300 transition-colors cursor-grab active:cursor-grabbing">
+                <GripVertical size={12} />
             </div>
-            <div className="flex-1 flex items-center">
+
+            <div className="flex-1 flex items-center gap-2 min-w-0">
+                <div className="scale-75 origin-left shrink-0">
+                    <TypeBadge 
+                        entry={entry} 
+                        teams={teams} 
+                        templates={templates} 
+                        label={editing ? (
+                            <input
+                                autoFocus
+                                className="bg-transparent outline-hidden font-mono min-w-[60px] border-b border-white/20 focus:border-white/50 px-0.5 text-center"
+                                style={{ width: `${Math.max(draftName.length, 4)}ch` }}
+                                value={draftName}
+                                onChange={(e) => setDraftName(e.target.value)}
+                                onBlur={finishRename}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter") {
+                                        e.preventDefault();
+                                        finishRename();
+                                    }
+                                    if (e.key === "Escape") {
+                                        e.preventDefault();
+                                        setEditing(false);
+                                        setDraftName(field);
+                                    }
+                                }}
+                                onClick={(e) => e.stopPropagation()}
+                            />
+                        ) : (
+                            <span onClick={() => setEditing(true)} className="cursor-pointer">{field}</span>
+                        )}
+                    />
+                </div>
+
+                <div className="flex-1" />
+
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <button type="button" className="inline-flex items-center gap-1 bg-transparent p-0 border-0 outline-none">
-                            <TypeBadge entry={entry} teams={teams} templates={templates} />
-                            <ChevronDown className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                        <button
+                            type="button"
+                            className="bg-slate-800 text-[10px] rounded px-2 py-0.5 border-none outline-hidden text-slate-300 flex items-center gap-1 hover:bg-slate-700 transition-colors"
+                        >
+                            <span className="uppercase font-bold">{entry.type}</span>
+                            <ChevronDown className="w-3 h-3 text-slate-500" />
                         </button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent className="dark:bg-m-black dark:text-m-white" align="start">
+                    <DropdownMenuContent className="dark:bg-m-black dark:text-m-white" align="end">
                         {allowedTypes.map((t) => {
                             if (t === "team") {
                                 return (
@@ -210,7 +228,14 @@ function SchemaRow({
                     </DropdownMenuContent>
                 </DropdownMenu>
             </div>
-            <Button variant="ghost" size="icon" onClick={onRemove} aria-label="Remove field">
+
+            <Button 
+                variant="ghost" 
+                size="icon" 
+                onClick={onRemove} 
+                className="h-8 w-8 text-slate-500 hover:text-rose-400 opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
+                aria-label="Remove field"
+            >
                 <Trash2 className="w-4 h-4" />
             </Button>
         </div>
@@ -238,20 +263,23 @@ export default function TeamsTab({ teams, activeSubcategoryId }: Props) {
     };
 
     const removeField = (team: TeamNode, field: string) => {
-        const schema = { ...(team.node.schema ?? {}) } as Record<string, SchemaEntry>;
-        delete schema[field];
-        editor.updateNode(team.id, { node: { schema } });
+        editor.updateNode(team.id, { node: { schema: { [field]: undefined } } });
     };
 
     const renameField = (team: TeamNode, field: string, nextField: string) => {
         if (!nextField || nextField === field) return;
-        const schema = { ...(team.node.schema ?? {}) } as Record<string, SchemaEntry>;
+        const schema = team.node.schema ?? {};
         if (schema[nextField]) return;
         const prev = schema[field];
         if (!prev) return;
-        schema[nextField] = prev;
-        delete schema[field];
-        editor.updateNode(team.id, { node: { schema } });
+        editor.updateNode(team.id, { 
+            node: { 
+                schema: { 
+                    [field]: undefined,
+                    [nextField]: prev 
+                } 
+            } 
+        });
     };
 
     const setEntry = (team: TeamNode, field: string, nextEntry: SchemaEntry) => {

@@ -97,7 +97,15 @@ function getIndentedLayout(
     const positionedNodes: Node[] = [];
     const placed = new Map<string, { bottom: number }>();
 
-    const layoutSubtree = (nodeId: string, x: number, y: number, parentId: string | null = null): number => {
+    const layoutSubtree = (
+        nodeId: string,
+        x: number,
+        y: number,
+        astParentId: string | null,
+        headId: string,
+        headX: number,
+        headY: number,
+    ): number => {
         if (placed.has(nodeId)) {
             const existing = placed.get(nodeId)!;
             return existing.bottom + BODY_VERTICAL_GAP;
@@ -116,19 +124,24 @@ function getIndentedLayout(
         const nodeInfo = WorkflowNodeInfo[node.type];
         const variant = "variant" in nodeInfo ? nodeInfo.variant : undefined;
 
+        const isHead = nodeId === headId;
+
         positionedNodes.push({
             id: nodeId,
             type: variant?.type ?? 'workflow',
             className: 'no-pan',
-            position: { x, y },
-            style: { minWidth },
-            data: { ...nodeDataItem, parentId, variant }
+            // Heads are placed in absolute canvas coordinates.
+            // Descendants become children of the head (React Flow "subflow" parent/child) and are positioned relative to it.
+            position: isHead ? { x, y } : { x: x - headX, y: y - headY },
+            parentId: isHead ? undefined : headId,
+            style: { minWidth, overflow: "visible" },
+            data: { ...nodeDataItem, astParentId, variant }
         });
 
         let cursorY = y + height + BODY_VERTICAL_GAP;
         const visitChild = (childId: string | undefined, childX: number) => {
             if (childId && connectedNodeIds.has(childId) && nodesMap.has(childId)) {
-                cursorY = layoutSubtree(childId, childX, cursorY, nodeId);
+                cursorY = layoutSubtree(childId, childX, cursorY, nodeId, headId, headX, headY);
             }
         };
 
@@ -143,7 +156,9 @@ function getIndentedLayout(
     initiatorIds.forEach(initiatorId => {
         if (connectedNodeIds.has(initiatorId)) {
             const seed = headPositions[initiatorId];
-            const nextY = layoutSubtree(initiatorId, seed?.x ?? 0, seed?.y ?? currentY);
+            const headX = seed?.x ?? 0;
+            const headY = seed?.y ?? currentY;
+            const nextY = layoutSubtree(initiatorId, headX, headY, null, initiatorId, headX, headY);
             currentY = Math.max(currentY, nextY);
         }
     });
@@ -151,7 +166,10 @@ function getIndentedLayout(
     // place any remaining connected nodes (defensive)
     connectedNodes.forEach(node => {
         if (!placed.has(node.id)) {
-            currentY = layoutSubtree(node.id, 0, currentY);
+            // Defensive: if a connected node wasn't placed, treat it as its own head.
+            const headX = 0;
+            const headY = currentY;
+            currentY = layoutSubtree(node.id, headX, headY, null, node.id, headX, headY);
         }
     });
 

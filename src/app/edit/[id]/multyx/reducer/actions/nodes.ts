@@ -67,12 +67,11 @@ export function updateNode<T extends WorkspaceNodeType>(
 
     recurseUpdate(toUpdate as RecursiveRecord, node as RecursiveRecord);
 
-    // Create a new nodes object so React detects the change
-    const nextNodes = { ...state.nodes };
-    // For workflow nodes, shallow-clone the entry (AST is frequently mutated in-place).
-    if (toUpdate.nodeType === "workflow") {
-        nextNodes[nodeId] = { ...(toUpdate as WorkspaceNode<"workflow">) };
-    }
+    // Create a new nodes object and clone the updated node so React detects the change
+    const nextNodes = { 
+        ...state.nodes,
+        [nodeId]: { ...toUpdate } as WorkspaceNode
+    };
 
     const next: EditorState = {
         ...state,
