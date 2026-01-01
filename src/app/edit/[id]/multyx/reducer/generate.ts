@@ -1,520 +1,287 @@
 import { randomUUID, variableName } from "../utils";
-import type { BasisNodeType, WorkflowNodeType, DisplayNodeType, WorkspaceCode, WorkspaceNode } from "./types";
+import {
+    WorkflowNodeInfo,
+    type BasisNodeType,
+    type WorkflowNode,
+    type WorkflowNodeType,
+    type WorkspaceNode,
+    type Value,
+    type Variable,
+    type ParameterType,
+    type ListValueType,
+} from "./types";
 
-const GenerateCode = (code: string, fromNode: string, uuid: string, codeName: string, language: "ts" | "js" | "html" | "css" = "ts") => ({
-    code,
-    initialCode: code,
-    url: "",
-    uuid,
-    fromNode,
-    persistent: false,
-    codeName,
-    references: [],
-    language,
-    async: false
-});
-
-export function createDisplayActionCode(
-    nodeId: string,
-    nodeName: string,
-    actionName: string,
-    codeUuid: string
-): WorkspaceCode {
-    const defaultCode = `// ${nodeName}.${actionName}\n// Add your ${actionName} handler here\n\n`;
-    return {
-        code: defaultCode,
-        initialCode: defaultCode,
-        url: "",
-        uuid: codeUuid,
-        fromNode: nodeId,
-        persistent: false,
-        codeName: `${nodeName}.${actionName}`,
-        references: [],
-        language: "js",
-        async: false
-    };
+function isListValueType(t: ParameterType): t is ListValueType {
+    return typeof t === "object" && t !== null && "nodeType" in t && t.nodeType === "list";
 }
 
-export function createBasisNode(nodeType: BasisNodeType, nodeName: string, workspaceId: number, nodeId?: string): { node: WorkspaceNode<BasisNodeType> | undefined, codes: WorkspaceCode[] } {
-    switch(nodeType) {
-        case "function": {
-            const actualNodeId = nodeId ?? randomUUID();
-            const codeUuid = randomUUID();
-            const initCode = "// Function: " + nodeName + "\n// Add your function logic here\n\n";
-
-            return {
-                node: {
-                    nodeId: actualNodeId,
-                    nodeType: "function" as const,
-                    nodeName,
-                    workspaceId,
-                    node: {
-                        code: { uuid: codeUuid, references: [], language: "ts", async: false },
-                        parameters: [],
-                        returnType: "void"
-                    }
-                },
-                codes: [GenerateCode(initCode, actualNodeId, codeUuid, "Function", "ts")]
-            }
-        }
-
-        case "team": {
-            const actualNodeId = nodeId ?? randomUUID();
-
-            // Generate interface name from node name
-            const interfaceName = variableName(nodeName, true);
-
-            return {
-                node: {
-                    nodeId: actualNodeId,
-                    nodeType: "team" as const,
-                    nodeName,
-                    workspaceId,
-                    node: {
-                        schema: `interface ${interfaceName}Schema {\n\tself: {\n\t\t// Define the schema for ${nodeName}.self\n\t};\n}`
-                    }
-                },
-                codes: []
-            }
-        }
-
-        case "state": {
-            const actualNodeId = nodeId ?? randomUUID();
-            const codeUuid = randomUUID();
-
-            return {
-                node: {
-                    nodeId: actualNodeId,
-                    nodeType: "state" as const,
-                    nodeName,
-                    workspaceId,
-                    node: {
-                        code: { uuid: codeUuid, references: [], language: "ts", async: false },
-                        perClient: false
-                    }
-                },
-                codes: [
-                    GenerateCode("// Add your state logic for " + nodeName + " here\n\nreturn true;", actualNodeId, codeUuid, "State")
-                ]
-            }
-        }
-
-        default: {
-            return { node: undefined, codes: [] }
-        }
-    }
-}
-
-export function createRaceCaseNode(
-    parentRaceId: string,
-    functionUuid: string,
-    isDefault: boolean,
-    workspaceId: number,
-    nodeName?: string
-): WorkspaceNode<"raceCase"> {
-    return {
-        nodeId: randomUUID(),
-        nodeType: "raceCase",
-        nodeName: nodeName ?? "RaceCase",
-        workspaceId,
-        node: {
-            parentRaceId,
-            isDefault,
-            functionUuid,
-            then: undefined,
-        }
-    };
-}
-
-export function createSwitchCaseNode(
-    parentSwitchId: string,
-    caseValue: string | undefined,
-    isDefault: boolean,
-    workspaceId: number,
-    nodeName?: string
-): WorkspaceNode<"switchCase"> {
-    return {
-        nodeId: randomUUID(),
-        nodeType: "switchCase",
-        nodeName: nodeName ?? "SwitchCase",
-        workspaceId,
-        node: {
-            parentSwitchId,
-            caseValue,
-            isDefault,
-            then: undefined,
-        }
-    };
-}
-
-export function createWorkflowNode<T extends WorkflowNodeType>(nodeType: T, workspaceId: number, then?: string, nodeName?: string, config?: Partial<WorkspaceNode<T>["node"]>): WorkspaceNode<T> | undefined {
-    const nodeId = randomUUID();
+/**
+ * Resolves a generic type definition to a ParameterType.
+ * For initialization, we resolve the first type in the generic definition.
+ */
+function resolveGenericTypeForInit(
+    genericDef: (ParameterType | number[])[],
+    nodeInfo: typeof WorkflowNodeInfo[WorkflowNodeType]
+): ParameterType {
+    if (genericDef.length === 0) return "any";
     
-    switch(nodeType) {
-        case "call": {
-            const callConfig = config as Partial<WorkspaceNode<"call">["node"]> | undefined;
-            return {
-                nodeId,
-                nodeType,
-                nodeName: nodeName ?? "Call",
-                workspaceId,
-                node: {
-                    functionUuid: callConfig?.functionUuid ?? "",
-                    arguments: [],
-                    context: callConfig?.context ?? { type: "any", name: "Return" },
-                    then: then
-                }
-            } as WorkspaceNode<T>;
+    function resolve(genDef: ParameterType | number[]): ParameterType {
+        // If it's a direct type (string or ListValueType object), return it
+        if (typeof genDef === "string" || (typeof genDef === "object" && genDef !== null && "nodeType" in genDef)) {
+            return genDef;
         }
-
-        case "switch": {
-            const switchConfig = config as Partial<WorkspaceNode<"switch">["node"]> | undefined;
-            return {
-                nodeId,
-                nodeType,
-                nodeName: nodeName ?? "Switch",
-                workspaceId,
-                node: {
-                    expression: switchConfig?.expression ?? "",
-                    cases: []
+        
+        // If it's an array, it represents a type dependency (e.g., [0] means "use generic 0")
+        if (Array.isArray(genDef) && genDef.length > 0) {
+            const depIndex = genDef[0];
+            if (typeof depIndex === "number" && nodeInfo.generics[depIndex]) {
+                // Recursively resolve the dependency
+                const baseType = resolve(nodeInfo.generics[depIndex]![0] ?? "any");
+                
+                // If there are more levels (e.g., [[0]] means "list of generic 0"), wrap it
+                let result: ParameterType = baseType;
+                for (let i = 1; i < genDef.length; i++) {
+                    result = { nodeType: "list", itemType: result } as ParameterType;
                 }
-            } as WorkspaceNode<T>;
-        }
-
-        case "race": {
-            const raceConfig = config as Partial<WorkspaceNode<"race">["node"]> | undefined;
-            return {
-                nodeId,
-                nodeType,
-                nodeName: nodeName ?? "Race",
-                workspaceId,
-                node: {
-                    context: raceConfig?.context ?? { type: "number", name: "Time" },
-                    cases: []
-                }
-            } as WorkspaceNode<T>;
-        }
-
-        case "trigger": return {
-            nodeId,
-            nodeType,
-            nodeName: nodeName ?? "Trigger",
-            workspaceId,
-            node: {
-                condition: {
-                    uuid: "multyx",
-                    state: "update",
-                    positive: true,
-                    and: null,
-                    or: null
-                },
-                triggerOn: "frame" as const,
-                then: then,
-                workflowNodes: []
+                return result;
             }
-        } as WorkspaceNode<T>;
-
-        case "receiver": {
-            const receiverConfig = config as Partial<WorkspaceNode<"receiver">["node"]> | undefined;
-            return {
-                nodeId,
-                nodeType,
-                nodeName: nodeName ?? "Receiver",
-                workspaceId,
-                node: {
-                    signalName: receiverConfig?.signalName ?? "",
-                    clientContext: { name: receiverConfig?.clientContext?.name ?? "Client", type: "Client" },
-                    context: { type: receiverConfig?.context?.type ?? "any", name: receiverConfig?.context?.name ?? "Signal" },
-                    then: then,
-                    workflowNodes: []
-                }
-            } as WorkspaceNode<T>;
         }
-
-        case "random": return {
-            nodeId,
-            nodeType,
-            nodeName: nodeName ?? "Random",
-            workspaceId,
-            node: {
-                weight: then ? [1] : [],
-                cases: then ? [then] : []
-            }
-        } as WorkspaceNode<T>;
-
-        case "sequential": return {
-            nodeId,
-            nodeType,
-            nodeName: nodeName ?? "Sequential",
-            workspaceId,
-            node: {
-                then: then ? [then] : []
-            }
-        } as WorkspaceNode<T>;
-
-        case "loop": {
-            const loopConfig = config as Partial<WorkspaceNode<"loop">["node"]> | undefined;
-            return {
-                nodeId,
-                nodeType,
-                nodeName: nodeName ?? "Loop",
-                workspaceId,
-                node: {
-                    iterableExpression: loopConfig?.iterableExpression ?? "",
-                    context: loopConfig?.context ?? { name: "element", type: "any" },
-                    then: then,
-                }
-            } as WorkspaceNode<T>;
-        }
-
-        case "if": {
-            const ifConfig = config as Partial<WorkspaceNode<"if">["node"]> | undefined;
-            return {
-                nodeId,
-                nodeType,
-                nodeName: nodeName ?? "If",
-                workspaceId,
-                node: {
-                    expression: ifConfig?.expression ?? "",
-                    then: then,
-                }
-            } as WorkspaceNode<T>;
-        }
-
-        case "director": {
-            const directorConfig = config as Partial<WorkspaceNode<"director">["node"]> | undefined;
-            return {
-                nodeId,
-                nodeType,
-                nodeName: nodeName ?? "Director",
-                workspaceId,
-                node: {
-                    displayId: directorConfig?.displayId ?? "",
-                    then: then,
-                }
-            } as WorkspaceNode<T>;
-        }
-
-        case "script": {
-            const codeUuid = randomUUID();
-            const scriptConfig = config as Partial<WorkspaceNode<"script">["node"]> | undefined;
-            return {
-                nodeId,
-                nodeType,
-                nodeName: nodeName ?? "Script",
-                workspaceId,
-                node: {
-                    code: { uuid: codeUuid, references: [], language: "ts", async: false },
-                    context: scriptConfig?.context ?? { name: "Result", type: "any" },
-                    then: then,
-                }
-            } as WorkspaceNode<T>;
-        }
-
-        default: return undefined;
-    }
-}
-
-export function createActionNode(
-    basisType: "team" | "display" | "function" | "signal",
-    basisNodeId: string,
-    basisNodeName: string,
-    actionType: string,
-    workspaceId: number,
-    nodeName?: string,
-    config?: Partial<WorkspaceNode<"action">["node"]>,
-    then?: string
-): { node: WorkspaceNode<"action"> | undefined, codes: WorkspaceCode[] } {
-    const nodeId = randomUUID();
-    
-    // Determine context type based on action type
-    let contextType = "void";
-    if (actionType === "getClient") {
-        contextType = "Client";
+        
+        return "any";
     }
     
-    // Create default context if needed, or use config if provided
-    let context: { name: string; type: string } | undefined;
-    if (config?.context !== undefined) {
-        context = config.context;
-    } else if (contextType !== "void") {
-        context = { name: "result", type: contextType };
-    }
-    
-    return {
-        node: {
-            nodeId,
-            nodeType: "action" as const,
-            nodeName: nodeName ?? `${basisNodeName}.${actionType}`,
-            workspaceId,
-            node: {
-                action: {
-                    basisType,
-                    basisNode: basisNodeId,
-                    actionType,
-                    arguments: [],
-                },
-                then: then,
-                context,
-            }
-        },
-        codes: []
-    };
+    return resolve(genericDef[0]!);
 }
 
-// Helper functions to create default display node structures
-const createDefaultPosition = () => ({
-    anchor: 'center' as const,
-    x: "0px",
-    y: "0px",
-    width: "100px",
-    height: "100px",
-    zIndex: 0,
-    rotation: 0,
-    parent: undefined,
-});
+// Note: code file management has been removed from the reducer for now.
+// We still generate code *references* (uuids) where the node schema requires them.
+const makeCodeRef = (language: "ts" | "js" | "html" | "css" = "ts") => {
+    const uuid = randomUUID();
+    return { uuid, references: [], language, async: false };
+};
 
-const createDefaultStyle = () => ({
-    background: {
-        color: '#ffffff',
-        opacity: 1,
-    },
-    border: {
-        color: '#000000',
-        width: "0px",
-        radius: "0px",
-    },
-    opacity: 1,
-    zIndex: 0,
-    tailwind: '',
-});
-
-const createDefaultActions = () => ({
-    onClick: undefined,
-    onHover: undefined,
-    onFocus: undefined,
-    onBlur: undefined,
-    onMouseEnter: undefined,
-    onMouseLeave: undefined,
-    onMouseMove: undefined,
-    onMouseDown: undefined,
-    onMouseUp: undefined,
-});
-
-export function createDisplayNode<T extends DisplayNodeType>(nodeType: T, workspaceId: number, nodeName?: string, nodeId?: string): WorkspaceNode<T> {
+export function createBasisNode(nodeType: BasisNodeType, nodeName: string, workspaceId: number, nodeId?: string): { node: WorkspaceNode<BasisNodeType> | undefined } {
     const actualNodeId = nodeId ?? randomUUID();
+
     switch(nodeType) {
-        case "display": return {
-            nodeId: actualNodeId,
-            nodeType,
-            nodeName: nodeName ?? "Display",
-            workspaceId,
-            node: {
-                children: [],
-                style: createDefaultStyle(),
-                actions: createDefaultActions(),
-            }
-        } as WorkspaceNode<T>;
-        case "canvas": return {
-            nodeId: actualNodeId,
-            nodeType,
-            nodeName: nodeName ?? "Canvas",
-            workspaceId,
-            node: {
-                position: createDefaultPosition(),
-                style: createDefaultStyle(),
-                actions: createDefaultActions(),
-            }
-        } as WorkspaceNode<T>;
-        case "text": return {
-            nodeId: actualNodeId,
-            nodeType,
-            nodeName: nodeName ?? "Text",
-            workspaceId,
-            node: {
-                text: "Text",
-                position: createDefaultPosition(),
-                style: {
-                    ...createDefaultStyle(),
-                    text: {
-                        color: '#000000',
-                        size: "16px",
-                        weight: 400,
-                        family: 'sans-serif',
-                        align: 'left' as const,
-                        decoration: 'none' as const,
-                        transform: 'none' as const,
-                        overflow: 'clip' as const,
-                        wrap: 'wrap' as const,
-                    }
+        case "team": {
+            const interfaceName = variableName(nodeName, true);
+            return {
+                node: {
+                    id: actualNodeId,
+                    nodeType: "team" as const,
+                    node: {
+                        id: actualNodeId,
+                        name: nodeName,
+                        schema: {}
+                    },
                 },
-                actions: createDefaultActions(),
-            }
-        } as WorkspaceNode<T>;
-        case "button": return {
-            nodeId: actualNodeId,
-            nodeType,
-            nodeName: nodeName ?? "Button",
-            workspaceId,
-            node: {
-                text: "Button",
-                children: [],
-                position: createDefaultPosition(),
-                style: {
-                    ...createDefaultStyle(),
-                    text: {
-                        color: '#000000',
-                        size: "16px",
-                        weight: 400,
-                    }
+            };
+        }
+        case "template": {
+            return {
+                node: {
+                    id: actualNodeId,
+                    nodeType: "template" as const,
+                    node: {
+                        id: actualNodeId,
+                        name: nodeName,
+                    },
                 },
-                actions: createDefaultActions(),
-            }
-        } as WorkspaceNode<T>;
-        case "image": return {
-            nodeId: actualNodeId,
-            nodeType,
-            nodeName: nodeName ?? "Image",
-            workspaceId,
-            node: {
-                src: "",
-                children: [],
-                position: createDefaultPosition(),
-                style: {
-                    ...createDefaultStyle(),
-                    image: {
-                        fit: 'cover' as const,
-                    }
+            };
+        }
+        case "player": {
+            return {
+                node: {
+                    id: actualNodeId,
+                    nodeType: "player" as const,
+                    node: {
+                        id: actualNodeId,
+                        name: nodeName,
+                        schema: {}
+                    },
                 },
-                actions: createDefaultActions(),
-            }
-        } as WorkspaceNode<T>;
-        case "box": return {
-            nodeId: actualNodeId,
-            nodeType,
-            nodeName: nodeName ?? "Box",
-            workspaceId,
-            node: {
-                children: [],
-                position: createDefaultPosition(),
-                style: createDefaultStyle(),
-                actions: createDefaultActions(),
-            }
-        } as WorkspaceNode<T>;
-        case "input": return {
-            nodeId: actualNodeId,
-            nodeType,
-            nodeName: nodeName ?? "Input",
-            workspaceId,
-            node: {
-                value: null,
-                placeholder: null,
-                disabled: false,
-                position: createDefaultPosition(),
-                type: 'text' as const,
-                style: createDefaultStyle(),
-                actions: createDefaultActions(),
-            }
-        } as WorkspaceNode<T>;
+            };
+        }
+        default:
+            return { node: undefined };
     }
+}
+
+// Used for random string literals when creating workflow parameters.
+// (You can move/replace this later when you rebuild code + proper literals.)
+export const slightlyFunnyShortStringsList = [
+    "hello world!",
+    "welcome to multyx.io",
+    "wgat it is",
+    "OK",
+    "this is a string",
+    "did you know?"
+] as const;
+
+const randomLiteralForValueType = (type: Value["type"]): Value => {
+    if (type === "number") {
+        return { nodeType: "value", isLiteral: true, type, value: Math.floor(Math.random() * 10 + 1) };
+    }
+    if (type === "boolean") {
+        return { nodeType: "value", isLiteral: true, type, value: Math.random() > 0.5 ? true : false };
+    }
+    if (type === "string") {
+        return {
+            nodeType: "value",
+            isLiteral: true,
+            type,
+            value: slightlyFunnyShortStringsList[Math.floor(Math.random() * slightlyFunnyShortStringsList.length)] ?? "",
+        };
+    }
+    if (type === "vector") {
+        return { nodeType: "value", isLiteral: true, type, value: { x: 0, y: 0 } };
+    }
+    // For team/template/player/agent (or anything else), literal values are strings in the schema.
+    return { nodeType: "value", isLiteral: true, type, value: "" };
+};
+
+const defaultWorkflowParams = (nodeType: WorkflowNodeType, ownerNodeId: string, variablesOut: WorkflowNode["variables"]): (Value | Variable)[] => {
+    const nodeInfo = WorkflowNodeInfo[nodeType];
+    const paramTypes = nodeInfo?.parameters ?? [];
+    return paramTypes.map((t, idx) => {
+        if ("isVariable" in t) {
+            const variableId = randomUUID();
+            // Get the generic type for this parameter
+            const genericIndex = t.generic;
+            const genericDef = nodeInfo?.generics[genericIndex];
+            const resolvedType = genericDef ? resolveGenericTypeForInit(genericDef, nodeInfo) : "any";
+            
+            // Generate a default name based on the type
+            const typeName = typeof resolvedType === "string" ? resolvedType : "list";
+            const nextIndex = Object.keys(variablesOut).length + 1;
+            
+            // Store variable metadata on the owning workflow node.
+            variablesOut[variableId] = {
+                name: variableName(`${typeName}${nextIndex}`),
+                type: resolvedType,
+            };
+
+            const isSpawn = "isSpawn" in t && t.isSpawn === true;
+
+            // If this is a template spawn, we also spawn its field variables (position)
+            if (isSpawn && resolvedType === "template") {
+                const parentName = variablesOut[variableId].name;
+                variablesOut[`${variableId}.position`] = {
+                    name: `${parentName}.position`,
+                    type: "vector",
+                };
+            }
+
+            // If this is a player spawn, we also spawn its camera position variable
+            if (isSpawn && resolvedType === "player") {
+                const parentName = variablesOut[variableId].name;
+                variablesOut[`${variableId}.cameraPosition`] = {
+                    name: `${parentName}.cameraPosition`,
+                    type: "vector",
+                };
+                variablesOut[`${variableId}.mousePosition`] = {
+                    name: `${parentName}.mousePosition`,
+                    type: "vector",
+                };
+                variablesOut[`${variableId}.mouseDown`] = {
+                    name: `${parentName}.mouseDown`,
+                    type: "boolean",
+                };
+            }
+
+            return {
+                nodeType: "variable",
+                ownerNodeId,
+                variableId,
+                isSpawn,
+                isLiteral: false,
+            } satisfies Variable;
+        }
+        // For non-variable parameters, get the type from the generic
+        const genericIndex = t.generic;
+        const genericDef = nodeInfo?.generics[genericIndex];
+        const resolvedType = genericDef ? resolveGenericTypeForInit(genericDef, nodeInfo) : "any";
+        // For now, only create literals for primitive types
+        const literalType = typeof resolvedType === "string" ? resolvedType : "any";
+        return randomLiteralForValueType(literalType as Value["type"]);
+    });
+};
+
+export function createSpawnVariableForParameter(
+    node: WorkflowNode,
+    parameterIndex: number,
+): Variable | null {
+    const nodeInfo = WorkflowNodeInfo[node.type];
+    const t = nodeInfo.parameters[parameterIndex];
+    if (!t || !("isVariable" in t) || !(t as any).isSpawn) return null;
+
+    const variableId = randomUUID();
+    // Get the generic type for this parameter
+    const genericIndex = t.generic;
+    const genericDef = nodeInfo?.generics[genericIndex];
+    const resolvedType = genericDef ? resolveGenericTypeForInit(genericDef, nodeInfo) : "any";
+    
+    // Generate a default name based on the type
+    const typeName = typeof resolvedType === "string" ? resolvedType : "list";
+    const nextIndex = Object.keys(node.variables).length + 1;
+    
+    // Store variable metadata on the owning workflow node.
+    node.variables[variableId] = {
+        name: variableName(`${typeName}${nextIndex}`),
+        type: resolvedType,
+    };
+
+    const isSpawn = true;
+
+    // If this is a template spawn, we also spawn its field variables (position)
+    if (isSpawn && resolvedType === "template") {
+        const parentName = node.variables[variableId].name;
+        node.variables[`${variableId}.position`] = {
+            name: `${parentName}.position`,
+            type: "vector",
+        };
+    }
+
+    // If this is a player spawn, we also spawn its camera position variable
+    if (isSpawn && resolvedType === "player") {
+        const parentName = node.variables[variableId].name;
+        node.variables[`${variableId}.cameraPosition`] = {
+            name: `${parentName}.cameraPosition`,
+            type: "vector",
+        };
+        node.variables[`${variableId}.mousePosition`] = {
+            name: `${parentName}.mousePosition`,
+            type: "vector",
+        };
+        node.variables[`${variableId}.mouseDown`] = {
+            name: `${parentName}.mouseDown`,
+            type: "boolean",
+        };
+    }
+
+    return {
+        nodeType: "variable",
+        ownerNodeId: node.id,
+        variableId,
+        isSpawn,
+        isLiteral: false,
+    };
+}
+
+export function createWorkflowAstNode(
+    nodeType: WorkflowNodeType,
+    config?: { parameters?: (Value | Variable)[]; variables?: WorkflowNode["variables"] },
+    nodeIdParam?: string,
+): WorkflowNode {
+    const id = nodeIdParam ?? randomUUID();
+    const variables: WorkflowNode["variables"] = config?.variables ?? {};
+    return {
+        id,
+        nodeType: "workflow",
+        type: nodeType,
+        variables,
+        parameters: config?.parameters ?? defaultWorkflowParams(nodeType, id, variables),
+        body: [],
+    };
 }

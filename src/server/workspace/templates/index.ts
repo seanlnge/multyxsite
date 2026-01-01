@@ -1,12 +1,11 @@
-import type { WorkspaceNode } from "../nodes";
+import { DBWorkspaceNode } from "~/server/db/schema";
+import type { WorkspaceGroup } from "../nodes";
 import { EmptyTemplate } from "./empty";
-import { ShooterTemplate } from "./shooter";
-import { TutorialTemplate } from "./tutorial";
+import { TestTemplate } from "./test";
 
 export const Templates = {
     empty: EmptyTemplate,
-    shooter: ShooterTemplate,
-    tutorial: TutorialTemplate
+    test: TestTemplate,
 };
 
 export const TemplateNames = Object.keys(Templates) as [keyof typeof Templates];
@@ -19,7 +18,8 @@ export type Template = keyof typeof Templates;
  * @returns 
  */
 export function GenerateTemplate(workspaceId: number, templateName: Template): {
-    nodes: WorkspaceNode[],
+    nodes: DBWorkspaceNode[],
+    groups: WorkspaceGroup[],
     templateGameId: number,
     codes: Map<string, string>,
 } {
@@ -35,7 +35,7 @@ export function GenerateTemplate(workspaceId: number, templateName: Template): {
         codeIdMap.set(code, newCode);
     }
 
-    const nodes: WorkspaceNode[] = [];
+    const nodes: DBWorkspaceNode[] = [];
 
     // Source - https://stackoverflow.com/a
     // Posted by Nitzan Tomer, modified by community. See post 'Timeline' for change history
@@ -55,18 +55,24 @@ export function GenerateTemplate(workspaceId: number, templateName: Template): {
 
         // Handle objects
         const nobj = {} as DeepWriteable<T>;
-        for (const key in obj) nobj[key] = rebuildObject(obj[key]);
+        for (const key in obj) {
+            // Remap object keys when they happen to be IDs (e.g. groups.headPositions record keys)
+            const nextKey = (idMap.get(key) ?? key) as keyof DeepWriteable<T>;
+            nobj[nextKey] = rebuildObject(obj[key]);
+        }
         return nobj;
     }
 
     // Deep copy all nodes (with correct UUIDs) and correct workspace ID
     for(const node of template.workspaceNodes) {
-        const newNode = rebuildObject(node) as WorkspaceNode;
+        const newNode = rebuildObject(node) as unknown as DBWorkspaceNode;
         newNode.workspaceId = workspaceId;
         newNode.createdAt = new Date();
         newNode.updatedAt = new Date();
         nodes.push(newNode);
     }
 
-    return { nodes, templateGameId: template.configuration.gameId, codes: codeIdMap };
+    const groups = (template.groups ? rebuildObject(template.groups) : []) as unknown as WorkspaceGroup[];
+
+    return { nodes, groups, templateGameId: template.configuration.gameId, codes: codeIdMap };
 }

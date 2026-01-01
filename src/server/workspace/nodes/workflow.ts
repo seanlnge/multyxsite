@@ -1,198 +1,495 @@
-import { z, type ZodType } from "zod";
-import { WorkspaceCodeSchema } from "../code";
+import { z, type ZodType, type ZodTypeAny, type ZodDiscriminatedUnionOption } from "zod";
+import { ValueSchema, ValueType, ValueTypeSchema, VariableSchema, ListValueSchema, ListValueTypeSchema, type ParameterType, type Parameter, type ListValueType, ParameterSchema } from "./value";
 
+export type WorkflowNodeVariants = [
+    {
+        type: "with";
+        parameterIndex: number;
+    }
+];
 
-/**
- * ARE YOU CREATING A NEW WORKFLOW NODE?
- * 
- * 
- * To create a new workflow node, craete the node's schema, then add the exported type
- * along with including the nodeType -> schema mapping in the WorkflowNodeSchemaUnion export.
- */
+export type WorkflowNodeInfoEntry = {
+    parameters: {
+        // the index of the generic type parameter to use
+        generic: number;
+        // whether the parameter must be a variable
+        isVariable?: true;
+        // whether the variable spawns from this node
+        isSpawn?: true;
+        // whether the parameter is only used in the body of the node
+        onlyBody?: true;
+    }[];
 
+    // the list of allowed types for the node's parameters
+    generics: (ParameterType | number[])[][];
 
-// Workspace types from templates.ts
-export type WorkspaceTriggerCondition = {
-    positive: boolean;
-    uuid: string;
-    state: string;
-    and: WorkspaceTriggerCondition | null;
-    or: WorkspaceTriggerCondition | null;
+    // the string to display in the UI for the node, if number, it is the index of the parameter
+    visibleString: (string | number)[];
+
+    shortDescription: string;
+    hasBody: boolean;
+    category: string;
+    bgColor: string;
+
+    // the variant of the node to use, if undefined, utilize basic variant
+    variant?: WorkflowNodeVariants[number];
 }
 
-// Zod schemas for workspace types
-export const WorkspaceTriggerConditionSchema: ZodType<WorkspaceTriggerCondition> = z.object({
-    positive: z.boolean(),
-    uuid: z.string(),
-    state: z.string(),
-    and: z.lazy(() => WorkspaceTriggerConditionSchema).nullable(),
-    or: z.lazy(() => WorkspaceTriggerConditionSchema).nullable(),
-});
+/* Workflow node variants */
+export const WorkflowNodeInfo = {
+    trigger: {
+        generics: [["boolean"]],
+        parameters: [{ generic: 0 }],
+        visibleString: ["When", 0, "is true"],
+        shortDescription: "Starts a workflow",
+        hasBody: true,
+        category: "events",
+        bgColor: "bg-purple-500",
+    },
 
-export const WorkspaceTriggerSchema = z.object({
-    condition: WorkspaceTriggerConditionSchema,
-    triggerOn: z.enum(["change", "frame"]).default("frame"),
-    then: z.string().optional(),
-    context: z.object({
-        name: z.string(),
-        type: z.string(),
-    }).optional(),
-    workflowNodes: z.array(z.string()).default([]),
-});
+    playerJoin: {
+        generics: [["player"]],
+        parameters: [{ generic: 0, isVariable: true, isSpawn: true }],
+        visibleString: ["When", 0, "joins"],
+        shortDescription: "Starts a workflow when a player joins",
+        hasBody: true,
+        category: "events",
+        bgColor: "bg-purple-500",
+    },
+    playerLeave: {
+        generics: [["player"]],
+        parameters: [{ generic: 0, isVariable: true, isSpawn: true }],
+        visibleString: ["When", 0, "leaves"],
+        shortDescription: "Starts a workflow when a player leaves",
+        hasBody: true,
+        category: "events",
+        bgColor: "bg-purple-500",
+    },
 
-export const WorkspaceReceiverSchema = z.object({
-    signalName: z.string().default(""),
-    clientContext: z.object({
-        name: z.string().default("Client"),
-        type: z.literal("Client"), // Client type is fixed
-    }).default({ name: "Client", type: "Client" }),
-    context: z.object({
-        name: z.string(),
-        type: z.string(),
-    }),
-    then: z.string().optional(),
-    workflowNodes: z.array(z.string()).default([]),
-});
+    playerClicks: {
+        generics: [["player"]],
+        parameters: [{ generic: 0, isVariable: true, isSpawn: true }],
+        visibleString: ["When", 0, "clicks"],
+        shortDescription: "Starts a workflow when a player clicks",
+        hasBody: true,
+        category: "events",
+        bgColor: "bg-purple-500",
+    },
+    playerRightClicks: {
+        generics: [["player"]],
+        parameters: [{ generic: 0, isVariable: true, isSpawn: true }],
+        visibleString: ["When", 0, "right clicks"],
+        shortDescription: "Starts a workflow when a player clicks",
+        hasBody: true,
+        category: "events",
+        bgColor: "bg-purple-500",
+    },
 
-export const WorkspaceSignalSchema = z.object({
-    typeString: z.string(),
-});
+    playerMouseMove: {
+        generics: [["player"]],
+        parameters: [{ generic: 0, isVariable: true, isSpawn: true }],
+        visibleString: ["When", 0, "moves mouse"],
+        shortDescription: "Starts a workflow when a player moves mouse",
+        hasBody: true,
+        category: "events",
+        bgColor: "bg-purple-500",
+    },
 
-export const WorkspaceRaceSchema = z.object({
-    context: z.object({
-        name: z.string(),
-        type: z.string(),
-    }),
-    cases: z.array(z.string()).default([]), // Array of race case node IDs
-});
+    playerKeyPress: {
+        generics: [["player"], ["string"]],
+        parameters: [{ generic: 0, isVariable: true, isSpawn: true }, { generic: 1 }],
+        visibleString: ["When", 0, "presses key", 1],
+        shortDescription: "Starts a workflow when a player presses a key",
+        hasBody: true,
+        category: "events",
+        bgColor: "bg-purple-500",
+    },
 
-export const WorkspaceRaceCaseSchema = z.object({
-    parentRaceId: z.string(), // nodeId of parent race node
-    functionUuid: z.string(), // UUID of function to call
-    isDefault: z.boolean().default(false), // Whether this is the default timeout case
-    then: z.string().optional(), // UUID of next workflow node
-});
+    playerKeyRelease: {
+        generics: [["player"], ["string"]],
+        parameters: [{ generic: 0, isVariable: true, isSpawn: true }, { generic: 1 }],
+        visibleString: ["When", 0, "releases key", 1],
+        shortDescription: "Starts a workflow when a player releases a key",
+        hasBody: true,
+        category: "events",
+        bgColor: "bg-purple-500",
+    },
 
-export const WorkspaceSwitchCaseSchema = z.object({
-    parentSwitchId: z.string(), // nodeId of parent switch node
-    caseValue: z.string().optional(), // The value to match (undefined for default case)
-    isDefault: z.boolean().default(false), // Whether this is the default case
-    then: z.string().optional(), // UUID of next workflow node
-});
+    playerIsPressing: {
+        generics: [["player"], ["string"]],
+        parameters: [{ generic: 0, isVariable: true, isSpawn: true }, { generic: 1 }],
+        visibleString: ["When", 0, "is pressing key", 1],
+        shortDescription: "Starts a workflow when a player is pressing a key",
+        hasBody: true,
+        category: "events",
+        bgColor: "bg-purple-500",
+    },
 
-export const WorkspaceSwitchSchema = z.object({
-    expression: z.string(), // TS expression to switch on
-    cases: z.array(z.string()).default([]), // Array of switch case node IDs
-});
+    playerClicksOn: {
+        generics: [["player"], ["template"]],
+        parameters: [{ generic: 0, isVariable: true, isSpawn: true }, { generic: 1, isVariable: true }],
+        visibleString: ["When", 0, "clicks on", 1],
+        shortDescription: "Starts a workflow when a player clicks on an object",
+        hasBody: true,
+        category: "events",
+        bgColor: "bg-purple-500",
+    },
 
-export const WorkspaceRandomSchema = z.object({
-    weight: z.array(z.number()),
-    cases: z.array(z.string()).default([]) // Array of random case node ids,
-});
+    loopFor: {
+        generics: [["number"]],
+        parameters: [{ generic: 0 }],
+        visibleString: ["Loop", 0, "times"],
+        shortDescription: "Repeats work",
+        hasBody: true,
+        category: "loops",
+        bgColor: "bg-emerald-500",
+    },
+    loopForIndex: {
+        generics: [["number"]],
+        parameters: [
+            { generic: 0, isVariable: true, isSpawn: true, onlyBody: true },
+            { generic: 0 },
+            { generic: 0 }
+        ],
+        visibleString: ["Loop", 0, "over range", 1, "to", 2],
+        shortDescription: "Repeats work",
+        hasBody: true,
+        category: "loops",
+        bgColor: "bg-emerald-500",
+    },
+    loopWhile: {
+        generics: [["boolean"]],
+        parameters: [{ generic: 0 }],
+        visibleString: ["Loop while", 0],
+        shortDescription: "Repeats work",
+        hasBody: true,
+        category: "loops",
+        bgColor: "bg-emerald-500",
+    },
+    loopOverList: {
+        generics: [["any"], [[0]]],
+        parameters: [
+            { generic: 0, isVariable: true, isSpawn: true, onlyBody: true },
+            { generic: 1 },
+        ],
+        visibleString: ["Loop over each", 0, "in", 1],
+        shortDescription: "Repeats work",
+        hasBody: true,
+        category: "loops",
+        bgColor: "bg-emerald-500",
+    },
+    if: {
+        generics: [["boolean"]],
+        parameters: [{ generic: 0 }],
+        visibleString: ["If", 0],
+        shortDescription: "Conditional branch",
+        hasBody: true,
+        category: "conditions",
+        bgColor: "bg-purple-500",
+    },
+    waitForSeconds: {
+        generics: [["number"]],
+        parameters: [{ generic: 0 }],
+        visibleString: ["Wait for", 0, "seconds"],
+        shortDescription: "Waits for a number of seconds",
+        hasBody: false,
+        category: "events",
+        bgColor: "bg-fuchsia-500",
+    },
+    waitForMilliseconds: {
+        generics: [["number"]],
+        parameters: [{ generic: 0 }],
+        visibleString: ["Wait for", 0, "milliseconds"],
+        shortDescription: "Waits for a number of milliseconds",
+        hasBody: false,
+        category: "events",
+        bgColor: "bg-fuchsia-500",
+    },
+    waitUntil: {
+        generics: [["boolean"]],
+        parameters: [{ generic: 0 }],
+        visibleString: ["Wait until", 0],
+        shortDescription: "Waits until a condition is true",
+        hasBody: false,
+        category: "events",
+        bgColor: "bg-fuchsia-500",
+    },
 
-export const WorkspaceSequentialSchema = z.object({
-    then: z.array(z.string()).default([]) // Array of node IDs to execute in sequence
-});
+    describe: {
+        generics: [["function"]],
+        parameters: [{ generic: 0, isSpawn: true, isVariable: true }],
+        visibleString: ["Describe", 0],
+        shortDescription: "Describes a function",
+        hasBody: true,
+        category: "functions",
+        bgColor: "bg-violet-500",
+    },
 
-// New workflow node schemas
-export const WorkspaceLoopSchema = z.object({
-    iterableExpression: z.string(), // TS expression that yields an iterable
-    context: z.object({
-        name: z.string().default("element"),
-        type: z.string().default("any"),
-    }),
-    then: z.string().optional(), // optional node after loop completes
-});
+    start: {
+        generics: [["function"]],
+        parameters: [{ generic: 0 }],
+        visibleString: ["Start", 0],
+        shortDescription: "Starts a function",
+        hasBody: true,
+        category: "functions",
+        bgColor: "bg-violet-500",
+        variant: {
+            type: "with",
+            parameterIndex: 0,
+        },
+    },
+    startAs: {
+        generics: [["function"]],
+        parameters: [{ generic: 0 }, { generic: 0, isVariable: true, isSpawn: true }],
+        visibleString: ["Start", 0, "and save as", 1],
+        shortDescription: "Starts a function and saves the result",
+        hasBody: true,
+        category: "functions",
+        bgColor: "bg-violet-500",
+        variant: {
+            type: "with",
+            parameterIndex: 0,
+        },
+    },
+    stop: {
+        generics: [["function"]],
+        parameters: [{ generic: 0, isVariable: true }],
+        visibleString: ["Stop", 0],
+        shortDescription: "Stops a function",
+        hasBody: true,
+        category: "functions",
+        bgColor: "bg-violet-500",
+    },
 
-export const WorkspaceIfSchema = z.object({
-    expression: z.string(), // TS expression that evaluates to truthy/falsey
-    then: z.string().optional(), // then path only
-});
+    create: {
+        generics: [["template"]],
+        parameters: [{ generic: 0 }, { generic: 0, isVariable: true, isSpawn: true }],
+        visibleString: ["Create", 0, "and save as", 1],
+        shortDescription: "Creates an object from a template",
+        hasBody: false,
+        category: "templates",
+        bgColor: "bg-violet-500",
+        variant: {
+            type: "with",
+            parameterIndex: 1,
+        },
+    },
+    destroy: {
+        generics: [["template"]],
+        parameters: [{ generic: 0, isVariable: true }],
+        visibleString: ["Destroy", 0],
+        shortDescription: "Destroys an object",
+        hasBody: false,
+        category: "templates",
+        bgColor: "bg-violet-500",
+    },
 
-export const WorkspaceDirectorSchema = z.object({
-    displayId: z.string(), // nodeId of display node to set
-    sendExpression: z.string().optional(), // TS expression that evaluates to Client | Client[]
-    then: z.string().optional(),
-});
+    moveObject: {
+        generics: [["template"], ["vector"]],
+        parameters: [{ generic: 0, isVariable: true }, { generic: 1 }],
+        visibleString: ["Move", 0, "to", 1],
+        shortDescription: "Moves an object to a position",
+        hasBody: false,
+        category: "templates",
+        bgColor: "bg-violet-500",
+    },
+    moveObjectBy: {
+        generics: [["template"], ["vector"]],
+        parameters: [{ generic: 0, isVariable: true }, { generic: 1 }],
+        visibleString: ["Move", 0, "by", 1],
+        shortDescription: "Moves an object by a vector",
+        hasBody: false,
+        category: "templates",
+        bgColor: "bg-violet-500",
+    },
+    moveObjectLeft: {
+        generics: [["template"], ["number"]],
+        parameters: [{ generic: 0, isVariable: true }, { generic: 1 }],
+        visibleString: ["Move", 0, "left", 1, "units"],
+        shortDescription: "Moves an object left",
+        hasBody: false,
+        category: "templates",
+        bgColor: "bg-violet-500",
+    },
+    moveObjectRight: {
+        generics: [["template"], ["number"]],
+        parameters: [{ generic: 0, isVariable: true }, { generic: 1 }],
+        visibleString: ["Move", 0, "right", 1, "units"],
+        shortDescription: "Moves an object right",
+        hasBody: false,
+        category: "templates",
+        bgColor: "bg-violet-500",
+    },
+    moveObjectUp: {
+        generics: [["template"], ["number"]],
+        parameters: [{ generic: 0, isVariable: true }, { generic: 1 }],
+        visibleString: ["Move", 0, "up", 1, "units"],
+        shortDescription: "Moves an object up",
+        hasBody: false,
+        category: "templates",
+        bgColor: "bg-violet-500",
+    },
+    moveObjectDown: {
+        generics: [["template"], ["number"]],
+        parameters: [{ generic: 0, isVariable: true }, { generic: 1 }],
+        visibleString: ["Move", 0, "down", 1, "units"],
+        shortDescription: "Moves an object down",
+        hasBody: false,
+        category: "templates",
+        bgColor: "bg-violet-500",
+    },
+    moveObjectSpeed: {
+        generics: [["template"], ["number"], ["vector"]],
+        parameters: [{ generic: 0, isVariable: true }, { generic: 1 }, { generic: 2 }],
+        visibleString: ["Move", 0, "at speed", 1, "in direction", 2],
+        shortDescription: "Moves an object at a speed in a direction",
+        hasBody: false,
+        category: "templates",
+        bgColor: "bg-violet-500",
+    },
+    moveObjectDirection: {
+        generics: [["template"], ["number"], ["vector"]],
+        parameters: [{ generic: 0, isVariable: true }, { generic: 1 }, { generic: 2 }],
+        visibleString: ["Move", 0, 1, "units in direction", 2],
+        shortDescription: "Moves an object in a direction",
+        hasBody: false,
+        category: "templates",
+        bgColor: "bg-violet-500",
+    },
 
-export const WorkspaceCallSchema = z.object({
-    functionUuid: z.string(),
-    arguments: z.array(z.object({
-        name: z.string(),
-        value: z.string(),
-    })),
-    then: z.string().optional(),
-    context: z.object({
-        name: z.string(),
-        type: z.string(),
-    }),
-});
+    set: {
+        generics: [["any"]],
+        parameters: [{ generic: 0, isVariable: true }, { generic: 0 }],
+        visibleString: ["Set", 0, "to", 1],
+        shortDescription: "Sets a variable to a value",
+        hasBody: false,
+        category: "variables",
+        bgColor: "bg-rose-400"
+    },
+    addTo: {
+        generics: [["number"]],
+        parameters: [{ generic: 0 }, { generic: 0, isVariable: true }],
+        visibleString: ["Add", 0, "to", 1],
+        shortDescription: "Adds a number to a variable",
+        hasBody: false,
+        category: "variables",
+        bgColor: "bg-rose-400",
+    },
+    subtractFrom: {
+        generics: [["number"]],
+        parameters: [{ generic: 0 }, { generic: 0, isVariable: true }],
+        visibleString: ["Subtract", 0, "from", 1],
+        shortDescription: "Subtracts a number from a variable",
+        hasBody: false,
+        category: "variables",
+        bgColor: "bg-rose-400",
+    },
+    multiplyBy: {
+        generics: [["number"]],
+        parameters: [{ generic: 0 }, { generic: 0, isVariable: true }],
+        visibleString: ["Multiply", 0, "by", 1],
+        shortDescription: "Multiplies a number by a variable",
+        hasBody: false,
+        category: "variables",
+        bgColor: "bg-rose-400",
+    },
+    divideBy: {
+        generics: [["number"]],
+        parameters: [{ generic: 0 }, { generic: 0, isVariable: true }],
+        visibleString: ["Divide", 0, "by", 1],
+        shortDescription: "Divides a number by a variable",
+        hasBody: false,
+        category: "variables",
+        bgColor: "bg-rose-400",
+    },
+    setRemainder: {
+        generics: [["number"]],
+        parameters: [{ generic: 0 }, { generic: 0, isVariable: true }],
+        visibleString: ["Set", 0, "to its remainder when divided by", 1],
+        shortDescription: "Sets the remainder of a number divided by a variable",
+        hasBody: false,
+        category: "variables",
+        bgColor: "bg-rose-400",
+    },
 
-export const WorkspaceScriptSchema = z.object({
-    code: WorkspaceCodeSchema,
-    then: z.string().nullish(),
-    context: z.object({
-        name: z.string(),
-        type: z.string(),
-    }).optional(),
-});
+    cameraFollow: {
+        generics: [["player"], ["template"]],
+        parameters: [{ generic: 0 }, { generic: 1, isVariable: true }],
+        visibleString: ["Move", 0, "camera with", 1],
+        shortDescription: "Makes the camera follow a player or template",
+        hasBody: false,
+        category: "camera",
+        bgColor: "bg-sky-500",
+    },
+    cameraLookAt: {
+        generics: [["player"], ["template"]],
+        parameters: [{ generic: 0 }, { generic: 1, isVariable: true }],
+        visibleString: ["Look at", 0, "with", 1],
+        shortDescription: "Makes the camera look at a player or template",
+        hasBody: false,
+        category: "camera",
+        bgColor: "bg-sky-500",
+    },
+    cameraZoom: {
+        generics: [["number"], ["player"]],
+        parameters: [{ generic: 0 }, { generic: 1, isVariable: true }],
+        visibleString: ["Zoom in by", 0, "for", 1],
+        shortDescription: "Zooms the camera for player",
+        hasBody: false,
+        category: "camera",
+        bgColor: "bg-sky-500",
+    },
+    cameraSetPosition: {
+        generics: [["vector"], ["player"]],
+        parameters: [{ generic: 0 }, { generic: 1, isVariable: true }],
+        visibleString: ["Set camera position to", 0, "for", 1],
+        shortDescription: "Sets the camera position for player",
+        hasBody: false,
+        category: "camera",
+        bgColor: "bg-sky-500",
+    },
+} as const satisfies Record<string, WorkflowNodeInfoEntry>;
 
-export const WorkspaceActionSchema = z.object({
-    action: z.object({
-        basisType: z.enum(["team", "display", "function", "signal"]),
-        basisNode: z.string(),
-        actionType: z.string(),
-        arguments: z.array(z.object({
-            name: z.string(),
-            value: z.string(),
-        })),
-    }),
-    then: z.string().optional(),
-    context: z.object({
-        name: z.string(),
-        type: z.string(),
-    }).optional(),
-});
+/**
+ * EVERYTHING BELOW THIS LINE PRETTY MUCH NEVER NEEDS TO BE TOUCHED
+ * its all just type safety stuff to allow easy extensibility
+ * 
+ * just update above and all the types and zod types update automatically
+ */
+void undefined;
 
-export type WorkspaceTrigger = z.infer<typeof WorkspaceTriggerSchema>;
-export type WorkspaceReceiver = z.infer<typeof WorkspaceReceiverSchema>;
+export type WorkflowNodeType = keyof typeof WorkflowNodeInfo;
+export type WorkflowNodeInfoType = typeof WorkflowNodeInfo;
+export const WorkflowNodeList = Object.keys(WorkflowNodeInfo) as WorkflowNodeType[];
 
-export type WorkspaceSignal = z.infer<typeof WorkspaceSignalSchema>;
-export type WorkspaceRace = z.infer<typeof WorkspaceRaceSchema>;
-export type WorkspaceSwitch = z.infer<typeof WorkspaceSwitchSchema>;
-export type WorkspaceCall = z.infer<typeof WorkspaceCallSchema>;
-export type WorkspaceRaceCase = z.infer<typeof WorkspaceRaceCaseSchema>;
-export type WorkspaceSwitchCase = z.infer<typeof WorkspaceSwitchCaseSchema>;
-export type WorkspaceCode = z.infer<typeof WorkspaceCodeSchema>;
-export type WorkspaceRandom = z.infer<typeof WorkspaceRandomSchema>;
-export type WorkspaceSequential = z.infer<typeof WorkspaceSequentialSchema>;
-export type WorkspaceLoop = z.infer<typeof WorkspaceLoopSchema>;
-export type WorkspaceIf = z.infer<typeof WorkspaceIfSchema>;
-export type WorkspaceDirector = z.infer<typeof WorkspaceDirectorSchema>;
-export type WorkspaceScript = z.infer<typeof WorkspaceScriptSchema>;
-export type WorkspaceAction = z.infer<typeof WorkspaceActionSchema>;
+export type WorkflowNodeCategory = typeof WorkflowNodeInfo[keyof typeof WorkflowNodeInfo]["category"];
+export const WorkflowNodeCategoryList = Array.from(
+    Object.keys(WorkflowNodeInfo).reduce(
+        (acc, key) => acc.add(WorkflowNodeInfo[key as WorkflowNodeType].category),
+        new Set<WorkflowNodeCategory>()
+    )
+);
 
-
-export const WorkflowNodeSchemaUnion = z.discriminatedUnion("nodeType", [
-    z.object({ nodeType: z.literal("race"), node: WorkspaceRaceSchema }),
-    z.object({ nodeType: z.literal("switch"), node: WorkspaceSwitchSchema }),
-    z.object({ nodeType: z.literal("trigger"), node: WorkspaceTriggerSchema }),
-    z.object({ nodeType: z.literal("call"), node: WorkspaceCallSchema }),
-    z.object({ nodeType: z.literal("receiver"), node: WorkspaceReceiverSchema }),
-    z.object({ nodeType: z.literal("raceCase"), node: WorkspaceRaceCaseSchema }),
-    z.object({ nodeType: z.literal("switchCase"), node: WorkspaceSwitchCaseSchema }),
-    z.object({ nodeType: z.literal("random"), node: WorkspaceRandomSchema }),
-    z.object({ nodeType: z.literal("sequential"), node: WorkspaceSequentialSchema }),
-    z.object({ nodeType: z.literal("loop"), node: WorkspaceLoopSchema }),
-    z.object({ nodeType: z.literal("if"), node: WorkspaceIfSchema }),
-    z.object({ nodeType: z.literal("director"), node: WorkspaceDirectorSchema }),
-    z.object({ nodeType: z.literal("script"), node: WorkspaceScriptSchema }),
-    z.object({ nodeType: z.literal("action"), node: WorkspaceActionSchema }),
-    z.object({ nodeType: z.literal("signal"), node: WorkspaceSignalSchema }),
-]);
-
-export const WorkflowNodeTypes = ["race", "switch", "trigger", "call", "receiver", "raceCase", "switchCase", "random", "sequential", "loop", "if", "director", "script", "action", "signal"] as const;
-export type WorkflowNodeType = z.infer<typeof WorkflowNodeSchemaUnion>["nodeType"];
+/**
+ * Persisted stable identifier for UI editing, saving, and referencing.
+ */
+export type WorkflowNode = {
+    id: string;
+    nodeType: "workflow";
+    type: WorkflowNodeType;
+    variables: Record<string, {
+        name: string;
+        type: ValueType | ListValueType;
+    }>;
+    parameters: Parameter[];
+    body: WorkflowNode[];
+    schema?: Record<string, {
+        name: string;
+        type: ParameterType;
+        isInput?: boolean;
+        mustBeVariable?: boolean;
+    }>;
+};
 
 /**
  * Type guard function that checks if a string is a valid WorkflowNodeType.
@@ -200,5 +497,45 @@ export type WorkflowNodeType = z.infer<typeof WorkflowNodeSchemaUnion>["nodeType
  * @returns Type predicate indicating if the value is a valid WorkflowNodeType
  */
 export function isWorkflowNodeType(value: string): value is WorkflowNodeType {
-    return WorkflowNodeTypes.includes(value as WorkflowNodeType);
+    return Object.keys(WorkflowNodeInfo).includes(value as WorkflowNodeType);
 }
+
+// Turn the above into a map between node type and parameter list zod schema
+const WorkflowParameterSchemaMap = Object.fromEntries(Object.keys(WorkflowNodeInfo).map(type =>
+    [type, WorkflowNodeInfo[type as WorkflowNodeType].parameters.map(paramType => {
+        if("isVariable" in paramType) return VariableSchema;
+        return ParameterSchema;
+    })]
+)) as unknown as Record<WorkflowNodeType, [ZodTypeAny, ...ZodTypeAny[]]>;
+
+export const WorkflowNodeSchema: ZodType<WorkflowNode> = z.lazy((): ZodType<WorkflowNode> => {
+    return z.discriminatedUnion(
+        "type",
+        // `z.discriminatedUnion` expects a tuple of options; this is runtime-safe but TS can't infer it from `.map()`.
+        Object.keys(WorkflowNodeInfo).map(type => {
+            const nodeInfo = WorkflowNodeInfo[type as WorkflowNodeType] as WorkflowNodeInfoEntry;
+            const baseTuple = z.tuple(WorkflowParameterSchemaMap[type as WorkflowNodeType]);
+            const hasWithVariant = nodeInfo.variant?.type === "with";
+
+            return z.object({
+                type: z.literal(type),
+                // Use .rest(ParameterSchema) to allow extra parameters added by the "with" variant
+                parameters: hasWithVariant ? baseTuple.rest(ParameterSchema) : baseTuple,
+            });
+        }) as unknown as [ZodDiscriminatedUnionOption<"type">, ...ZodDiscriminatedUnionOption<"type">[]],
+    ).and(z.object({
+        id: z.string(),
+        body: z.array(z.lazy(() => WorkflowNodeSchema)).default([]),
+        nodeType: z.literal("workflow"),
+        variables: z.record(z.string(), z.object({
+            name: z.string(),
+            type: z.union([ValueTypeSchema, ListValueTypeSchema]),
+        })),
+        schema: z.record(z.string(), z.object({
+            name: z.string(),
+            type: z.union([ValueTypeSchema, ListValueTypeSchema]),
+            isInput: z.boolean().optional(),
+            mustBeVariable: z.boolean().optional(),
+        })).optional(),
+    })) as unknown as ZodType<WorkflowNode>;
+});

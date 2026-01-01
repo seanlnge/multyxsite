@@ -23,4 +23,25 @@ export const customStyles = `
   .dark .react-flow__controls button:hover {
     background: #374151 !important;
   }
+
+  /*
+    XYFlow positions handles with transforms that place them half-outside the node by default.
+    Since our handles are fairly large (w-3/h-3), edges terminate outside the node and you see a gap.
+    Keep handles inside the node bounds so edges visually connect flush to the node.
+  */
+  .react-flow__handle-bottom {
+    transform: translate(-50%, 0) !important;
+  }
+
+  .react-flow__handle-top {
+    transform: translate(-50%, 0) !important;
+  }
+
+  .react-flow__handle-left {
+    transform: translate(0, -50%) !important;
+  }
+
+  .react-flow__handle-right {
+    transform: translate(0, -50%) !important;
+  }
 `;

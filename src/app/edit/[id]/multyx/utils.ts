@@ -1,12 +1,5 @@
-import type { BasisNodeType, DisplayNodeType, WorkflowNodeType, Tab, WorkspaceNode, WorkspaceNodeType } from "./reducer/types";
-import { getNodeBorderColor, getNodeBgColor, getNodeTextColor } from "./nodes/nodeInfo";
-
-export function findTabFromNode(node: WorkspaceNode, tabs: Tab[]) {
-    for(const tab of tabs) {
-        if(tab.nodes.find(n => n.nodeId === node.nodeId)) return tab;
-    }
-    return null;
-}
+import type { BasisNodeType, WorkflowNode, WorkspaceNode, WorkspaceNodeType } from "./reducer/types";
+export { WorkflowNodeInfo } from "~/server/workspace/nodes/workflow";
 
 export function randomUUID(): string {
     return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
@@ -30,90 +23,20 @@ export function capitalize(str: string) {
     return str.charAt(0).toUpperCase() + str.slice(1);
 }
 
-export function TypeToBorderColor(type: string) {
-    // Handle special cases
-    if(type === "Client[]") return "border-cyan-500";
-    if(type === "Multyx") return "border-purple-500";
-    
-    const nodeType = type.toLowerCase();
-    if (isBasisNodeType(nodeType) || isWorkflowNodeType(nodeType) || isDisplayNodeType(nodeType)) {
-        return getNodeBorderColor(nodeType);
-    }
-    
-    return "border-m-black dark:border-m-white";
-}
-
-export function TypeToBgColor(type: string) {
-    // Handle special cases
-    if(type === "Client[]") return "bg-cyan-500/50";
-    if(type === "Multyx") return "bg-purple-500/50";
-    
-    // Map to NodeType if possible
-    const nodeType = type.toLowerCase();
-    if (isBasisNodeType(nodeType) || isWorkflowNodeType(nodeType) || isDisplayNodeType(nodeType)) {
-        return getNodeBgColor(nodeType);
-    }
-    
-    return "bg-m-black dark:bg-m-white";
-}
-
-export function TypeToTextColor(type: string) {
-    // Handle special cases
-    if(type === "Client[]") return "text-cyan-500";
-    if(type === "Multyx") return "text-purple-500";
-    
-    const nodeType = type.toLowerCase();
-    if (isBasisNodeType(nodeType) || isWorkflowNodeType(nodeType) || isDisplayNodeType(nodeType)) {
-        return getNodeTextColor(nodeType);
-    }
-    
-    return "text-m-black dark:text-m-white";
-}
-
-export function MultyxTypeToColor(type: string, styles: string[]) {
-    const nType = type.charAt(0).toUpperCase() + type.slice(1);
-    const colors: string[] = [];
-    const AddColor = (color: string) => colors.push(color, "hover:" + color);
-    if(styles.includes("bg")) AddColor(TypeToBgColor(nType));
-    if(styles.includes("text")) AddColor(TypeToTextColor(nType));
-    if(styles.includes("border")) AddColor(TypeToBorderColor(nType));
-    return colors.join(" ");
-}
-
 // Helper function to identify node types
 export const isBasisNodeType = (nodeType: string): nodeType is BasisNodeType => {
-    return ["team", "state", "function", "client"].includes(nodeType);
+    return ["team", "template", "player"].includes(nodeType);
 };
-export const isWorkflowNodeType = (nodeType: string): nodeType is WorkflowNodeType => {
-    return ["trigger", "receiver", "race", "switch", "call", "raceCase", "switchCase", "random", "loop", "if", "director", "script", "action", "signal", "sequential"].includes(nodeType);
-};
-export const isDisplayNodeType = (nodeType: string): nodeType is DisplayNodeType => {
-    return ["display", "canvas", "text", "button", "image", "box", "input"].includes(nodeType);
-};
-export const isWorkflowInitiatorNodeType = (nodeType: string): boolean => {
-    return ["trigger", "receiver"].includes(nodeType);
-};
+
 export const isNodeType = <T extends WorkspaceNodeType>(node: WorkspaceNode, nodeType: T): node is WorkspaceNode<T> => {
     return node.nodeType === nodeType;
 }
 
 export function GetAllCodes(node: WorkspaceNode): string[] {
     const codes: string[] = [];
-    if(isNodeType(node, "function")) {
-        codes.push(node.node.code.uuid);
-    }
-    if(isNodeType(node, "state")) {
-        codes.push(node.node.code.uuid);
-    }
-    if(isNodeType(node, "script")) {
-        codes.push(node.node.code.uuid);
-    }
-    if(isDisplayNodeType(node.nodeType)) {
-        const nodeData = (node as WorkspaceNode<DisplayNodeType>).node;
-        Object.values(nodeData.actions).forEach(action => {
-            // Display lifecycle codes may not be present
-            if(action && "uuid" in action && action.uuid) codes.push(action.uuid);
-        });
-    }
     return codes;
+}
+
+export function isWorkflowNode(node: WorkspaceNode): node is WorkflowNode {
+    return node.nodeType === "workflow";
 }

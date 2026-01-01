@@ -1,7 +1,7 @@
 "use client";
 
 export default function Gameplay({ id, clientHash }: { id: number, clientHash: string }) {
-    return <main className="w-[100vw] h-[100vh]">
+    return <main className="w-screen h-screen">
         <iframe
             className="size-full border-none"
             sandbox="allow-scripts allow-same-origin"

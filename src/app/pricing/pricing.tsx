@@ -62,7 +62,7 @@ function PriceCard({ tier, loggedIn, children, selected }: { tier: "free" | "sta
 
     return (
     <div>
-        <div className={`${tier == "standard" ? "ring-m-accent shadow-white/70" : tier == "premium" ? "ring-m-primary-light/60" : "ring-slate-500/60"} h-[30vw] rounded-lg ring-4 flex flex-col bg-m-primary-white/70 backdrop-blur-sm w-[25vw] p-8 gap-4 shadow-2xl ${tier != "free" ? "hover:ring-8" : ""} duration-300`}>
+        <div className={`${tier == "standard" ? "ring-m-accent shadow-white/70" : tier == "premium" ? "ring-m-primary-light/60" : "ring-slate-500/60"} h-[30vw] rounded-lg ring-4 flex flex-col bg-m-primary-white/70 backdrop-blur-xs w-[25vw] p-8 gap-4 shadow-2xl ${tier != "free" ? "hover:ring-8" : ""} duration-300`}>
             <div className="flex flex-row gap-4 items-center">
                 <h1 className="text-3xl text-center font-extrabold">{tier.charAt(0).toUpperCase() + tier.slice(1)}</h1>
                 <div className="flex ml-auto flex-col gap-0 items-end">
@@ -79,7 +79,7 @@ function PriceCard({ tier, loggedIn, children, selected }: { tier: "free" | "sta
                 <DialogTrigger asChild>
                     <Button disabled={selected} onClick={() => {
                         void preVerifyPayment();
-                    }} className="mt-auto w-full bg-m-primary bg-fixed font-semibold text-lg shadow-lg transition duration-300 hover:shadow-sm">
+                    }} className="mt-auto w-full bg-m-primary bg-fixed font-semibold text-lg shadow-lg transition duration-300 hover:shadow-xs">
                         {selected ? "Selected" : "Select"}
                         {tier == "standard" && <Rocket className="w-4 h-4" />}
                         {tier == "premium" && <Trophy className="w-4 h-4" />}

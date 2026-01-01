@@ -345,7 +345,7 @@ export function Settings({ game, savedDeployment, currentDeployment }: { game: G
                                     <HoverCardTrigger asChild>
                                         <AlertCircle className="text-amber-600 dark:text-amber-300 hover:scale-105 transition-all duration-200 rounded-full" />
                                     </HoverCardTrigger>
-                                    <HoverCardContent className="w-auto text-sm py-2 px-4 bg-white/50 backdrop-blur-sm border-none shadow-none">
+                                    <HoverCardContent className="w-auto text-sm py-2 px-4 bg-white/50 backdrop-blur-xs border-none shadow-none">
                                         Changes have been made to the deployment settings that have not been published. Redeploy your game to publish these changes.
                                     </HoverCardContent>
                                 </HoverCard>
@@ -375,7 +375,7 @@ export function Settings({ game, savedDeployment, currentDeployment }: { game: G
                                         <RefreshCw className="w-4 h-4" />
                                     </Button>
                                 </HoverCardTrigger>
-                                <HoverCardContent className="w-auto text-sm py-2 px-4 bg-white/50 backdrop-blur-sm border-none shadow-none">
+                                <HoverCardContent className="w-auto text-sm py-2 px-4 bg-white/50 backdrop-blur-xs border-none shadow-none">
                                     Redeploy your game
                                 </HoverCardContent>
                             </HoverCard>
@@ -387,7 +387,7 @@ export function Settings({ game, savedDeployment, currentDeployment }: { game: G
                                     <Code className="w-4 h-4" />
                                 </Button>
                             </HoverCardTrigger>
-                            <HoverCardContent className="w-auto text-sm py-2 px-4 bg-white/50 backdrop-blur-sm border-none shadow-none">
+                            <HoverCardContent className="w-auto text-sm py-2 px-4 bg-white/50 backdrop-blur-xs border-none shadow-none">
                                 Edit your game&apos;s code
                             </HoverCardContent>
                         </HoverCard>
@@ -398,7 +398,7 @@ export function Settings({ game, savedDeployment, currentDeployment }: { game: G
                                     <RefreshCw className="w-4 h-4" />
                                 </Button>
                             </HoverCardTrigger>
-                            <HoverCardContent className="w-auto text-sm py-2 px-4 bg-white/50 backdrop-blur-sm border-none shadow-none">
+                            <HoverCardContent className="w-auto text-sm py-2 px-4 bg-white/50 backdrop-blur-xs border-none shadow-none">
                                 Reset all changes
                             </HoverCardContent>
                         </HoverCard>
@@ -409,7 +409,7 @@ export function Settings({ game, savedDeployment, currentDeployment }: { game: G
                                     <Save className="w-4 h-4" />
                                 </Button>
                             </HoverCardTrigger>
-                            <HoverCardContent className="w-auto text-sm py-2 px-4 bg-white/50 backdrop-blur-sm border-none shadow-none">
+                            <HoverCardContent className="w-auto text-sm py-2 px-4 bg-white/50 backdrop-blur-xs border-none shadow-none">
                                 Save your changes
                             </HoverCardContent>
                         </HoverCard>
@@ -586,7 +586,7 @@ export function Settings({ game, savedDeployment, currentDeployment }: { game: G
                                                         {tag}
                                                         <button
                                                             onClick={() => handleRemoveTag(tag)}
-                                                            className="ml-1 ring-offset-background rounded-full outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                                                            className="ml-1 ring-offset-background rounded-full outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2"
                                                         >
                                                             <Tag className="h-3 w-3" />
                                                         </button>
@@ -624,7 +624,7 @@ export function Settings({ game, savedDeployment, currentDeployment }: { game: G
                                                             <ArrowUpRight className="w-4 h-4 m-0 p-0" />
                                                         </Link>
                                                     </HoverCardTrigger>
-                                                    <HoverCardContent className="w-auto font-normal text-sm py-2 px-4 bg-white/50 backdrop-blur-sm border-none shadow-none">
+                                                    <HoverCardContent className="w-auto font-normal text-sm py-2 px-4 bg-white/50 backdrop-blur-xs border-none shadow-none">
                                                         To change the region, vCPU, or memory, visit the deployment page.
                                                     </HoverCardContent>
                                                 </HoverCard>

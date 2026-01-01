@@ -58,7 +58,7 @@ export default async function Home() {
             </div>
         </div>
 
-        <div className="flex flex-row bg-gradient-to-tr from-m-primary-shallowdark to-m-primary-ultralight p-32 w-full relative">
+        <div className="flex flex-row bg-linear-to-tr from-m-primary-shallowdark to-m-primary-ultralight p-32 w-full relative">
             <BackgroundBeams className="absolute top-0 left-0 w-full h-full" />
             <div className="flex-1 flex flex-col gap-4 z-20">
                 <h1 className="text-m-primary-black text-6xl font-bold tracking-tight">Build, Deploy, and Play<br /><span className="text-slate-200">all in the browser</span></h1>

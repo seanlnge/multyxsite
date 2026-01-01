@@ -70,7 +70,7 @@ export function UserSetupFlow() {
                 });
             }
             setLoaded(false);
-            createGame({ name: gameName, description: "This is my first game on Multyx!", template: "tutorial" });
+            createGame({ name: gameName, description: "This is my first game on Multyx!", template: "empty" });
         } else {
             setStep(prev => prev + 1);
         }

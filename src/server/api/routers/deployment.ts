@@ -13,6 +13,7 @@ import { aws } from "~/server/aws";
 import type { DeploymentConfiguration } from "~/server/aws";
 import { GetRunningGameData } from "~/server/aws/redis";
 import type { Workspace } from "~/server/db/schema";
+import { normalizeWorkspaceNodes } from "~/server/workspace/normalize";
 
 export const deployRouter = createTRPCRouter({
     getSavedDeployment: publicProcedure
@@ -175,7 +176,7 @@ export const deployRouter = createTRPCRouter({
                 message: "Workspace does not have any nodes"
             });
 
-            const sfnValid = await aws.sfn.StartDeployFlow(config, workspace as Workspace);
+            const sfnValid = await aws.sfn.StartDeployFlow(config, workspace);
             if(!sfnValid) throw new TRPCError({
                 code: "INTERNAL_SERVER_ERROR",
                 message: "Deploy flow did not start correctly"

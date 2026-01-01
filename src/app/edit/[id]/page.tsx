@@ -27,7 +27,5 @@ export default async function EditPage({ params }: { params: Promise<{ id: strin
         redirect: '/profile/games'
     });
 
-    const codes = await api.workspace.getPresignedCodes({ gameId: workspace.gameId });
-
-    return <MultyxEditorPage session={session} workspace={workspace} game={game} codes={codes} />;
+    return <MultyxEditorPage session={session} workspace={workspace} game={game} />;
 }

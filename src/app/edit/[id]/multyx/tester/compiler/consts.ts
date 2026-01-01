@@ -230,7 +230,7 @@ export const SAFE_STRINGIFY = `const stringifyArgs = (args) => {
             }
         }
         
-        if (type === 'object') {
+        if (type === 'template') {
             if (visited.has(value)) return '[Circular]';
             visited.add(value);
             

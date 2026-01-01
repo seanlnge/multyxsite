@@ -147,7 +147,7 @@ Use sparingly with inputs to avoid performance issues.
   border: { color: "#cccccc", width: "2px", radius: "8px" },
   opacity: 1,
   zIndex: 10,
-  tailwind: "text-gray-800 px-4 py-2 focus:border-blue-500 focus:outline-none"
+  tailwind: "text-gray-800 px-4 py-2 focus:border-blue-500 focus:outline-hidden"
 }
 
 // Actions:
@@ -262,7 +262,7 @@ onBlur: {
   border: { color: "#cccccc", width: "2px", radius: "8px" },
   opacity: 1,
   zIndex: 1,
-  tailwind: "px-4 py-2 text-gray-800 focus:border-blue-500 focus:outline-none"
+  tailwind: "px-4 py-2 text-gray-800 focus:border-blue-500 focus:outline-hidden"
 }
 ```
 
@@ -273,7 +273,7 @@ onBlur: {
   border: { color: "#444444", width: "2px", radius: "8px" },
   opacity: 1,
   zIndex: 1,
-  tailwind: "px-4 py-2 text-white focus:border-blue-400 focus:outline-none"
+  tailwind: "px-4 py-2 text-white focus:border-blue-400 focus:outline-hidden"
 }
 ```
 
@@ -284,7 +284,7 @@ onBlur: {
   border: { color: "transparent", width: "0px", radius: "20px" },
   opacity: 1,
   zIndex: 1,
-  tailwind: "px-6 py-3 text-gray-800 placeholder-gray-500 focus:outline-none"
+  tailwind: "px-6 py-3 text-gray-800 placeholder-gray-500 focus:outline-hidden"
 }
 ```
 

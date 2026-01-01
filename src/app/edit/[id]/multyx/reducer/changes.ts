@@ -1,41 +1,29 @@
 import type { WorkspaceNode } from "./types";
 import crypto from "crypto";
 
-// Simplified change tracking - only track deletions
+// Simplified change tracking - only track node deletions
 export type ChangeTracker = {
     nodeDeletions: Set<string>; // Set of node IDs that have been deleted
-    codeDeletions: Set<string>; // Set of code UUIDs that have been deleted
     hasUnsavedChanges: boolean;
 };
 
 // Helper to add deletion to the appropriate set
 export const addDeletion = (
     tracker: ChangeTracker,
-    entityType: "node" | "code",
     entityId: string
 ): ChangeTracker => {
-    if (entityType === "node") {
-        const newNodeDeletions = new Set(tracker.nodeDeletions);
-        newNodeDeletions.add(entityId);
-        return {
-            ...tracker,
-            nodeDeletions: newNodeDeletions,
-            hasUnsavedChanges: true,
-        };
-    } else {
-        const newCodeDeletions = new Set(tracker.codeDeletions);
-        newCodeDeletions.add(entityId);
-        return {
-            ...tracker,
-            codeDeletions: newCodeDeletions,
-            hasUnsavedChanges: true,
-        };
-    }
+    const newNodeDeletions = new Set(tracker.nodeDeletions);
+    newNodeDeletions.add(entityId);
+    return {
+        ...tracker,
+        nodeDeletions: newNodeDeletions,
+        hasUnsavedChanges: true,
+    };
 };
 
 export type ServerChange = {
     type: "create" | "update" | "delete";
-    entityType: "node" | "code";
+    entityType: "node";
     entityId: string;
     clientGeneratedId?: string;
     nodeType?: string;
@@ -45,7 +33,6 @@ export type ServerChange = {
 export type ServerResponse = {
     success: boolean;
     changes: ServerChange[];
-    codeUploadUrls?: Record<string, { url: string; serverId: string }>;
     nodeIds?: Record<string, string>;
     errors?: string[];
 };
@@ -53,9 +40,4 @@ export type ServerResponse = {
 // Hash function for nodes
 export const createNodeHash = (nodeData: string): string => {
     return crypto.createHash('sha256').update(nodeData).digest('hex');
-};
-
-// Hash function for codes
-export const createCodeHash = (code: string | null): string => {
-    return crypto.createHash('sha256').update(code ?? '').digest('hex');
 };

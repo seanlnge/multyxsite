@@ -209,7 +209,7 @@ export const gameRouter = createTRPCRouter({
             name: z.string().max(64),
             tagline: z.string().max(256).optional(),
             description: z.string().max(4096).optional(),
-            template: z.enum(TemplateNames).default("shooter")
+            template: z.enum(TemplateNames).default("empty")
         }))
         .mutation(async ({ ctx, input }) => {
             const user = ctx.session.user;
@@ -243,7 +243,8 @@ export const gameRouter = createTRPCRouter({
                 createdById: user.id,
                 template: input.template,
                 ide: "multyx",
-                codes: Array.from(template.codes.values())
+                codes: Array.from(template.codes.values()),
+                groups: template.groups,
             });
 
             // Copy template code into new game

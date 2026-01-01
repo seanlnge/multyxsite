@@ -1,53 +1,76 @@
 import { z } from "zod";
-import { WorkspaceCodeSchema } from "../code";
+import { CodeSchema } from "../code";
+import { ParameterType, ValueSchema, ValueType } from "./value";
 
 
 /**
  * ARE YOU CREATING A NEW BASIS NODE?
  * 
  * 
- * To create a new basis node, craete the node's schema, then add the exported type
+ * To create a new basis node, create the node's schema, then add the exported type
  * along with including the nodeType -> schema mapping in the BasisNodeSchemaUnion export.
  */
 
-
-export const WorkspaceTeamSchema = z.object({
-    schema: z.string().optional(),
-});
-
-export const WorkspaceStateSchema = z.object({
-    code: WorkspaceCodeSchema,
-    perClient: z.boolean().default(false),
-});
-
-export const WorkspaceFunctionSchema = z.object({
-    code: WorkspaceCodeSchema,
-    parameters: z.array(z.object({
-        name: z.string(),
-        typeString: z.string(),
+export const PlayerSchema = z.object({
+    id: z.string(),
+    name: z.string().default("Player"),
+    schema: z.record(z.object({
+        type: z.enum(ValueType),
+        id: z.string().nullish(),
     })),
-    returnType: z.string(),
 });
 
-export const WorkspaceClientSchema = z.object({
-    controller: z.array(z.string()),
-    schema: z.string().optional(),
+export const TeamSchema = z.object({
+    id: z.string(),
+    name: z.string().default("Team"),
+    schema: z.record(z.object({
+        type: z.enum(ValueType),
+        id: z.string().nullish(),
+    })),
 });
 
-export type WorkspaceTeam = z.infer<typeof WorkspaceTeamSchema>;
-export type WorkspaceState = z.infer<typeof WorkspaceStateSchema>;
-export type WorkspaceFunction = z.infer<typeof WorkspaceFunctionSchema>;
-export type WorkspaceClient = z.infer<typeof WorkspaceClientSchema>;
+export const TemplateSchema = z.object({
+    id: z.string(),
+    name: z.string().default("Template"),
+})
+
+export type Team = z.infer<typeof TeamSchema>;
+export type Template = z.infer<typeof TemplateSchema>;
+export type Player = z.infer<typeof PlayerSchema>;
 
 export const BasisNodeSchemaUnion = z.discriminatedUnion("nodeType", [
-    z.object({ nodeType: z.literal("team"), node: WorkspaceTeamSchema }),
-    z.object({ nodeType: z.literal("state"), node: WorkspaceStateSchema }),
-    z.object({ nodeType: z.literal("function"), node: WorkspaceFunctionSchema }),
-    z.object({ nodeType: z.literal("client"), node: WorkspaceClientSchema }),
+    z.object({ nodeType: z.literal("team"), node: TeamSchema, id: z.string() }),
+    z.object({ nodeType: z.literal("template"), node: TemplateSchema, id: z.string() }),
+    z.object({ nodeType: z.literal("player"), node: PlayerSchema, id: z.string() }),
 ]);
 
-export const BasisNodeTypes = ["team", "state", "function", "client"] as const;
+export const BasisNodeTypes = ["team", "template", "player"] as const;
 export type BasisNodeType = z.infer<typeof BasisNodeSchemaUnion>["nodeType"];
+
+export const BasisFields = {
+    "player": {
+        "id": "string",
+        "name": "string",
+        "cameraPosition": "vector",
+        "cameraRotation": "number",
+        "cameraWidth": "number",
+        "cameraHeight": "number",
+        "mousePosition": "vector",
+        "mouseDown": "boolean"
+    },
+    "team": {
+        "id": "string",
+        "name": "string",
+        "players": { nodeType: "list", itemType: "player" },
+    },
+    "template": {
+        "id": "string",
+        "position": "vector",
+        "width": "number",
+        "height": "number",
+        "angle": "number",
+    },
+} as const satisfies Record<BasisNodeType, Record<string, ParameterType>>;
 
 /**
  * Type guard function that checks if a string is a valid BasisNodeType.

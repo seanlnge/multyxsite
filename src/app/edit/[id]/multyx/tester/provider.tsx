@@ -3,7 +3,6 @@
 import { createContext, useContext, useState, useRef, useEffect, useCallback } from "react";
 import type { ReactNode, RefObject } from "react";
 import { useEditor } from "../reducer/provider";
-import { isWorkflowInitiatorNodeType } from "../utils";
 
 // Types for the tester state
 export type PausedNodeInfo = { nodeId: string; triggerId: string; depth: number, parentId: string };
@@ -582,7 +581,7 @@ export function TesterProvider({ children }: { children: ReactNode }) {
                     
                     // Check if this node is a trigger or receiver
                     const node = state.nodes[logEntry.id];
-                    const isInitiator = node && isWorkflowInitiatorNodeType(node.nodeType);
+                    const isInitiator = node;
                     
                     // Get or create executions array for this triggerId
                     let executions = newMap.get(triggerId) ?? [];

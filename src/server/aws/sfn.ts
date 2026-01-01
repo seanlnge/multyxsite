@@ -2,11 +2,10 @@ import { DescribeExecutionCommand, SFNClient, StartExecutionCommand } from "@aws
 import { env } from "~/env";
 import type { DeploymentConfiguration } from ".";
 import { GetRunningGameData, client, ConnectRedis } from "./redis";
-import type { Workspace } from "../db/schema";
-import type { WorkspaceNode } from "../workspace/nodes";
+import type { Workspace, DBWorkspaceNode } from "../db/schema";
 
 type DeployFlowInput = DeploymentConfiguration & {
-    nodes: WorkspaceNode[];
+    nodes: DBWorkspaceNode[];
     codes: string[];
     undeployFirst?: boolean;
     undeployArn?: string;

@@ -35,7 +35,7 @@ const initialState: GameState = {
     tagline: "",
     description: "",
     ideChoice: 'multyx',
-    template: "shooter" as Template
+    template: "empty" as Template
 };
 
 // Reducer function
@@ -107,13 +107,12 @@ function MultyxIDEStep({ dispatch }: { state: GameState; dispatch: React.Dispatc
                     <div>
                         <p className="mb-2">What template would you like to use?</p>
                         <Select onValueChange={(value) => dispatch({ type: 'SET_TEMPLATE', payload: value as Template })}>
-                            <SelectTrigger defaultValue="shooter">
-                                <SelectValue placeholder="Shooter" />
+                            <SelectTrigger defaultValue="empty">
+                                <SelectValue placeholder="Empty" />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="tutorial">Tutorial</SelectItem>
                                 <SelectItem value="empty">Empty</SelectItem>
-                                <SelectItem value="shooter">Shooter</SelectItem>
+                                <SelectItem value="test">Test</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
@@ -237,7 +236,7 @@ function NewGamePage() {
                 <CardHeader>
                     <h1 className="text-xl font-bold">{getStepTitle()}</h1>
                             <div className="w-full h-1 bg-gray-200 rounded-full mt-2">
-                            <div className="h-full bg-gradient-to-r from-blue-500 to-purple-500 rounded-full" style={{ width: `${(2 * currentStep + (loadingStatus ? 1 : 0) - 1) / 4 * 100}%` }}></div>
+                            <div className="h-full bg-linear-to-r from-blue-500 to-purple-500 rounded-full" style={{ width: `${(2 * currentStep + (loadingStatus ? 1 : 0) - 1) / 4 * 100}%` }}></div>
                         </div>
                 </CardHeader>
                 
