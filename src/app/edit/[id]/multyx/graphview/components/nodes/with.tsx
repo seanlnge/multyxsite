@@ -62,10 +62,11 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
 
         // Find the describe node instead of a basis function node
         const describeNode = findDescribeNode(state.nodes, node.id, ownerNodeId);
-        if (describeNode && describeNode.schema) {
-            return Object.values(describeNode.schema)
-                .filter(info => info.isInput !== false)
-                .map(info => ({
+        const schema = describeNode?.schema ?? [];
+        if (schema.length > 0) {
+            return schema
+                .filter((info) => info.isInput !== false)
+                .map((info) => ({
                     name: info.name,
                     type: info.type,
                     mustBeVariable: info.mustBeVariable,

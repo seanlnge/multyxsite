@@ -22,18 +22,19 @@ export default [
   // Ignore patterns
   {
     ignores: [
-      "src/app/edit/**/multyx/tester/compiler/**",
+      ".next/**",
       "public/multyx/client.js",
       "public/multyx/server.js",
-      ".eslintrc.cjs", // Old config file
       "eslint.config.js", // Config file itself
     ],
   },
-  // TypeScript ESLint configs
-  ...compat.extends(
-    "plugin:@typescript-eslint/recommended-type-checked",
-    "plugin:@typescript-eslint/stylistic-type-checked"
-  ),
+  // TypeScript ESLint configs (typed rules) - only apply to TS/TSX files.
+  ...compat
+    .extends(
+      "plugin:@typescript-eslint/recommended-type-checked",
+      "plugin:@typescript-eslint/stylistic-type-checked"
+    )
+    .map((cfg) => ({ ...cfg, files: ["**/*.ts", "**/*.tsx"] })),
   // Base config with parser and plugins for TypeScript files
   {
     files: ["**/*.ts", "**/*.tsx"],

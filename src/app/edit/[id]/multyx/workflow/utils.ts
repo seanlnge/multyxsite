@@ -269,7 +269,7 @@ function getBaseVariableMetadata(
                 (n): n is WorkspaceNode<"workflow"> => n?.nodeType === "workflow" && n.type === "describe"
             );
             if (describeNode?.nodeType === "workflow" && describeNode.schema) {
-                const entry = Object.values(describeNode.schema).find((e) => e.name === variable.variableId);
+                const entry = describeNode.schema.find((e) => e.name === variable.variableId);
                 if (entry) presetType = entry.type;
             }
         }
@@ -361,7 +361,7 @@ export function getVariableMetadata(
 
             if (describeNode?.nodeType === "workflow" && describeNode.schema) {
                 // Since fieldName is the display name (e.g. "arg1"), we need to find it in the schema
-                const entry = Object.values(describeNode.schema).find(e => e.name === fieldName);
+                const entry = describeNode.schema.find((e) => e.name === fieldName);
                 if (entry) {
                     fieldType = entry.type;
                     // Update meta.containerId to point to the actual describe node for subsequent field lookups

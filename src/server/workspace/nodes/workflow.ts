@@ -49,7 +49,7 @@ export const WorkflowNodeInfo = {
 
     playerJoin: {
         generics: [["player"]],
-        parameters: [{ generic: 0, isVariable: true, isSpawn: true }],
+        parameters: [{ generic: 0, isVariable: true, isSpawn: true, onlyBody: true }],
         visibleString: ["When", 0, "joins"],
         shortDescription: "Starts a workflow when a player joins",
         hasBody: true,
@@ -58,7 +58,7 @@ export const WorkflowNodeInfo = {
     },
     playerLeave: {
         generics: [["player"]],
-        parameters: [{ generic: 0, isVariable: true, isSpawn: true }],
+        parameters: [{ generic: 0, isVariable: true, isSpawn: true, onlyBody: true }],
         visibleString: ["When", 0, "leaves"],
         shortDescription: "Starts a workflow when a player leaves",
         hasBody: true,
@@ -68,7 +68,7 @@ export const WorkflowNodeInfo = {
 
     playerClicks: {
         generics: [["player"]],
-        parameters: [{ generic: 0, isVariable: true, isSpawn: true }],
+        parameters: [{ generic: 0, isVariable: true, isSpawn: true, onlyBody: true }],
         visibleString: ["When", 0, "clicks"],
         shortDescription: "Starts a workflow when a player clicks",
         hasBody: true,
@@ -77,7 +77,7 @@ export const WorkflowNodeInfo = {
     },
     playerRightClicks: {
         generics: [["player"]],
-        parameters: [{ generic: 0, isVariable: true, isSpawn: true }],
+        parameters: [{ generic: 0, isVariable: true, isSpawn: true, onlyBody: true }],
         visibleString: ["When", 0, "right clicks"],
         shortDescription: "Starts a workflow when a player clicks",
         hasBody: true,
@@ -87,7 +87,7 @@ export const WorkflowNodeInfo = {
 
     playerMouseMove: {
         generics: [["player"]],
-        parameters: [{ generic: 0, isVariable: true, isSpawn: true }],
+        parameters: [{ generic: 0, isVariable: true, isSpawn: true, onlyBody: true }],
         visibleString: ["When", 0, "moves mouse"],
         shortDescription: "Starts a workflow when a player moves mouse",
         hasBody: true,
@@ -97,7 +97,7 @@ export const WorkflowNodeInfo = {
 
     playerKeyPress: {
         generics: [["player"], ["string"]],
-        parameters: [{ generic: 0, isVariable: true, isSpawn: true }, { generic: 1 }],
+        parameters: [{ generic: 0, isVariable: true, isSpawn: true, onlyBody: true }, { generic: 1 }],
         visibleString: ["When", 0, "presses key", 1],
         shortDescription: "Starts a workflow when a player presses a key",
         hasBody: true,
@@ -107,7 +107,7 @@ export const WorkflowNodeInfo = {
 
     playerKeyRelease: {
         generics: [["player"], ["string"]],
-        parameters: [{ generic: 0, isVariable: true, isSpawn: true }, { generic: 1 }],
+        parameters: [{ generic: 0, isVariable: true, isSpawn: true, onlyBody: true }, { generic: 1 }],
         visibleString: ["When", 0, "releases key", 1],
         shortDescription: "Starts a workflow when a player releases a key",
         hasBody: true,
@@ -117,7 +117,7 @@ export const WorkflowNodeInfo = {
 
     playerIsPressing: {
         generics: [["player"], ["string"]],
-        parameters: [{ generic: 0, isVariable: true, isSpawn: true }, { generic: 1 }],
+        parameters: [{ generic: 0, isVariable: true, isSpawn: true, onlyBody: true }, { generic: 1 }],
         visibleString: ["When", 0, "is pressing key", 1],
         shortDescription: "Starts a workflow when a player is pressing a key",
         hasBody: true,
@@ -127,7 +127,7 @@ export const WorkflowNodeInfo = {
 
     playerClicksOn: {
         generics: [["player"], ["template"]],
-        parameters: [{ generic: 0, isVariable: true, isSpawn: true }, { generic: 1, isVariable: true }],
+        parameters: [{ generic: 0, isVariable: true, isSpawn: true, onlyBody: true }, { generic: 1, isVariable: true }],
         visibleString: ["When", 0, "clicks on", 1],
         shortDescription: "Starts a workflow when a player clicks on an object",
         hasBody: true,
@@ -483,7 +483,12 @@ export type WorkflowNode = {
     }>;
     parameters: Parameter[];
     body: WorkflowNode[];
-    schema?: Record<string, {
+    /**
+     * Ordered function field definitions for `describe` nodes.
+     * Stored as an array to preserve parameter order deterministically.
+     */
+    schema?: Array<{
+        id: string;
         name: string;
         type: ParameterType;
         isInput?: boolean;
@@ -509,6 +514,16 @@ const WorkflowParameterSchemaMap = Object.fromEntries(Object.keys(WorkflowNodeIn
 )) as unknown as Record<WorkflowNodeType, [ZodTypeAny, ...ZodTypeAny[]]>;
 
 export const WorkflowNodeSchema: ZodType<WorkflowNode> = z.lazy((): ZodType<WorkflowNode> => {
+    const DescribeFieldSchema = z.object({
+        id: z.string(),
+        name: z.string(),
+        type: z.union([ValueTypeSchema, ListValueTypeSchema]),
+        isInput: z.boolean().optional(),
+        mustBeVariable: z.boolean().optional(),
+    });
+
+    const DescribeSchema = z.array(DescribeFieldSchema).optional();
+
     return z.discriminatedUnion(
         "type",
         // `z.discriminatedUnion` expects a tuple of options; this is runtime-safe but TS can't infer it from `.map()`.
@@ -531,11 +546,6 @@ export const WorkflowNodeSchema: ZodType<WorkflowNode> = z.lazy((): ZodType<Work
             name: z.string(),
             type: z.union([ValueTypeSchema, ListValueTypeSchema]),
         })),
-        schema: z.record(z.string(), z.object({
-            name: z.string(),
-            type: z.union([ValueTypeSchema, ListValueTypeSchema]),
-            isInput: z.boolean().optional(),
-            mustBeVariable: z.boolean().optional(),
-        })).optional(),
+        schema: DescribeSchema,
     })) as unknown as ZodType<WorkflowNode>;
 });
