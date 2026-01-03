@@ -10,7 +10,7 @@ import { BooleanValueComponent, BooleanTemplateComponent } from "./booleans";
 import { PlayerValueComponent, PlayerTemplateComponent } from "./player";
 import { AgentValueComponent, AgentTemplateComponent } from "./agent";
 import { TeamValueComponent, TeamTemplateComponent } from "./team";
-import { TemplateValueComponent, TemplateComponent } from "./template";
+import { EntityValueComponent, EntityComponent } from "./entity";
 import { FunctionValueComponent, FunctionTemplateComponent } from "./function";
 import { VectorValueComponent } from "./vector";
 import { AnyValueComponent } from "./any";
@@ -122,7 +122,7 @@ export function ParameterComponent(props: {
 
     const isVariableInScope = (v: Variable): boolean => {
         // Generic type-based fields (e.g. "player.id", "team.name") are always in scope.
-        if (["player", "team", "template", "agent", "function"].includes(v.ownerNodeId)) return true;
+        if (["player", "team", "entity", "agent", "function"].includes(v.ownerNodeId)) return true;
 
         // Workspace nodes (basis nodes) are always in scope, UNLESS they are workflow nodes.
         // Workflow nodes (like Function Implementations / Describe nodes) must follow hierarchy rules.
@@ -274,7 +274,7 @@ export function ParameterComponent(props: {
         // For union slots, prefer the explicit `type` hint when it's a concrete shape.
         if (type) {
             if (type === "number" || type === "string" || type === "boolean") return "round";
-            if (type === "team" || type === "template" || type === "player" || type === "agent") return "hex";
+            if (type === "team" || type === "entity" || type === "player" || type === "agent") return "hex";
         }
         // Lists are square shape
         if (value.nodeType === "list") return "square";
@@ -285,7 +285,7 @@ export function ParameterComponent(props: {
             const only = expectedTypes[0];
             if (only && typeof only === "string") {
                 if (only === "number" || only === "string" || only === "boolean") return "round";
-                if (only === "team" || only === "template" || only === "player" || only === "agent") return "hex";
+                if (only === "team" || only === "entity" || only === "player" || only === "agent") return "hex";
             }
             if (only && isListValueType(only)) return "square";
         }
@@ -413,7 +413,7 @@ export function ParameterComponent(props: {
                 : value.type == "player" ? <PlayerValueComponent value={value as Value<"player">} inUse={inUse} highlighted={isHovered || isTooltipOpen} />
                 : value.type == "agent" ? <AgentValueComponent value={value as Value<"agent">} inUse={inUse} highlighted={isHovered || isTooltipOpen} />
                 : value.type == "team" ? <TeamValueComponent value={value as Value<"team">} inUse={inUse} highlighted={isHovered || isTooltipOpen} />
-                : value.type == "template" ? <TemplateValueComponent value={value as Value<"template">} inUse={inUse} highlighted={isHovered || isTooltipOpen} />
+                : value.type == "entity" ? <EntityValueComponent value={value as Value<"entity">} inUse={inUse} highlighted={isHovered || isTooltipOpen} />
                 : value.type == "function" ? <FunctionValueComponent value={value as Value<"function">} inUse={inUse} highlighted={isHovered || isTooltipOpen} />
                 : value.type == "vector" ? <VectorValueComponent value={value as Value<"vector">} inUse={inUse} ownerNodeId={workflowHeadId} hostWorkflowNodeId={hostWorkflowNodeId} highlighted={isHovered || isTooltipOpen} />
                 : value.type == "any" ? <AnyValueComponent value={value as Value<"any">} inUse={inUse} highlighted={isHovered || isTooltipOpen} />

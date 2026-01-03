@@ -87,7 +87,7 @@ export function createWorkflowNode(
 
 /**
  * Create a brand new workflow head and seed its position in the given group.
- * This is used for drag-dropping a template onto an empty canvas.
+ * This is used for drag-dropping an entity onto an empty canvas.
  */
 export function createWorkflowHeadAtPosition(
     state: EditorState,
@@ -460,7 +460,7 @@ function cloneWorkflowNodeSubtree(
         variableMap.set(varId, newVarId);
         newVariables[newVarId] = { ...varInfo };
 
-        // Handle common fields (template.position, player.cameraPosition etc)
+        // Handle common fields (entity.position, player.cameraPosition etc)
         for (const [otherVarId, otherVarInfo] of Object.entries(node.variables)) {
             if (otherVarId.startsWith(`${varId}.`)) {
                 const suffix = otherVarId.slice(varId.length);

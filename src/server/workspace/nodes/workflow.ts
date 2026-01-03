@@ -126,7 +126,7 @@ export const WorkflowNodeInfo = {
     },
 
     playerClicksOn: {
-        generics: [["player"], ["template"]],
+        generics: [["player"], ["entity"]],
         parameters: [{ generic: 0, isVariable: true, isSpawn: true, onlyBody: true }, { generic: 1, isVariable: true }],
         visibleString: ["When", 0, "clicks on", 1],
         shortDescription: "Starts a workflow when a player clicks on an object",
@@ -262,10 +262,10 @@ export const WorkflowNodeInfo = {
     },
 
     create: {
-        generics: [["template"]],
+        generics: [["entity"]],
         parameters: [{ generic: 0 }, { generic: 0, isVariable: true, isSpawn: true }],
         visibleString: ["Create", 0, "and save as", 1],
-        shortDescription: "Creates an object from a template",
+        shortDescription: "Creates an object from an entity",
         hasBody: false,
         category: "templates",
         bgColor: "bg-violet-500",
@@ -275,7 +275,7 @@ export const WorkflowNodeInfo = {
         },
     },
     destroy: {
-        generics: [["template"]],
+        generics: [["entity"]],
         parameters: [{ generic: 0, isVariable: true }],
         visibleString: ["Destroy", 0],
         shortDescription: "Destroys an object",
@@ -285,7 +285,7 @@ export const WorkflowNodeInfo = {
     },
 
     moveObject: {
-        generics: [["template"], ["vector"]],
+        generics: [["entity"], ["vector"]],
         parameters: [{ generic: 0, isVariable: true }, { generic: 1 }],
         visibleString: ["Move", 0, "to", 1],
         shortDescription: "Moves an object to a position",
@@ -294,7 +294,7 @@ export const WorkflowNodeInfo = {
         bgColor: "bg-violet-500",
     },
     moveObjectBy: {
-        generics: [["template"], ["vector"]],
+        generics: [["entity"], ["vector"]],
         parameters: [{ generic: 0, isVariable: true }, { generic: 1 }],
         visibleString: ["Move", 0, "by", 1],
         shortDescription: "Moves an object by a vector",
@@ -303,7 +303,7 @@ export const WorkflowNodeInfo = {
         bgColor: "bg-violet-500",
     },
     moveObjectLeft: {
-        generics: [["template"], ["number"]],
+        generics: [["entity"], ["number"]],
         parameters: [{ generic: 0, isVariable: true }, { generic: 1 }],
         visibleString: ["Move", 0, "left", 1, "units"],
         shortDescription: "Moves an object left",
@@ -312,7 +312,7 @@ export const WorkflowNodeInfo = {
         bgColor: "bg-violet-500",
     },
     moveObjectRight: {
-        generics: [["template"], ["number"]],
+        generics: [["entity"], ["number"]],
         parameters: [{ generic: 0, isVariable: true }, { generic: 1 }],
         visibleString: ["Move", 0, "right", 1, "units"],
         shortDescription: "Moves an object right",
@@ -321,7 +321,7 @@ export const WorkflowNodeInfo = {
         bgColor: "bg-violet-500",
     },
     moveObjectUp: {
-        generics: [["template"], ["number"]],
+        generics: [["entity"], ["number"]],
         parameters: [{ generic: 0, isVariable: true }, { generic: 1 }],
         visibleString: ["Move", 0, "up", 1, "units"],
         shortDescription: "Moves an object up",
@@ -330,7 +330,7 @@ export const WorkflowNodeInfo = {
         bgColor: "bg-violet-500",
     },
     moveObjectDown: {
-        generics: [["template"], ["number"]],
+        generics: [["entity"], ["number"]],
         parameters: [{ generic: 0, isVariable: true }, { generic: 1 }],
         visibleString: ["Move", 0, "down", 1, "units"],
         shortDescription: "Moves an object down",
@@ -339,7 +339,7 @@ export const WorkflowNodeInfo = {
         bgColor: "bg-violet-500",
     },
     moveObjectSpeed: {
-        generics: [["template"], ["number"], ["vector"]],
+        generics: [["entity"], ["number"], ["vector"]],
         parameters: [{ generic: 0, isVariable: true }, { generic: 1 }, { generic: 2 }],
         visibleString: ["Move", 0, "at speed", 1, "in direction", 2],
         shortDescription: "Moves an object at a speed in a direction",
@@ -348,7 +348,7 @@ export const WorkflowNodeInfo = {
         bgColor: "bg-violet-500",
     },
     moveObjectDirection: {
-        generics: [["template"], ["number"], ["vector"]],
+        generics: [["entity"], ["number"], ["vector"]],
         parameters: [{ generic: 0, isVariable: true }, { generic: 1 }, { generic: 2 }],
         visibleString: ["Move", 0, 1, "units in direction", 2],
         shortDescription: "Moves an object in a direction",
@@ -413,19 +413,19 @@ export const WorkflowNodeInfo = {
     },
 
     cameraFollow: {
-        generics: [["player"], ["template"]],
+        generics: [["player"], ["entity"]],
         parameters: [{ generic: 0 }, { generic: 1, isVariable: true }],
         visibleString: ["Move", 0, "camera with", 1],
-        shortDescription: "Makes the camera follow a player or template",
+        shortDescription: "Makes the camera follow a player or entity",
         hasBody: false,
         category: "camera",
         bgColor: "bg-sky-500",
     },
     cameraLookAt: {
-        generics: [["player"], ["template"]],
+        generics: [["player"], ["entity"]],
         parameters: [{ generic: 0 }, { generic: 1, isVariable: true }],
         visibleString: ["Look at", 0, "with", 1],
-        shortDescription: "Makes the camera look at a player or template",
+        shortDescription: "Makes the camera look at a player or entity",
         hasBody: false,
         category: "camera",
         bgColor: "bg-sky-500",

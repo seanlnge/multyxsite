@@ -78,11 +78,11 @@ export function createBasisNode(nodeType: BasisNodeType, nodeName: string, works
                 },
             };
         }
-        case "template": {
+        case "entity": {
             return {
                 node: {
                     id: actualNodeId,
-                    nodeType: "template" as const,
+                    nodeType: "entity" as const,
                     node: {
                         id: actualNodeId,
                         name: nodeName,
@@ -137,7 +137,7 @@ const randomLiteralForValueType = (type: Value["type"]): Value => {
     if (type === "vector") {
         return { nodeType: "value", isLiteral: true, type, value: { x: 0, y: 0 } };
     }
-    // For team/template/player/agent (or anything else), literal values are strings in the schema.
+    // For team/entity/player/agent (or anything else), literal values are strings in the schema.
     return { nodeType: "value", isLiteral: true, type, value: "" };
 };
 
@@ -164,8 +164,8 @@ const defaultWorkflowParams = (nodeType: WorkflowNodeType, ownerNodeId: string, 
 
             const isSpawn = "isSpawn" in t && t.isSpawn === true;
 
-            // If this is a template spawn, we also spawn its field variables (position)
-            if (isSpawn && resolvedType === "template") {
+            // If this is an entity spawn, we also spawn its field variables (position)
+            if (isSpawn && resolvedType === "entity") {
                 const parentName = variablesOut[variableId].name;
                 variablesOut[`${variableId}.position`] = {
                     name: `${parentName}.position`,
@@ -234,8 +234,8 @@ export function createSpawnVariableForParameter(
 
     const isSpawn = true;
 
-    // If this is a template spawn, we also spawn its field variables (position)
-    if (isSpawn && resolvedType === "template") {
+    // If this is an entity spawn, we also spawn its field variables (position)
+    if (isSpawn && resolvedType === "entity") {
         const parentName = node.variables[variableId].name;
         node.variables[`${variableId}.position`] = {
             name: `${parentName}.position`,

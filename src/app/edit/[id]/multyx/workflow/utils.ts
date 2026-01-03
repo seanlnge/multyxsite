@@ -182,7 +182,7 @@ export type VariableMetadata = {
     info: { name: string; type: ParameterType };
     containerId: string;
     containerName?: string;
-    containerType?: "player" | "team" | "template" | "agent" | "function" | "vector";
+    containerType?: "player" | "team" | "entity" | "agent" | "function" | "vector";
     isBasis: boolean;
 };
 
@@ -219,8 +219,8 @@ function getBaseVariableMetadata(
                 return { info, containerId: variable.ownerNodeId, isBasis: false };
             }
         }
-        if (ownerNode.nodeType === "team" || ownerNode.nodeType === "template" || ownerNode.nodeType === "player") {
-            const basisNode = ownerNode.node as WorkspaceNode<"team" | "player" | "template">["node"];
+        if (ownerNode.nodeType === "team" || ownerNode.nodeType === "entity" || ownerNode.nodeType === "player") {
+            const basisNode = ownerNode.node as WorkspaceNode<"team" | "player" | "entity">["node"];
             
             // Check preset fields first
             let presetType: ParameterType | undefined;
@@ -239,7 +239,7 @@ function getBaseVariableMetadata(
                     },
                     containerId: variable.ownerNodeId,
                     containerName: basisNode.name ?? ownerNode.nodeType,
-                    containerType: ownerNode.nodeType as "player" | "team" | "template",
+                    containerType: ownerNode.nodeType as "player" | "team" | "entity",
                     isBasis: true,
                 };
             }
@@ -251,13 +251,13 @@ function getBaseVariableMetadata(
                 },
                 containerId: variable.ownerNodeId,
                 containerName: basisNode.name ?? ownerNode.nodeType,
-                containerType: ownerNode.nodeType as "player" | "team" | "template",
+                containerType: ownerNode.nodeType as "player" | "team" | "entity",
                 isBasis: true,
             };
         }
-    } else if (["player", "team", "template", "agent", "function"].includes(variable.ownerNodeId)) {
+    } else if (["player", "team", "entity", "agent", "function"].includes(variable.ownerNodeId)) {
         // Fallback for cases where ownerNodeId is just the type name (for general fields)
-        const type = variable.ownerNodeId as "player" | "team" | "template" | "agent" | "function";
+        const type = variable.ownerNodeId as "player" | "team" | "entity" | "agent" | "function";
         let presetType: ParameterType | undefined;
         if (isBasisNodeType(type)) {
             presetType = (BasisFields[type] as Record<string, ParameterType>)[variable.variableId];
@@ -336,12 +336,12 @@ export function getVariableMetadata(
         const fieldName = parts[i]!;
         const currentType = meta.info.type;
 
-        // Fields can only be accessed on basis types (player, team, template, agent, function) or vector
-        if (typeof currentType !== "string" || !["player", "team", "template", "agent", "function", "vector"].includes(currentType)) {
+        // Fields can only be accessed on basis types (player, team, entity, agent, function) or vector
+        if (typeof currentType !== "string" || !["player", "team", "entity", "agent", "function", "vector"].includes(currentType)) {
             return null;
         }
 
-        const basisType = currentType as "player" | "team" | "template" | "agent" | "function" | "vector";
+        const basisType = currentType as "player" | "team" | "entity" | "agent" | "function" | "vector";
 
         // Resolve field type: check presets first, then custom schema
         let fieldType: ParameterType | undefined;

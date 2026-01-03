@@ -8,7 +8,7 @@ import type { Workspace } from "~/server/db/schema";
 
 // Extended Workspace type with templateImageUrls
 type WorkspaceWithImages = Workspace & {
-    templateImageUrls?: Record<string, string>;
+    entityImageUrls?: Record<string, string>;
 };
 
 // Context for the editor state
@@ -61,13 +61,13 @@ export function ClientEditorProvider({
 
     // Initialize template image refs when workspace loads
     useEffect(() => {
-        if (workspace.templateImageUrls) {
-            // Load images and create refs for each template
-            Object.entries(workspace.templateImageUrls).forEach(([nodeId, getUrl]) => {
+        if (workspace.entityImageUrls) {
+            // Load images and create refs for each entity
+            Object.entries(workspace.entityImageUrls).forEach(([nodeId, getUrl]) => {
                 const img = new Image();
                 img.crossOrigin = "anonymous";
-                img.onload = () => editor.setTemplateImageRef(nodeId, img);
-                img.onerror = () => console.error(`Image for template ${nodeId} not yet created`);
+                img.onload = () => editor.setEntityImageRef(nodeId, img);
+                img.onerror = () => console.error(`Image for entity ${nodeId} not yet created`);
                 img.src = getUrl;
             });
         }

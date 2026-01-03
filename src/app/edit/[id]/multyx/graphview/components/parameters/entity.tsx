@@ -12,42 +12,42 @@ export function WrapPolygon({ children, highlighted }: { children: React.ReactNo
     // Wrapper clip path angles are 1px deeper to maintain same angle (2px border / 2) = 1px diff
     const wrapperClip = { clipPath: "polygon(13px 0, calc(100% - 13px) 0, 100% 50%, calc(100% - 13px) 100%, 13px 100%, 0 50%)" };
     return (
-        <div className={`p-[2px] ${highlighted ? "bg-white" : ValueParameterInfo.template.bgColorDark}`} style={wrapperClip}>
+        <div className={`p-[2px] ${highlighted ? "bg-white" : ValueParameterInfo.entity.bgColorDark}`} style={wrapperClip}>
             {children}
         </div>
     );
 }
 
-export function TemplateComponent({ label, variant, children }: { label?: React.ReactNode; variant?: "any" | "specific"; children?: React.ReactNode }) {
-    const text = label ?? (variant === "specific" ? "Template (specific)" : "Template");
+export function EntityComponent({ label, variant, children }: { label?: React.ReactNode; variant?: "any" | "specific"; children?: React.ReactNode }) {
+    const text = label ?? (variant === "specific" ? "Entity (specific)" : "Entity");
     return (
         <WrapPolygon>
-            <div className={`${baseShape} ${ValueParameterInfo.template.bgColor}`} style={clip}>
+            <div className={`${baseShape} ${ValueParameterInfo.entity.bgColor}`} style={clip}>
                 {children ?? <span className="font-semibold">{text}</span>}
             </div>
         </WrapPolygon>
     );
 }
 
-export function TemplateValueComponent({ value, inUse, highlighted }: { value: Value<"template">; inUse?: boolean; highlighted?: boolean }) {
+export function EntityValueComponent({ value, inUse, highlighted }: { value: Value<"entity">; inUse?: boolean; highlighted?: boolean }) {
     void inUse;
     const { state } = useEditor();
 
     const text = useMemo(() => {
-        if (!value.isLiteral || !value.value) return "Template";
+        if (!value.isLiteral || !value.value) return "Entity";
 
         // If literal is a node id, show its current name or type.
         const obj = state.nodes[value.value];
-        if(obj?.nodeType === "template") {
+        if(obj?.nodeType === "entity") {
             return obj.node.name;
         }
 
-        return "Unknown Template";
+        return "Unknown Entity";
     }, [state.nodes, value.isLiteral, value.isLiteral ? value.value : undefined]);
 
     return (
         <WrapPolygon highlighted={highlighted}>
-            <div className={`${baseShape} ${ValueParameterInfo.template.bgColor}`} style={clip}>
+            <div className={`${baseShape} ${ValueParameterInfo.entity.bgColor}`} style={clip}>
                 <span className="font-semibold">{text}</span>
             </div>
         </WrapPolygon>

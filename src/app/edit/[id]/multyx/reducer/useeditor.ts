@@ -43,10 +43,10 @@ export function useEditorState(
         nodeDeletions: new Set<string>(),
         groupHashes: new Map<string, string>(),
         groupDeletions: new Set<string>(),
-        templateImageChanges: new Set<string>(),
+        entityImageChanges: new Set<string>(),
 
-        templateImageRefs: {},
-        pendingTemplateImages: {},
+        entityImageRefs: {},
+        pendingEntityImages: {},
     };
 
     const saveChangesMutation = api.workspace.saveChanges.useMutation().mutateAsync;

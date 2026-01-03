@@ -73,22 +73,21 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
                 }));
         }
 
-        // Special case for "create" node and "template" type
+        // Special case for "create" node and "entity" type
         if (node.type === "create") {
             const sourceParam = node.parameters[1];
             if (!sourceParam) return [];
 
             let isTemplate = false;
-            if (sourceParam.nodeType === "value" && sourceParam.type === "template") {
-                // If it's a literal template, only show x/y if it points to a valid basis node
-                const literalValue = sourceParam as Extract<Value<"template">, { isLiteral: true }>;
-                if (literalValue.isLiteral && literalValue.value && state.nodes[literalValue.value]?.nodeType === "template") {
+            if (sourceParam.nodeType === "value" && sourceParam.type === "entity") {
+                // If it's a literal entity, only show x/y if it points to a valid basis node
+                if (sourceParam.isLiteral && typeof sourceParam.value === "string" && sourceParam.value && state.nodes[sourceParam.value]?.nodeType === "entity") {
                     isTemplate = true;
                 }
             } else if (sourceParam.nodeType === "variable") {
                 // If it's a variable, check its type
                 const varType = getVariableType(state, sourceParam as Variable, workflowId);
-                if (varType === "template") {
+                if (varType === "entity") {
                     isTemplate = true;
                 }
             }
@@ -204,21 +203,28 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
                 {/* Main row */}
                 <div className={`inline-flex min-w-[100px] items-center gap-2 ${nodeInfo.bgColor} min-h-18 px-4 py-2 font-semibold whitespace-nowrap`}>
                     <div className="flex font-mono items-center gap-4 tracking-wide text-xl">
-                            {nodeInfo.visibleString.map((label, index) => typeof label === "string"
-                            ? <span key={index}>{label}</span>
-                            : (
-                                <ParameterComponent
-                                    key={index}
-                                    value={node.parameters[label]!}
-                                    types={getParameterTypes(state, node, label, workflowId)}
-                                    inUse={true}
-                                    ownerNodeId={workflowId}
-                                    hostWorkflowNodeId={node.id}
-                                    mustBeVariable={"isVariable" in nodeInfo.parameters[label]!}
-                                    isSpawnSlot={Boolean((nodeInfo.parameters[label] as any).isSpawn)}
-                                    parameterIndex={label}
-                                />
-                            )
+                            {nodeInfo.visibleString.map((label, index) => {
+                                // For create/startAs, skip "and save as" and parameter 1 (store as)
+                                if ((node.type === "create" || node.type === "startAs") && (label === 1 || label === "and save as")) {
+                                    return null;
+                                }
+
+                                return typeof label === "string"
+                                    ? <span key={index}>{label}</span>
+                                    : (
+                                        <ParameterComponent
+                                            key={index}
+                                            value={node.parameters[label]!}
+                                            types={getParameterTypes(state, node, label, workflowId)}
+                                            inUse={true}
+                                            ownerNodeId={workflowId}
+                                            hostWorkflowNodeId={node.id}
+                                            mustBeVariable={"isVariable" in nodeInfo.parameters[label]!}
+                                            isSpawnSlot={Boolean((nodeInfo.parameters[label] as any).isSpawn)}
+                                            parameterIndex={label}
+                                        />
+                                    );
+                            }
                         )}
                     </div>
                 </div>
@@ -250,6 +256,26 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
                         </div>
                     );
                 })}
+
+                {/* Store as row for create/startAs */}
+                {(node.type === "create" || node.type === "startAs") && (
+                    <div className="inline-flex items-center px-4 py-2 border-t border-black/20">
+                        <div className="flex font-mono items-center gap-3 tracking-wide text-xl pl-6 font-semibold">
+                            <span>Store as</span>
+                            <ParameterComponent
+                                key={1}
+                                value={node.parameters[1]!}
+                                types={getParameterTypes(state, node, 1, workflowId)}
+                                inUse={true}
+                                ownerNodeId={workflowId}
+                                hostWorkflowNodeId={node.id}
+                                mustBeVariable={true}
+                                isSpawnSlot={true}
+                                parameterIndex={1}
+                            />
+                        </div>
+                    </div>
+                )}
 
                 {/* Source: bottom-left */}
                 <Handle

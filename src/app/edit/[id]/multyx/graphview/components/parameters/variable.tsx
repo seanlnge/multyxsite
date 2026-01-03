@@ -130,8 +130,8 @@ export function VariableComponent({
 
     const basisType = useMemo(() => {
         if (!varType || typeof varType !== "string") return null;
-        if (["player", "team", "template", "function", "agent"].includes(varType)) {
-            return varType as "player" | "team" | "template" | "function" | "agent";
+        if (["player", "team", "entity", "function", "agent"].includes(varType)) {
+            return varType as "player" | "team" | "entity" | "function" | "agent";
         }
         return null;
     }, [varType]);

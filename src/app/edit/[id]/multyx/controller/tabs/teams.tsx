@@ -23,11 +23,11 @@ import { BooleanTemplateComponent } from "~/app/edit/[id]/multyx/graphview/compo
 import { PlayerTemplateComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/player";
 import { AgentTemplateComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/agent";
 import { TeamTemplateComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/team";
-import { TemplateComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/template";
+import { EntityComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/entity";
 import { MULTYX_VALUE_MIME, useValueDrop } from "../../graphview/components/parameters/valuedrop";
 
 type TeamNode = WorkspaceNode<"team">;
-type TemplateNode = WorkspaceNode<"template">;
+type EntityNode = WorkspaceNode<"entity">;
 type SchemaEntry = { type: Value["type"]; id?: string | null | undefined };
 
 type Props = {
@@ -35,13 +35,13 @@ type Props = {
     activeSubcategoryId?: string;
 };
 
-const allowedTypes: SchemaEntry["type"][] = ["number", "string", "boolean", "player", "agent", "team", "template"];
+const allowedTypes: SchemaEntry["type"][] = ["number", "string", "boolean", "player", "agent", "team", "entity"];
 
-function TypeBadge({ entry, teams, templates, label }: { entry: SchemaEntry; teams: TeamNode[]; templates: TemplateNode[]; label?: React.ReactNode }) {
+function TypeBadge({ entry, teams, entities, label }: { entry: SchemaEntry; teams: TeamNode[]; entities: EntityNode[]; label?: React.ReactNode }) {
     const teamName = entry.type === "team" ? teams.find((t) => t.id === entry.id)?.node.name : undefined;
-    const templateName = entry.type === "template" ? templates.find((o) => o.id === entry.id)?.node.name : undefined;
+    const entityName = entry.type === "entity" ? entities.find((o) => o.id === entry.id)?.node.name : undefined;
 
-    const displayLabel = label ?? (entry.type === "team" ? (teamName ?? "Team") : entry.type === "template" ? (templateName ?? "Template") : entry.type);
+    const displayLabel = label ?? (entry.type === "team" ? (teamName ?? "Team") : entry.type === "entity" ? (entityName ?? "Entity") : entry.type);
 
     switch (entry.type) {
         case "number":
@@ -56,8 +56,8 @@ function TypeBadge({ entry, teams, templates, label }: { entry: SchemaEntry; tea
             return <AgentTemplateComponent label={displayLabel} />;
         case "team":
             return <TeamTemplateComponent label={displayLabel} variant={entry.id ? "specific" : "any"} />;
-        case "template":
-            return <TemplateComponent label={displayLabel} variant={entry.id ? "specific" : "any"} />;
+        case "entity":
+            return <EntityComponent label={displayLabel} variant={entry.id ? "specific" : "any"} />;
         default:
             return null;
     }
@@ -70,7 +70,7 @@ function SchemaRow({
     onSetEntry,
     onRemove,
     teams,
-    templates,
+    entities,
     teamId,
 }: {
     field: string;
@@ -79,7 +79,7 @@ function SchemaRow({
     onSetEntry: (next: SchemaEntry) => void;
     onRemove: () => void;
     teams: TeamNode[];
-    templates: TemplateNode[];
+    entities: EntityNode[];
     teamId: string;
 }) {
     const { setDragged } = useValueDrop();
@@ -125,7 +125,7 @@ function SchemaRow({
                     <TypeBadge 
                         entry={entry} 
                         teams={teams} 
-                        templates={templates} 
+                        entities={entities} 
                         label={editing ? (
                             <input
                                 autoFocus
@@ -191,23 +191,23 @@ function SchemaRow({
                                 );
                             }
 
-                            if (t === "template") {
+                            if (t === "entity") {
                                 return (
-                                    <DropdownMenuSub key="template">
+                                    <DropdownMenuSub key="entity">
                                         <DropdownMenuSubTrigger className="px-2 py-2">
-                                            <TemplateComponent />
+                                            <EntityComponent />
                                         </DropdownMenuSubTrigger>
                                         <DropdownMenuSubContent className="dark:bg-m-black dark:text-m-white">
-                                            <DropdownMenuItem className="px-2 py-2" onSelect={() => onSetEntry({ type: "template", id: null })}>
-                                                <TemplateComponent label="Any Template" variant="any" />
+                                            <DropdownMenuItem className="px-2 py-2" onSelect={() => onSetEntry({ type: "entity", id: null })}>
+                                                <EntityComponent label="Any Entity" variant="any" />
                                             </DropdownMenuItem>
-                                            {templates.map((obj) => (
+                                            {entities.map((obj) => (
                                                 <DropdownMenuItem
                                                     key={obj.id}
                                                     className="px-2 py-2"
-                                                    onSelect={() => onSetEntry({ type: "template", id: obj.id })}
+                                                    onSelect={() => onSetEntry({ type: "entity", id: obj.id })}
                                                 >
-                                                    <TemplateComponent label={obj.node.name} variant="specific" />
+                                                    <EntityComponent label={obj.node.name} variant="specific" />
                                                 </DropdownMenuItem>
                                             ))}
                                         </DropdownMenuSubContent>
@@ -221,7 +221,7 @@ function SchemaRow({
                                     className="px-2 py-2"
                                     onSelect={() => onSetEntry({ type: t, id: null } as SchemaEntry)}
                                 >
-                                    <TypeBadge entry={{ type: t, id: null } as SchemaEntry} teams={teams} templates={templates} />
+                                    <TypeBadge entry={{ type: t, id: null } as SchemaEntry} teams={teams} entities={entities} />
                                 </DropdownMenuItem>
                             );
                         })}
@@ -245,7 +245,7 @@ function SchemaRow({
 export default function TeamsTab({ teams, activeSubcategoryId }: Props) {
     const { state, editor } = useEditor();
     const control = useControl();
-    const templates = useMemo(() => Object.values(state.nodes).filter((n): n is TemplateNode => n?.nodeType === "template"), [state.nodes]);
+    const entities = useMemo(() => Object.values(state.nodes).filter((n): n is EntityNode => n?.nodeType === "entity"), [state.nodes]);
 
     const selectedId = activeSubcategoryId && activeSubcategoryId !== "" ? activeSubcategoryId : undefined;
     const selectedTeam = teams.find((t) => t.id === selectedId);
@@ -334,7 +334,7 @@ export default function TeamsTab({ teams, activeSubcategoryId }: Props) {
                                             onSetEntry={(next) => setEntry(selectedTeam, field, next)}
                                             onRemove={() => removeField(selectedTeam, field)}
                                             teams={teams}
-                                            templates={templates}
+                                            entities={entities}
                                             teamId={selectedTeam.id}
                                         />
                                     ))

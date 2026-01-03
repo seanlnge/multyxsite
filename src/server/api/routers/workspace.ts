@@ -25,17 +25,17 @@ export const workspaceRouter = createTRPCRouter({
                 message: "Workspace does not exist in your games"
             });
 
-            // Get all template node IDs
-            const templateNodeIds = workspace.nodes
-                ?.filter(n => n.node && typeof n.node === 'object' && 'nodeType' in n.node && n.node.nodeType === 'template')
+            // Get all entity node IDs
+            const entityNodeIds = workspace.nodes
+                ?.filter(n => n.node && typeof n.node === 'object' && 'nodeType' in n.node && n.node.nodeType === 'entity')
                 .map(n => n.nodeId) ?? [];
 
-            // Get presigned URLs for all template images
-            const templateImageUrls = await aws.s3.CreateTemplateImageGetUrls(input.gameId, templateNodeIds);
+            // Get presigned URLs for all entity images
+            const entityImageUrls = await aws.s3.CreateEntityImageGetUrls(input.gameId, entityNodeIds);
 
             return {
                 ...workspace,
-                templateImageUrls
+                entityImageUrls
             };
         }),
 
@@ -61,7 +61,7 @@ export const workspaceRouter = createTRPCRouter({
             codeUpdates: z.array(z.string()).optional(),
             groupAdditions: z.array(WorkspaceGroupSchema).optional(),
             groupDeletions: z.array(z.string()).optional(),
-            templateImageChanges: z.array(z.string()).optional(),
+            entityImageChanges: z.array(z.string()).optional(),
         }))
         .mutation(async ({ ctx, input }) => {
             // Verify workspace ownership
@@ -169,18 +169,18 @@ export const workspaceRouter = createTRPCRouter({
             const deletedCodes = workspace.codes.filter(code => !updatedCodes.includes(code));
             await aws.s3.DeleteCodeFiles(input.workspaceId, deletedCodes);
 
-            // Generate PUT URLs for templates being added/updated OR having explicit image changes
-            const imageUpdateNodeIds = new Set<string>(input.templateImageChanges ?? []);
+            // Generate PUT URLs for entities being added/updated OR having explicit image changes
+            const imageUpdateNodeIds = new Set<string>(input.entityImageChanges ?? []);
             input.additions
-                .filter(n => n.nodeType === 'template')
+                .filter(n => n.nodeType === 'entity')
                 .forEach(n => imageUpdateNodeIds.add(n.id));
 
-            const templateImageUrls = await aws.s3.CreateTemplateImagePutUrls(input.workspaceId, Array.from(imageUpdateNodeIds));
+            const entityImageUrls = await aws.s3.CreateEntityImagePutUrls(input.workspaceId, Array.from(imageUpdateNodeIds));
 
             return {
                 success: errors.length === 0,
                 codeUploadUrls: Object.keys(codeUploadUrls).length > 0 ? codeUploadUrls : undefined,
-                templateImageUrls,
+                entityImageUrls,
                 errors: errors.length > 0 ? errors : undefined
             };
         }),

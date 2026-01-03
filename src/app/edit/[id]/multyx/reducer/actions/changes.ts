@@ -29,7 +29,7 @@ export function initializeNodeHashes(state: EditorState) {
         groupHashes,
         nodeDeletions: new Set<string>(),
         groupDeletions: new Set<string>(),
-        templateImageChanges: new Set<string>(),
+        entityImageChanges: new Set<string>(),
     };
 }
 
@@ -42,7 +42,7 @@ export function clearChanges(state: EditorState) {
         },
         nodeDeletions: new Set<string>(),
         groupDeletions: new Set<string>(),
-        templateImageChanges: new Set<string>(),
+        entityImageChanges: new Set<string>(),
     };
 }
 

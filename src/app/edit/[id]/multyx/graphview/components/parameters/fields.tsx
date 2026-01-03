@@ -12,7 +12,7 @@ import { BooleanTemplateComponent } from "./booleans";
 import { PlayerTemplateComponent } from "./player";
 import { AgentTemplateComponent } from "./agent";
 import { TeamTemplateComponent } from "./team";
-import { TemplateComponent } from "./template";
+import { EntityComponent } from "./entity";
 import { FunctionTemplateComponent } from "./function";
 import { VectorTemplateComponent } from "./vector";
 
@@ -38,10 +38,10 @@ export const AGENT_FIELDS = [
     { name: "name", type: "string", description: "The agent's name" },
 ] as const;
 
-export const TEMPLATE_FIELDS = Object.entries(BasisFields.template).map(([name, type]) => ({
+export const ENTITY_FIELDS = Object.entries(BasisFields.entity).map(([name, type]) => ({
     name,
     type: type as ParameterType,
-    description: `The template's ${name}`,
+    description: `The entity's ${name}`,
 }));
 
 export const VECTOR_FIELDS = [
@@ -70,7 +70,7 @@ export function TypeBadge({ type, label }: { type: ParameterType; label?: React.
         case "boolean": return <BooleanTemplateComponent label={label} />;
         case "player": return <PlayerTemplateComponent label={label} />;
         case "team": return <TeamTemplateComponent label={label} />;
-        case "template": return <TemplateComponent label={label} />;
+        case "entity": return <EntityComponent label={label} />;
         case "agent": return <AgentTemplateComponent label={label} />;
         case "function": return <FunctionTemplateComponent label={label} />;
         case "vector": return <VectorTemplateComponent label={label} />;
@@ -102,7 +102,7 @@ export function DraggableFieldItem({
     const [isOpen, setIsOpen] = useState(false);
 
     const isExpandable = useMemo(() => {
-        return typeof type === "string" && ["player", "team", "template", "function", "agent", "vector"].includes(type);
+        return typeof type === "string" && ["player", "team", "entity", "function", "agent", "vector"].includes(type);
     }, [type]);
 
     const nestedFields = useMemo(() => {
@@ -113,7 +113,7 @@ export function DraggableFieldItem({
             description: f.description,
             basisNodeId: undefined as string | undefined,
         }));
-        if (type === "template") return TEMPLATE_FIELDS.map(f => ({
+        if (type === "entity") return ENTITY_FIELDS.map(f => ({
             name: f.name,
             type: f.type as ParameterType,
             description: f.description,
@@ -257,7 +257,7 @@ export function BasisFieldMenu({
     canRename,
 }: {
     basisNodeId?: string;
-    type?: "player" | "team" | "template" | "function" | "agent" | "vector";
+    type?: "player" | "team" | "entity" | "function" | "agent" | "vector";
     onDragStart?: () => void;
     variableIdPrefix?: string;
     ownerNodeIdOverride?: string;
@@ -280,7 +280,7 @@ export function BasisFieldMenu({
 
     const fields = useMemo(() => {
         if (!type) return [];
-        const base = type === "template" ? TEMPLATE_FIELDS 
+        const base = type === "entity" ? ENTITY_FIELDS 
                    : type === "player" ? PLAYER_FIELDS
                    : type === "team" ? TEAM_FIELDS
                    : type === "agent" ? AGENT_FIELDS
@@ -481,7 +481,7 @@ export function BasisFieldMenu({
                                             }}
                                             onClick={(e) => e.stopPropagation()}
                                         >
-                                            {["number", "string", "boolean", "player", "team", "template", "agent", "vector", "list"].map(t => (
+                                            {["number", "string", "boolean", "player", "team", "entity", "agent", "vector", "list"].map(t => (
                                                 <option key={t} value={t}>{t}</option>
                                             ))}
                                         </select>

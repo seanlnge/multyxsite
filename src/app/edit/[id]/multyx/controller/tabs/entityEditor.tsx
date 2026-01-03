@@ -29,12 +29,12 @@ import {
 import type { WorkspaceNode } from "../../reducer/types";
 import { useEditor } from "../../reducer/provider";
 
-type TemplateNode = WorkspaceNode<"template">;
+type EntityNode = WorkspaceNode<"entity">;
 
 type Tool = "pen" | "square" | "circle" | "text" | "eraser";
 
 type Props = {
-    template: TemplateNode;
+    entity: EntityNode;
     isOpen: boolean;
     onClose: () => void;
 };
@@ -42,7 +42,7 @@ type Props = {
 const CANVAS_SIZE = 256;
 const DISPLAY_SIZE = 400;
 
-export function TemplateEditorDialog({ template, isOpen, onClose }: Props) {
+export function EntityEditorDialog({ entity, isOpen, onClose }: Props) {
     const { state, editor } = useEditor();
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const previewCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -115,7 +115,7 @@ export function TemplateEditorDialog({ template, isOpen, onClose }: Props) {
         const ctx = canvas.getContext("2d");
         if (!ctx) return;
 
-        const imageRef = state.templateImageRefs[template.id];
+        const imageRef = state.entityImageRefs[entity.id];
         
         const drawInitialImage = () => {
             if (!canvas) return;
@@ -148,7 +148,7 @@ export function TemplateEditorDialog({ template, isOpen, onClose }: Props) {
             setHistory([dataUrl]);
             setHistoryIndex(0);
         }
-    }, [isOpen, canvasMounted, template.id]);
+    }, [isOpen, canvasMounted, entity.id]);
 
     // Keyboard Shortcuts
     useEffect(() => {
@@ -347,7 +347,7 @@ export function TemplateEditorDialog({ template, isOpen, onClose }: Props) {
         const canvas = canvasRef.current;
         if (!canvas) return;
         const link = document.createElement("a");
-        link.download = `${template.node.name || "template"}.png`;
+        link.download = `${entity.node.name || "entity"}.png`;
         link.href = canvas.toDataURL();
         link.click();
     };
@@ -386,7 +386,7 @@ export function TemplateEditorDialog({ template, isOpen, onClose }: Props) {
 
         const img = new Image();
         img.onload = () => {
-            editor.setTemplateImageAndPending(template.id, img, blob);
+            editor.setEntityImageAndPending(entity.id, img, blob);
         };
         img.src = canvas.toDataURL();
 
@@ -430,7 +430,7 @@ export function TemplateEditorDialog({ template, isOpen, onClose }: Props) {
                     <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between bg-m-black/50 backdrop-blur-sm">
                         <DialogHeader>
                             <DialogTitle className="text-lg font-medium">
-                                Editing <span className="text-m-accent">{template.node.name}</span>
+                                Editing <span className="text-m-accent">{entity.node.name}</span>
                             </DialogTitle>
                         </DialogHeader>
                     </div>

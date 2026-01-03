@@ -3,7 +3,7 @@ import type {
     WorkspaceNode,
     Value,
 } from "~/server/workspace/nodes";
-import type { Workspace as DBWorkspace } from "~/server/db/schema";
+import type { Template } from "~/server/workspace/templates";
 
 export * from "~/server/workspace/nodes";
 
@@ -18,7 +18,7 @@ export type EditorAction = {
     [key: string]: unknown;
 };
 
-export type NodeTabType = "events" | "control" | "loops" | "other" | "templates";
+export type NodeTabType = "events" | "control" | "loops" | "other" | "entities";
 
 export type Group = {
     id: string;
@@ -34,7 +34,7 @@ export type WorkflowNodeConfig = {
     expression?: Value;
     iterateCount?: Value;
     action?: {
-        basisType: "team" | "template" | "player";
+        basisType: "team" | "entity" | "player";
         basisNode: string;
         actionType: string;
         arguments: Value[];
@@ -43,7 +43,7 @@ export type WorkflowNodeConfig = {
 
 export type EditorState = {
     gameId: number;
-    template: DBWorkspace["template"];
+    template: Template | null;
 
     nodes: Record<string, WorkspaceNode>;
 
@@ -76,12 +76,12 @@ export type EditorState = {
     nodeDeletions: Set<string>; // node IDs that have been deleted
     groupHashes: Map<string, string>; // groupId to hash
     groupDeletions: Set<string>; // group IDs that have been deleted
-    templateImageChanges: Set<string>; // node IDs of templates with image changes
+    entityImageChanges: Set<string>; // node IDs of entities with image changes
 
     // Image refs for canvas editing and display
-    templateImageRefs: Record<string, HTMLImageElement>;
+    entityImageRefs: Record<string, HTMLImageElement>;
     // Images waiting to be uploaded on workspace save
-    pendingTemplateImages: Record<string, Blob>;
+    pendingEntityImages: Record<string, Blob>;
 };
 
 export type RecursivePartial<T> = {
