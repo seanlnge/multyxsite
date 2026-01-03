@@ -1,4 +1,4 @@
-import { BasisNodeType, isBasisNodeType, WorkflowNode, WorkspaceNode, Parameter, WorkflowNodeInfo, Variable, ParameterType } from '~/server/workspace/nodes';
+import { BasisNodeType, isBasisNodeType, WorkflowNode, WorkspaceNode, Parameter, WorkflowNodeInfo, Variable, ParameterType } from '@edit/reducer/types';
 import { PACKAGE_JSON, TSCONFIG_JSON, DOCKERFILE, DOCKER_IGNORE, BUILDSPEC, ENGINE_INIT, HTML_ENTITY } from './consts';
 import { DeploymentConfiguration, File } from './types';
 import { variableName, wrap } from './utils';
@@ -7,26 +7,32 @@ export interface BuildMetadata {
     variables: Map<string, string>; // Maps variableId to generated variable name
 }
 
-export class GameBuilderSuite {
+export class BuilderSuite {
+    private frontend: {
+        spaces: Record<string, string>;
+        scripts: Record<string, string>;
+    }
+
     private nodes: WorkspaceNode[];
-    private gameId: number;
-    private entityImageUrls: Record<string, string>;
+    private config: DeploymentConfiguration;
 
     private buildData: {
         buildBasisNodes?: { code: string };
         buildWorkflowNodes?: { code: string };
-        buildDisplayNodes?: { code: string };
     };
 
-    constructor(options: { nodes: WorkspaceNode[], gameId: number, entityImageUrls?: Record<string, string> }) {
-        this.nodes = options.nodes;
-        this.gameId = options.gameId;
-        this.entityImageUrls = options.entityImageUrls ?? {};
+    constructor(nodes: (object & { node: WorkspaceNode })[], config: DeploymentConfiguration) {
+        this.frontend = {
+            spaces: {},
+            scripts: {}
+        };
+        this.nodes = nodes.map(node => node.node);
+        this.config = config;
         this.buildData = {};
     }
 
     Parse() {
-        // Initial parse if needed
+        // Initial parse if needed, currently workflow nodes are handled in GenerateWorkflowNodes
     }
 
     getBuildData() {
@@ -77,12 +83,12 @@ export class GameBuilderSuite {
                 if (param.type === "entity") {
                     const entityNode = this.nodes.find(n => n.id === param.value && isBasisNodeType(n.nodeType)) as WorkspaceNode<BasisNodeType> | undefined;
                     if (entityNode) {
-                        return variableName((entityNode.node as any).name || "Entity");
+                        return variableName(entityNode.node.name || "Entity");
                     }
                 }
                 return String(param.value);
             } else {
-                const params = param.parameters.map((p: Parameter) => this.resolveParameter(p, metadata)).join(", ");
+                const params = param.parameters.map(p => this.resolveParameter(p, metadata)).join(", ");
                 return `_operations.${param.type}.${param.operation}(${params})`;
             }
         } else if (param.nodeType === "variable") {
@@ -98,22 +104,20 @@ export class GameBuilderSuite {
             return field ? `${varName}.${field}` : varName ?? "unknownVar";
         } else if (param.nodeType === "list") {
             if (param.isLiteral) {
-                const items = param.values.map((v: any) => this.resolveParameter(v as Parameter, metadata)).join(", ");
+                const items = param.values.map(v => this.resolveParameter(v as Parameter, metadata)).join(", ");
                 return `[${items}]`;
             } else {
-                const params = param.parameters.map((p: Parameter) => this.resolveParameter(p, metadata)).join(", ");
+                const params = param.parameters.map(p => this.resolveParameter(p, metadata)).join(", ");
                 return `_operations.list.${param.operation}(${params})`;
             }
         }
         return "undefined";
     }
 
-    private buildNodeIR(node: WorkflowNode, metadata: BuildMetadata, depth = 0): string {
-        if (depth > 100) throw new Error("Maximum recursion depth exceeded in compiler");
-
+    private buildNodeIR(node: WorkflowNode, metadata: BuildMetadata): string {
         // Register variables defined in this node
         if(node.variables) {
-            for(const [id, info] of Object.entries(node.variables) as [string, { name: string }][]) {
+            for(const [id, info] of Object.entries(node.variables)) {
                 if(!metadata.variables.has(id)) {
                     metadata.variables.set(id, info.name);
                 }
@@ -145,7 +149,7 @@ export class GameBuilderSuite {
                     defMetadata.variables.set(`${funcVarId}.${input}`, `${funcName}.${input}`);
                 }
             }
-            const defBody = node.body ? node.body.map((child: WorkflowNode) => this.buildNodeIR(child, defMetadata, depth + 1)).join("\n") : "";
+            const defBody = node.body ? node.body.map(child => this.buildNodeIR(child, defMetadata)).join("\n") : "";
             const setVars = inputs.map((input, index) => `${funcName}.${input} = args[${index}];`).join("\n");
             
             const definition = `async function ${funcName}(args: any[], ${funcName}: { [key: string]: any } = {}) {\n${wrap(`const _engine = listenerProxy(_baseEngine);\n${setVars}\n${defBody}\nreturn {\n\tstop: () => _engine.stop()\n};`)}\n}`;
@@ -154,7 +158,7 @@ export class GameBuilderSuite {
         }
 
         // Resolved parameters for node
-        const params = node.parameters.map((p: Parameter) => this.resolveParameter(p, metadata));
+        const params = node.parameters.map(p => this.resolveParameter(p, metadata));
 
         if(node.type === "create") {
             const setterPrefix = (node.parameters[1]! as Variable).isSpawn ? "let " : "";
@@ -188,15 +192,15 @@ export class GameBuilderSuite {
         // If node has a body, add callback function to end of parameter list
         if(info.hasBody && node.body) {
             const spawnParams = node.parameters
-                .filter((p: Parameter) => {
+                .filter(p => {
                     if(p.nodeType != "variable") return false;
                     if(p.isSpawn) return true;
                     if(p.ownerNodeId == node.id) return true;
                     return false;
                 })
-                .map((p: Parameter) => this.resolveParameter(p, metadata));
+                .map(p => this.resolveParameter(p, metadata));
             
-            const bodyCode = node.body.map((child: WorkflowNode) => this.buildNodeIR(child, metadata, depth + 1)).join("\n");
+            const bodyCode = node.body.map(child => this.buildNodeIR(child, metadata)).join("\n");
             resolvedParams.push(`async (${spawnParams.join(", ")}) => {\n${wrap(bodyCode)}\n}`);
         }
 
@@ -211,14 +215,14 @@ export class GameBuilderSuite {
 
         for(const node of basisNodes) {
             const basisNode = node as WorkspaceNode<BasisNodeType>;
-            const varName = variableName((basisNode.node as any).name || basisNode.nodeType);
+            const varName = variableName(basisNode.node.name || basisNode.nodeType);
 
             if(node.nodeType == "entity") {
                 codeLines.push(`const ${varName} = _engine.registerEntity("${basisNode.id}");`);
             } else if(node.nodeType == "team") {
                 codeLines.push(`const ${varName} = _engine.registerTeam("${basisNode.id}");`);
             } else if(node.nodeType == "player") {
-                const schemaText = Object.entries((basisNode.node as any).schema ?? {}).map(([name, type]: [string, any]) => `"${name}": ${this.resolveTypeToCode(type.type)}`).join(", ") ?? "";
+                const schemaText = Object.entries(node.node.schema ?? {}).map(([name, type]) => `"${name}": ${this.resolveTypeToCode(type.type)}`).join(", ") ?? "";
                 codeLines.push(`type _PlayerSchema = _BasePlayerSchema & Partial<{ ${schemaText} }>;`);
             }
         }
@@ -244,7 +248,7 @@ export class GameBuilderSuite {
                 if(funcVarId) metadata.variables.set(funcVarId, funcName);
             } else {
                 const basisNode = node as WorkspaceNode<BasisNodeType>;
-                metadata.variables.set(basisNode.id, variableName((basisNode.node as any).name || basisNode.nodeType));
+                metadata.variables.set(basisNode.id, variableName(basisNode.node.name || basisNode.nodeType));
             }
         }
 
@@ -253,111 +257,7 @@ export class GameBuilderSuite {
         };
     }
 
-    GenerateDisplayNodes() {
-        this.buildData.buildDisplayNodes = { code: "" };
-    }
-
-    GenerateBackendCodeForBrowser(): string {
-        if (!this.buildData.buildBasisNodes) this.GenerateBasisNodes();
-        if (!this.buildData.buildWorkflowNodes) this.GenerateWorkflowNodes();
-
-        const basisCode = this.buildData.buildBasisNodes?.code ?? "";
-        const workflowCode = this.buildData.buildWorkflowNodes?.code ?? "";
-
-        const browserEngineInit = ENGINE_INIT
-            .replace('import _Multyx from "multyx";', 'const _Multyx = (window as any).Multyx;');
-
-        const fullJsCode = [browserEngineInit, basisCode, workflowCode].join("\n");
-
-        return `
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Multyx Server Tester</title>
-    <script src="/multyx/server.js"></script>
-    <script>
-        const originalLog = console.log;
-        console.log = (...args) => {
-            originalLog(...args);
-            window.parent.postMessage({
-                type: 'SERVER_CONSOLE_LOG',
-                payload: args.map(arg => {
-                    try { return typeof arg === 'object' ? JSON.stringify(arg) : String(arg); }
-                    catch { return String(arg); }
-                }).join(' ')
-            }, '*');
-        };
-
-        window.onerror = (message, source, lineno, colno, error) => {
-            window.parent.postMessage({
-                type: 'IFRAME_RUNTIME_ERROR',
-                message: message,
-                stack: error?.stack,
-                source: source,
-                lineno: lineno,
-                colno: colno
-            }, '*');
-            return true;
-        };
-    </script>
-</head>
-<body>
-    <script>
-        try {
-            ${fullJsCode}
-        } catch (err) {
-            console.log("Runtime Error: " + (err as any).message);
-            window.parent.postMessage({ type: 'IFRAME_RUNTIME_ERROR', message: (err as any).message, stack: (err as any).stack }, '*');
-        }
-    </script>
-</body>
-</html>`;
-    }
-
-    GenerateFrontendCodeForBrowser(): string {
-        const entityMapStr = this.nodes
-            .filter(node => node.nodeType == "entity")
-            .map(node => `"${node.id}"`)
-            .join(", ");
-
-        const imageUrlsStr = JSON.stringify(this.entityImageUrls);
-
-        let html = HTML_ENTITY
-            .replaceAll("%ENTITY_LIST%", entityMapStr)
-            .replaceAll("%GAME_ID%", this.gameId.toString())
-            .replaceAll("%VERSION%", "tester");
-
-        const injection = `
-    <script>
-        const originalLog = console.log;
-        console.log = (...args) => {
-            originalLog(...args);
-            window.parent.postMessage({
-                type: 'CLIENT_CONSOLE_LOG',
-                payload: args.map(arg => {
-                    try { return typeof arg === 'object' ? JSON.stringify(arg) : String(arg); }
-                    catch { return String(arg); }
-                }).join(' ')
-            }, '*');
-        };
-
-        const entityImageUrls = ${imageUrlsStr};
-        const checkEntities = setInterval(() => {
-            if (typeof entities !== 'undefined') {
-                clearInterval(checkEntities);
-                for (const id in entities) {
-                    if (entityImageUrls[id]) {
-                        entities[id].src = entityImageUrls[id];
-                    }
-                }
-            }
-        }, 10);
-    </script>`;
-
-        return html.replace('</head>', injection + '\n</head>');
-    }
-
-    GenerateFrontendFiles(config: DeploymentConfiguration) {
+    GenerateFrontendFiles() {
         const files: File[] = [];
 
         const entityMapStr = this.nodes
@@ -367,8 +267,8 @@ export class GameBuilderSuite {
             
         const html = HTML_ENTITY
             .replaceAll("%ENTITY_LIST%", entityMapStr)
-            .replaceAll("%GAME_ID%", config.gameId.toString())
-            .replaceAll("%VERSION%", config.version);
+            .replaceAll("%GAME_ID%", this.config.gameId.toString())
+            .replaceAll("%VERSION%", this.config.version);
 
         files.push(new File(html, "index.html", "client"));
         
@@ -379,7 +279,7 @@ export class GameBuilderSuite {
         return this.nodes.filter(node => node.nodeType == "entity").map(node => node.id);
     }
 
-    GenerateBackendFiles(config: DeploymentConfiguration) {
+    GenerateBackendFiles() {
         this.GenerateBasisNodes();
         this.GenerateWorkflowNodes();
 
@@ -388,7 +288,7 @@ export class GameBuilderSuite {
         }
         
         const buildspec = BUILDSPEC
-            .replaceAll("$BUILD_NAME", "build-" + config.gameId)
+            .replaceAll("$BUILD_NAME", "build-" + this.config.gameId)
             .replaceAll("$AWS_DEFAULT_REGION", "us-east-2")
             .replaceAll("$AWS_ACCOUNT_ID", "152767833004");
 

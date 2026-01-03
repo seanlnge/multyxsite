@@ -98,11 +98,16 @@ export function EditFooter(props: { game: Game }) {
 
             const workspaceNodes = Object.values(state.nodes);
 
-            const { frontendCode, backendCode } = compile(
+            const result = compile(
                 workspaceNodes,
                 state.gameId,
                 state.entityImageUrls
             );
+            if (!result) throw new Error("Failed to compile game");
+            const { frontendCode, backendCode } = result;
+            
+            // Store compiled code for future clients
+            tester.setCompiledCodes(frontendCode, backendCode);
 
             if (serverIframeRef.current) {
                 const serverDoc = serverIframeRef.current.contentDocument;
@@ -568,8 +573,13 @@ export function EditFooter(props: { game: Game }) {
                         </button>
                     </div>
                     
-                    <div className="h-[calc(100%-41px)] overflow-hidden">
-                        {activeFooterTab === "tester" ? renderTesterTab() : <ClientDisplayContent />}
+                    <div className="h-[calc(100%-41px)] relative">
+                        <div className={cn("absolute inset-0 overflow-hidden", activeFooterTab === "tester" ? "visible" : "invisible pointer-events-none")}>
+                            {renderTesterTab()}
+                        </div>
+                        <div className={cn("absolute inset-0 overflow-hidden", activeFooterTab === "clients" ? "visible" : "invisible pointer-events-none")}>
+                            <ClientDisplayContent />
+                        </div>
                     </div>
                 </div>
             </footer>

@@ -33,6 +33,8 @@ type TesterContextType = {
     clientConsoleInputs: Map<string, string>;
     clientConsoleHistories: Map<string, string[]>;
     clientHistoryIndices: Map<string, number>;
+    compiledFrontendCode: string | null;
+    compiledBackendCode: string | null;
     
     // Refs
     serverIframeRef: RefObject<HTMLIFrameElement | null>;
@@ -63,6 +65,7 @@ type TesterContextType = {
     setClientConsoleInput: (clientId: string, input: string) => void;
     addToClientConsoleHistory: (clientId: string, command: string) => void;
     setClientHistoryIndex: (clientId: string, index: number | ((prev: number) => number)) => void;
+    setCompiledCodes: (frontend: string | null, backend: string | null) => void;
     handleClientConsoleSubmit: (clientId: string, value: string) => void;
     handleClientArrowUp: (clientId: string) => void;
     handleClientArrowDown: (clientId: string) => void;
@@ -88,6 +91,8 @@ export function TesterProvider({ children }: { children: ReactNode }) {
     const [clientConsoleInputs, setClientConsoleInputs] = useState<Map<string, string>>(new Map());
     const [clientConsoleHistories, setClientConsoleHistories] = useState<Map<string, string[]>>(new Map());
     const [clientHistoryIndices, setClientHistoryIndices] = useState<Map<string, number>>(new Map());
+    const [compiledFrontendCode, setCompiledFrontendCode] = useState<string | null>(null);
+    const [compiledBackendCode, setCompiledBackendCode] = useState<string | null>(null);
     
     // Refs
     const serverIframeRef = useRef<HTMLIFrameElement>(null);
@@ -176,6 +181,11 @@ export function TesterProvider({ children }: { children: ReactNode }) {
             newMap.set(clientId, newIndex);
             return newMap;
         });
+    }, []);
+
+    const setCompiledCodes = useCallback((frontend: string | null, backend: string | null) => {
+        setCompiledFrontendCode(frontend);
+        setCompiledBackendCode(backend);
     }, []);
 
     const handleClientConsoleSubmit = useCallback((clientId: string, value: string) => {
@@ -622,6 +632,8 @@ export function TesterProvider({ children }: { children: ReactNode }) {
         clientConsoleInputs,
         clientConsoleHistories,
         clientHistoryIndices,
+        compiledFrontendCode,
+        compiledBackendCode,
         
         // Refs
         serverIframeRef,
@@ -652,6 +664,7 @@ export function TesterProvider({ children }: { children: ReactNode }) {
         setClientConsoleInput: setClientConsoleInputStable,
         addToClientConsoleHistory,
         setClientHistoryIndex: setClientHistoryIndexStable,
+        setCompiledCodes,
         handleClientConsoleSubmit,
         handleClientArrowUp,
         handleClientArrowDown,
@@ -659,13 +672,13 @@ export function TesterProvider({ children }: { children: ReactNode }) {
         isPaused, pausedNodeInfo, clientIframes, consoleMessages, consoleInput,
         consoleHistory, historyIndex, runtimeErrors, clientConsoleMessages,
         clientConsoleOpen, clientConsoleInputs, clientConsoleHistories,
-        clientHistoryIndices, setIsPausedStable, setPausedNodeInfoStable, setClientIframesStable,
+        clientHistoryIndices, compiledFrontendCode, compiledBackendCode, setIsPausedStable, setPausedNodeInfoStable, setClientIframesStable,
         addConsoleMessage, clearConsole, setConsoleInputStable, addToConsoleHistory,
         setHistoryIndexStable, handleConsoleSubmit, handleArrowUp, handleArrowDown,
         addRuntimeError, clearRuntimeErrors, refreshClient, refreshAllClients,
         addClientConsoleMessage, clearClientConsole, toggleClientConsole,
         setClientConsoleInputStable, addToClientConsoleHistory, setClientHistoryIndexStable,
-        handleClientConsoleSubmit, handleClientArrowUp, handleClientArrowDown
+        setCompiledCodes, handleClientConsoleSubmit, handleClientArrowUp, handleClientArrowDown
     ]);
     
     return (

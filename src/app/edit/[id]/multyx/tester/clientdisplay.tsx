@@ -9,21 +9,41 @@ import { cn } from "~/lib/utils";
 export default function ClientDisplayContent() {
     const tester = useTester();
 
-    if (tester.clientIframes.length === 0) {
-        return (
-            <div className="h-full w-full flex items-center justify-center text-slate-500 italic">
-                No active clients. Start the game to see client previews.
-            </div>
-        );
-    }
+    const addClient = () => {
+        const newId = crypto.randomUUID();
+        tester.setClientIframes((prev) => [...prev, newId]);
+        
+        // Auto-inject compiled code into the new iframe after a short delay for mount
+        setTimeout(() => {
+            if (tester.compiledFrontendCode) {
+                tester.refreshClient(newId, tester.compiledFrontendCode);
+            }
+        }, 100);
+    };
 
     return (
-        <div className="h-full w-full bg-slate-950 p-4">
-            <ScrollArea className="h-full w-full">
-                <div className="flex flex-wrap gap-6 justify-center">
+        <div className="h-full w-full bg-slate-950 flex flex-col">
+            <div className="flex items-center justify-between px-4 py-2 border-b border-slate-800 bg-slate-900/50">
+                <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Client Previews</h3>
+                <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={addClient}
+                    className="h-7 text-xs bg-slate-800 border-slate-700 hover:bg-slate-700 text-slate-200"
+                >
+                    Add Client
+                </Button>
+            </div>
+            <ScrollArea className="flex-1">
+                <div className="p-6 flex flex-wrap gap-6 justify-center">
                     {tester.clientIframes.map((clientId) => (
                         <ClientPreview key={clientId} clientId={clientId} />
                     ))}
+                    {tester.clientIframes.length === 0 && (
+                        <div className="mt-20 text-slate-500 italic">
+                            No active clients. Click "Add Client" to start.
+                        </div>
+                    )}
                 </div>
                 <ScrollBar orientation="horizontal" />
                 <ScrollBar orientation="vertical" />
@@ -50,6 +70,10 @@ function ClientPreview({ clientId }: { clientId: string }) {
         }
     };
 
+    const removeClient = () => {
+        tester.setClientIframes((prev) => prev.filter((id) => id !== clientId));
+    };
+
     return (
         <div className="flex flex-col gap-2 w-[400px] shrink-0">
             <div className="flex items-center justify-between bg-slate-800 px-3 py-1.5 rounded-t-lg border-b border-slate-700">
@@ -71,13 +95,22 @@ function ClientPreview({ clientId }: { clientId: string }) {
                         size="sm"
                         className="h-6 w-6 p-0 text-slate-400 hover:text-white"
                         onClick={() => {
-                            // We don't have frontendCode here, but we can trigger a re-run or just refresh about:blank
-                            // For now, let's just log it
-                            console.log("Refresh requested for client", clientId);
+                            if (tester.compiledFrontendCode) {
+                                tester.refreshClient(clientId, tester.compiledFrontendCode);
+                            }
                         }}
                         title="Refresh Client"
                     >
                         <RefreshCcw className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 w-6 p-0 text-slate-400 hover:text-red-400"
+                        onClick={removeClient}
+                        title="Remove Client"
+                    >
+                        <X className="h-3.5 w-3.5" />
                     </Button>
                 </div>
             </div>

@@ -5,7 +5,7 @@ export function variableName(name: string) {
         .replace(/^[^a-zA-Z]+/, "") // remove leading non-letters
         .replace(/[^a-zA-Z0-9_]/g, ""); // remove all non-alphanum or underscore characters
     
-    return result.charAt(0).toUpperCase() + result.slice(1);
+    return result;
 }
 
 export function wrap(code: string) {
