@@ -36,7 +36,7 @@ function resolveGenericTypeForInit(
             const depIndex = genDef[0];
             if (typeof depIndex === "number" && nodeInfo.generics[depIndex]) {
                 // Recursively resolve the dependency
-                const baseType = resolve(nodeInfo.generics[depIndex]![0] ?? "any");
+                const baseType = resolve(nodeInfo.generics[depIndex][0] ?? "any");
                 
                 // If there are more levels (e.g., [[0]] means "list of generic 0"), wrap it
                 let result: ParameterType = baseType;
@@ -204,7 +204,7 @@ const defaultWorkflowParams = (nodeType: WorkflowNodeType, ownerNodeId: string, 
         const resolvedType = genericDef ? resolveGenericTypeForInit(genericDef, nodeInfo) : "any";
         // For now, only create literals for primitive types
         const literalType = typeof resolvedType === "string" ? resolvedType : "any";
-        return randomLiteralForValueType(literalType as Value["type"]);
+        return randomLiteralForValueType(literalType);
     });
 };
 

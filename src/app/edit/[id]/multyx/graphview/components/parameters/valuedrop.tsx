@@ -98,7 +98,7 @@ export function readDraggedExpression(dataTransfer: DataTransfer | null): Expres
         const anyParsed = parsed as any;
         if (anyParsed.nodeType === "value") {
             const v = parsed as Partial<Value>;
-            if (!ValueType.includes(v.type as Value["type"])) return null;
+            if (!ValueType.includes(v.type!)) return null;
             if (typeof (v as any).isLiteral !== "boolean") return null;
             return parsed as Value;
         }
@@ -141,11 +141,11 @@ export function replaceExpressionInPlace(target: any, next: any) {
     }
 
     // Otherwise, replace the shape completely but keep object identity of 'target'
-    for (const key of Object.keys(target as any)) {
-        delete (target as any)[key];
+    for (const key of Object.keys(target)) {
+        delete (target)[key];
     }
-    for (const [key, val] of Object.entries(next as any)) {
-        (target as any)[key] = val;
+    for (const [key, val] of Object.entries(next)) {
+        (target)[key] = val;
     }
 }
 

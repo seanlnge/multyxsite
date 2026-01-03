@@ -1,4 +1,4 @@
-import { WorkflowNode, type Value, type Variable, type Parameter, type ParameterType, type ListValue, type ListValueType } from "@edit/reducer/types";
+import { type WorkflowNode, type Value, type Variable, type Parameter, type ParameterType, type ListValue, type ListValueType } from "@edit/reducer/types";
 import { useEditor } from "@edit/reducer/provider";
 import { randomUUID } from "@edit/utils";
 import { createContext, useContext, useMemo, useRef, useState } from "react";
@@ -77,7 +77,7 @@ export function ParameterComponent(props: {
     const workflowHeadId = ownerNodeId ?? ownerFromCtx;
     const workflowHead =
         workflowHeadId && state.nodes[workflowHeadId]?.nodeType === "workflow"
-            ? (state.nodes[workflowHeadId] as WorkflowNode)
+            ? (state.nodes[workflowHeadId])
             : undefined;
 
     const hostFromCtx = useHostWorkflowNodeId();
@@ -87,7 +87,7 @@ export function ParameterComponent(props: {
 
     const expectedTypes: ParameterType[] = useMemo(() => {
         const list = types && types.length > 0 ? types : (["any"] as ParameterType[]);
-        return list as ParameterType[];
+        return list;
     }, [types]);
 
     const acceptsAny = expectedTypes.some(t => typeof t === "string" && t === "any");
@@ -104,7 +104,7 @@ export function ParameterComponent(props: {
 
     const makeLiteralPlaceholder = (t: ParameterType): Parameter => {
         if (typeof t === "string") {
-            const primitiveType = t as Value["type"];
+            const primitiveType = t;
             if (primitiveType === "number") return { nodeType: "value", isLiteral: true, type: "number", value: 0 };
             if (primitiveType === "boolean") return { nodeType: "value", isLiteral: true, type: "boolean", value: false };
             if (primitiveType === "string") return { nodeType: "value", isLiteral: true, type: "string", value: "" };
@@ -189,7 +189,7 @@ export function ParameterComponent(props: {
     const getValueType = (): Value["type"] | null => {
         if (value.nodeType === "value") return value.type;
         if (value.nodeType === "list") return null; // Lists don't have a direct Value["type"]
-        const paramType = getVariableType(state, value as Variable, workflowHeadId!);
+        const paramType = getVariableType(state, value, workflowHeadId!);
         // Extract primitive type if it's a string, otherwise return null
         return typeof paramType === "string" ? paramType : null;
     };
@@ -209,7 +209,7 @@ export function ParameterComponent(props: {
         };
 
         const cur = fmt(currentType);
-        if (value.nodeType === "variable" && isPlaceholderVariable(value as Variable)) {
+        if (value.nodeType === "variable" && isPlaceholderVariable(value)) {
             if (expectedTypes.length === 1) return `Expected: ${fmt(expectedTypes[0])}`;
             return `Expected: ${expectedTypes.map(t => fmt(t)).join(" | ")}`;
         }
@@ -404,7 +404,7 @@ export function ParameterComponent(props: {
     const renderedValue = (
         <>
             {value?.nodeType === "variable" ?
-                <VariableComponent variable={value as Variable} ownerNodeId={workflowHeadId} expectedType={type ? (type as ParameterType) : getVariableType(state, value as Variable, workflowHeadId!)} highlighted={isHovered || isTooltipOpen} />
+                <VariableComponent variable={value} ownerNodeId={workflowHeadId} expectedType={type ? (type as ParameterType) : getVariableType(state, value, workflowHeadId!)} highlighted={isHovered || isTooltipOpen} />
                 : value.nodeType === "list" ?
                     <ListValueComponent value={value as ListValue} inUse={inUse} ownerNodeId={workflowHeadId} hostWorkflowNodeId={hostWorkflowNodeId} highlighted={isHovered || isTooltipOpen} />
                 : value.type == "string" ? <StringValueComponent value={value as Value<"string">} inUse={inUse} ownerNodeId={workflowHeadId} hostWorkflowNodeId={hostWorkflowNodeId} highlighted={isHovered || isTooltipOpen} />

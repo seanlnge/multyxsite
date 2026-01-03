@@ -78,6 +78,9 @@ export type EditorState = {
     groupDeletions: Set<string>; // group IDs that have been deleted
     entityImageChanges: Set<string>; // node IDs of entities with image changes
 
+    // Presigned image URLs for entities
+    entityImageUrls: Record<string, string>;
+
     // Image refs for canvas editing and display
     entityImageRefs: Record<string, HTMLImageElement>;
     // Images waiting to be uploaded on workspace save

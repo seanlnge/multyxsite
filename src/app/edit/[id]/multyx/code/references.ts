@@ -29,8 +29,8 @@ export function PlayerReferences(node: WorkspaceNode<"player">) {
 }
 
 function ReferenceSplitter(node: WorkspaceNode, playerUuid: string, external = false) {
-    if(node.nodeType === "team") return TeamReferences(node as WorkspaceNode<"team">);
-    if(node.nodeType === "player") return PlayerReferences(node as WorkspaceNode<"player">);
+    if(node.nodeType === "team") return TeamReferences(node);
+    if(node.nodeType === "player") return PlayerReferences(node);
     return [];
 }
 
@@ -63,7 +63,7 @@ export function GenerateScopeItems(codeUuid: string, nodes: Record<string, Works
             const nodeItems = ReferenceSplitter(basisNode, playerUuid, true);
             nodeItems.forEach(item => {
                 items.push(item);
-                const uuid = (item as ScopeItem).uuid;
+                const uuid = (item).uuid;
                 if (uuid !== undefined) addedNodeIds.add(uuid);
             });
         }

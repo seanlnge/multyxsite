@@ -1,4 +1,4 @@
-import { Variable, type EditorState, type Value, type WorkflowNode, type ParameterType, type Parameter, type ListValueType, type ListValue, WorkspaceNode, BasisFields, isBasisNodeType } from "@edit/reducer/types";
+import { type Variable, type EditorState, type Value, type WorkflowNode, type ParameterType, type Parameter, type ListValueType, type ListValue, type WorkspaceNode, BasisFields, isBasisNodeType } from "@edit/reducer/types";
 import { WorkflowNodeInfo } from "@edit/utils";
 import { type OperationVariant } from "@edit/reducer/types";
 import { findWorkflowNode } from "./ast";
@@ -167,7 +167,7 @@ export function getParameterTypes(state: EditorState, node: WorkflowNode, index:
  */
 export function createParameterDefault(type: ParameterType): Parameter {
     if (typeof type === "string") {
-        const primitiveType = type as Value["type"];
+        const primitiveType = type;
         if (primitiveType === "number") return { nodeType: "value", isLiteral: true, type: "number", value: 0 };
         if (primitiveType === "boolean") return { nodeType: "value", isLiteral: true, type: "boolean", value: false };
         if (primitiveType === "string") return { nodeType: "value", isLiteral: true, type: "string", value: "" };
@@ -194,8 +194,8 @@ function getBaseVariableMetadata(
     // 1. Try local workflow first
     if (workflowHeadId) {
         const head = state.nodes[workflowHeadId];
-        if (head && head.nodeType === "workflow") {
-            const loc = findWorkflowNode(head as WorkflowNode, variable.ownerNodeId);
+        if (head?.nodeType === "workflow") {
+            const loc = findWorkflowNode(head, variable.ownerNodeId);
             const info = loc?.node.variables?.[variable.variableId];
             if (info) return { info, containerId: workflowHeadId, isBasis: false };
         }
@@ -220,7 +220,7 @@ function getBaseVariableMetadata(
             }
         }
         if (ownerNode.nodeType === "team" || ownerNode.nodeType === "entity" || ownerNode.nodeType === "player") {
-            const basisNode = ownerNode.node as WorkspaceNode<"team" | "player" | "entity">["node"];
+            const basisNode = ownerNode.node;
             
             // Check preset fields first
             let presetType: ParameterType | undefined;
@@ -239,7 +239,7 @@ function getBaseVariableMetadata(
                     },
                     containerId: variable.ownerNodeId,
                     containerName: basisNode.name ?? ownerNode.nodeType,
-                    containerType: ownerNode.nodeType as "player" | "team" | "entity",
+                    containerType: ownerNode.nodeType,
                     isBasis: true,
                 };
             }
@@ -251,7 +251,7 @@ function getBaseVariableMetadata(
                 },
                 containerId: variable.ownerNodeId,
                 containerName: basisNode.name ?? ownerNode.nodeType,
-                containerType: ownerNode.nodeType as "player" | "team" | "entity",
+                containerType: ownerNode.nodeType,
                 isBasis: true,
             };
         }

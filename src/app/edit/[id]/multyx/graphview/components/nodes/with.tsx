@@ -86,7 +86,7 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
                 }
             } else if (sourceParam.nodeType === "variable") {
                 // If it's a variable, check its type
-                const varType = getVariableType(state, sourceParam as Variable, workflowId);
+                const varType = getVariableType(state, sourceParam, workflowId);
                 if (varType === "entity") {
                     isTemplate = true;
                 }
@@ -119,7 +119,7 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
             if (node.type === "create" && param.mustBeVariable) {
                 const variant = "variant" in nodeInfo ? nodeInfo.variant : undefined;
                 const spawnVar = variant ? nextParameters[variant.parameterIndex] as Variable : undefined;
-                if (spawnVar && spawnVar.nodeType === "variable") {
+                if (spawnVar?.nodeType === "variable") {
                     const fieldVarId = `${spawnVar.variableId}.${param.name}`;
                     nextParameters[paramIdx] = {
                         nodeType: "variable",
@@ -134,7 +134,7 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
                         const spawnVarName = nextVariables[spawnVar.variableId]?.name ?? "obj";
                         nextVariables[fieldVarId] = {
                             name: `${spawnVarName}.${param.name}`,
-                            type: param.type as ParameterType,
+                            type: param.type,
                         };
                     }
                     continue;

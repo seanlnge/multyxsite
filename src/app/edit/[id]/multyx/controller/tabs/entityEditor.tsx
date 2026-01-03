@@ -14,7 +14,7 @@ import {
     Download,
     Minus,
     Plus,
-    LucideIcon
+    type LucideIcon
 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "~/app/components/ui/dialog";
 import { Button } from "~/app/components/ui/button";

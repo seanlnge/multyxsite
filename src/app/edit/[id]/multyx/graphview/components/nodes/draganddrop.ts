@@ -93,7 +93,7 @@ export function useDragAndDrop(opts: {
         const stepPx = BODY_INDENT_X * zoom;
 
         const head = state.nodes[workflowId];
-        if (!head || head.nodeType !== "workflow") {
+        if (head?.nodeType !== "workflow") {
             setHoverBox({ left: 0, width: rect.width });
             return;
         }
@@ -164,7 +164,7 @@ export function useDragAndDrop(opts: {
         const lineTop = isTopHalf ? (rect.top - 2) : (rect.bottom - 2);
 
         const head = state.nodes[workflowId];
-        if (!head || head.nodeType !== "workflow") return null;
+        if (head?.nodeType !== "workflow") return null;
 
         const loc = findWorkflowNode(head, node.id);
         if (!loc) return null;
@@ -323,7 +323,7 @@ export function useDragAndDrop(opts: {
             if (valueRaw) {
                 try {
                     const variable = JSON.parse(valueRaw) as Variable;
-                    if (variable && variable.nodeType === "variable") {
+                    if (variable?.nodeType === "variable") {
                         nodeType = "set";
                         initialParameters = [variable];
                     }
@@ -335,7 +335,7 @@ export function useDragAndDrop(opts: {
 
         try {
             const head = state.nodes[workflowId];
-            if (!head || head.nodeType !== "workflow") return;
+            if (head?.nodeType !== "workflow") return;
 
             const hint = computeDropHint(event);
             if (!hint) return;

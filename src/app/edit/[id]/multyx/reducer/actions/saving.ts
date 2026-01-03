@@ -33,7 +33,7 @@ export async function saveChanges(saveChangesMutation: SaveChangesMutation, stat
     
     const changedGroups: Group[] = [];
     Object.values(state.groups).forEach(group => {
-        if (!group || group.type !== "group") return;
+        if (group?.type !== "group") return;
         
         const groupData = JSON.stringify({
             id: group.id,

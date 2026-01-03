@@ -1,4 +1,4 @@
-import { WorkflowNode, type Variable, type ParameterType, WorkspaceNode, BasisFields, ValueParameterInfo } from "@edit/reducer/types";
+import { type WorkflowNode, type Variable, type ParameterType, type WorkspaceNode, BasisFields, ValueParameterInfo } from "@edit/reducer/types";
 import { useEditor } from "@edit/reducer/provider";
 import { useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, Plus, Trash2, CheckCircle2, Circle, GripVertical } from "lucide-react";
@@ -115,7 +115,7 @@ export function DraggableFieldItem({
         }));
         if (type === "entity") return ENTITY_FIELDS.map(f => ({
             name: f.name,
-            type: f.type as ParameterType,
+            type: f.type,
             description: f.description,
             basisNodeId: undefined as string | undefined,
         }));
@@ -133,7 +133,7 @@ export function DraggableFieldItem({
             return [
                 ...PLAYER_FIELDS.map(f => ({
                     name: f.name,
-                    type: f.type as ParameterType,
+                    type: f.type,
                     description: f.description,
                     basisNodeId: undefined as string | undefined,
                 })),
@@ -148,7 +148,7 @@ export function DraggableFieldItem({
         }));
         if (type === "team") return TEAM_FIELDS.map(f => ({
             name: f.name,
-            type: f.type as ParameterType,
+            type: f.type,
             description: f.description,
             basisNodeId: undefined as string | undefined,
         }));
@@ -158,7 +158,7 @@ export function DraggableFieldItem({
                 const schema = node.schema ?? [];
                 return schema.map(entry => ({
                     name: entry.name,
-                    type: entry.type as ParameterType,
+                    type: entry.type,
                     description: "No description",
                     basisNodeId: node.id,
                 }));
@@ -295,7 +295,7 @@ export function BasisFieldMenu({
                 const schema = describeNode?.schema ?? [];
                 return schema.map((entry) => ({
                     name: entry.name,
-                    type: entry.type as ParameterType,
+                    type: entry.type,
                     description: "No description",
                 }));
             }

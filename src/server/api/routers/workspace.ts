@@ -131,7 +131,7 @@ export const workspaceRouter = createTRPCRouter({
             }
 
             // Process group updates
-            const currentGroups = (workspace.groups as WorkspaceGroup[]) ?? [];
+            const currentGroups = (workspace.groups) ?? [];
             let updatedGroups = [...currentGroups];
 
             if (input.groupDeletions) {

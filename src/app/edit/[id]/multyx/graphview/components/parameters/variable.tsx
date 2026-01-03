@@ -10,7 +10,7 @@ function isListValueType(t: ParameterType): t is ListValueType {
 
 function getTypeInfo(t: ParameterType): { bgColor: string; shape: "square" | "hex" | "round" } {
     if (typeof t === "string") {
-        const info = ValueParameterInfo[t as Value["type"]];
+        const info = ValueParameterInfo[t];
         return info ? { bgColor: info.bgColor, shape: info.shape } : { bgColor: ValueParameterInfo.any.bgColor, shape: ValueParameterInfo.any.shape };
     }
     // For ListValueType, use square shape (lists are typically square)

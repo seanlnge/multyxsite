@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { CodeSchema } from "../code";
-import { ParameterType, ValueSchema, ValueType } from "./value";
+import { type ParameterType, ValueSchema, ValueType } from "./value";
 
 
 /**

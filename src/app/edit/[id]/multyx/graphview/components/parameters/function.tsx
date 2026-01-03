@@ -39,7 +39,7 @@ export function FunctionValueComponent({ value, inUse, highlighted }: { value: V
 
         // If literal is a node id, show its current name or type.
         const maybe = state.nodes[value.value];
-        if (maybe && maybe.nodeType === "workflow" && maybe.type === "describe") {
+        if (maybe?.nodeType === "workflow" && maybe.type === "describe") {
             const param = maybe.parameters?.[0];
             if (param && param.nodeType === "variable") {
                 const meta = maybe.variables?.[param.variableId];

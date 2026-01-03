@@ -1,7 +1,7 @@
 "use client";
 
 import { ScrollArea } from "~/app/components/ui/scroll-area";
-import { OperationVariants, ListValueOperationVariants, type Value, ParameterType, ListValue, type Parameter, type OperationVariant, ValueType } from "@edit/reducer/types";
+import { OperationVariants, ListValueOperationVariants, type Value, type ParameterType, type ListValue, type Parameter, type OperationVariant, type ValueType } from "@edit/reducer/types";
 import { BooleanValueComponent } from "@edit/graphview/components/parameters/booleans";
 import { NumberValueComponent } from "@edit/graphview/components/parameters/numbers";
 import { StringValueComponent } from "@edit/graphview/components/parameters/strings";
@@ -58,7 +58,7 @@ function previewParameters(operation: string, subcategory: string): Parameter[] 
     if (!variant) return [];
 
     return variant.parameters.map((genericIndex) => {
-        const genericDef = variant!.generics[genericIndex];
+        const genericDef = variant.generics[genericIndex];
         if (!genericDef || genericDef.length === 0) return createParameterDefault("any");
 
         const firstOption = genericDef[0]!;
@@ -71,7 +71,7 @@ function previewParameters(operation: string, subcategory: string): Parameter[] 
             if (Array.isArray(genDef) && genDef.length > 0) {
                 const depIndex = genDef[0];
                 if (typeof depIndex === "number") {
-                    const depDef = variant!.generics[depIndex];
+                    const depDef = variant.generics[depIndex];
                     if (depDef && depDef.length > 0) {
                         const base = resolvePreviewType(depDef[0]!);
                         let result = base;
@@ -201,7 +201,7 @@ export default function ValuesTab({ activeSubcategoryId }: Props) {
                                     dragValue = {
                                         nodeType: "value",
                                         isLiteral: false,
-                                        type: valueType as Value["type"],
+                                        type: valueType,
                                         operation: op.operation as never,
                                         parameters: previewParameters(op.operation, sub) as never,
                                     } as Value;

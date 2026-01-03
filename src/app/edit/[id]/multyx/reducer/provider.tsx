@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect } from "react";
+import { createContext, useContext, useEffect, useMemo } from "react";
 import type { ReactNode } from "react";
 import type { EditorState, Group, WorkspaceNode } from "./types";
 import { useEditorState, type EditorStateAPI } from "./useeditor";
@@ -27,31 +27,34 @@ export function ClientEditorProvider({
     children: ReactNode;
     workspace: WorkspaceWithImages;
 }) {
-    const parsedNodes = Object.fromEntries(
+    const parsedNodes = useMemo(() => Object.fromEntries(
         workspace.nodes?.map((row) => [row.nodeId, row.node]) ?? []
-    ) as Record<string, WorkspaceNode>;
+    ), [workspace.nodes]) as Record<string, WorkspaceNode>;
 
     // Build tabs from workflow groups
-    const groups: Record<string, Group> = {};
-
-    const workflowGroups = workspace.groups ?? [];
-    if (workflowGroups.length > 0) {
-        workflowGroups.forEach(group => {
-            groups[group.id] = {
-                id: group.id,
-                label: group.label,
-                type: "group",
-                headIds: group.headIds,
-                headPositions: group.headPositions ?? {},
-            };
-        });
-    }
+    const groups: Record<string, Group> = useMemo(() => {
+        const result: Record<string, Group> = {};
+        const workflowGroups = workspace.groups ?? [];
+        if (workflowGroups.length > 0) {
+            workflowGroups.forEach(group => {
+                result[group.id] = {
+                    id: group.id,
+                    label: group.label,
+                    type: "group",
+                    headIds: group.headIds,
+                    headPositions: group.headPositions ?? {},
+                };
+            });
+        }
+        return result;
+    }, [workspace.groups]);
     
     const { state, editor } = useEditorState(
         parsedNodes, 
         workspace.gameId, 
         workspace.template, 
-        groups
+        groups,
+        workspace.entityImageUrls
     );
 
     // Initialize node hashes on mount
@@ -75,8 +78,10 @@ export function ClientEditorProvider({
 
     if (!workspace.nodes) return <>{children}</>;
 
+    const contextValue = useMemo(() => ({ state, editor }), [state, editor]);
+
     return (
-        <EditorContext.Provider value={{ state, editor }}>
+        <EditorContext.Provider value={contextValue}>
             {children}
         </EditorContext.Provider>
     );

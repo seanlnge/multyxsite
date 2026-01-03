@@ -21,6 +21,7 @@ export function toggleModal(state: EditorState, value?: boolean) {
 }
 
 export function setTesterRunning(state: EditorState, running: boolean) {
+    if (state.testerRunning === running) return state;
     return { ...state, testerRunning: running };
 }
 

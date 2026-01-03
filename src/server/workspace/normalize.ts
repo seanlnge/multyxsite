@@ -27,7 +27,7 @@ export function normalizeWorkspaceNodes(nodes: unknown): WorkspaceNode[] {
         // Row wrapper case: { node: WorkspaceNode, ... }
         if ("node" in entry) {
             const maybeNode = (entry as { node?: unknown }).node;
-            if (maybeNode && typeof maybeNode === "object" && "nodeId" in (maybeNode as object)) {
+            if (maybeNode && typeof maybeNode === "object" && "nodeId" in (maybeNode)) {
                 out.push(maybeNode as WorkspaceNode);
                 continue;
             }

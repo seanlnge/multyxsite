@@ -2,7 +2,7 @@ import type { EditorState, RecursivePartial, WorkspaceNode, WorkspaceNodeType, B
 
 import { addDeletion } from "@edit/reducer/changes";
 import { containsWorkflowNode, deleteAndSplice, findWorkflowNode } from "@edit/workflow/ast";
-import { EditorDispatchState } from "@edit/reducer/useeditor";
+import { type EditorDispatchState } from "@edit/reducer/useeditor";
 import { createBasisNode as generateBasisNode } from "../generate";
 
 export function createBasisNode(state: EditorState, nodeType: BasisNodeType, nodeName: string, nodeId?: string) {
@@ -47,7 +47,7 @@ function recurseUpdate(into: RecursiveObject, from: RecursiveObject) {
             if (cur === null || cur === undefined || typeof cur !== "object" || Array.isArray(cur)) {
                 into[key] = {};
             }
-            recurseUpdate(into[key] as RecursiveObject, nextVal as RecursiveObject);
+            recurseUpdate(into[key] as RecursiveObject, nextVal);
         } else if (Object.prototype.hasOwnProperty.call(from, key)) {
             if (nextVal === undefined) {
                 delete into[key];
