@@ -1,4 +1,4 @@
-import { type Variable, type EditorState, type Value, type WorkflowNode, type ParameterType, type Parameter, type ListValueType, type ListValue, type WorkspaceNode, BasisFields, isBasisNodeType } from "@edit/reducer/types";
+import { type Variable, type EditorState, type Value, type WorkflowNode, type ParameterType, type Parameter, type ListValueType, type WorkspaceNode, BasisFields, isBasisNodeType } from "@edit/reducer/types";
 import { WorkflowNodeInfo } from "@edit/utils";
 import { type OperationVariant } from "@edit/reducer/types";
 import { findWorkflowNode } from "./ast";
@@ -41,7 +41,8 @@ function resolveGenericType(
             if (inferredType) {
                 // Wrap it in lists based on the depth (genDef.length)
                 let result: ParameterType = inferredType;
-                for (let i = 0; i < genDef.length; i++) {
+                for (const item of genDef) {
+                    void item;
                     result = { nodeType: "list", itemType: result } as ParameterType;
                 }
                 return result;
@@ -53,7 +54,8 @@ function resolveGenericType(
                 const baseType = resolveGenericType(depGenericDef[0]!, inferredGenerics, allGenerics);
                 // Wrap it in lists based on the depth
                 let result: ParameterType = baseType;
-                for (let i = 0; i < genDef.length; i++) {
+                for (const item of genDef) {
+                    void item;
                     result = { nodeType: "list", itemType: result } as ParameterType;
                 }
                 return result;
@@ -131,9 +133,10 @@ export function getParameterTypes(state: EditorState, node: WorkflowNode, index:
                     if (typeof depIndex === "number" && !inferredGenerics.has(depIndex)) {
                         let baseType = currentType;
                         let possible = true;
-                        for (let j = 0; j < firstOption.length; j++) {
+                        for (const item of firstOption) {
+                            void item;
                             if (isListValueType(baseType)) {
-                                baseType = baseType.itemType;
+                                baseType = baseType.itemType as ParameterType;
                             } else {
                                 possible = false;
                                 break;
@@ -529,9 +532,10 @@ export function getOperationParameterTypes(
                     if (typeof depIndex === "number" && !inferredGenerics.has(depIndex)) {
                         let baseType = currentType;
                         let possible = true;
-                        for (let j = 0; j < firstOption.length; j++) {
+                        for (const item of firstOption) {
+                            void item;
                             if (isListValueType(baseType)) {
-                                baseType = baseType.itemType;
+                                baseType = baseType.itemType as ParameterType;
                             } else {
                                 possible = false;
                                 break;

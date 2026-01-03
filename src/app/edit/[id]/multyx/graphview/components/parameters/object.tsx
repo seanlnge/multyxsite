@@ -43,7 +43,7 @@ export function TemplateValueComponent({ value, inUse }: { value: Value<"entity"
         }
 
         return "Unknown Entity";
-    }, [state.nodes, value.isLiteral, value.isLiteral ? value.value : undefined]);
+    }, [state.nodes, value]);
 
     return (
         <WrapPolygon highlighted={false}>

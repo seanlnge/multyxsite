@@ -1,17 +1,17 @@
-import { type WorkflowNode, type Value, type Variable, type Parameter, type ParameterType, type ListValue, type ListValueType } from "@edit/reducer/types";
+import type { Value, Variable, ParameterType, ListValue, ListValueType, Parameter } from "@edit/reducer/types";
 import { useEditor } from "@edit/reducer/provider";
 import { randomUUID } from "@edit/utils";
 import { createContext, useContext, useMemo, useRef, useState } from "react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/app/components/ui/tooltip";
 
 import { StringValueComponent } from "./strings";
-import { NumberValueComponent, NumberTemplateComponent } from "./numbers";
-import { BooleanValueComponent, BooleanTemplateComponent } from "./booleans";
-import { PlayerValueComponent, PlayerTemplateComponent } from "./player";
-import { AgentValueComponent, AgentTemplateComponent } from "./agent";
-import { TeamValueComponent, TeamTemplateComponent } from "./team";
-import { EntityValueComponent, EntityComponent } from "./entity";
-import { FunctionValueComponent, FunctionTemplateComponent } from "./function";
+import { NumberValueComponent } from "./numbers";
+import { BooleanValueComponent } from "./booleans";
+import { PlayerValueComponent } from "./player";
+import { AgentValueComponent } from "./agent";
+import { TeamValueComponent } from "./team";
+import { EntityValueComponent } from "./entity";
+import { FunctionValueComponent } from "./function";
 import { VectorValueComponent } from "./vector";
 import { AnyValueComponent } from "./any";
 import { ListValueComponent } from "./list";
@@ -19,7 +19,7 @@ import { VariableComponent } from "./variable";
 
 import { ValueOwnerProvider, useValueOwnerNodeId } from "./valueowner";
 import { containsWorkflowNode, findWorkflowNode } from "@edit/workflow/ast";
-import { getVariableMetadata, getVariableType } from "@edit/workflow/utils";
+import { getVariableType } from "@edit/workflow/utils";
 
 import {
     MULTYX_VALUE_MIME,
@@ -31,7 +31,6 @@ import {
     type Expression,
     useValueDrop,
 } from "./valuedrop";
-import { Popover, PopoverContent, PopoverTrigger } from "~/app/components/ui/popover";
 
 const HostWorkflowNodeIdContext = createContext<string | undefined>(undefined);
 function useHostWorkflowNodeId() {
@@ -64,23 +63,20 @@ export function ParameterComponent(props: {
     hostWorkflowNodeId?: string;
 }) {
     const { value, inUse, ownerNodeId, types, isSpawnSlot, parameterIndex } = props;
-    if (!value) return null;
+    const { state, editor } = useEditor();
+    const [isTooltipOpen, setIsTooltipOpen] = useState(false);
+    const { hoveredTargetId, setHoveredTargetId, dragged, setDragged } = useValueDrop();
+    const ownerFromCtx = useValueOwnerNodeId();
+    const hostFromCtx = useHostWorkflowNodeId();
 
     const mustBeVariable = Boolean(props.mustBeVariable);
 
-    const { state, editor } = useEditor();
-
-    const [isTooltipOpen, setIsTooltipOpen] = useState(false);
-
-    const { hoveredTargetId, setHoveredTargetId, dragged, setDragged } = useValueDrop();
-    const ownerFromCtx = useValueOwnerNodeId();
     const workflowHeadId = ownerNodeId ?? ownerFromCtx;
     const workflowHead =
         workflowHeadId && state.nodes[workflowHeadId]?.nodeType === "workflow"
             ? (state.nodes[workflowHeadId])
             : undefined;
 
-    const hostFromCtx = useHostWorkflowNodeId();
     const hostWorkflowNodeId = props.hostWorkflowNodeId ?? hostFromCtx;
 
     const targetIdRef = useRef<string>(randomUUID());
@@ -114,10 +110,6 @@ export function ParameterComponent(props: {
         }
         // For ListValueType, create a literal list placeholder
         return { nodeType: "list", isLiteral: true, itemType: t.itemType, values: [] };
-    };
-
-    const resolveTypeForExpr = (expr: Expression): ParameterType | null => {
-        return resolveExpressionType(expr, workflowHead, state);
     };
 
     const isVariableInScope = (v: Variable): boolean => {
@@ -197,7 +189,7 @@ export function ParameterComponent(props: {
     const type = getValueType();
 
     const currentType = useMemo(() => {
-        return resolveTypeForExpr(value);
+        return resolveExpressionType(value, workflowHead, state);
     }, [value, workflowHead, state]);
 
     const typeString = useMemo(() => {
@@ -219,8 +211,10 @@ export function ParameterComponent(props: {
     const dragInfo = useMemo(() => {
         const expr = dragged?.expr ?? null;
         if (!expr) return { expr: null as Expression | null, exprType: null as ParameterType | null, mode: null as DraggedExpression["mode"] | null };
-        return { expr, exprType: resolveTypeForExpr(expr), mode: dragged?.mode ?? null };
-    }, [dragged, workflowHead]);
+        return { expr, exprType: resolveExpressionType(expr, workflowHead, state), mode: dragged?.mode ?? null };
+    }, [dragged, workflowHead, state]);
+
+    if (!value) return null;
 
     const canAcceptDrop = (expr: Expression | null): boolean => {
         if (!inUse || !expr) return false;
@@ -237,13 +231,13 @@ export function ParameterComponent(props: {
         // Collect all potential types for the expression.
         // For field spawn variables (like "obj.x"), we allow them where their parent ("obj") is allowed.
         const exprTypes: ParameterType[] = [];
-        const exprType = resolveTypeForExpr(expr);
+        const exprType = resolveExpressionType(expr, workflowHead, state);
         if (exprType) exprTypes.push(exprType);
 
         if (expr.nodeType === "variable" && expr.isSpawn && expr.variableId.includes(".")) {
             const parts = expr.variableId.split(".");
             const parentVar: Variable = { ...expr, variableId: parts.slice(0, -1).join(".") };
-            const parentType = resolveTypeForExpr(parentVar);
+            const parentType = resolveExpressionType(parentVar, workflowHead, state);
             if (parentType) exprTypes.push(parentType);
         }
 
@@ -269,30 +263,6 @@ export function ParameterComponent(props: {
     };
 
     const isHovered = hoveredTargetId === targetIdRef.current;
-
-    const highlightShape: "round" | "hex" | "square" = (() => {
-        // For union slots, prefer the explicit `type` hint when it's a concrete shape.
-        if (type) {
-            if (type === "number" || type === "string" || type === "boolean") return "round";
-            if (type === "team" || type === "entity" || type === "player" || type === "agent") return "hex";
-        }
-        // Lists are square shape
-        if (value.nodeType === "list") return "square";
-        if (acceptsAny) return "square";
-
-        // Otherwise infer from expectedTypes if possible.
-        if (expectedTypes.length === 1) {
-            const only = expectedTypes[0];
-            if (only && typeof only === "string") {
-                if (only === "number" || only === "string" || only === "boolean") return "round";
-                if (only === "team" || only === "entity" || only === "player" || only === "agent") return "hex";
-            }
-            if (only && isListValueType(only)) return "square";
-        }
-        return "square";
-    })();
-
-    const hexClip = { clipPath: "polygon(13px 0, calc(100% - 13px) 0, 100% 50%, calc(100% - 13px) 100%, 13px 100%, 0 50%)" } as const;
 
     const onDragOver = (e: React.DragEvent) => {
         const dropped = readDraggedExpression(e.dataTransfer) ?? dragInfo.expr;
@@ -321,7 +291,7 @@ export function ParameterComponent(props: {
             return;
         }
 
-        const movedType = payload.expr ? resolveTypeForExpr(payload.expr) : null;
+        const movedType = payload.expr ? resolveExpressionType(payload.expr, workflowHead, state) : null;
         const allowed = payload.sourceExpectedTypes && payload.sourceExpectedTypes.length > 0 ? payload.sourceExpectedTypes : null;
         const sourceAcceptsAny = Boolean(allowed?.some(t => typeof t === "string" && t === "any"));
         const chosen: ParameterType =
@@ -416,37 +386,30 @@ export function ParameterComponent(props: {
                 : value.type == "entity" ? <EntityValueComponent value={value as Value<"entity">} inUse={inUse} highlighted={isHovered || isTooltipOpen} />
                 : value.type == "function" ? <FunctionValueComponent value={value as Value<"function">} inUse={inUse} highlighted={isHovered || isTooltipOpen} />
                 : value.type == "vector" ? <VectorValueComponent value={value as Value<"vector">} inUse={inUse} ownerNodeId={workflowHeadId} hostWorkflowNodeId={hostWorkflowNodeId} highlighted={isHovered || isTooltipOpen} />
-                : value.type == "any" ? <AnyValueComponent value={value as Value<"any">} inUse={inUse} highlighted={isHovered || isTooltipOpen} />
+                : value.type == "any" ? <AnyValueComponent value={value as Value<"any">} highlighted={isHovered || isTooltipOpen} />
                 : null
             }
         </>
     );
 
-    const overlayClass =
-        highlightShape === "round"
-            ? "rounded-full"
-            : highlightShape === "hex"
-                ? ""
-                : "rounded-sm";
-
     const trigger = (
-                        <div
-                            className="nodrag inline-flex relative"
-                            draggable={isDraggable}
-                            onPointerDown={(e) => {
-                                // Prevent ReactFlow node-drag from hijacking pointer events intended for parameter drag/drop.
-                                e.stopPropagation();
-                            }}
-                            onDragStart={onDragStart}
-                            onDragEnd={onDragEnd}
-                            onDragOver={onDragOver}
-                            onDragLeave={onDragLeave}
-                            onDrop={onDrop}
-                        >
-                            <div className="relative z-0 inline-flex">
-                                {renderedValue}
-                            </div>
-                        </div>
+        <div
+            className="nodrag inline-flex relative"
+            draggable={isDraggable}
+            onPointerDown={(e) => {
+                // Prevent ReactFlow node-drag from hijacking pointer events intended for parameter drag/drop.
+                e.stopPropagation();
+            }}
+            onDragStart={onDragStart}
+            onDragEnd={onDragEnd}
+            onDragOver={onDragOver}
+            onDragLeave={onDragLeave}
+            onDrop={onDrop}
+        >
+            <div className="relative z-0 inline-flex">
+                {renderedValue}
+            </div>
+        </div>
     );
 
     return (

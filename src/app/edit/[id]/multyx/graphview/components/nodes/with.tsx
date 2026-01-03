@@ -4,7 +4,7 @@ import { memo, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { Handle, Position } from "@xyflow/react";
 
-import type { Value, Variable, WorkflowNode, WorkspaceNode } from "@edit/reducer/types";
+import type { Variable, WorkflowNode } from "@edit/reducer/types";
 import { ParameterComponent } from "../parameters/parameter";
 import { useEditor } from "@edit/reducer/provider";
 import { WorkflowNodeInfo } from "@edit/utils";
@@ -100,7 +100,7 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
         }
 
         return [];
-    }, [node.parameters, node.id, state.nodes, state.nodes[workflowId], node.type]);
+    }, [node, nodeInfo, state, workflowId]);
 
     // Index that the "with" parameters start at
     const reqParamStartIndex = useMemo(() => nodeInfo.visibleString.reduce<number>((acc, curr) => typeof curr === "number" ? acc + 1 : acc, 0), [nodeInfo.visibleString]);
@@ -157,9 +157,6 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
             style={{ minWidth: 100 }}
             ref={containerRef}
             onPointerDown={headDragHandlers.onPointerDown}
-            onPointerMove={headDragHandlers.onPointerMove}
-            onPointerUp={headDragHandlers.onPointerUp}
-            onPointerCancel={headDragHandlers.onPointerCancel}
         >
             {/* Expanded hover target (enabled only during template DnD, so it doesn't block normal node interactions). */}
             <div
@@ -220,7 +217,7 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
                                             ownerNodeId={workflowId}
                                             hostWorkflowNodeId={node.id}
                                             mustBeVariable={"isVariable" in nodeInfo.parameters[label]!}
-                                            isSpawnSlot={Boolean((nodeInfo.parameters[label] as any).isSpawn)}
+                                            isSpawnSlot={"isSpawn" in nodeInfo.parameters[label]!}
                                             parameterIndex={label}
                                         />
                                     );

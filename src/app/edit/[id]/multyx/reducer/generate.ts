@@ -8,12 +8,7 @@ import {
     type Value,
     type Variable,
     type ParameterType,
-    type ListValueType,
 } from "./types";
-
-function isListValueType(t: ParameterType): t is ListValueType {
-    return typeof t === "object" && t !== null && "nodeType" in t && t.nodeType === "list";
-}
 
 /**
  * Resolves a generic type definition to a ParameterType.
@@ -53,19 +48,11 @@ function resolveGenericTypeForInit(
     return resolve(genericDef[0]!);
 }
 
-// Note: code file management has been removed from the reducer for now.
-// We still generate code *references* (uuids) where the node schema requires them.
-const makeCodeRef = (language: "ts" | "js" | "html" | "css" = "ts") => {
-    const uuid = randomUUID();
-    return { uuid, references: [], language, async: false };
-};
-
 export function createBasisNode(nodeType: BasisNodeType, nodeName: string, workspaceId: number, nodeId?: string): { node: WorkspaceNode<BasisNodeType> | undefined } {
     const actualNodeId = nodeId ?? randomUUID();
 
     switch(nodeType) {
         case "team": {
-            const interfaceName = variableName(nodeName, true);
             return {
                 node: {
                     id: actualNodeId,
@@ -144,7 +131,7 @@ const randomLiteralForValueType = (type: Value["type"]): Value => {
 const defaultWorkflowParams = (nodeType: WorkflowNodeType, ownerNodeId: string, variablesOut: WorkflowNode["variables"]): (Value | Variable)[] => {
     const nodeInfo = WorkflowNodeInfo[nodeType];
     const paramTypes = nodeInfo?.parameters ?? [];
-    return paramTypes.map((t, idx) => {
+    return paramTypes.map(t => {
         if ("isVariable" in t) {
             const variableId = randomUUID();
             // Get the generic type for this parameter
@@ -214,7 +201,7 @@ export function createSpawnVariableForParameter(
 ): Variable | null {
     const nodeInfo = WorkflowNodeInfo[node.type];
     const t = nodeInfo.parameters[parameterIndex];
-    if (!t || !("isVariable" in t) || !(t as any).isSpawn) return null;
+    if (!t || !("isVariable" in t) || !(t as typeof t & { isSpawn: boolean }).isSpawn) return null;
 
     const variableId = randomUUID();
     // Get the generic type for this parameter

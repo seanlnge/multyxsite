@@ -1,5 +1,5 @@
 import { z, type ZodType, type ZodTypeAny, type ZodDiscriminatedUnionOption } from "zod";
-import { ValueSchema, type ValueType, ValueTypeSchema, VariableSchema, ListValueSchema, ListValueTypeSchema, type ParameterType, type Parameter, type ListValueType, ParameterSchema } from "./value";
+import { type ValueType, ValueTypeSchema, VariableSchema, ListValueTypeSchema, type ParameterType, type Parameter, type ListValueType, ParameterSchema } from "./value";
 
 export type WorkflowNodeVariants = [
     {

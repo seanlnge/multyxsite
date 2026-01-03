@@ -61,7 +61,7 @@ export function ListTemplateComponent({ label, itemType }: { label?: React.React
 
 export function TypeBadge({ type, label }: { type: ParameterType; label?: React.ReactNode }) {
     if (typeof type === "object" && type !== null && "nodeType" in type && type.nodeType === "list") {
-        return <ListTemplateComponent label={label} itemType={type.itemType} />;
+        return <ListTemplateComponent label={label} itemType={type.itemType as ParameterType} />;
     }
     if (typeof type !== "string") return null; // Simplified for now
     switch (type) {
@@ -268,7 +268,6 @@ export function BasisFieldMenu({
     canRename?: boolean;
 }) {
     const { state, editor } = useEditor();
-    const { setDragged } = useValueDrop();
     const [isEditing, setIsEditing] = useState(false);
     const node = basisNodeId ? state.nodes[basisNodeId] : undefined;
 
@@ -287,6 +286,8 @@ export function BasisFieldMenu({
                    : type === "vector" ? VECTOR_FIELDS
                    : [];
         
+        // WHY THE FUCK IS THIS NECESSARY??? ESLINT IS RETARDED??
+        // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
         const showSchema = (type === "player") || (isInstance && type === "team") || (type === "function");
         const schemaFields = (() => {
             if (!showSchema) return [];

@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { Plus, ArrowLeft, Trash2, ChevronDown, GripVertical } from "lucide-react";
 import { ScrollArea } from "~/app/components/ui/scroll-area";
 import { Button } from "~/app/components/ui/button";
-import { Input } from "~/app/components/ui/input";
 import {
     DropdownMenu,
     DropdownMenuContent,

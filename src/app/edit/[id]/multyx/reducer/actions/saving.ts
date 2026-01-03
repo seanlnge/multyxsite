@@ -1,6 +1,6 @@
 import type { api } from "~/trpc/react";
 import { createNodeHash } from "../changes";
-import { type Group, type WorkspaceNode, WorkspaceNodeSchema, WorkspaceNodeTypeList, WorkspaceGroupSchema } from "../types";
+import { type Group, type WorkspaceNode, WorkspaceNodeSchema, WorkspaceGroupSchema } from "../types";
 import type { EditorDispatchState } from "../useeditor";
 
 type SaveChangesMutation = ReturnType<typeof api.workspace.saveChanges.useMutation>["mutateAsync"];
@@ -123,9 +123,11 @@ export async function saveChanges(saveChangesMutation: SaveChangesMutation, stat
         } else {
             throw new Error(result.errors?.join(', ') ?? 'Failed to save changes');
         }
-    } catch (e: any) {
-        console.error("Save failed:", e);
-        const message = e.message || "Failed to save changes";
-        state.dispatch.error(message);
+    } catch (e: unknown) {
+        if (e instanceof Error) {
+            console.error("Save failed:", e);
+            const message = e.message ?? "Failed to save changes";
+            state.dispatch.error(message);
+        }
     }
 }

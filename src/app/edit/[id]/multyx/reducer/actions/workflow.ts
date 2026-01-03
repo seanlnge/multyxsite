@@ -553,7 +553,6 @@ export function updateVariable(
     if (!variable) return state;
 
     if (update.name !== undefined) {
-        const oldName = variable.name;
         variable.name = update.name;
 
         // Also update any fields if this is a root variable

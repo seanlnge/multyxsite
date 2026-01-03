@@ -1,10 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect } from "react";
 import { useToast } from "~/app/components/hooks/use-toast";
 import GraphView from "./graphview/graphview";
 import { ResizablePanel, ResizablePanelGroup, ResizableHandle } from "~/app/components/ui/resizable";
-import { Button } from "~/app/components/ui/button";
 import { useEditor } from "./reducer/provider";
 import useWindowDimensions from "~/app/components/hooks/use-window";
 //import { useTutorialContext } from "./tutorial/provider";
@@ -62,8 +61,8 @@ export function MainEditor() {
     const width = dimensions?.width ?? 100;
 
     //const [isTutorialStarted, setIsTutorialStarted] = useState(() => state.template !== "tutorial");
-    const [isMounted, setIsMounted] = useState(false);
-    const tutorialStorageKey = useMemo(() => `tutorial-completed-${state.gameId}`, [state.gameId]);
+    //const [isMounted, setIsMounted] = useState(false);
+    //const tutorialStorageKey = useMemo(() => `tutorial-completed-${state.gameId}`, [state.gameId]);
     
     /* useEffect(() => {
         setIsMounted(true);

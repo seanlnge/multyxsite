@@ -37,7 +37,7 @@ export function TeamValueComponent({ value, inUse, highlighted }: { value: Value
         }
 
         return "Unknown Team";
-    }, [state.nodes, value.isLiteral, value.isLiteral ? value.value : undefined]);
+    }, [state.nodes, value]);
 
     return (
         <WrapPolygon highlighted={highlighted}>

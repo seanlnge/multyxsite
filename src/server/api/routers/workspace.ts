@@ -9,7 +9,7 @@ import {
 import { workspaceNodes, workspaces } from "~/server/db/schema";
 import { TRPCError } from "@trpc/server";
 import { aws } from "~/server/aws";
-import { WorkspaceNodeSchema, WorkspaceGroupSchema, type WorkspaceGroup } from "~/server/workspace/nodes";
+import { WorkspaceNodeSchema, WorkspaceGroupSchema } from "~/server/workspace/nodes";
 
 export const workspaceRouter = createTRPCRouter({
     get: protectedProcedure

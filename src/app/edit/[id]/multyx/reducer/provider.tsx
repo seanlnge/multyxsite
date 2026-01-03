@@ -60,7 +60,7 @@ export function ClientEditorProvider({
     // Initialize node hashes on mount
     useEffect(() => {
         editor.initializeNodeHashes();
-    }, []);
+    }, [editor]);
 
     // Initialize template image refs when workspace loads
     useEffect(() => {
@@ -74,11 +74,11 @@ export function ClientEditorProvider({
                 img.src = getUrl;
             });
         }
-    }, []);
-
-    if (!workspace.nodes) return <>{children}</>;
+    }, [workspace.entityImageUrls, editor]);
 
     const contextValue = useMemo(() => ({ state, editor }), [state, editor]);
+    
+    if (!workspace.nodes) return <>{children}</>;
 
     return (
         <EditorContext.Provider value={contextValue}>

@@ -509,9 +509,7 @@ export function useHeadDrag(opts: {
             window.dispatchEvent(new CustomEvent("head-drag-hover", { detail: { groupId: targetGroupId } }));
 
             pendingMoveRef.current = { headId, groupId, delta, clientX: evt.clientX, clientY: evt.clientY };
-            if (rafRef.current == null) {
-                rafRef.current = requestAnimationFrame(flushMove);
-            }
+            rafRef.current ??= requestAnimationFrame(flushMove);
         };
 
         const onUpOrCancel = (evt: PointerEvent) => {
@@ -569,12 +567,7 @@ export function useHeadDrag(opts: {
 
         // Don't preventDefault here; allow click if the user doesn't move.
         e.stopPropagation();
-    }, [enabled, screenToFlowPosition]);
-
-    // These are intentionally no-ops now: head dragging uses global pointer listeners
-    // so it remains stable even during ReactFlow rerenders.
-    const onPointerMove = useCallback((_e: ReactPointerEvent<HTMLElement>) => {}, []);
-    const finish = useCallback((_e: ReactPointerEvent<HTMLElement>) => {}, []);
+    }, [enabled, headId, groupId, screenToFlowPosition]);
 
     // Cleanup on unmount (defensive).
     useEffect(() => {
@@ -587,9 +580,6 @@ export function useHeadDrag(opts: {
     return {
         handlers: {
             onPointerDown,
-            onPointerMove,
-            onPointerUp: finish,
-            onPointerCancel: finish,
         },
     };
 }

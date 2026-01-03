@@ -16,7 +16,7 @@ import {
     Plus,
     type LucideIcon
 } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "~/app/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "~/app/components/ui/dialog";
 import { Button } from "~/app/components/ui/button";
 import { Input } from "~/app/components/ui/input";
 import { Slider } from "~/app/components/ui/slider";
@@ -64,6 +64,20 @@ export function EntityEditorDialog({ entity, isOpen, onClose }: Props) {
     const [history, setHistory] = useState<string[]>([]);
     const [historyIndex, setHistoryIndex] = useState(-1);
 
+    const loadHistoryIndex = useCallback((index: number) => {
+        const canvas = canvasRef.current;
+        const ctx = canvas?.getContext("2d");
+        if (!canvas || !ctx || !history[index]) return;
+
+        const img = new Image();
+        img.onload = () => {
+            ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+            ctx.drawImage(img, 0, 0);
+            setHistoryIndex(index);
+        };
+        img.src = history[index]!;
+    }, [history]);
+
     const saveToHistory = useCallback(() => {
         const canvas = canvasRef.current;
         if (!canvas) return;
@@ -79,26 +93,12 @@ export function EntityEditorDialog({ entity, isOpen, onClose }: Props) {
     const undo = useCallback(() => {
         if (historyIndex <= 0) return;
         loadHistoryIndex(historyIndex - 1);
-    }, [historyIndex, history]);
+    }, [historyIndex, loadHistoryIndex]);
 
     const redo = useCallback(() => {
         if (historyIndex >= history.length - 1) return;
         loadHistoryIndex(historyIndex + 1);
-    }, [historyIndex, history]);
-
-    const loadHistoryIndex = (index: number) => {
-        const canvas = canvasRef.current;
-        const ctx = canvas?.getContext("2d");
-        if (!canvas || !ctx || !history[index]) return;
-
-        const img = new Image();
-        img.onload = () => {
-            ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
-            ctx.drawImage(img, 0, 0);
-            setHistoryIndex(index);
-        };
-        img.src = history[index]!;
-    };
+    }, [historyIndex, history.length, loadHistoryIndex]);
 
     // Initialize canvas and disable anti-aliasing
     useEffect(() => {
@@ -148,41 +148,7 @@ export function EntityEditorDialog({ entity, isOpen, onClose }: Props) {
             setHistory([dataUrl]);
             setHistoryIndex(0);
         }
-    }, [isOpen, canvasMounted, entity.id]);
-
-    // Keyboard Shortcuts
-    useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (!isOpen || textInput) return;
-
-            // Tool shortcuts
-            if (e.key.toLowerCase() === "b") setActiveTool("pen");
-            if (e.key.toLowerCase() === "e") setActiveTool("eraser");
-            if (e.key.toLowerCase() === "s") setActiveTool("square");
-            if (e.key.toLowerCase() === "c") setActiveTool("circle");
-            if (e.key.toLowerCase() === "t") setActiveTool("text");
-
-            // Undo/Redo
-            if ((e.ctrlKey || e.metaKey) && e.key === "z") {
-                e.preventDefault();
-                if (e.shiftKey) redo();
-                else undo();
-            }
-            if ((e.ctrlKey || e.metaKey) && e.key === "y") {
-                e.preventDefault();
-                redo();
-            }
-
-            // Save shortcut
-            if ((e.ctrlKey || e.metaKey) && e.key === "s") {
-                e.preventDefault();
-                handleSave();
-            }
-        };
-
-        window.addEventListener("keydown", handleKeyDown);
-        return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [isOpen, textInput, undo, redo, activeTool]);
+    }, [isOpen, canvasMounted, entity.id, state.entityImageRefs]);
 
     // Focus text input when it appears
     useEffect(() => {
@@ -371,7 +337,7 @@ export function EntityEditorDialog({ entity, isOpen, onClose }: Props) {
         reader.readAsDataURL(file);
     };
 
-    const handleSave = async () => {
+    const handleSave = useCallback(async () => {
         const canvas = canvasRef.current;
         if (!canvas) return;
 
@@ -391,7 +357,41 @@ export function EntityEditorDialog({ entity, isOpen, onClose }: Props) {
         img.src = canvas.toDataURL();
 
         onClose();
-    };
+    }, [entity.id, editor, onClose]);
+
+    // Keyboard Shortcuts
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (!isOpen || textInput) return;
+
+            // Tool shortcuts
+            if (e.key.toLowerCase() === "b") setActiveTool("pen");
+            if (e.key.toLowerCase() === "e") setActiveTool("eraser");
+            if (e.key.toLowerCase() === "s") setActiveTool("square");
+            if (e.key.toLowerCase() === "c") setActiveTool("circle");
+            if (e.key.toLowerCase() === "t") setActiveTool("text");
+
+            // Undo/Redo
+            if ((e.ctrlKey || e.metaKey) && e.key === "z") {
+                e.preventDefault();
+                if (e.shiftKey) redo();
+                else undo();
+            }
+            if ((e.ctrlKey || e.metaKey) && e.key === "y") {
+                e.preventDefault();
+                redo();
+            }
+
+            // Save shortcut
+            if ((e.ctrlKey || e.metaKey) && e.key === "s") {
+                e.preventDefault();
+                void handleSave();
+            }
+        };
+
+        window.addEventListener("keydown", handleKeyDown);
+        return () => window.removeEventListener("keydown", handleKeyDown);
+    }, [isOpen, textInput, undo, redo, activeTool, handleSave]);
 
     const ToolButton = ({ 
         tool, 

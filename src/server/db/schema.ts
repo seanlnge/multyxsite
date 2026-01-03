@@ -14,7 +14,7 @@ import {
     
 } from "drizzle-orm/pg-core";
 import { type AdapterAccount } from "next-auth/adapters";
-import { WorkspaceNodeTypeList, type WorkspaceNode, type WorkspaceGroup } from "../workspace/nodes";
+import { type WorkspaceNode, type WorkspaceGroup } from "../workspace/nodes";
 import { TemplateNames } from "../workspace/templates";
 
 export const createTable = pgTableCreator((name) => `multyxsite_${name}`);

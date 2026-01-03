@@ -19,10 +19,8 @@ export default async function GameViewPage({ params }: { params: Promise<{ id: s
         redirect: '/games'
     });
 
-    const deployment = await api.deploy.getRunningDeployment({ gameId: id });
-
     return (<main>
         <NavigationBar user={session?.user} />
-        <GamePage game={game} owner={session?.user.id == game.createdById} deployment={deployment} />
+        <GamePage game={game} owner={session?.user.id == game.createdById} />
     </main>);
 }

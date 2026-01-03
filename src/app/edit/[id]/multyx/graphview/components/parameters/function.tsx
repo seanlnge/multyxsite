@@ -50,7 +50,7 @@ export function FunctionValueComponent({ value, inUse, highlighted }: { value: V
 
         // Back-compat: literal might store a display name.
         return value.value;
-    }, [state.nodes, value.isLiteral, (value as any).value]);
+    }, [state.nodes, value]);
 
     return (
         <WrapPolygon highlighted={highlighted}>

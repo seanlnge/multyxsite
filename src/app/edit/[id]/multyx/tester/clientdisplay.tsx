@@ -3,8 +3,7 @@
 import { useTester } from "./provider";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import { Button } from "~/app/components/ui/button";
-import { RefreshCcw, Terminal, X, Maximize2 } from "lucide-react";
-import { cn } from "~/lib/utils";
+import { RefreshCcw, Terminal, X } from "lucide-react";
 
 export default function ClientDisplayContent() {
     const tester = useTester();
@@ -41,7 +40,7 @@ export default function ClientDisplayContent() {
                     ))}
                     {tester.clientIframes.length === 0 && (
                         <div className="mt-20 text-slate-500 italic">
-                            No active clients. Click "Add Client" to start.
+                            No active clients. Click &quot;Add Client&quot; to start.
                         </div>
                     )}
                 </div>

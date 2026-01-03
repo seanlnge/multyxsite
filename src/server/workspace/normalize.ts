@@ -15,9 +15,9 @@ export function normalizeWorkspaceNodes(nodes: unknown): WorkspaceNode[] {
     for (const entry of nodes) {
         // Tuple case: [workspaceId, nodeId, node(Json), createdAt, updatedAt]
         if (Array.isArray(entry)) {
-            const maybeNode = entry[2];
-            if (maybeNode && typeof maybeNode === "object" && "nodeId" in (maybeNode as object)) {
-                out.push(maybeNode as WorkspaceNode);
+            const maybeNode = entry[2] as unknown;
+            if (maybeNode && typeof maybeNode === "object" && "nodeId" in maybeNode) {
+                out.push(maybeNode as unknown as WorkspaceNode);
             }
             continue;
         }
@@ -27,8 +27,8 @@ export function normalizeWorkspaceNodes(nodes: unknown): WorkspaceNode[] {
         // Row wrapper case: { node: WorkspaceNode, ... }
         if ("node" in entry) {
             const maybeNode = (entry as { node?: unknown }).node;
-            if (maybeNode && typeof maybeNode === "object" && "nodeId" in (maybeNode)) {
-                out.push(maybeNode as WorkspaceNode);
+            if (maybeNode && typeof maybeNode === "object" && "nodeId" in maybeNode) {
+                out.push(maybeNode as unknown as WorkspaceNode);
                 continue;
             }
         }

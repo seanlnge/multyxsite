@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, ChevronUp, Dice5, Rocket, Save, RotateCcw, Play, StopCircle, Pause, StepForward, FlaskConical, ImagePlay } from "lucide-react";
-import { useState, useCallback, useRef, useEffect, useMemo } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import type { KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "~/app/components/ui/button";
@@ -14,7 +14,6 @@ import compile from "./tester/compiler/index";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import { Separator } from "~/app/components/ui/separator";
 import { Badge } from "~/app/components/ui/badge";
-import type { WorkspaceNode } from "./reducer/types";
 import ClientDisplayContent from "./tester/clientdisplay";
 
 const getNodeInfo = (nodeType: string) => {
@@ -139,7 +138,7 @@ export function EditFooter(props: { game: Game }) {
             console.error("Failed to run game:", e);
             editorSetTesterRunning(false);
         }
-    }, [state.nodes, state.gameId, state.entityImageUrls, editorSetTesterRunning, clearConsole, clearRuntimeErrors, setClientIframes, serverIframeRef, clientIframeRefs]);
+    }, [state.nodes, state.gameId, state.entityImageUrls, editorSetTesterRunning, clearConsole, clearRuntimeErrors, setClientIframes, serverIframeRef, clientIframeRefs, tester]);
 
     // Function to stop the game
     const stopGame = useCallback(() => {
@@ -423,7 +422,7 @@ export function EditFooter(props: { game: Game }) {
                                                 if (!node) return null;
                                                 const nodeInfo = getNodeInfo(node.nodeType);
                                                 const NodeIcon = nodeInfo.icon;
-                                                const name = node.nodeType === "workflow" ? (node as any).type : (node.node as any).name || node.nodeType;
+                                                const name = node.nodeType === "workflow" ? node.type : node.node.name ?? node.nodeType;
                                                 return (
                                                     <Badge className={`${nodeInfo.bgColor} ${nodeInfo.borderColor} border text-white flex items-center gap-1 px-2 py-0.5 text-xs`}>
                                                         <NodeIcon className={`w-3 h-3 ${nodeInfo.iconColor ?? ""}`} />

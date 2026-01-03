@@ -32,11 +32,6 @@ export const isNodeType = <T extends WorkspaceNodeType>(node: WorkspaceNode, nod
     return node.nodeType === nodeType;
 }
 
-export function GetAllCodes(node: WorkspaceNode): string[] {
-    const codes: string[] = [];
-    return codes;
-}
-
 export function isWorkflowNode(node: WorkspaceNode): node is WorkflowNode {
     return node.nodeType === "workflow";
 }

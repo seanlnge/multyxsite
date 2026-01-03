@@ -36,7 +36,7 @@ export function AgentValueComponent({ value, inUse, highlighted }: { value: Valu
         }
 
         return "Unknown Agent";
-    }, [state.nodes, value.isLiteral, value.isLiteral ? value.value : undefined]);
+    }, [state.nodes, value]);
 
     return (
         <WrapPolygon highlighted={highlighted}>

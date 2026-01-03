@@ -310,7 +310,7 @@ void undefined;
 
 export const OperationList = Object.values(OperationVariants)
     .flat()
-    .map((v: any) => v.operation) as unknown as [string, ...string[]];
+    .map((v: OperationVariant) => v.operation);
 export type OperationType = (typeof OperationList)[number];
 
 export const ValueTypeSchema = z.enum(ValueType);
@@ -368,7 +368,8 @@ export const ListValueOperationVariants = {
 export const ListValueOperationList = Object.keys(ListValueOperationVariants) as (keyof typeof ListValueOperationVariants)[];
 export type ListValueOperationType = typeof ListValueOperationList[number];
 
-export type ListValueType<T extends ListValueType | ValueType = any> = {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type ListValueType<T extends ListValueType | ValueType = ListValueType<any> | ValueType> = {
     itemType: T;
     nodeType: "list";
 };
@@ -391,11 +392,11 @@ export const ListValueSchema = z.lazy(() => z.discriminatedUnion("isLiteral", [
     }),
 ]).and(z.object({ nodeType: z.literal("list") }))) as ZodType<ListValue>;
 
-export type ListValue<T extends ValueType | ListValueType = any> = (
+export type ListValue<T extends ValueType | ListValueType = ValueType | ListValueType> = (
     {
         isLiteral: false;
         itemType: T;
-        operation: typeof OperationList[number];
+        operation: ListValueOperationType;
         parameters: (Value | ListValue | Variable)[];
     } |
     {

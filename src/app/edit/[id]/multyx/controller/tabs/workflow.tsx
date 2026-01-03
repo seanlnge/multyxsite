@@ -61,7 +61,7 @@ function TemplateCard({ nodeType }: { nodeType: WorkflowNodeType }) {
                                     types={getParameterTypes(state, dummyNode, label)}
                                     inUse={false}
                                     mustBeVariable={"isVariable" in nodeInfo.parameters[label]!}
-                                    isSpawnSlot={Boolean((nodeInfo.parameters[label] as any).isSpawn)}
+                                    isSpawnSlot={"isSpawn" in nodeInfo.parameters[label]!}
                                     parameterIndex={label}
                                 />
                             )

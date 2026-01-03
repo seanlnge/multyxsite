@@ -216,7 +216,7 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
             const valueRaw = event.dataTransfer.getData(MULTYX_VALUE_MIME);
             if (valueRaw) {
                 try {
-                    const variable = JSON.parse(valueRaw);
+                    const variable = JSON.parse(valueRaw) as Variable;
                     if (variable?.nodeType === "variable") {
                         nodeType = "set";
                         initialParameters = [variable];
@@ -276,7 +276,7 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
                 groupId,
                 workflowId,
                 node,
-                onNodeClick: () => {},
+                onNodeClick: () => { void 0; },
                 edges: [], // Will be populated by extractWorkflowEdges
             };
         });

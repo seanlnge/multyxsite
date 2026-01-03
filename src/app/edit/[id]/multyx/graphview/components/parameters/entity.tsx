@@ -43,7 +43,7 @@ export function EntityValueComponent({ value, inUse, highlighted }: { value: Val
         }
 
         return "Unknown Entity";
-    }, [state.nodes, value.isLiteral, value.isLiteral ? value.value : undefined]);
+    }, [state.nodes, value]);
 
     return (
         <WrapPolygon highlighted={highlighted}>
