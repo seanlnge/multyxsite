@@ -36,7 +36,7 @@ export function PlayerValueComponent({ value, inUse, highlighted }: { value: Val
         }
 
         return "Unknown Player";
-    }, [state.nodes, value.isLiteral, value.isLiteral ? value.value : undefined]);
+    }, [state.nodes, value]);
 
     return (
         <WrapPolygon highlighted={highlighted}>

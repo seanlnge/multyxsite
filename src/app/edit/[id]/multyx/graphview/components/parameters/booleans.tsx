@@ -14,9 +14,9 @@ export function BooleanTemplateComponent({ label }: { label?: React.ReactNode })
 }
 
 function BooleanInput({ value, highlighted }: { value: Value<"boolean">, highlighted?: boolean }) {
-    if(value.isLiteral == false) return null;
+    const [currentValue, setCurrentValue] = useState(value.isLiteral ? value.value : null);
 
-    const [currentValue, setCurrentValue] = useState(value.value);
+    if(value.isLiteral == false) return null;
 
     const toggle = () => {
         const newValue = !currentValue;

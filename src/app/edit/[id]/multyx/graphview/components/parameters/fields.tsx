@@ -1,4 +1,4 @@
-import { WorkflowNode, type Variable, type ParameterType, WorkspaceNode, BasisFields, ValueParameterInfo } from "@edit/reducer/types";
+import { type WorkflowNode, type Variable, type ParameterType, type WorkspaceNode, BasisFields, ValueParameterInfo } from "@edit/reducer/types";
 import { useEditor } from "@edit/reducer/provider";
 import { useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, Plus, Trash2, CheckCircle2, Circle, GripVertical } from "lucide-react";
@@ -12,7 +12,7 @@ import { BooleanTemplateComponent } from "./booleans";
 import { PlayerTemplateComponent } from "./player";
 import { AgentTemplateComponent } from "./agent";
 import { TeamTemplateComponent } from "./team";
-import { TemplateComponent } from "./template";
+import { EntityComponent } from "./entity";
 import { FunctionTemplateComponent } from "./function";
 import { VectorTemplateComponent } from "./vector";
 
@@ -38,10 +38,10 @@ export const AGENT_FIELDS = [
     { name: "name", type: "string", description: "The agent's name" },
 ] as const;
 
-export const TEMPLATE_FIELDS = Object.entries(BasisFields.template).map(([name, type]) => ({
+export const ENTITY_FIELDS = Object.entries(BasisFields.entity).map(([name, type]) => ({
     name,
     type: type as ParameterType,
-    description: `The template's ${name}`,
+    description: `The entity's ${name}`,
 }));
 
 export const VECTOR_FIELDS = [
@@ -61,7 +61,7 @@ export function ListTemplateComponent({ label, itemType }: { label?: React.React
 
 export function TypeBadge({ type, label }: { type: ParameterType; label?: React.ReactNode }) {
     if (typeof type === "object" && type !== null && "nodeType" in type && type.nodeType === "list") {
-        return <ListTemplateComponent label={label} itemType={type.itemType} />;
+        return <ListTemplateComponent label={label} itemType={type.itemType as ParameterType} />;
     }
     if (typeof type !== "string") return null; // Simplified for now
     switch (type) {
@@ -70,7 +70,7 @@ export function TypeBadge({ type, label }: { type: ParameterType; label?: React.
         case "boolean": return <BooleanTemplateComponent label={label} />;
         case "player": return <PlayerTemplateComponent label={label} />;
         case "team": return <TeamTemplateComponent label={label} />;
-        case "template": return <TemplateComponent label={label} />;
+        case "entity": return <EntityComponent label={label} />;
         case "agent": return <AgentTemplateComponent label={label} />;
         case "function": return <FunctionTemplateComponent label={label} />;
         case "vector": return <VectorTemplateComponent label={label} />;
@@ -102,7 +102,7 @@ export function DraggableFieldItem({
     const [isOpen, setIsOpen] = useState(false);
 
     const isExpandable = useMemo(() => {
-        return typeof type === "string" && ["player", "team", "template", "function", "agent", "vector"].includes(type);
+        return typeof type === "string" && ["player", "team", "entity", "function", "agent", "vector"].includes(type);
     }, [type]);
 
     const nestedFields = useMemo(() => {
@@ -113,9 +113,9 @@ export function DraggableFieldItem({
             description: f.description,
             basisNodeId: undefined as string | undefined,
         }));
-        if (type === "template") return TEMPLATE_FIELDS.map(f => ({
+        if (type === "entity") return ENTITY_FIELDS.map(f => ({
             name: f.name,
-            type: f.type as ParameterType,
+            type: f.type,
             description: f.description,
             basisNodeId: undefined as string | undefined,
         }));
@@ -133,7 +133,7 @@ export function DraggableFieldItem({
             return [
                 ...PLAYER_FIELDS.map(f => ({
                     name: f.name,
-                    type: f.type as ParameterType,
+                    type: f.type,
                     description: f.description,
                     basisNodeId: undefined as string | undefined,
                 })),
@@ -148,16 +148,17 @@ export function DraggableFieldItem({
         }));
         if (type === "team") return TEAM_FIELDS.map(f => ({
             name: f.name,
-            type: f.type as ParameterType,
+            type: f.type,
             description: f.description,
             basisNodeId: undefined as string | undefined,
         }));
         if (type === "function") {
             const node = state.nodes[basisNodeId];
-            if (node?.nodeType === "workflow" && node.schema) {
-                return Object.values(node.schema).map(entry => ({
+            if (node?.nodeType === "workflow") {
+                const schema = node.schema ?? [];
+                return schema.map(entry => ({
                     name: entry.name,
-                    type: entry.type as ParameterType,
+                    type: entry.type,
                     description: "No description",
                     basisNodeId: node.id,
                 }));
@@ -256,7 +257,7 @@ export function BasisFieldMenu({
     canRename,
 }: {
     basisNodeId?: string;
-    type?: "player" | "team" | "template" | "function" | "agent" | "vector";
+    type?: "player" | "team" | "entity" | "function" | "agent" | "vector";
     onDragStart?: () => void;
     variableIdPrefix?: string;
     ownerNodeIdOverride?: string;
@@ -267,7 +268,6 @@ export function BasisFieldMenu({
     canRename?: boolean;
 }) {
     const { state, editor } = useEditor();
-    const { setDragged } = useValueDrop();
     const [isEditing, setIsEditing] = useState(false);
     const node = basisNodeId ? state.nodes[basisNodeId] : undefined;
 
@@ -279,76 +279,87 @@ export function BasisFieldMenu({
 
     const fields = useMemo(() => {
         if (!type) return [];
-        const base = type === "template" ? TEMPLATE_FIELDS 
+        const base = type === "entity" ? ENTITY_FIELDS 
                    : type === "player" ? PLAYER_FIELDS
                    : type === "team" ? TEAM_FIELDS
                    : type === "agent" ? AGENT_FIELDS
                    : type === "vector" ? VECTOR_FIELDS
                    : [];
         
+        // WHY THE FUCK IS THIS NECESSARY??? ESLINT IS RETARDED??
+        // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
         const showSchema = (type === "player") || (isInstance && type === "team") || (type === "function");
-        const schemaFields = (showSchema && (node?.nodeType === "player" || node?.nodeType === "team" || (describeNode)))
-            ? Object.entries((describeNode ? describeNode.schema : (node as WorkspaceNode<"player" | "team">)?.node?.schema) ?? {}).map(([fname, entry]) => ({
-                name: entry.name ?? fname,
-                type: entry.type as ParameterType,
-                description: "No description",
-            }))
-            : [];
+        const schemaFields = (() => {
+            if (!showSchema) return [];
+
+            if (type === "function") {
+                const schema = describeNode?.schema ?? [];
+                return schema.map((entry) => ({
+                    name: entry.name,
+                    type: entry.type,
+                    description: "No description",
+                }));
+            }
+
+            if (node?.nodeType === "player" || node?.nodeType === "team") {
+                const rec = (node as WorkspaceNode<"player" | "team">)?.node?.schema ?? {};
+                return Object.entries(rec).map(([fname, entry]) => ({
+                    name: fname,
+                    type: entry.type as ParameterType,
+                    description: "No description",
+                }));
+            }
+
+            return [];
+        })();
 
         return [...base, ...schemaFields];
     }, [type, node, isInstance, describeNode]);
 
     const addFunctionField = () => {
         if (!describeNode) return;
-        const schema = { ...(describeNode.schema ?? {}) };
+        const cur = describeNode.schema ?? [];
         const id = randomUUID();
-        schema[id] = { name: `arg${Object.keys(schema).length + 1}`, type: "number", isInput: true };
-        editor.updateNode(describeNode.id, { schema });
+        const next = [
+            ...cur,
+            { id, name: `arg${cur.length + 1}`, type: "number", isInput: true } satisfies NonNullable<WorkflowNode["schema"]>[number],
+        ];
+        editor.updateNode(describeNode.id, { schema: next });
     };
 
     const removeFunctionField = (id: string) => {
         if (!describeNode) return;
-        const schema = { ...(describeNode.schema ?? {}) };
-        // Set to undefined so recurseUpdate deletes the key from the state record
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        schema[id] = undefined as any;
-        editor.updateNode(describeNode.id, { schema });
+        const cur = describeNode.schema ?? [];
+        const next = cur.filter((f) => f.id !== id);
+        editor.updateNode(describeNode.id, { schema: next });
     };
 
     const renameFunctionField = (id: string, nextName: string) => {
         if (!describeNode) return;
-        const schema = { ...(describeNode.schema ?? {}) };
-        if (schema[id]) {
-            schema[id] = { ...schema[id]!, name: nextName };
-            editor.updateNode(describeNode.id, { schema });
-        }
+        const cur = describeNode.schema ?? [];
+        const next = cur.map((f) => (f.id === id ? { ...f, name: nextName } : f));
+        editor.updateNode(describeNode.id, { schema: next });
     };
 
     const setFunctionFieldType = (id: string, nextType: ParameterType) => {
         if (!describeNode) return;
-        const schema = { ...(describeNode.schema ?? {}) };
-        if (schema[id]) {
-            schema[id] = { ...schema[id]!, type: nextType };
-            editor.updateNode(describeNode.id, { schema });
-        }
+        const cur = describeNode.schema ?? [];
+        const next = cur.map((f) => (f.id === id ? { ...f, type: nextType } : f));
+        editor.updateNode(describeNode.id, { schema: next });
     };
 
     const setFunctionFieldIsInput = (id: string, isInput: boolean) => {
         if (!describeNode) return;
-        const schema = { ...(describeNode.schema ?? {}) };
-        if (schema[id]) {
-            schema[id] = { ...schema[id]!, isInput };
-            editor.updateNode(describeNode.id, { schema });
-        }
+        const cur = describeNode.schema ?? [];
+        const next = cur.map((f) => (f.id === id ? { ...f, isInput } : f));
+        editor.updateNode(describeNode.id, { schema: next });
     };
 
     const setFunctionFieldMustBeVariable = (id: string, mustBeVariable: boolean) => {
         if (!describeNode) return;
-        const schema = { ...(describeNode.schema ?? {}) };
-        if (schema[id]) {
-            schema[id] = { ...schema[id]!, mustBeVariable };
-            editor.updateNode(describeNode.id, { schema });
-        }
+        const cur = describeNode.schema ?? [];
+        const next = cur.map((f) => (f.id === id ? { ...f, mustBeVariable } : f));
+        editor.updateNode(describeNode.id, { schema: next });
     };
 
     return (
@@ -403,9 +414,9 @@ export function BasisFieldMenu({
                     {type === "function" && describeNode && (
                         <div className="flex flex-col p-1">
                             {!isEditing ? (
-                                Object.entries(describeNode.schema ?? {}).map(([id, info]: [string, any]) => (
+                                (describeNode.schema ?? []).map((info) => (
                                     <DraggableFieldItem
-                                        key={id}
+                                        key={info.id}
                                         name={info.name}
                                         type={info.type}
                                         description={info.isInput !== false ? "Input" : "Local"}
@@ -421,8 +432,8 @@ export function BasisFieldMenu({
                                     />
                                 ))
                             ) : (
-                                Object.entries(describeNode.schema ?? {}).map(([id, info]: [string, any]) => (
-                                    <div key={id} className="flex items-center gap-1.5 p-1 group">
+                                (describeNode.schema ?? []).map((info) => (
+                                    <div key={info.id} className="flex items-center gap-1.5 p-1 group">
                                         <div className="scale-75 origin-left shrink-0">
                                             <TypeBadge 
                                                 type={info.type} 
@@ -431,7 +442,7 @@ export function BasisFieldMenu({
                                                         className="bg-transparent outline-hidden font-mono min-w-[60px] max-w-[120px] border-b border-white/20 focus:border-white/50 px-0.5 text-center"
                                                         style={{ width: `${Math.max(info.name.length, 4)}ch` }}
                                                         value={info.name}
-                                                        onChange={(e) => renameFunctionField(id, e.target.value)}
+                                                        onChange={(e) => renameFunctionField(info.id, e.target.value)}
                                                         onClick={(e) => e.stopPropagation()}
                                                         onPointerDown={(e) => e.stopPropagation()}
                                                     />
@@ -450,7 +461,7 @@ export function BasisFieldMenu({
                                                 }`}
                                                 onClick={(e) => {
                                                     e.stopPropagation();
-                                                    setFunctionFieldMustBeVariable(id, !info.mustBeVariable);
+                                                    setFunctionFieldMustBeVariable(info.id, !info.mustBeVariable);
                                                 }}
                                                 title="Must be a variable"
                                             >
@@ -464,14 +475,14 @@ export function BasisFieldMenu({
                                             onChange={(e) => {
                                                 const val = e.target.value;
                                                 if (val === "list") {
-                                                    setFunctionFieldType(id, { nodeType: "list", itemType: "number" });
+                                                    setFunctionFieldType(info.id, { nodeType: "list", itemType: "number" });
                                                 } else {
-                                                    setFunctionFieldType(id, val as ParameterType);
+                                                    setFunctionFieldType(info.id, val as ParameterType);
                                                 }
                                             }}
                                             onClick={(e) => e.stopPropagation()}
                                         >
-                                            {["number", "string", "boolean", "player", "team", "template", "agent", "vector", "list"].map(t => (
+                                            {["number", "string", "boolean", "player", "team", "entity", "agent", "vector", "list"].map(t => (
                                                 <option key={t} value={t}>{t}</option>
                                             ))}
                                         </select>
@@ -480,7 +491,7 @@ export function BasisFieldMenu({
                                             className="flex items-center justify-center h-6 w-6 rounded hover:bg-slate-800 transition-colors shrink-0"
                                             onClick={(e) => {
                                                 e.stopPropagation();
-                                                setFunctionFieldIsInput(id, info.isInput === false);
+                                                setFunctionFieldIsInput(info.id, info.isInput === false);
                                             }}
                                             title={info.isInput !== false ? "Is Input" : "Is Output/Local"}
                                         >
@@ -497,7 +508,7 @@ export function BasisFieldMenu({
                                             className="h-6 w-6 text-slate-600 hover:text-rose-400 opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
                                             onClick={(e) => {
                                                 e.stopPropagation();
-                                                removeFunctionField(id);
+                                                removeFunctionField(info.id);
                                             }}
                                         >
                                             <Trash2 size={14} />

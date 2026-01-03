@@ -2,7 +2,7 @@ import type { EditorState, RecursivePartial, WorkspaceNode, WorkspaceNodeType, B
 
 import { addDeletion } from "@edit/reducer/changes";
 import { containsWorkflowNode, deleteAndSplice, findWorkflowNode } from "@edit/workflow/ast";
-import { EditorDispatchState } from "@edit/reducer/useeditor";
+import { type EditorDispatchState } from "@edit/reducer/useeditor";
 import { createBasisNode as generateBasisNode } from "../generate";
 
 export function createBasisNode(state: EditorState, nodeType: BasisNodeType, nodeName: string, nodeId?: string) {
@@ -19,18 +19,40 @@ export function createBasisNode(state: EditorState, nodeType: BasisNodeType, nod
     };
 }
 
-// Copy all leaf properties from node to toUpdate
-type RecursiveRecord = { [key: string]: RecursiveRecord | string | number | boolean | undefined };
-function recurseUpdate(into: RecursiveRecord, from: RecursiveRecord) {
+// Copy all leaf properties from `from` into `into` (mutating `into`).
+// - Objects merge recursively
+// - Arrays replace atomically (index-merge breaks deletes/reorders)
+type RecursiveValue =
+    | string
+    | number
+    | boolean
+    | null
+    | undefined
+    | RecursiveObject
+    | RecursiveValue[];
+type RecursiveObject = { [key: string]: RecursiveValue };
+
+function recurseUpdate(into: RecursiveObject, from: RecursiveObject) {
     for (const key in from) {
-        if (typeof from[key] === "object" && from[key] !== null && from[key] !== undefined) {
-            into[key] ??= {};
-            recurseUpdate(into[key] as RecursiveRecord, from[key] as RecursiveRecord);
+        const nextVal = from[key];
+
+        // Arrays must be treated as atomic values. Merging arrays index-by-index breaks deletes/reorders.
+        if (Array.isArray(nextVal)) {
+            into[key] = nextVal;
+            continue;
+        }
+
+        if (typeof nextVal === "object" && nextVal !== null && nextVal !== undefined) {
+            const cur = into[key];
+            if (cur === null || cur === undefined || typeof cur !== "object" || Array.isArray(cur)) {
+                into[key] = {};
+            }
+            recurseUpdate(into[key] as RecursiveObject, nextVal);
         } else if (Object.prototype.hasOwnProperty.call(from, key)) {
-            if (from[key] === undefined) {
+            if (nextVal === undefined) {
                 delete into[key];
             } else {
-                into[key] = from[key];
+                into[key] = nextVal;
             }
         }
     }
@@ -54,7 +76,7 @@ export function updateNode<T extends WorkspaceNodeType>(
         // Apply update to the AST node if found
         const loc = findWorkflowNode(head, nodeId);
         if (loc) {
-            recurseUpdate(loc.node as unknown as RecursiveRecord, node as unknown as RecursiveRecord);
+            recurseUpdate(loc.node as RecursiveObject, node as RecursiveObject);
         }
 
         const next: EditorState = {
@@ -65,7 +87,7 @@ export function updateNode<T extends WorkspaceNodeType>(
         return next;
     }
 
-    recurseUpdate(toUpdate as RecursiveRecord, node as RecursiveRecord);
+    recurseUpdate(toUpdate as RecursiveObject, node as RecursiveObject);
 
     // Create a new nodes object and clone the updated node so React detects the change
     const nextNodes = { 

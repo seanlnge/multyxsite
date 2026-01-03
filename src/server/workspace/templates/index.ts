@@ -1,4 +1,4 @@
-import { DBWorkspaceNode } from "~/server/db/schema";
+import { type DBWorkspaceNode } from "~/server/db/schema";
 import type { WorkspaceGroup } from "../nodes";
 import { EmptyTemplate } from "./empty";
 import { TestTemplate } from "./test";

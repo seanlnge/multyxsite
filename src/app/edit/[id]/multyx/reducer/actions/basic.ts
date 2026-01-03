@@ -21,6 +21,7 @@ export function toggleModal(state: EditorState, value?: boolean) {
 }
 
 export function setTesterRunning(state: EditorState, running: boolean) {
+    if (state.testerRunning === running) return state;
     return { ...state, testerRunning: running };
 }
 
@@ -32,36 +33,36 @@ export function setCamera(state: EditorState, x: number, y: number, zoom: number
     return { ...state, cameraX: x, cameraY: y, cameraZoom: zoom };
 }
 
-export function setTemplateImageRef(state: EditorState, nodeId: string, imageRef: HTMLImageElement) {
+export function setEntityImageRef(state: EditorState, nodeId: string, imageRef: HTMLImageElement) {
     return {
         ...state,
-        templateImageRefs: { ...state.templateImageRefs, [nodeId]: imageRef }
+        entityImageRefs: { ...state.entityImageRefs, [nodeId]: imageRef }
     };
 }
 
-export function setPendingTemplateImage(state: EditorState, nodeId: string, blob: Blob) {
-    const templateImageChanges = new Set(state.templateImageChanges);
-    templateImageChanges.add(nodeId);
+export function setPendingEntityImage(state: EditorState, nodeId: string, blob: Blob) {
+    const entityImageChanges = new Set(state.entityImageChanges);
+    entityImageChanges.add(nodeId);
     return {
         ...state,
-        pendingTemplateImages: { ...state.pendingTemplateImages, [nodeId]: blob },
-        templateImageChanges,
+        pendingEntityImages: { ...state.pendingEntityImages, [nodeId]: blob },
+        entityImageChanges,
         changeTracker: { ...state.changeTracker, hasUnsavedChanges: true }
     };
 }
 
-export function setTemplateImageAndPending(state: EditorState, nodeId: string, imageRef: HTMLImageElement, blob: Blob) {
-    const templateImageChanges = new Set(state.templateImageChanges);
-    templateImageChanges.add(nodeId);
+export function setEntityImageAndPending(state: EditorState, nodeId: string, imageRef: HTMLImageElement, blob: Blob) {
+    const entityImageChanges = new Set(state.entityImageChanges);
+    entityImageChanges.add(nodeId);
     return {
         ...state,
-        templateImageRefs: { ...state.templateImageRefs, [nodeId]: imageRef },
-        pendingTemplateImages: { ...state.pendingTemplateImages, [nodeId]: blob },
-        templateImageChanges,
+        entityImageRefs: { ...state.entityImageRefs, [nodeId]: imageRef },
+        pendingEntityImages: { ...state.pendingEntityImages, [nodeId]: blob },
+        entityImageChanges,
         changeTracker: { ...state.changeTracker, hasUnsavedChanges: true }
     };
 }
 
-export function clearPendingTemplateImages(state: EditorState) {
-    return { ...state, pendingTemplateImages: {} };
+export function clearPendingEntityImages(state: EditorState) {
+    return { ...state, pendingEntityImages: {} };
 }

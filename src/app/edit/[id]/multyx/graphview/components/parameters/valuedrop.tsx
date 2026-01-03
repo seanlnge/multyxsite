@@ -1,8 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { ValueType, type Value, type Variable, type ListValue, type ParameterType, type WorkflowNode, type WorkspaceNode, type EditorState } from "@edit/reducer/types";
-import { findWorkflowNode } from "@edit/workflow/ast";
+import { ValueType, type Value, type Variable, type ListValue, type ParameterType, type WorkflowNode, type EditorState } from "@edit/reducer/types";
 import { getVariableMetadata } from "@edit/workflow/utils";
 
 export const MULTYX_VALUE_MIME = "application/x-multyx-value";
@@ -95,16 +94,17 @@ export function readDraggedExpression(dataTransfer: DataTransfer | null): Expres
         if (!parsed || typeof parsed !== "object") return null;
         
         // Minimal structural validation.
-        const anyParsed = parsed as any;
+        const anyParsed = parsed;
+        if(!("nodeType" in anyParsed)) return null;
         if (anyParsed.nodeType === "value") {
             const v = parsed as Partial<Value>;
-            if (!ValueType.includes(v.type as Value["type"])) return null;
-            if (typeof (v as any).isLiteral !== "boolean") return null;
+            if (!ValueType.includes(v.type!)) return null;
+            if ("isLiteral" in v && typeof v.isLiteral !== "boolean") return null;
             return parsed as Value;
         }
         if (anyParsed.nodeType === "list") {
             const l = parsed as Partial<ListValue>;
-            if (typeof (l as any).isLiteral !== "boolean") return null;
+            if ("isLiteral" in l && typeof l.isLiteral !== "boolean") return null;
             if (!l.itemType) return null;
             return parsed as ListValue;
         }
@@ -122,7 +122,7 @@ export function readDraggedExpression(dataTransfer: DataTransfer | null): Expres
     }
 }
 
-export function replaceExpressionInPlace(target: any, next: any) {
+export function replaceExpressionInPlace(target: Expression, next: Expression) {
     // If they are both operations of the same type, we can recursively update
     // their parameters to keep the interior object identities stable.
     if (
@@ -135,17 +135,17 @@ export function replaceExpressionInPlace(target: any, next: any) {
         target.parameters?.length === next.parameters?.length
     ) {
         for (let i = 0; i < target.parameters.length; i++) {
-            replaceExpressionInPlace(target.parameters[i], next.parameters[i]);
+            replaceExpressionInPlace(target.parameters[i]!, next.parameters[i]!);
         }
         return;
     }
 
     // Otherwise, replace the shape completely but keep object identity of 'target'
-    for (const key of Object.keys(target as any)) {
-        delete (target as any)[key];
+    for (const key of Object.keys(target)) {
+        delete (target as Record<string, unknown>)[key];
     }
-    for (const [key, val] of Object.entries(next as any)) {
-        (target as any)[key] = val;
+    for (const [key, val] of Object.entries(next)) {
+        (target as Record<string, unknown>)[key] = val;
     }
 }
 

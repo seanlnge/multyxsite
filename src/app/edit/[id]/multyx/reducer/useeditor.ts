@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
-import { WorkspaceNode } from "~/server/workspace/nodes";
-import { EditorState, Group } from "./types";
-import { Template } from "~/server/workspace/templates";
+import { type WorkspaceNode } from "~/server/workspace/nodes";
+import { type EditorState, type Group } from "./types";
+import { type Template } from "~/server/workspace/templates";
 import { useCustomReducer, type ReturnDispatch } from "~/app/components/hooks/customreducer";
 import { actions } from "./actions/index";
 import { api } from "~/trpc/react";
@@ -12,6 +12,7 @@ export function useEditorState(
     gameId: number,
     template: Template | null,
     groups: Record<string, Group>,
+    entityImageUrls: Record<string, string> = {}
 ) {
     const initialState: EditorState = {
         gameId,
@@ -43,10 +44,12 @@ export function useEditorState(
         nodeDeletions: new Set<string>(),
         groupHashes: new Map<string, string>(),
         groupDeletions: new Set<string>(),
-        templateImageChanges: new Set<string>(),
+        entityImageChanges: new Set<string>(),
 
-        templateImageRefs: {},
-        pendingTemplateImages: {},
+        entityImageUrls,
+
+        entityImageRefs: {},
+        pendingEntityImages: {},
     };
 
     const saveChangesMutation = api.workspace.saveChanges.useMutation().mutateAsync;

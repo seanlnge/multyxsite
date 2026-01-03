@@ -54,7 +54,7 @@ function WorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
         if (changed) {
             editor.updateNode(node.id, { parameters: nextParameters });
         }
-    }, [node.id, node.parameters, nodeInfo.parameters, state, workflowId, editor]);
+    }, [node, node.id, node.parameters, nodeInfo.parameters, state, workflowId, editor]);
 
     return (
         <div
@@ -64,9 +64,6 @@ function WorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
             style={{ minWidth: 100 }}
             ref={containerRef}
             onPointerDown={headDragHandlers.onPointerDown}
-            onPointerMove={headDragHandlers.onPointerMove}
-            onPointerUp={headDragHandlers.onPointerUp}
-            onPointerCancel={headDragHandlers.onPointerCancel}
         >
             {/* Expanded hover target (enabled only during template DnD, so it doesn't block normal node interactions). */}
             <div
@@ -117,7 +114,7 @@ function WorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
                                 ownerNodeId={workflowId}
                                 hostWorkflowNodeId={node.id}
                                 mustBeVariable={"isVariable" in nodeInfo.parameters[label]!}
-                                isSpawnSlot={Boolean((nodeInfo.parameters[label] as any).isSpawn)}
+                                isSpawnSlot={"isSpawn" in nodeInfo.parameters[label]!}
                                 parameterIndex={label}
                             />
                         )

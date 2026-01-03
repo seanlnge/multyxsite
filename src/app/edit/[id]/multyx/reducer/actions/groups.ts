@@ -1,5 +1,5 @@
 import { randomUUID } from "../../utils";
-import type { EditorState, Group, WorkspaceNode } from "../types";
+import type { EditorState, Group } from "../types";
 
 export function setActiveGroup(state: EditorState, groupId: string) {
     const group = state.groups[groupId];
@@ -95,6 +95,8 @@ export function removeHeadFromGroup(state: EditorState, groupId: string, headId:
     if (!group) return state;
     const nextHeadIds = group.headIds.filter(id => id !== headId);
     const { [headId]: _removed, ...restPositions } = group.headPositions;
+    void _removed;
+    
     const updatedGroup: Group = { ...group, headIds: nextHeadIds, headPositions: restPositions };
     const nextGroups: Record<string, Group> = { ...state.groups, [groupId]: updatedGroup };
     let nextPinned = state.pinnedGroupIds?.filter((x) => x !== groupId) ?? [];

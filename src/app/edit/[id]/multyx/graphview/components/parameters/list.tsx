@@ -32,7 +32,7 @@ function ListLiteralComponent({
         : undefined;
 
     // Access values array - now properly typed when isLiteral is true
-    const values: Parameter[] = value.values as Parameter[] ?? [];
+    const values = useMemo(() => (value.values as Parameter[]) ?? [], [value.values]);
 
     // Determine the item type based on the values
     const inferredItemType = useMemo((): ParameterType => {
@@ -67,7 +67,7 @@ function ListLiteralComponent({
 
     // Update the itemType of the list itself when inference changes
     useEffect(() => {
-        const currentType = value.itemType;
+        const currentType = value.itemType as ParameterType;
         const nextType = inferredItemType;
 
         // Deep comparison for ListValueType objects vs strings

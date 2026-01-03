@@ -1,4 +1,4 @@
-import { Variable, type EditorState, type Value, type WorkflowNode, type ParameterType, type Parameter, type ListValueType, type ListValue, WorkspaceNode, BasisFields, isBasisNodeType } from "@edit/reducer/types";
+import { type Variable, type EditorState, type Value, type WorkflowNode, type ParameterType, type Parameter, type ListValueType, type WorkspaceNode, BasisFields, isBasisNodeType } from "@edit/reducer/types";
 import { WorkflowNodeInfo } from "@edit/utils";
 import { type OperationVariant } from "@edit/reducer/types";
 import { findWorkflowNode } from "./ast";
@@ -41,7 +41,8 @@ function resolveGenericType(
             if (inferredType) {
                 // Wrap it in lists based on the depth (genDef.length)
                 let result: ParameterType = inferredType;
-                for (let i = 0; i < genDef.length; i++) {
+                for (const item of genDef) {
+                    void item;
                     result = { nodeType: "list", itemType: result } as ParameterType;
                 }
                 return result;
@@ -53,7 +54,8 @@ function resolveGenericType(
                 const baseType = resolveGenericType(depGenericDef[0]!, inferredGenerics, allGenerics);
                 // Wrap it in lists based on the depth
                 let result: ParameterType = baseType;
-                for (let i = 0; i < genDef.length; i++) {
+                for (const item of genDef) {
+                    void item;
                     result = { nodeType: "list", itemType: result } as ParameterType;
                 }
                 return result;
@@ -131,9 +133,10 @@ export function getParameterTypes(state: EditorState, node: WorkflowNode, index:
                     if (typeof depIndex === "number" && !inferredGenerics.has(depIndex)) {
                         let baseType = currentType;
                         let possible = true;
-                        for (let j = 0; j < firstOption.length; j++) {
+                        for (const item of firstOption) {
+                            void item;
                             if (isListValueType(baseType)) {
-                                baseType = baseType.itemType;
+                                baseType = baseType.itemType as ParameterType;
                             } else {
                                 possible = false;
                                 break;
@@ -167,7 +170,7 @@ export function getParameterTypes(state: EditorState, node: WorkflowNode, index:
  */
 export function createParameterDefault(type: ParameterType): Parameter {
     if (typeof type === "string") {
-        const primitiveType = type as Value["type"];
+        const primitiveType = type;
         if (primitiveType === "number") return { nodeType: "value", isLiteral: true, type: "number", value: 0 };
         if (primitiveType === "boolean") return { nodeType: "value", isLiteral: true, type: "boolean", value: false };
         if (primitiveType === "string") return { nodeType: "value", isLiteral: true, type: "string", value: "" };
@@ -182,7 +185,7 @@ export type VariableMetadata = {
     info: { name: string; type: ParameterType };
     containerId: string;
     containerName?: string;
-    containerType?: "player" | "team" | "template" | "agent" | "function" | "vector";
+    containerType?: "player" | "team" | "entity" | "agent" | "function" | "vector";
     isBasis: boolean;
 };
 
@@ -194,8 +197,8 @@ function getBaseVariableMetadata(
     // 1. Try local workflow first
     if (workflowHeadId) {
         const head = state.nodes[workflowHeadId];
-        if (head && head.nodeType === "workflow") {
-            const loc = findWorkflowNode(head as WorkflowNode, variable.ownerNodeId);
+        if (head?.nodeType === "workflow") {
+            const loc = findWorkflowNode(head, variable.ownerNodeId);
             const info = loc?.node.variables?.[variable.variableId];
             if (info) return { info, containerId: workflowHeadId, isBasis: false };
         }
@@ -219,8 +222,8 @@ function getBaseVariableMetadata(
                 return { info, containerId: variable.ownerNodeId, isBasis: false };
             }
         }
-        if (ownerNode.nodeType === "team" || ownerNode.nodeType === "template" || ownerNode.nodeType === "player") {
-            const basisNode = ownerNode.node as WorkspaceNode<"team" | "player" | "template">["node"];
+        if (ownerNode.nodeType === "team" || ownerNode.nodeType === "entity" || ownerNode.nodeType === "player") {
+            const basisNode = ownerNode.node;
             
             // Check preset fields first
             let presetType: ParameterType | undefined;
@@ -239,7 +242,7 @@ function getBaseVariableMetadata(
                     },
                     containerId: variable.ownerNodeId,
                     containerName: basisNode.name ?? ownerNode.nodeType,
-                    containerType: ownerNode.nodeType as "player" | "team" | "template",
+                    containerType: ownerNode.nodeType,
                     isBasis: true,
                 };
             }
@@ -251,13 +254,13 @@ function getBaseVariableMetadata(
                 },
                 containerId: variable.ownerNodeId,
                 containerName: basisNode.name ?? ownerNode.nodeType,
-                containerType: ownerNode.nodeType as "player" | "team" | "template",
+                containerType: ownerNode.nodeType,
                 isBasis: true,
             };
         }
-    } else if (["player", "team", "template", "agent", "function"].includes(variable.ownerNodeId)) {
+    } else if (["player", "team", "entity", "agent", "function"].includes(variable.ownerNodeId)) {
         // Fallback for cases where ownerNodeId is just the type name (for general fields)
-        const type = variable.ownerNodeId as "player" | "team" | "template" | "agent" | "function";
+        const type = variable.ownerNodeId as "player" | "team" | "entity" | "agent" | "function";
         let presetType: ParameterType | undefined;
         if (isBasisNodeType(type)) {
             presetType = (BasisFields[type] as Record<string, ParameterType>)[variable.variableId];
@@ -269,7 +272,7 @@ function getBaseVariableMetadata(
                 (n): n is WorkspaceNode<"workflow"> => n?.nodeType === "workflow" && n.type === "describe"
             );
             if (describeNode?.nodeType === "workflow" && describeNode.schema) {
-                const entry = Object.values(describeNode.schema).find((e) => e.name === variable.variableId);
+                const entry = describeNode.schema.find((e) => e.name === variable.variableId);
                 if (entry) presetType = entry.type;
             }
         }
@@ -336,12 +339,12 @@ export function getVariableMetadata(
         const fieldName = parts[i]!;
         const currentType = meta.info.type;
 
-        // Fields can only be accessed on basis types (player, team, template, agent, function) or vector
-        if (typeof currentType !== "string" || !["player", "team", "template", "agent", "function", "vector"].includes(currentType)) {
+        // Fields can only be accessed on basis types (player, team, entity, agent, function) or vector
+        if (typeof currentType !== "string" || !["player", "team", "entity", "agent", "function", "vector"].includes(currentType)) {
             return null;
         }
 
-        const basisType = currentType as "player" | "team" | "template" | "agent" | "function" | "vector";
+        const basisType = currentType as "player" | "team" | "entity" | "agent" | "function" | "vector";
 
         // Resolve field type: check presets first, then custom schema
         let fieldType: ParameterType | undefined;
@@ -361,7 +364,7 @@ export function getVariableMetadata(
 
             if (describeNode?.nodeType === "workflow" && describeNode.schema) {
                 // Since fieldName is the display name (e.g. "arg1"), we need to find it in the schema
-                const entry = Object.values(describeNode.schema).find(e => e.name === fieldName);
+                const entry = describeNode.schema.find((e) => e.name === fieldName);
                 if (entry) {
                     fieldType = entry.type;
                     // Update meta.containerId to point to the actual describe node for subsequent field lookups
@@ -529,9 +532,10 @@ export function getOperationParameterTypes(
                     if (typeof depIndex === "number" && !inferredGenerics.has(depIndex)) {
                         let baseType = currentType;
                         let possible = true;
-                        for (let j = 0; j < firstOption.length; j++) {
+                        for (const item of firstOption) {
+                            void item;
                             if (isListValueType(baseType)) {
-                                baseType = baseType.itemType;
+                                baseType = baseType.itemType as ParameterType;
                             } else {
                                 possible = false;
                                 break;

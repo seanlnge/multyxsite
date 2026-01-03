@@ -89,7 +89,7 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
                 const nextWidth = ch.dimensions.width;
 
                 // Only update (and therefore relayout) when height actually changes.
-                if (prevDims && prevDims.height === nextHeight) continue;
+                if (prevDims?.height === nextHeight) continue;
 
                 if (next === prev) next = { ...prev };
                 next[ch.id] = { width: nextWidth, height: nextHeight };
@@ -102,10 +102,10 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
     // Resolve workflow group tab and heads
     const group = state.groups[groupId];
     const headNodes = useMemo(() => {
-        if (!group || group.type !== "group") return [];
+        if (group?.type !== "group") return [];
         return group.headIds
             .map((id) => state.nodes[id])
-            .filter((n): n is WorkspaceNode<"workflow"> => Boolean(n && n.nodeType === "workflow"));
+            .filter((n): n is WorkspaceNode<"workflow"> => Boolean(n?.nodeType === "workflow"));
     }, [group, state.nodes]);
     
     // Set camera position when component mounts or camera changes 
@@ -150,7 +150,7 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
             const { headId, groupId: startGroupId, delta, clientX, clientY } = detail;
             const curState = stateRef.current;
             const startGroup = curState.groups[startGroupId];
-            if (!startGroup || startGroup.type !== "group") {
+            if (startGroup?.type !== "group") {
                 setHeadDrag({ headId: null, groupId: null, delta: { x: 0, y: 0 } });
                 return;
             }
@@ -216,8 +216,8 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
             const valueRaw = event.dataTransfer.getData(MULTYX_VALUE_MIME);
             if (valueRaw) {
                 try {
-                    const variable = JSON.parse(valueRaw);
-                    if (variable && variable.nodeType === "variable") {
+                    const variable = JSON.parse(valueRaw) as Variable;
+                    if (variable?.nodeType === "variable") {
                         nodeType = "set";
                         initialParameters = [variable];
                     }
@@ -276,7 +276,7 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
                 groupId,
                 workflowId,
                 node,
-                onNodeClick: () => {},
+                onNodeClick: () => { void 0; },
                 edges: [], // Will be populated by extractWorkflowEdges
             };
         });

@@ -117,6 +117,7 @@ function FinalSettings({ game, config, setConfig, creator }: {
         try {
             // First save the deployment settings (excluding tokenType)
             const { tokenType, ...saveConfig } = config;
+            void tokenType;
             await saveDeploymentAsync(saveConfig);
 
             // Deploy - backend will handle termination if needed
@@ -296,6 +297,7 @@ function FinalSettings({ game, config, setConfig, creator }: {
                 <div className="flex flex-row justify-between mt-auto pt-6">
                     <Button onClick={() => {
                         const { tokenType, ...saveConfig } = config;
+                        void tokenType;
                         saveDeployment(saveConfig);
                     }} disabled={isLoadingSave || isLoadingDeploy} className="bg-m-primary-shallow w-32">Save<Save /></Button>
                     <Button onClick={handleDeploy} disabled={isLoadingSave || isLoadingDeploy} className="bg-m-primary-dark text-m-white w-32 font-semibold shadow-lg shadow-m-primary-light">Deploy<Rocket /></Button>

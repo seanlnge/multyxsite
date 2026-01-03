@@ -40,7 +40,7 @@ export function useCustomReducer<
         string,
         (
             state: StateType & { dispatch: ReturnDispatch<StateType, InternalMethods> },
-            ...args: any[]
+            ...args: any[] // eslint-disable-line @typescript-eslint/no-explicit-any
         ) => PromiseOrVoid<StateType>
     >
 >(
@@ -57,28 +57,30 @@ export function useCustomReducer<
     // Keep a ref to the current state so dispatches always use the latest, even within the same event loop
     const stateRef = useRef(state);
     stateRef.current = state;
+    
+    const dispatch = useMemo(() => {
+        const complete = (updatedState: StateType | void) => {
+            if (updatedState) {
+                stateRef.current = updatedState;
+                setState(updatedState);
+            }
+        };
 
-    const complete = (updatedState: StateType | void) => {
-        if (updatedState) {
-            stateRef.current = updatedState;
-            setState(updatedState);
-        }
-    };
+        const internalReducer = <T extends keyof InternalMethods>(key: T, args: CustomParameters<T>) => {
+            const currentState = stateRef.current;
+            const updatedState = internalMethods[key]!({ ...currentState, dispatch}, ...args);
+            
+            if (updatedState instanceof Promise) {
+                void updatedState.then(complete);
+            } else {
+                complete(updatedState);
+            }
+        };
 
-    function internalReducer<T extends keyof InternalMethods>(key: T, args: CustomParameters<T>) {
-        const currentState = stateRef.current;
-        const updatedState = internalMethods[key]!({ ...currentState, dispatch}, ...args);
-        
-        if (updatedState instanceof Promise) {
-            updatedState.then(complete);
-        } else {
-            complete(updatedState);
-        }
-    };
-
-    const dispatch = useMemo(() => Object.fromEntries(Object.keys(internalMethods).map(key => [
-        key, (...args: any[]) => internalReducer(key as any, args as any)
-    ])), [internalMethods]) as { [K in keyof InternalMethods]: (...args: CustomParameters<K>) => void };
+        return Object.fromEntries(Object.keys(internalMethods).map(key => [
+            key, (...args: CustomParameters<keyof InternalMethods>) => internalReducer(key, args)
+        ])) as { [K in keyof InternalMethods]: (...args: CustomParameters<K>) => void };
+    }, [internalMethods]);
 
     return { state, dispatch };
 }

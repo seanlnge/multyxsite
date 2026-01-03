@@ -1,10 +1,9 @@
 "use client";
 
-import type { DeploymentCache } from "~/server/aws/redis";
 import type { Game } from "~/server/db/schema";
 import Link from "next/link";
 import { Button } from "~/app/components/ui/button";
-import { Settings, Share2, Clock, Cpu, MemoryStick, Info } from "lucide-react";
+import { Settings, Share2, Clock, Info } from "lucide-react";
 import { TimeToString } from "~/lib/utils";
 import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "~/app/components/ui/card";
@@ -14,9 +13,7 @@ import { api } from "~/trpc/react";
 import { useState } from "react";
 import Image from "next/image";
 
-type ClientDeploymentCache = Omit<DeploymentCache, "ip" | "arn">;
-
-export function GamePage({ game, owner, deployment }: { game: Game, owner: boolean, deployment: ClientDeploymentCache | null }) {
+export function GamePage({ game, owner }: { game: Game, owner: boolean }) {
     const router = useRouter();
     const { data: imageUrl } = api.game.getPresignedImageGetUrl.useQuery({ gameId: game.id });
     const [showFullDescription, setShowFullDescription] = useState(false);

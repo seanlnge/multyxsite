@@ -1,5 +1,5 @@
 import { createNodeHash } from "../changes";
-import { EditorState, Group } from "../types";
+import { type EditorState, type Group } from "../types";
 
 export function initializeNodeHashes(state: EditorState) {
     const nodeHashes = new Map<string, string>();
@@ -29,7 +29,7 @@ export function initializeNodeHashes(state: EditorState) {
         groupHashes,
         nodeDeletions: new Set<string>(),
         groupDeletions: new Set<string>(),
-        templateImageChanges: new Set<string>(),
+        entityImageChanges: new Set<string>(),
     };
 }
 
@@ -37,12 +37,12 @@ export function clearChanges(state: EditorState) {
     return {
         ...state,
         changeTracker: {
-            nodeDeletions: new Set() as Set<string>,
+            nodeDeletions: new Set<string>(),
             hasUnsavedChanges: false,
         },
         nodeDeletions: new Set<string>(),
         groupDeletions: new Set<string>(),
-        templateImageChanges: new Set<string>(),
+        entityImageChanges: new Set<string>(),
     };
 }
 

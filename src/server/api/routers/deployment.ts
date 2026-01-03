@@ -12,8 +12,6 @@ import { games, deployments, workspaces, creators, notifications } from "~/serve
 import { aws } from "~/server/aws";
 import type { DeploymentConfiguration } from "~/server/aws";
 import { GetRunningGameData } from "~/server/aws/redis";
-import type { Workspace } from "~/server/db/schema";
-import { normalizeWorkspaceNodes } from "~/server/workspace/normalize";
 
 export const deployRouter = createTRPCRouter({
     getSavedDeployment: publicProcedure

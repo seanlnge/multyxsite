@@ -1,9 +1,8 @@
 "use client";
 
-import { useCallback, useMemo, useState, type DragEvent } from 'react';
+import { useCallback, useMemo, type DragEvent } from 'react';
 import type { EdgeProps } from '@xyflow/react';
-import { BaseEdge, EdgeLabelRenderer } from '@xyflow/react';
-import { Plus } from 'lucide-react';
+import { BaseEdge } from '@xyflow/react';
 import { useEditor } from '../../reducer/provider';
 import type { WorkflowNodeType } from '../../reducer/types';
 import { WORKFLOW_TEMPLATE_DRAG_TYPE } from '../../constants/dragTypes';
@@ -19,14 +18,11 @@ export function CustomEdge({
     sourceY,
     targetX,
     targetY,
-    sourceHandleId,
-    targetHandleId,
     style = {},
     data,
     markerEnd
 }: EdgeProps) {
-    const [hovered, setHovered] = useState(false);
-    const { state, editor } = useEditor();
+    const { editor } = useEditor();
     
     // Orthogonal edge: down to child's center Y, then right into child's left side.
     const edgePath = useMemo(
@@ -35,10 +31,7 @@ export function CustomEdge({
     );
     
     const edgeData = data as CustomEdgeData;
-    const { sourceNodeId, targetNodeId } = edgeData || {};
-    
-    void sourceHandleId;
-    void targetHandleId;
+    const { sourceNodeId, targetNodeId } = edgeData;
 
     const allowDrop = useCallback((event: DragEvent) => {
         if (event.dataTransfer.types?.includes(WORKFLOW_TEMPLATE_DRAG_TYPE)) {
@@ -67,7 +60,7 @@ export function CustomEdge({
                 // ignore malformed drops
             }
         },
-        [editor, sourceNodeId, state.activeGroup, targetNodeId]
+        [editor, sourceNodeId, targetNodeId]
     );
 
     return (
@@ -85,8 +78,6 @@ export function CustomEdge({
                 fill="none"
                 stroke="transparent"
                 strokeWidth={20}
-                onMouseEnter={() => setHovered(true)}
-                onMouseLeave={() => setHovered(false)}
                 style={{ cursor: 'pointer' }}
                 onDragOver={allowDrop}
                 onDrop={handleDrop}

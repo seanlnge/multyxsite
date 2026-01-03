@@ -4,7 +4,7 @@ import { memo, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { Handle, Position } from "@xyflow/react";
 
-import type { Value, Variable, WorkflowNode, WorkspaceNode } from "@edit/reducer/types";
+import type { Variable, WorkflowNode } from "@edit/reducer/types";
 import { ParameterComponent } from "../parameters/parameter";
 import { useEditor } from "@edit/reducer/provider";
 import { WorkflowNodeInfo } from "@edit/utils";
@@ -62,32 +62,32 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
 
         // Find the describe node instead of a basis function node
         const describeNode = findDescribeNode(state.nodes, node.id, ownerNodeId);
-        if (describeNode && describeNode.schema) {
-            return Object.values(describeNode.schema)
-                .filter(info => info.isInput !== false)
-                .map(info => ({
+        const schema = describeNode?.schema ?? [];
+        if (schema.length > 0) {
+            return schema
+                .filter((info) => info.isInput !== false)
+                .map((info) => ({
                     name: info.name,
                     type: info.type,
                     mustBeVariable: info.mustBeVariable,
                 }));
         }
 
-        // Special case for "create" node and "template" type
+        // Special case for "create" node and "entity" type
         if (node.type === "create") {
             const sourceParam = node.parameters[1];
             if (!sourceParam) return [];
 
             let isTemplate = false;
-            if (sourceParam.nodeType === "value" && sourceParam.type === "template") {
-                // If it's a literal template, only show x/y if it points to a valid basis node
-                const literalValue = sourceParam as Extract<Value<"template">, { isLiteral: true }>;
-                if (literalValue.isLiteral && literalValue.value && state.nodes[literalValue.value]?.nodeType === "template") {
+            if (sourceParam.nodeType === "value" && sourceParam.type === "entity") {
+                // If it's a literal entity, only show x/y if it points to a valid basis node
+                if (sourceParam.isLiteral && typeof sourceParam.value === "string" && sourceParam.value && state.nodes[sourceParam.value]?.nodeType === "entity") {
                     isTemplate = true;
                 }
             } else if (sourceParam.nodeType === "variable") {
                 // If it's a variable, check its type
-                const varType = getVariableType(state, sourceParam as Variable, workflowId);
-                if (varType === "template") {
+                const varType = getVariableType(state, sourceParam, workflowId);
+                if (varType === "entity") {
                     isTemplate = true;
                 }
             }
@@ -100,7 +100,7 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
         }
 
         return [];
-    }, [node.parameters, node.id, state.nodes, state.nodes[workflowId], node.type]);
+    }, [node, nodeInfo, state, workflowId]);
 
     // Index that the "with" parameters start at
     const reqParamStartIndex = useMemo(() => nodeInfo.visibleString.reduce<number>((acc, curr) => typeof curr === "number" ? acc + 1 : acc, 0), [nodeInfo.visibleString]);
@@ -119,7 +119,7 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
             if (node.type === "create" && param.mustBeVariable) {
                 const variant = "variant" in nodeInfo ? nodeInfo.variant : undefined;
                 const spawnVar = variant ? nextParameters[variant.parameterIndex] as Variable : undefined;
-                if (spawnVar && spawnVar.nodeType === "variable") {
+                if (spawnVar?.nodeType === "variable") {
                     const fieldVarId = `${spawnVar.variableId}.${param.name}`;
                     nextParameters[paramIdx] = {
                         nodeType: "variable",
@@ -134,7 +134,7 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
                         const spawnVarName = nextVariables[spawnVar.variableId]?.name ?? "obj";
                         nextVariables[fieldVarId] = {
                             name: `${spawnVarName}.${param.name}`,
-                            type: param.type as ParameterType,
+                            type: param.type,
                         };
                     }
                     continue;
@@ -157,9 +157,6 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
             style={{ minWidth: 100 }}
             ref={containerRef}
             onPointerDown={headDragHandlers.onPointerDown}
-            onPointerMove={headDragHandlers.onPointerMove}
-            onPointerUp={headDragHandlers.onPointerUp}
-            onPointerCancel={headDragHandlers.onPointerCancel}
         >
             {/* Expanded hover target (enabled only during template DnD, so it doesn't block normal node interactions). */}
             <div
@@ -203,21 +200,28 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
                 {/* Main row */}
                 <div className={`inline-flex min-w-[100px] items-center gap-2 ${nodeInfo.bgColor} min-h-18 px-4 py-2 font-semibold whitespace-nowrap`}>
                     <div className="flex font-mono items-center gap-4 tracking-wide text-xl">
-                            {nodeInfo.visibleString.map((label, index) => typeof label === "string"
-                            ? <span key={index}>{label}</span>
-                            : (
-                                <ParameterComponent
-                                    key={index}
-                                    value={node.parameters[label]!}
-                                    types={getParameterTypes(state, node, label, workflowId)}
-                                    inUse={true}
-                                    ownerNodeId={workflowId}
-                                    hostWorkflowNodeId={node.id}
-                                    mustBeVariable={"isVariable" in nodeInfo.parameters[label]!}
-                                    isSpawnSlot={Boolean((nodeInfo.parameters[label] as any).isSpawn)}
-                                    parameterIndex={label}
-                                />
-                            )
+                            {nodeInfo.visibleString.map((label, index) => {
+                                // For create/startAs, skip "and save as" and parameter 1 (store as)
+                                if ((node.type === "create" || node.type === "startAs") && (label === 1 || label === "and save as")) {
+                                    return null;
+                                }
+
+                                return typeof label === "string"
+                                    ? <span key={index}>{label}</span>
+                                    : (
+                                        <ParameterComponent
+                                            key={index}
+                                            value={node.parameters[label]!}
+                                            types={getParameterTypes(state, node, label, workflowId)}
+                                            inUse={true}
+                                            ownerNodeId={workflowId}
+                                            hostWorkflowNodeId={node.id}
+                                            mustBeVariable={"isVariable" in nodeInfo.parameters[label]!}
+                                            isSpawnSlot={"isSpawn" in nodeInfo.parameters[label]!}
+                                            parameterIndex={label}
+                                        />
+                                    );
+                            }
                         )}
                     </div>
                 </div>
@@ -249,6 +253,26 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
                         </div>
                     );
                 })}
+
+                {/* Store as row for create/startAs */}
+                {(node.type === "create" || node.type === "startAs") && (
+                    <div className="inline-flex items-center px-4 py-2 border-t border-black/20">
+                        <div className="flex font-mono items-center gap-3 tracking-wide text-xl pl-6 font-semibold">
+                            <span>Store as</span>
+                            <ParameterComponent
+                                key={1}
+                                value={node.parameters[1]!}
+                                types={getParameterTypes(state, node, 1, workflowId)}
+                                inUse={true}
+                                ownerNodeId={workflowId}
+                                hostWorkflowNodeId={node.id}
+                                mustBeVariable={true}
+                                isSpawnSlot={true}
+                                parameterIndex={1}
+                            />
+                        </div>
+                    </div>
+                )}
 
                 {/* Source: bottom-left */}
                 <Handle

@@ -19,35 +19,35 @@ export function WrapPolygon({ children, highlighted }: { children: React.ReactNo
 }
 
 export function TemplateComponent({ label, variant, children }: { label?: string; variant?: "any" | "specific"; children?: React.ReactNode }) {
-    const text = label ?? (variant === "specific" ? "Template (specific)" : "Template");
+    const text = label ?? (variant === "specific" ? "Entity (specific)" : "Entity");
     return (
         <WrapPolygon>
-            <div className={`${baseShape} ${ValueParameterInfo.template.bgColor}`} style={clip}>
+            <div className={`${baseShape} ${ValueParameterInfo.entity.bgColor}`} style={clip}>
                 {children ?? <span className="font-semibold">{text}</span>}
             </div>
         </WrapPolygon>
     );
 }
 
-export function TemplateValueComponent({ value, inUse }: { value: Value<"template">; inUse?: boolean }) {
+export function TemplateValueComponent({ value, inUse }: { value: Value<"entity">; inUse?: boolean }) {
     void inUse;
     const { state } = useEditor();
 
     const text = useMemo(() => {
-        if (!value.isLiteral || !value.value) return "Template";
+        if (!value.isLiteral || !value.value) return "Entity";
 
         // If literal is a node id, show its current name or type.
         const obj = state.nodes[value.value];
-        if(obj?.nodeType === "template") {
+        if(obj?.nodeType === "entity") {
             return obj.node.name;
         }
 
-        return "Unknown Template";
-    }, [state.nodes, value.isLiteral, value.isLiteral ? value.value : undefined]);
+        return "Unknown Entity";
+    }, [state.nodes, value]);
 
     return (
         <WrapPolygon highlighted={false}>
-            <div className={`${baseShape} ${ValueParameterInfo.template.bgColor}`} style={clip}>
+            <div className={`${baseShape} ${ValueParameterInfo.entity.bgColor}`} style={clip}>
                 <span className="font-semibold">{text}</span>
             </div>
         </WrapPolygon>

@@ -3,13 +3,13 @@
 import { useMemo } from "react";
 import { Workflow, Variable, User, Users, Shapes } from "lucide-react";
 import CategorySelector from "./category";
-import WorkflowTemplatePanel from "./workflowtemplatepanel";
+import WorkflowEntityPanel from "./workflowentitypanel";
 import { useEditor } from "../reducer/provider";
 import { ControlProvider, type ControlCategory } from "./reducer";
 import { OperationVariants, ValueParameterInfo, type ValueType, type WorkspaceNode } from "../reducer/types";
 
 type TeamNode = WorkspaceNode<"team">;
-type TemplateNode = WorkspaceNode<"template">;
+type EntityNode = WorkspaceNode<"entity">;
 
 const subcategoryLabels: Record<string, string> = {
     boolean: "Booleans",
@@ -23,7 +23,7 @@ function titleize(s: string) {
     return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-function buildCategories(teams: TeamNode[], templates: TemplateNode[]): ControlCategory[] {
+function buildCategories(teams: TeamNode[], entities: EntityNode[]): ControlCategory[] {
     const operationsSubcategories = [
         ...Object.entries(OperationVariants)
             .filter(([_, ops]) => ops.length > 0)
@@ -65,10 +65,10 @@ function buildCategories(teams: TeamNode[], templates: TemplateNode[]): ControlC
             subcategories: [],
         },
         {
-            id: "templates",
-            label: "Templates",
+            id: "entities",
+            label: "Entities",
             icon: Shapes,
-            subcategories: templates.map((obj) => ({
+            subcategories: entities.map((obj) => ({
                 id: obj.id,
                 label: obj.node.name,
                 color: "bg-amber-500",
@@ -84,19 +84,19 @@ export default function ControlPanel() {
         () => Object.values(state.nodes).filter((n): n is TeamNode => n?.nodeType === "team"),
         [state.nodes]
     );
-    const templates = useMemo(
-        () => Object.values(state.nodes).filter((n): n is TemplateNode => n?.nodeType === "template"),
+    const entities = useMemo(
+        () => Object.values(state.nodes).filter((n): n is EntityNode => n?.nodeType === "entity"),
         [state.nodes]
     );
 
-    const categories = useMemo(() => buildCategories(teams, templates), [teams, templates]);
+    const categories = useMemo(() => buildCategories(teams, entities), [teams, entities]);
 
     return (
         <ControlProvider categories={categories}>
             <div className="flex h-full w-full">
                 <CategorySelector />
                 <div id="modal-panel" className="flex-1 min-h-0 bg-m-white dark:bg-slate-900 overflow-hidden border-l border-slate-200 dark:border-slate-800">
-                    <WorkflowTemplatePanel teams={teams} templates={templates} />
+                    <WorkflowEntityPanel teams={teams} entities={entities} />
                 </div>
             </div>
         </ControlProvider>

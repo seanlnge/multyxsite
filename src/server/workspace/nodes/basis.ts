@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { CodeSchema } from "../code";
-import { ParameterType, ValueSchema, ValueType } from "./value";
+import { type ParameterType, ValueType } from "./value";
 
 
 /**
@@ -29,22 +28,22 @@ export const TeamSchema = z.object({
     })),
 });
 
-export const TemplateSchema = z.object({
+export const EntitySchema = z.object({
     id: z.string(),
-    name: z.string().default("Template"),
+    name: z.string().default("Entity"),
 })
 
 export type Team = z.infer<typeof TeamSchema>;
-export type Template = z.infer<typeof TemplateSchema>;
+export type Entity = z.infer<typeof EntitySchema>;
 export type Player = z.infer<typeof PlayerSchema>;
 
 export const BasisNodeSchemaUnion = z.discriminatedUnion("nodeType", [
     z.object({ nodeType: z.literal("team"), node: TeamSchema, id: z.string() }),
-    z.object({ nodeType: z.literal("template"), node: TemplateSchema, id: z.string() }),
+    z.object({ nodeType: z.literal("entity"), node: EntitySchema, id: z.string() }),
     z.object({ nodeType: z.literal("player"), node: PlayerSchema, id: z.string() }),
 ]);
 
-export const BasisNodeTypes = ["team", "template", "player"] as const;
+export const BasisNodeTypes = ["team", "entity", "player"] as const;
 export type BasisNodeType = z.infer<typeof BasisNodeSchemaUnion>["nodeType"];
 
 export const BasisFields = {
@@ -63,7 +62,7 @@ export const BasisFields = {
         "name": "string",
         "players": { nodeType: "list", itemType: "player" },
     },
-    "template": {
+    "entity": {
         "id": "string",
         "position": "vector",
         "width": "number",

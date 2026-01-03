@@ -14,9 +14,9 @@ import {
     Download,
     Minus,
     Plus,
-    LucideIcon
+    type LucideIcon
 } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "~/app/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "~/app/components/ui/dialog";
 import { Button } from "~/app/components/ui/button";
 import { Input } from "~/app/components/ui/input";
 import { Slider } from "~/app/components/ui/slider";
@@ -29,12 +29,12 @@ import {
 import type { WorkspaceNode } from "../../reducer/types";
 import { useEditor } from "../../reducer/provider";
 
-type TemplateNode = WorkspaceNode<"template">;
+type EntityNode = WorkspaceNode<"entity">;
 
 type Tool = "pen" | "square" | "circle" | "text" | "eraser";
 
 type Props = {
-    template: TemplateNode;
+    entity: EntityNode;
     isOpen: boolean;
     onClose: () => void;
 };
@@ -42,7 +42,7 @@ type Props = {
 const CANVAS_SIZE = 256;
 const DISPLAY_SIZE = 400;
 
-export function TemplateEditorDialog({ template, isOpen, onClose }: Props) {
+export function EntityEditorDialog({ entity, isOpen, onClose }: Props) {
     const { state, editor } = useEditor();
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const previewCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -64,6 +64,20 @@ export function TemplateEditorDialog({ template, isOpen, onClose }: Props) {
     const [history, setHistory] = useState<string[]>([]);
     const [historyIndex, setHistoryIndex] = useState(-1);
 
+    const loadHistoryIndex = useCallback((index: number) => {
+        const canvas = canvasRef.current;
+        const ctx = canvas?.getContext("2d");
+        if (!canvas || !ctx || !history[index]) return;
+
+        const img = new Image();
+        img.onload = () => {
+            ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+            ctx.drawImage(img, 0, 0);
+            setHistoryIndex(index);
+        };
+        img.src = history[index]!;
+    }, [history]);
+
     const saveToHistory = useCallback(() => {
         const canvas = canvasRef.current;
         if (!canvas) return;
@@ -79,26 +93,12 @@ export function TemplateEditorDialog({ template, isOpen, onClose }: Props) {
     const undo = useCallback(() => {
         if (historyIndex <= 0) return;
         loadHistoryIndex(historyIndex - 1);
-    }, [historyIndex, history]);
+    }, [historyIndex, loadHistoryIndex]);
 
     const redo = useCallback(() => {
         if (historyIndex >= history.length - 1) return;
         loadHistoryIndex(historyIndex + 1);
-    }, [historyIndex, history]);
-
-    const loadHistoryIndex = (index: number) => {
-        const canvas = canvasRef.current;
-        const ctx = canvas?.getContext("2d");
-        if (!canvas || !ctx || !history[index]) return;
-
-        const img = new Image();
-        img.onload = () => {
-            ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
-            ctx.drawImage(img, 0, 0);
-            setHistoryIndex(index);
-        };
-        img.src = history[index]!;
-    };
+    }, [historyIndex, history.length, loadHistoryIndex]);
 
     // Initialize canvas and disable anti-aliasing
     useEffect(() => {
@@ -115,7 +115,7 @@ export function TemplateEditorDialog({ template, isOpen, onClose }: Props) {
         const ctx = canvas.getContext("2d");
         if (!ctx) return;
 
-        const imageRef = state.templateImageRefs[template.id];
+        const imageRef = state.entityImageRefs[entity.id];
         
         const drawInitialImage = () => {
             if (!canvas) return;
@@ -148,41 +148,7 @@ export function TemplateEditorDialog({ template, isOpen, onClose }: Props) {
             setHistory([dataUrl]);
             setHistoryIndex(0);
         }
-    }, [isOpen, canvasMounted, template.id]);
-
-    // Keyboard Shortcuts
-    useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (!isOpen || textInput) return;
-
-            // Tool shortcuts
-            if (e.key.toLowerCase() === "b") setActiveTool("pen");
-            if (e.key.toLowerCase() === "e") setActiveTool("eraser");
-            if (e.key.toLowerCase() === "s") setActiveTool("square");
-            if (e.key.toLowerCase() === "c") setActiveTool("circle");
-            if (e.key.toLowerCase() === "t") setActiveTool("text");
-
-            // Undo/Redo
-            if ((e.ctrlKey || e.metaKey) && e.key === "z") {
-                e.preventDefault();
-                if (e.shiftKey) redo();
-                else undo();
-            }
-            if ((e.ctrlKey || e.metaKey) && e.key === "y") {
-                e.preventDefault();
-                redo();
-            }
-
-            // Save shortcut
-            if ((e.ctrlKey || e.metaKey) && e.key === "s") {
-                e.preventDefault();
-                handleSave();
-            }
-        };
-
-        window.addEventListener("keydown", handleKeyDown);
-        return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [isOpen, textInput, undo, redo, activeTool]);
+    }, [isOpen, canvasMounted, entity.id, state.entityImageRefs]);
 
     // Focus text input when it appears
     useEffect(() => {
@@ -347,7 +313,7 @@ export function TemplateEditorDialog({ template, isOpen, onClose }: Props) {
         const canvas = canvasRef.current;
         if (!canvas) return;
         const link = document.createElement("a");
-        link.download = `${template.node.name || "template"}.png`;
+        link.download = `${entity.node.name || "entity"}.png`;
         link.href = canvas.toDataURL();
         link.click();
     };
@@ -371,7 +337,7 @@ export function TemplateEditorDialog({ template, isOpen, onClose }: Props) {
         reader.readAsDataURL(file);
     };
 
-    const handleSave = async () => {
+    const handleSave = useCallback(async () => {
         const canvas = canvasRef.current;
         if (!canvas) return;
 
@@ -386,12 +352,46 @@ export function TemplateEditorDialog({ template, isOpen, onClose }: Props) {
 
         const img = new Image();
         img.onload = () => {
-            editor.setTemplateImageAndPending(template.id, img, blob);
+            editor.setEntityImageAndPending(entity.id, img, blob);
         };
         img.src = canvas.toDataURL();
 
         onClose();
-    };
+    }, [entity.id, editor, onClose]);
+
+    // Keyboard Shortcuts
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (!isOpen || textInput) return;
+
+            // Tool shortcuts
+            if (e.key.toLowerCase() === "b") setActiveTool("pen");
+            if (e.key.toLowerCase() === "e") setActiveTool("eraser");
+            if (e.key.toLowerCase() === "s") setActiveTool("square");
+            if (e.key.toLowerCase() === "c") setActiveTool("circle");
+            if (e.key.toLowerCase() === "t") setActiveTool("text");
+
+            // Undo/Redo
+            if ((e.ctrlKey || e.metaKey) && e.key === "z") {
+                e.preventDefault();
+                if (e.shiftKey) redo();
+                else undo();
+            }
+            if ((e.ctrlKey || e.metaKey) && e.key === "y") {
+                e.preventDefault();
+                redo();
+            }
+
+            // Save shortcut
+            if ((e.ctrlKey || e.metaKey) && e.key === "s") {
+                e.preventDefault();
+                void handleSave();
+            }
+        };
+
+        window.addEventListener("keydown", handleKeyDown);
+        return () => window.removeEventListener("keydown", handleKeyDown);
+    }, [isOpen, textInput, undo, redo, activeTool, handleSave]);
 
     const ToolButton = ({ 
         tool, 
@@ -430,7 +430,7 @@ export function TemplateEditorDialog({ template, isOpen, onClose }: Props) {
                     <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between bg-m-black/50 backdrop-blur-sm">
                         <DialogHeader>
                             <DialogTitle className="text-lg font-medium">
-                                Editing <span className="text-m-accent">{template.node.name}</span>
+                                Editing <span className="text-m-accent">{entity.node.name}</span>
                             </DialogTitle>
                         </DialogHeader>
                     </div>

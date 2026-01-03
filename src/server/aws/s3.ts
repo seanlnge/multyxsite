@@ -162,16 +162,16 @@ export async function CreatePresignedCodePut(gameId: number, codeId: string) {
 
 
 /**
- * Get presigned GET URLs for template images
+ * Get presigned GET URLs for entity images
  * @param gameId Game ID
- * @param templateNodeIds Template node IDs
- * @returns Presigned GET URLs for template images
+ * @param entityNodeIds Entity node IDs
+ * @returns Presigned GET URLs for entity images
  */
-export async function CreateTemplateImageGetUrls(gameId: number, templateNodeIds: string[]): Promise<Record<string, string>> {
+export async function CreateEntityImageGetUrls(gameId: number, entityNodeIds: string[]): Promise<Record<string, string>> {
     const urls: Record<string, string> = {};
     
-    await Promise.all(templateNodeIds.map(async (nodeId) => {
-        const key = `workspace/${gameId}/templates/${nodeId}.png`;
+    await Promise.all(entityNodeIds.map(async (nodeId) => {
+        const key = `workspace/${gameId}/entities/${nodeId}.png`;
         urls[nodeId] = await getSignedUrl(s3Client, new GetObjectCommand({
             Bucket: env.S3_BUCKET,
             Key: key
@@ -182,16 +182,16 @@ export async function CreateTemplateImageGetUrls(gameId: number, templateNodeIds
 }
 
 /**
- * Get presigned PUT URLs for template images
+ * Get presigned PUT URLs for entity images
  * @param gameId Game ID
- * @param templateNodeIds Template node IDs
- * @returns Presigned PUT URLs for template images
+ * @param entityNodeIds Entity node IDs
+ * @returns Presigned PUT URLs for entity images
  */
-export async function CreateTemplateImagePutUrls(gameId: number, templateNodeIds: string[]): Promise<Record<string, string>> {
+export async function CreateEntityImagePutUrls(gameId: number, entityNodeIds: string[]): Promise<Record<string, string>> {
     const urls: Record<string, string> = {};
     
-    await Promise.all(templateNodeIds.map(async (nodeId) => {
-        const key = `workspace/${gameId}/templates/${nodeId}.png`;
+    await Promise.all(entityNodeIds.map(async (nodeId) => {
+        const key = `workspace/${gameId}/entities/${nodeId}.png`;
         const putUrl = await getSignedUrl(s3Client, new PutObjectCommand({
             Bucket: env.S3_BUCKET,
             Key: key,

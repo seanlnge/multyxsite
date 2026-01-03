@@ -1,6 +1,6 @@
 import type { api } from "~/trpc/react";
 import { createNodeHash } from "../changes";
-import { type Group, type WorkspaceNode, WorkspaceNodeSchema, WorkspaceNodeTypeList, WorkspaceGroupSchema } from "../types";
+import { type Group, type WorkspaceNode, WorkspaceNodeSchema, WorkspaceGroupSchema } from "../types";
 import type { EditorDispatchState } from "../useeditor";
 
 type SaveChangesMutation = ReturnType<typeof api.workspace.saveChanges.useMutation>["mutateAsync"];
@@ -33,7 +33,7 @@ export async function saveChanges(saveChangesMutation: SaveChangesMutation, stat
     
     const changedGroups: Group[] = [];
     Object.values(state.groups).forEach(group => {
-        if (!group || group.type !== "group") return;
+        if (group?.type !== "group") return;
         
         const groupData = JSON.stringify({
             id: group.id,
@@ -50,7 +50,7 @@ export async function saveChanges(saveChangesMutation: SaveChangesMutation, stat
     });
 
     const groupDeletions = Array.from(state.groupDeletions);
-    const templateImageChanges = Array.from(state.templateImageChanges);
+    const entityImageChanges = Array.from(state.entityImageChanges);
 
     const invalidNodes = changedNodes.filter((n) => {
         const validation = WorkspaceNodeSchema.safeParse(n);
@@ -82,7 +82,7 @@ export async function saveChanges(saveChangesMutation: SaveChangesMutation, stat
         return;
     }
 
-    if (changedNodes.length === 0 && deletions.length === 0 && changedGroups.length === 0 && groupDeletions.length === 0 && templateImageChanges.length === 0) {
+    if (changedNodes.length === 0 && deletions.length === 0 && changedGroups.length === 0 && groupDeletions.length === 0 && entityImageChanges.length === 0) {
         return; // Nothing to save
     }
     
@@ -93,14 +93,14 @@ export async function saveChanges(saveChangesMutation: SaveChangesMutation, stat
             deletions: deletions,
             groupAdditions: changedGroups,
             groupDeletions: groupDeletions,
-            templateImageChanges: templateImageChanges,
+            entityImageChanges: entityImageChanges,
         });
 
         if (result.success) {
             // Upload pending images if we received URLs for them
-            if (result.templateImageUrls) {
-                const uploads = Object.entries(result.templateImageUrls).map(async ([nodeId, putUrl]) => {
-                    const blob = state.pendingTemplateImages[nodeId];
+            if (result.entityImageUrls) {
+                const uploads = Object.entries(result.entityImageUrls).map(async ([nodeId, putUrl]) => {
+                    const blob = state.pendingEntityImages[nodeId];
                     if (!blob) {
                         console.warn(`No pending image found for node ${nodeId} despite receiving a PUT URL`);
                         return;
@@ -113,7 +113,7 @@ export async function saveChanges(saveChangesMutation: SaveChangesMutation, stat
                     });
                 });
                 await Promise.all(uploads);
-                state.dispatch.clearPendingTemplateImages();
+                state.dispatch.clearPendingEntityImages();
             }
 
             // Update node hashes
@@ -123,9 +123,11 @@ export async function saveChanges(saveChangesMutation: SaveChangesMutation, stat
         } else {
             throw new Error(result.errors?.join(', ') ?? 'Failed to save changes');
         }
-    } catch (e: any) {
-        console.error("Save failed:", e);
-        const message = e.message || "Failed to save changes";
-        state.dispatch.error(message);
+    } catch (e: unknown) {
+        if (e instanceof Error) {
+            console.error("Save failed:", e);
+            const message = e.message ?? "Failed to save changes";
+            state.dispatch.error(message);
+        }
     }
 }

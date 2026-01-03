@@ -1,13 +1,11 @@
 "use client";
 
-import { createContext, useContext, useState, useRef, useEffect, useCallback } from "react";
+import { createContext, useContext, useState, useRef, useEffect, useCallback, useMemo } from "react";
 import type { ReactNode, RefObject } from "react";
 import { useEditor } from "../reducer/provider";
 
 // Types for the tester state
 export type PausedNodeInfo = { nodeId: string; triggerId: string; depth: number, parentId: string };
-export type ServerNodeLogEntry = { id: string; depth: number; triggerId: string; parentId: string; run: number };
-export type ServerNodeLog = Map<string, Array<Array<ServerNodeLogEntry>>>;
 export type RuntimeError = { 
     message: string; 
     stack?: string; 
@@ -28,16 +26,15 @@ type TesterContextType = {
     consoleMessages: string[];
     consoleInput: string;
     consoleHistory: string[];
-    serverNodeLog: ServerNodeLog;
     historyIndex: number;
-    selectedTriggerId: string | null;
-    displayedNodeCount: number;
     runtimeErrors: RuntimeError[];
     clientConsoleMessages: ClientConsoleMessages;
     clientConsoleOpen: ClientConsoleOpen;
     clientConsoleInputs: Map<string, string>;
     clientConsoleHistories: Map<string, string[]>;
     clientHistoryIndices: Map<string, number>;
+    compiledFrontendCode: string | null;
+    compiledBackendCode: string | null;
     
     // Refs
     serverIframeRef: RefObject<HTMLIFrameElement | null>;
@@ -55,9 +52,6 @@ type TesterContextType = {
     setConsoleInput: (input: string) => void;
     addToConsoleHistory: (command: string) => void;
     setHistoryIndex: (index: number | ((prev: number) => number)) => void;
-    setSelectedTriggerId: (id: string | null) => void;
-    setDisplayedNodeCount: (count: number | ((prev: number) => number)) => void;
-    clearServerNodeLog: () => void;
     handleConsoleSubmit: (value: string, isRunning: boolean) => void;
     handleArrowUp: () => void;
     handleArrowDown: () => void;
@@ -71,6 +65,7 @@ type TesterContextType = {
     setClientConsoleInput: (clientId: string, input: string) => void;
     addToClientConsoleHistory: (clientId: string, command: string) => void;
     setClientHistoryIndex: (clientId: string, index: number | ((prev: number) => number)) => void;
+    setCompiledCodes: (frontend: string | null, backend: string | null) => void;
     handleClientConsoleSubmit: (clientId: string, value: string) => void;
     handleClientArrowUp: (clientId: string) => void;
     handleClientArrowDown: (clientId: string) => void;
@@ -89,16 +84,15 @@ export function TesterProvider({ children }: { children: ReactNode }) {
     const [consoleMessages, setConsoleMessages] = useState<string[]>([]);
     const [consoleInput, setConsoleInput] = useState<string>("");
     const [consoleHistory, setConsoleHistory] = useState<string[]>([]);
-    const [serverNodeLog, setServerNodeLog] = useState<ServerNodeLog>(new Map());
     const [historyIndex, setHistoryIndex] = useState<number>(-1);
-    const [selectedTriggerId, setSelectedTriggerId] = useState<string | null>(null);
-    const [displayedNodeCount, setDisplayedNodeCount] = useState<number>(100);
     const [runtimeErrors, setRuntimeErrors] = useState<RuntimeError[]>([]);
     const [clientConsoleMessages, setClientConsoleMessages] = useState<ClientConsoleMessages>(new Map());
     const [clientConsoleOpen, setClientConsoleOpen] = useState<ClientConsoleOpen>(new Map());
     const [clientConsoleInputs, setClientConsoleInputs] = useState<Map<string, string>>(new Map());
     const [clientConsoleHistories, setClientConsoleHistories] = useState<Map<string, string[]>>(new Map());
     const [clientHistoryIndices, setClientHistoryIndices] = useState<Map<string, number>>(new Map());
+    const [compiledFrontendCode, setCompiledFrontendCode] = useState<string | null>(null);
+    const [compiledBackendCode, setCompiledBackendCode] = useState<string | null>(null);
     
     // Refs
     const serverIframeRef = useRef<HTMLIFrameElement>(null);
@@ -123,10 +117,6 @@ export function TesterProvider({ children }: { children: ReactNode }) {
             }
             return prev;
         });
-    }, []);
-    
-    const clearServerNodeLog = useCallback(() => {
-        setServerNodeLog(new Map());
     }, []);
     
     const addRuntimeError = useCallback((error: RuntimeError) => {
@@ -191,6 +181,11 @@ export function TesterProvider({ children }: { children: ReactNode }) {
             newMap.set(clientId, newIndex);
             return newMap;
         });
+    }, []);
+
+    const setCompiledCodes = useCallback((frontend: string | null, backend: string | null) => {
+        setCompiledFrontendCode(frontend);
+        setCompiledBackendCode(backend);
     }, []);
 
     const handleClientConsoleSubmit = useCallback((clientId: string, value: string) => {
@@ -571,75 +566,6 @@ export function TesterProvider({ children }: { children: ReactNode }) {
                 addClientConsoleMessage(clientId, data.payload as string);
             }
 
-            // Server node log messages - store last 21 executions per triggerId
-            if (data?.type === "SERVER_NODE_LOG" && isFromServer) {
-                const logEntry = data.payload as ServerNodeLogEntry;
-                setServerNodeLog(prev => {
-                    const newMap = new Map(prev);
-                    const triggerId = logEntry.triggerId;
-                    const run = logEntry.run;
-                    
-                    // Check if this node is a trigger or receiver
-                    const node = state.nodes[logEntry.id];
-                    const isInitiator = node;
-                    
-                    // Get or create executions array for this triggerId
-                    let executions = newMap.get(triggerId) ?? [];
-                    
-                    let currentExecution: Array<ServerNodeLogEntry> | undefined;
-                    
-                    if (isInitiator) {
-                        // For trigger/receiver nodes, match by run number (create new execution if needed)
-                        currentExecution = executions.find(exec => exec.length > 0 && exec[0]!.run === run);
-                        
-                        if (!currentExecution) {
-                            // New execution - create a new array
-                            currentExecution = [logEntry];
-                            executions.push(currentExecution);
-                        } else {
-                            // Part of existing execution - add the node
-                            currentExecution.push(logEntry);
-                        }
-                    } else {
-                        // For non-initiator nodes, add to the newest execution (ignore run number)
-                        if (executions.length > 0) {
-                            // Get the newest execution (last one after sorting)
-                            const sortedExecutions = [...executions].sort((a, b) => {
-                                const runA = a.length > 0 ? a[0]!.run : 0;
-                                const runB = b.length > 0 ? b[0]!.run : 0;
-                                return runA - runB;
-                            });
-                            currentExecution = sortedExecutions[sortedExecutions.length - 1];
-                            if (currentExecution) {
-                                currentExecution.push(logEntry);
-                            } else {
-                                // Fallback: create new execution if somehow none exists
-                                currentExecution = [logEntry];
-                                executions.push(currentExecution);
-                            }
-                        } else {
-                            // No executions yet, create a new one
-                            currentExecution = [logEntry];
-                            executions.push(currentExecution);
-                        }
-                    }
-                    
-                    // Keep only last 21 executions per triggerId (sorted by run number)
-                    executions.sort((a, b) => {
-                        const runA = a.length > 0 ? a[0]!.run : 0;
-                        const runB = b.length > 0 ? b[0]!.run : 0;
-                        return runA - runB;
-                    });
-                    
-                    if (executions.length > 21) {
-                        executions = executions.slice(-21);
-                    }
-                    
-                    newMap.set(triggerId, executions);
-                    return newMap;
-                });
-            }
-
             // Server paused message
             if (data?.type === "PAUSED" && isFromServer) {
                 const pausedData = data.payload as PausedNodeInfo;
@@ -652,12 +578,46 @@ export function TesterProvider({ children }: { children: ReactNode }) {
         return () => window.removeEventListener("message", handleMessage);
     }, [addConsoleMessage, addRuntimeError, addClientConsoleMessage, state.nodes]);
     
-    // Reset displayed node count when selected trigger changes
-    useEffect(() => {
-        setDisplayedNodeCount(100);
-    }, [selectedTriggerId]);
-    
-    const value: TesterContextType = {
+    // Stable setters
+    const setClientIframesStable = useCallback((iframes: string[] | ((prev: string[]) => string[])) => {
+        setClientIframes(iframes);
+    }, []);
+
+    const setIsPausedStable = useCallback((isPaused: boolean) => {
+        setIsPaused(isPaused);
+    }, []);
+
+    const setPausedNodeInfoStable = useCallback((info: PausedNodeInfo | null) => {
+        setPausedNodeInfo(info);
+    }, []);
+
+    const setConsoleInputStable = useCallback((input: string) => {
+        setConsoleInput(input);
+    }, []);
+
+    const setHistoryIndexStable = useCallback((index: number | ((prev: number) => number)) => {
+        setHistoryIndex(index);
+    }, []);
+
+    const setClientConsoleInputStable = useCallback((clientId: string, input: string) => {
+        setClientConsoleInputs(prev => {
+            const newMap = new Map(prev);
+            newMap.set(clientId, input);
+            return newMap;
+        });
+    }, []);
+
+    const setClientHistoryIndexStable = useCallback((clientId: string, index: number | ((prev: number) => number)) => {
+        setClientHistoryIndices(prev => {
+            const newMap = new Map(prev);
+            const current = newMap.get(clientId) ?? -1;
+            const newIndex = typeof index === 'function' ? index(current) : index;
+            newMap.set(clientId, newIndex);
+            return newMap;
+        });
+    }, []);
+
+    const value: TesterContextType = useMemo(() => ({
         // State
         isPaused,
         pausedNodeInfo,
@@ -665,16 +625,15 @@ export function TesterProvider({ children }: { children: ReactNode }) {
         consoleMessages,
         consoleInput,
         consoleHistory,
-        serverNodeLog,
         historyIndex,
-        selectedTriggerId,
-        displayedNodeCount,
         runtimeErrors,
         clientConsoleMessages,
         clientConsoleOpen,
         clientConsoleInputs,
         clientConsoleHistories,
         clientHistoryIndices,
+        compiledFrontendCode,
+        compiledBackendCode,
         
         // Refs
         serverIframeRef,
@@ -684,17 +643,14 @@ export function TesterProvider({ children }: { children: ReactNode }) {
         clientConsoleScrollAreaRefs,
         
         // Methods
-        setIsPaused,
-        setPausedNodeInfo,
-        setClientIframes,
+        setIsPaused: setIsPausedStable,
+        setPausedNodeInfo: setPausedNodeInfoStable,
+        setClientIframes: setClientIframesStable,
         addConsoleMessage,
         clearConsole,
-        setConsoleInput,
+        setConsoleInput: setConsoleInputStable,
         addToConsoleHistory,
-        setHistoryIndex,
-        setSelectedTriggerId,
-        setDisplayedNodeCount,
-        clearServerNodeLog,
+        setHistoryIndex: setHistoryIndexStable,
         handleConsoleSubmit,
         handleArrowUp,
         handleArrowDown,
@@ -705,13 +661,25 @@ export function TesterProvider({ children }: { children: ReactNode }) {
         addClientConsoleMessage,
         clearClientConsole,
         toggleClientConsole,
-        setClientConsoleInput,
+        setClientConsoleInput: setClientConsoleInputStable,
         addToClientConsoleHistory,
-        setClientHistoryIndex,
+        setClientHistoryIndex: setClientHistoryIndexStable,
+        setCompiledCodes,
         handleClientConsoleSubmit,
         handleClientArrowUp,
         handleClientArrowDown,
-    };
+    }), [
+        isPaused, pausedNodeInfo, clientIframes, consoleMessages, consoleInput,
+        consoleHistory, historyIndex, runtimeErrors, clientConsoleMessages,
+        clientConsoleOpen, clientConsoleInputs, clientConsoleHistories,
+        clientHistoryIndices, compiledFrontendCode, compiledBackendCode, setIsPausedStable, setPausedNodeInfoStable, setClientIframesStable,
+        addConsoleMessage, clearConsole, setConsoleInputStable, addToConsoleHistory,
+        setHistoryIndexStable, handleConsoleSubmit, handleArrowUp, handleArrowDown,
+        addRuntimeError, clearRuntimeErrors, refreshClient, refreshAllClients,
+        addClientConsoleMessage, clearClientConsole, toggleClientConsole,
+        setClientConsoleInputStable, addToClientConsoleHistory, setClientHistoryIndexStable,
+        setCompiledCodes, handleClientConsoleSubmit, handleClientArrowUp, handleClientArrowDown
+    ]);
     
     return (
         <TesterContext.Provider value={value}>
@@ -728,4 +696,3 @@ export function useTester() {
     }
     return context;
 }
-

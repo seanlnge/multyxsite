@@ -29,7 +29,7 @@ export function createWorkflowNode(
 
         const groupId = state.activeGroup;
         const group = state.groups[groupId];
-        if (!group || group.type !== "group") {
+        if (group?.type !== "group") {
             return { ...state, error: "No workflow group selected" };
         }
 
@@ -87,7 +87,7 @@ export function createWorkflowNode(
 
 /**
  * Create a brand new workflow head and seed its position in the given group.
- * This is used for drag-dropping a template onto an empty canvas.
+ * This is used for drag-dropping an entity onto an empty canvas.
  */
 export function createWorkflowHeadAtPosition(
     state: EditorState,
@@ -99,7 +99,7 @@ export function createWorkflowHeadAtPosition(
     config?: { parameters?: (Value | Variable)[] },
 ) {
     const group = state.groups[groupId];
-    if (!group || group.type !== "group") {
+    if (group?.type !== "group") {
         return { ...state, error: "No workflow group selected" };
     }
 
@@ -235,7 +235,7 @@ export function detachWorkflowSubsequentToHeads(
     if (!headNode) return state;
 
     const loc = findWorkflowNode(headNode, nodeId);
-    if (!loc || !loc.parent || loc.parentIndex === null) return state;
+    if (!loc?.parent || loc.parentIndex === null) return state;
 
     // Remove the node and all subsequent siblings.
     const subsequent = loc.parent.body.splice(loc.parentIndex);
@@ -258,7 +258,7 @@ export function detachWorkflowSubsequentToHeads(
         const parentPos = group.headPositions?.[headNode.id] ?? { x: 0, y: 0 };
 
         let nextHeadIds = headIds;
-        let nextHeadPositions = { ...(group.headPositions ?? {}) };
+        const nextHeadPositions = { ...(group.headPositions ?? {}) };
 
         promotedIds.forEach((pid, idx) => {
             if (nextHeadIds.includes(pid)) return;
@@ -426,7 +426,7 @@ export function deleteWorkflowSubsequent(state: EditorState, nodeId: string) {
     }
 
     const loc = findWorkflowNode(headNode, nodeId);
-    if (!loc || !loc.parent || loc.parentIndex === null) return state;
+    if (!loc?.parent || loc.parentIndex === null) return state;
 
     // Remove the node and all subsequent siblings from the parent's body.
     loc.parent.body.splice(loc.parentIndex);
@@ -443,8 +443,8 @@ export function deleteWorkflowSubsequent(state: EditorState, nodeId: string) {
  */
 function cloneWorkflowNodeSubtree(
     node: WorkflowNode,
-    variableMap: Map<string, string> = new Map(),
-    nodeIdMap: Map<string, string> = new Map()
+    variableMap = new Map<string, string>(),
+    nodeIdMap = new Map<string, string>()
 ): WorkflowNode {
     const newNodeId = randomUUID();
     nodeIdMap.set(node.id, newNodeId);
@@ -460,7 +460,7 @@ function cloneWorkflowNodeSubtree(
         variableMap.set(varId, newVarId);
         newVariables[newVarId] = { ...varInfo };
 
-        // Handle common fields (template.position, player.cameraPosition etc)
+        // Handle common fields (entity.position, player.cameraPosition etc)
         for (const [otherVarId, otherVarInfo] of Object.entries(node.variables)) {
             if (otherVarId.startsWith(`${varId}.`)) {
                 const suffix = otherVarId.slice(varId.length);
@@ -481,7 +481,7 @@ function cloneWorkflowNodeSubtree(
     // 2. Clone parameters and remap variables
     const newParameters = node.parameters.map((param) => {
         if (param && typeof param === "object" && param.nodeType === "variable") {
-            const v = param as Variable;
+            const v = param;
             const newVarId = variableMap.get(v.variableId) ?? v.variableId;
             const newOwnerId = nodeIdMap.get(v.ownerNodeId) ?? v.ownerNodeId;
             return {
@@ -515,7 +515,7 @@ export function copyWorkflowNodeToHead(state: EditorState, nodeId: string, x: nu
     const cloned = cloneWorkflowNodeSubtree(loc.node);
     const groupId = state.activeGroup;
     const group = state.groups[groupId];
-    if (!group || group.type !== "group") return state;
+    if (group?.type !== "group") return state;
 
     const nextHeadIds = [...group.headIds, cloned.id];
     const nextHeadPositions = {
@@ -544,16 +544,15 @@ export function updateVariable(
     update: { name?: string; type?: ParameterType },
 ) {
     const head = state.nodes[containerId];
-    if (!head || head.nodeType !== "workflow") return state;
+    if (head?.nodeType !== "workflow") return state;
 
-    const loc = findWorkflowNode(head as WorkflowNode, ownerNodeId);
+    const loc = findWorkflowNode(head, ownerNodeId);
     if (!loc) return state;
 
     const variable = loc.node.variables[variableId];
     if (!variable) return state;
 
     if (update.name !== undefined) {
-        const oldName = variable.name;
         variable.name = update.name;
 
         // Also update any fields if this is a root variable
@@ -567,7 +566,7 @@ export function updateVariable(
             }
         }
     }
-    if (update.type !== undefined) variable.type = update.type as ParameterType;
+    if (update.type !== undefined) variable.type = update.type;
 
     return {
         ...state,

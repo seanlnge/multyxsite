@@ -10,7 +10,7 @@ function isListValueType(t: ParameterType): t is ListValueType {
 
 function getTypeInfo(t: ParameterType): { bgColor: string; shape: "square" | "hex" | "round" } {
     if (typeof t === "string") {
-        const info = ValueParameterInfo[t as Value["type"]];
+        const info = ValueParameterInfo[t];
         return info ? { bgColor: info.bgColor, shape: info.shape } : { bgColor: ValueParameterInfo.any.bgColor, shape: ValueParameterInfo.any.shape };
     }
     // For ListValueType, use square shape (lists are typically square)
@@ -28,13 +28,11 @@ export function VariableComponent({
     expectedType,
     highlighted,
 }: {
-    variable?: Variable;
+    variable: Variable;
     ownerNodeId?: string;
     expectedType?: ParameterType;
     highlighted?: boolean;
 }) {
-    if(!variable) return null;
-
     const { state, editor } = useEditor();
     const workflowHeadId = ownerNodeId;
 
@@ -58,23 +56,23 @@ export function VariableComponent({
                 return { nodeType: "value", type: p.type, isLiteral: p.isLiteral };
             }
             if (p.nodeType === "list") {
-                return { nodeType: "list", itemType: p.itemType, isLiteral: p.isLiteral };
+                return { nodeType: "list", itemType: p.itemType as ParameterType, isLiteral: p.isLiteral };
             }
             if (p.nodeType === "variable") {
                 return { nodeType: "variable", variableId: p.variableId };
             }
             return p;
         }));
-    }, [ownerNode?.id, ownerNode?.parameters]);
+    }, [ownerNode]);
 
     const allowedTypes = useMemo(() => {
         if (!variable.isSpawn || !workflowHeadId) return null;
         return getSpawnVariableAllowedTypes(state, variable, workflowHeadId);
-    }, [variable.isSpawn, variable.ownerNodeId, variable.variableId, state.nodes, parametersKey]);
+    }, [workflowHeadId, state, variable]);
 
     const meta = useMemo(() => {
         return getVariableMetadata(state, variable, workflowHeadId);
-    }, [state.nodes, variable.ownerNodeId, variable.variableId, workflowHeadId]);
+    }, [workflowHeadId, state, variable]);
 
     const info = meta?.info;
     const varType: ParameterType = info?.type ?? expectedType ?? "any";
@@ -130,8 +128,8 @@ export function VariableComponent({
 
     const basisType = useMemo(() => {
         if (!varType || typeof varType !== "string") return null;
-        if (["player", "team", "template", "function", "agent"].includes(varType)) {
-            return varType as "player" | "team" | "template" | "function" | "agent";
+        if (["player", "team", "entity", "function", "agent"].includes(varType)) {
+            return varType as "player" | "team" | "entity" | "function" | "agent";
         }
         return null;
     }, [varType]);
@@ -175,7 +173,7 @@ export function VariableComponent({
         if (newType !== varType && meta) {
             editor.updateVariable(meta.containerId, variable.ownerNodeId, variable.variableId, { type: newType });
         }
-    }, [variable.isSpawn, isTypeAllowed, allowedTypes, varType, meta, ownerNode?.id, parametersKey]);
+    }, [variable.isSpawn, isTypeAllowed, allowedTypes, varType, meta, ownerNode?.id, parametersKey, variable.ownerNodeId, variable.variableId, editor]);
 
     const persistName = (nextRaw: string) => {
         if (!canPersist || !meta) return;

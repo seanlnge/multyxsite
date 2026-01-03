@@ -8,12 +8,7 @@ import {
     type Value,
     type Variable,
     type ParameterType,
-    type ListValueType,
 } from "./types";
-
-function isListValueType(t: ParameterType): t is ListValueType {
-    return typeof t === "object" && t !== null && "nodeType" in t && t.nodeType === "list";
-}
 
 /**
  * Resolves a generic type definition to a ParameterType.
@@ -36,7 +31,7 @@ function resolveGenericTypeForInit(
             const depIndex = genDef[0];
             if (typeof depIndex === "number" && nodeInfo.generics[depIndex]) {
                 // Recursively resolve the dependency
-                const baseType = resolve(nodeInfo.generics[depIndex]![0] ?? "any");
+                const baseType = resolve(nodeInfo.generics[depIndex][0] ?? "any");
                 
                 // If there are more levels (e.g., [[0]] means "list of generic 0"), wrap it
                 let result: ParameterType = baseType;
@@ -53,19 +48,11 @@ function resolveGenericTypeForInit(
     return resolve(genericDef[0]!);
 }
 
-// Note: code file management has been removed from the reducer for now.
-// We still generate code *references* (uuids) where the node schema requires them.
-const makeCodeRef = (language: "ts" | "js" | "html" | "css" = "ts") => {
-    const uuid = randomUUID();
-    return { uuid, references: [], language, async: false };
-};
-
 export function createBasisNode(nodeType: BasisNodeType, nodeName: string, workspaceId: number, nodeId?: string): { node: WorkspaceNode<BasisNodeType> | undefined } {
     const actualNodeId = nodeId ?? randomUUID();
 
     switch(nodeType) {
         case "team": {
-            const interfaceName = variableName(nodeName, true);
             return {
                 node: {
                     id: actualNodeId,
@@ -78,11 +65,11 @@ export function createBasisNode(nodeType: BasisNodeType, nodeName: string, works
                 },
             };
         }
-        case "template": {
+        case "entity": {
             return {
                 node: {
                     id: actualNodeId,
-                    nodeType: "template" as const,
+                    nodeType: "entity" as const,
                     node: {
                         id: actualNodeId,
                         name: nodeName,
@@ -137,14 +124,14 @@ const randomLiteralForValueType = (type: Value["type"]): Value => {
     if (type === "vector") {
         return { nodeType: "value", isLiteral: true, type, value: { x: 0, y: 0 } };
     }
-    // For team/template/player/agent (or anything else), literal values are strings in the schema.
+    // For team/entity/player/agent (or anything else), literal values are strings in the schema.
     return { nodeType: "value", isLiteral: true, type, value: "" };
 };
 
 const defaultWorkflowParams = (nodeType: WorkflowNodeType, ownerNodeId: string, variablesOut: WorkflowNode["variables"]): (Value | Variable)[] => {
     const nodeInfo = WorkflowNodeInfo[nodeType];
     const paramTypes = nodeInfo?.parameters ?? [];
-    return paramTypes.map((t, idx) => {
+    return paramTypes.map(t => {
         if ("isVariable" in t) {
             const variableId = randomUUID();
             // Get the generic type for this parameter
@@ -164,8 +151,8 @@ const defaultWorkflowParams = (nodeType: WorkflowNodeType, ownerNodeId: string, 
 
             const isSpawn = "isSpawn" in t && t.isSpawn === true;
 
-            // If this is a template spawn, we also spawn its field variables (position)
-            if (isSpawn && resolvedType === "template") {
+            // If this is an entity spawn, we also spawn its field variables (position)
+            if (isSpawn && resolvedType === "entity") {
                 const parentName = variablesOut[variableId].name;
                 variablesOut[`${variableId}.position`] = {
                     name: `${parentName}.position`,
@@ -204,7 +191,7 @@ const defaultWorkflowParams = (nodeType: WorkflowNodeType, ownerNodeId: string, 
         const resolvedType = genericDef ? resolveGenericTypeForInit(genericDef, nodeInfo) : "any";
         // For now, only create literals for primitive types
         const literalType = typeof resolvedType === "string" ? resolvedType : "any";
-        return randomLiteralForValueType(literalType as Value["type"]);
+        return randomLiteralForValueType(literalType);
     });
 };
 
@@ -214,7 +201,7 @@ export function createSpawnVariableForParameter(
 ): Variable | null {
     const nodeInfo = WorkflowNodeInfo[node.type];
     const t = nodeInfo.parameters[parameterIndex];
-    if (!t || !("isVariable" in t) || !(t as any).isSpawn) return null;
+    if (!t || !("isVariable" in t) || !(t as typeof t & { isSpawn: boolean }).isSpawn) return null;
 
     const variableId = randomUUID();
     // Get the generic type for this parameter
@@ -234,8 +221,8 @@ export function createSpawnVariableForParameter(
 
     const isSpawn = true;
 
-    // If this is a template spawn, we also spawn its field variables (position)
-    if (isSpawn && resolvedType === "template") {
+    // If this is an entity spawn, we also spawn its field variables (position)
+    if (isSpawn && resolvedType === "entity") {
         const parentName = node.variables[variableId].name;
         node.variables[`${variableId}.position`] = {
             name: `${parentName}.position`,

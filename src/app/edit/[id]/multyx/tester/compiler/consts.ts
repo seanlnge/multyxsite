@@ -1,383 +1,746 @@
-export const VERIFY_FUNCTION = `_multyx.verify = (condition, data={}) => {
-    if(condition.state === "update") return [{ [condition.uuid]: { state: "update", data } }];
-    const node = _multyx.nodes[condition.uuid];
-    const events = _multyx.activeEvents[condition.uuid];
-    if(!events || !node) return [];
-    const results: any[] = [];
+export const DOCKERFILE = `FROM 152767833004.dkr.ecr.us-east-2.amazonaws.com/multyxecr:base AS builder
+WORKDIR /app
 
-    const getResult = (s, d) => {
-        const valid = condition.positive === s;
-        if(condition.and && valid) return _multyx.verify(condition.and, d);
-        if(condition.or && !valid) return _multyx.verify(condition.or, {});
-        return valid ? [d] : [];
-    };
+# install any other dependencies
+COPY package.json ./
+RUN npm install
 
-    for(const event of events) {
-        const state = event.state === condition.state || condition.state === "truthy";
-        const result = getResult(state, { [condition.uuid]: event });
-        if(result.length) results.push(...result);
+# copy code
+COPY . .
+
+# build
+RUN npx tsc
+
+# production image
+FROM 152767833004.dkr.ecr.us-east-2.amazonaws.com/multyxecr:base AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+
+# copy necessary files
+COPY --from=builder /app/package.json ./
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/dist ./dist
+
+# expose port for ws.multyx.io
+EXPOSE 8443
+CMD ["node", "dist/index.js"]`;
+
+export const DOCKER_IGNORE = `node_modules/
+dist/
+.env
+.gitignore
+.git/
+.github/
+.vscode/
+.idea/
+.DS_Store
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.dockerignore
+`;
+
+export const BUILDSPEC = `version: 0.2
+
+phases:
+  pre_build:
+    commands:
+      - echo Logging in to Amazon ECR...
+      - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com
+  build:
+    commands:
+      - echo Building the Docker image...
+      - docker build -t multyxecr:$BUILD_NAME .
+      - docker tag multyxecr:$BUILD_NAME $AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com/multyxecr:$BUILD_NAME
+  post_build:
+    commands:
+      - echo Pushing the Docker image to ECR...
+      - docker push $AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com/multyxecr:$BUILD_NAME
+
+artifacts:
+  files:
+    - '**/*'`;
+
+export const PACKAGE_JSON = `{
+    "name": "multyx",
+    "version": "1.0.0",
+    "main": "dist/index.js",
+    "type": "commonjs",
+    "dependencies": {
+        "multyx": "latest"
+    },
+    "devDependencies": {
+        "typescript": "^5.6.2"
+    },
+    "scripts": {
+        "start": "node dist/index.js"
     }
-
-    return results;
 }`;
 
-export const DISPLAY_LIFECYCLE = `// Display Lifecycle Manager
-const _displayLifecycle = {
-    currentSpace: null,
-    displayInitializers: {}, // { displayId: [initializeFunction1, initializeFunction2, ...] }
-    displayUpdates: {}, // { displayId: [updateFunction1, updateFunction2, ...] }
-
-    registerInitializer: function(displayId, initializeFn) {
-        if (!this.displayInitializers[displayId]) {
-            this.displayInitializers[displayId] = [];
-        }
-        this.displayInitializers[displayId].push(initializeFn);
+export const TSCONFIG_JSON = `{
+    "compilerOptions": {
+        "target": "esnext",
+        "module": "commonjs",
+        "skipLibCheck": true,
+        "outDir": "./dist"
     },
-    
-    registerUpdate: function(displayId, updateFn) {
-        if (!this.displayUpdates[displayId]) {
-            this.displayUpdates[displayId] = [];
-        }
-        this.displayUpdates[displayId].push(updateFn);
-    },
+    "include": ["index.ts"]
+}`;
 
-    runInitializers: function() {
-        if(multyx.space && this.displayInitializers[multyx.space]) {
-            for(const initializeFn of this.displayInitializers[multyx.space]) {
-                try {
-                    initializeFn();
-                } catch (e) {
-                    console.error('Display initialize error:', e);
-                }
-            }
-        }
-    },
-    
-    runUpdates: function() {
-        if(multyx.space !== this.currentSpace) {
-            this.runInitializers();
-            this.currentSpace = multyx.space;
-        }
+export const ExtensionToContentType: Record<string, string> = {
+    "html": "text/html",
+    "css": "text/css",
+    "js": "text/javascript",
+    "json": "application/json",
+    "png": "image/png",
+    "jpg": "image/jpeg",
+    "jpeg": "image/jpeg",
+    "webp": "image/webp",
+    "ts": "application/x-typescript",
+    "py": "text/x-python",
+    "rb": "text/x-ruby",
+    "php": "text/x-php",
+    "java": "text/x-java",
+    "c": "text/x-c",
+    "cpp": "text/x-c++",
+    "cs": "text/x-csharp",
+    "tsx": "application/x-typescript",
+    "jsx": "application/x-javascript",
+    "md": "text/markdown",
+    "txt": "text/plain",
+    "csv": "text/csv",
+    "xml": "application/xml",
+    "yaml": "text/yaml",
+    "yml": "text/yaml",
+    "toml": "text/toml",
+    "lock": "text/plain",
+};
 
-        if (multyx.space && this.displayUpdates[multyx.space]) {
-            for (const updateFn of this.displayUpdates[multyx.space]) {
-                try {
-                    updateFn();
-                } catch (e) {
-                    console.error('Display update error:', e);
-                }
-            }
-        }
-    }
-}
-    
-if(multyx && multyx.loop) multyx.loop(() => _displayLifecycle.runUpdates());`;
+export const ENGINE_INIT = `import _Multyx from "multyx";
 
-export const BrowserWebsocketObject = `class _MultyxWebSocketClient {
-  constructor(url, protocols) {
-    this.url = url;
-    this.protocols = protocols;
-    this.readyState = _MultyxWebSocketClient.CONNECTING;
-
-    this._eventHandlers = {
-      open: [],
-      message: [],
-      close: [],
-      error: [],
-    };
-
-    // Connect to the iframe server
-    window.parent.postMessage(
-      {
-        type: "BROWSER_WS_CONNECT",
-        url,
-      },
-      "*"
-    );
-
-    window.addEventListener("message", this._handleMessage.bind(this));
-  }
-
-  _handleMessage(event) {
-    const data = event.data;
-
-    if (data?.type === "BROWSER_WS_SERVER_SEND") {
-      this._emit("message", { data: data.payload });
-    }
-
-    if (data?.type === "BROWSER_WS_SERVER_OPEN") {
-      this.readyState = _MultyxWebSocketClient.OPEN;
-      console.log("[CLIENT] > WebSocket Client Initialized");
-      this._emit("open");
-    }
-
-    if (data?.type === "BROWSER_WS_SERVER_CLOSE") {
-      this.readyState = _MultyxWebSocketClient.CLOSED;
-      this._emit("close");
-    }
-
-    if(event.data?.type === "CONSOLE_INPUT") {
-      try {
-        const result = eval(event.data.command);
-        console.log("<", result);
-      } catch(error) {
-        console.error("< " + error);
-      }
-    }
-  }
-
-  send(data) {
-    window.parent.postMessage(
-      {
-        type: "BROWSER_WS_MESSAGE",
-        payload: data,
-      },
-      "*"
-    );
-  }
-
-  close() {
-    this.readyState = _MultyxWebSocketClient.CLOSING;
-    window.parent.postMessage({ type: "BROWSER_WS_CLOSE" }, "*");
-    this.readyState = _MultyxWebSocketClient.CLOSED;
-  }
-
-  addEventListener(evt, handler) {
-    this._eventHandlers[evt].push(handler);
-  }
-
-  removeEventListener(evt, handler) {
-    this._eventHandlers[evt] =
-      this._eventHandlers[evt].filter((h) => h !== handler);
-  }
-
-  _emit(evt, arg) {
-    for (const handler of this._eventHandlers[evt]) {
-      handler(arg);
-    }
-
-    // Fire .onopen, .onmessage, etc.
-    const prop = "on" + evt;
-    if (this[prop]) this[prop](arg);
-  }
+function _randomUUID(): string {
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+        const r = Math.random() * 16 | 0;
+        const v = c === 'x' ? r : (r & 0x3 | 0x8); // Ensures 'y' is 8, 9, A, or B
+        return v.toString(16);
+    });
 }
 
-// WebSocket readyState constants
-_MultyxWebSocketClient.CONNECTING = 0;
-_MultyxWebSocketClient.OPEN = 1;
-_MultyxWebSocketClient.CLOSING = 2;
-_MultyxWebSocketClient.CLOSED = 3;
+type _BasePlayerSchema = {
+	id: string;
+	cameraPosition: { x: number, y: number };
+	cameraRotation: number;
+	cameraWidth: number;
+	cameraHeight: number;
+	mousePosition: { x: number, y: number };
+	mouseDown: boolean;
+};
 
-// *** OVERRIDE GLOBAL WEBSOCKET ***
-window.WebSocket = _MultyxWebSocketClient;
-`;
+type _BaseTeamSchema = {
+	id: string;
+	clients: _Multyx.Client[];
+};
 
-export const CONTINUE_HANDLER = `_multyx.continue = async (nodeId, triggerId, parentId, depth) => {
-    if(_multyx.pauseNext || _multyx.breakpoints.has(nodeId) && window.parent && window.parent !== window) {
-        _multyx.paused = true;
-        window.parent.postMessage({ type: "PAUSED", payload: { nodeId, triggerId, parentId, depth } }, '*');
-        await new Promise(resolve => {
-            function handler(event) {
-                if (event.data?.type === "MULTYX_CONTINUE" || event.data?.type === "MULTYX_STEP") {
-                    window.removeEventListener("message", handler);
-                    resolve();
-                }
-            }
-            window.addEventListener("message", handler);
+type _EntitySchema = {
+	id: string;
+	sprite: string;
+	position: { x: number, y: number };
+	width: number;
+	height: number;
+	angle: number;
+};
+
+type _Event = { delete: () => void };
+
+class _Engine {
+	private multyx: _Multyx.MultyxServer;
+
+	private onJoinCallbacks: ((client: _Multyx.Client) => void)[] = [];
+	private onUpdateCallbacks: (() => void)[] = [];
+
+	stop() {}
+
+	private players: { [key: string]: {
+		client: _Multyx.Client;
+		schema: _PlayerSchema;
+	} } = {};
+
+	private teams: { [key: string]: {
+		team: _Multyx.MultyxTeam;
+		schema: _BaseTeamSchema;
+	} } = {};
+
+	private proxifyShared(schema: { _shared: Object, [key: string | symbol]: any }): unknown {
+		return new Proxy(schema, {
+			get(target, prop) {
+				if(prop in target) return target[prop];
+				return target._shared[prop];
+			},
+			set(target, prop, value) {
+				if(prop in target) {
+					target[prop] = value;
+				} else {
+					target._shared[prop] = value;
+				}
+				return true;
+			},
+		});
+	}
+
+	private runForAnyClient(callback: (client: _Multyx.Client) => (() => void) | void) {
+		const stoppers = new Map<string, () => void>();
+		const wrappedCallback = (client: _Multyx.Client) => {
+			const stopper = callback(client);
+			if(typeof stopper === "function") stoppers.set(client.uuid, stopper);
+		};
+		this.multyx.all.clients.forEach(wrappedCallback);
+		this.onJoinCallbacks.push(wrappedCallback);
+
+		return () => {
+			const index = this.onJoinCallbacks.indexOf(wrappedCallback);
+			if(index !== -1) this.onJoinCallbacks.splice(index, 1);
+			stoppers.forEach(s => s());
+			stoppers.clear();
+		};
+	}
+
+	constructor() {
+		this.multyx = new _Multyx.MultyxServer(() => console.log("Game started at " + new Date().toISOString()));
+
+		this.multyx.on(_Multyx.Events.Connect, (client) => {
+			client.self.schema = {
+				cameraPosition: { x: 0, y: 0 },
+				cameraRotation: 0,
+				cameraWidth: 160,
+				cameraHeight: 80,
+			};
+			client.self.objects = {};
+			this.multyx.all.addClient(client);
+
+			this.players[client.uuid] = {
+				client,
+				schema: this.proxifyShared({
+					_shared: client.self.schema,
+					id: client.uuid,
+					mousePosition: client.controller.state.mouse,
+					get mouseDown() { return client.controller.state.mouse.down },
+				}) as _PlayerSchema
+			}
+
+			this.onJoinCallbacks.forEach(callback => callback(client));
+		});
+
+		this.multyx.all.self.schema = {};
+		this.multyx.all.self.objects = {};
+
+		const all = this.multyx.all;
+		this.teams[all.uuid] = {
+			team: all,
+			schema: this.proxifyShared({
+				_shared: all.self.schema,
+				id: all.uuid,
+				get clients() { return all.clients },
+			}) as _BaseTeamSchema,
+		}
+	}
+
+	registerEntity(sprite: string) {
+		return {
+			id: _randomUUID(),
+			sprite,
+			position: { x: 0, y: 0 },
+			width: 10,
+			height: 10,
+			angle: 0,
+		}
+	}
+
+	registerTeam(name: string) {
+		const team = new _Multyx.MultyxTeam(name);
+		team.self.schema = {};
+		team.self.objects = {};
+
+		this.teams[team.uuid] = {
+			team,
+			schema: this.proxifyShared({
+				_shared: team.self.schema,
+				id: team.uuid,
+				get clients() { return team.clients },
+			}) as _BaseTeamSchema,
+		};
+		return this.teams[team.uuid].schema;
+	}
+
+	trigger(condition: boolean | _Resolvable<boolean>, callback: () => void) {
+		const event = this.multyx.on(_Multyx.Events.Update, () => {
+			if(_val(condition)) callback();
+		});
+		return () => event.delete();
+	}
+
+	playerJoin(player: _PlayerSchema | undefined, callback: (player: _PlayerSchema) => void) {
+		if(player) return () => {}; // doesn't make sense to join a player already in the game
+
+		const event = this.multyx.on(_Multyx.Events.Connect, (client) => callback(this.players[client.uuid].schema));
+		return () => event.delete();
+	}
+
+	playerLeave(player: _PlayerSchema | undefined, callback: (player: _PlayerSchema) => void) {
+		const event = this.multyx.on(_Multyx.Events.Disconnect, (client) => {
+			if(player) {
+				if(player.id === client.uuid) callback(player);
+			} else {
+				callback(this.players[client.uuid].schema)
+			}
+		});
+		return () => event.delete();
+	}
+
+	playerClicks(player: _PlayerSchema | undefined, callback: (player: _PlayerSchema) => void) {
+		if(player) {
+			const event = this.players[player.id].client.controller.listenTo(_Multyx.Input.MouseDown, () => callback(player)) as unknown as _Event;
+			return () => event.delete();
+		} else {
+			return this.runForAnyClient(client => {
+				const event = client.controller.listenTo(_Multyx.Input.MouseDown, () => {
+					const schema = this.players[client.uuid]?.schema;
+					if(schema) callback(schema);
+				}) as unknown as _Event;
+				return () => event.delete();
+			});
+		}
+	}
+
+	playerRightClicks(player: _PlayerSchema | undefined, callback: (player: _PlayerSchema) => void) {
+		// multyx doesn't support right clicks yet lmfao
+		return () => {};
+	}
+
+	playerMouseMove(player: _PlayerSchema | undefined, callback: (player: _PlayerSchema) => void) {
+		if(player) {
+			const event = this.players[player.id].client.controller.listenTo(_Multyx.Input.MouseMove, () => callback(player)) as unknown as _Event;
+			return () => event.delete();
+		} else {
+			return this.runForAnyClient(client => {
+				const event = client.controller.listenTo(_Multyx.Input.MouseMove, () => {
+					const schema = this.players[client.uuid]?.schema;
+					if(schema) callback(schema);
+				}) as unknown as _Event;
+				return () => event.delete();
+			});
+		}
+	}
+
+	playerKeyPress(player: _PlayerSchema | undefined, key: string, callback: (player: _PlayerSchema) => void) {
+		if(key.length === 1) key = key.toLowerCase();
+		if(player) {
+			const event = this.players[player.id].client.controller.listenTo(key, (state) => {
+				if(!state.keys[key]) return;
+				callback(player);
+			}) as unknown as _Event;
+			return () => event.delete();
+		} else {
+			return this.runForAnyClient(client => {
+				const event = client.controller.listenTo(key, (state) => {
+					if(!state.keys[key]) return;
+					callback(this.players[client.uuid].schema);
+				}) as unknown as _Event;
+				return () => event.delete();
+			});
+		}
+	}
+
+	playerKeyRelease(player: _PlayerSchema | undefined, key: string, callback: (player: _PlayerSchema) => void) {
+		if(key.length === 1) key = key.toLowerCase();
+		if(player) {
+			const event = this.players[player.id].client.controller.listenTo(key, (state) => {
+				if(state.keys[key]) return;
+				callback(player);
+			}) as unknown as _Event;
+			return () => event.delete();
+		} else {
+			return this.runForAnyClient(client => {
+				const event = client.controller.listenTo(key, (state) => {
+					if(state.keys[key]) return;
+					callback(this.players[client.uuid].schema);
+				}) as unknown as _Event;
+				return () => event.delete();
+			});
+		}
+	}
+
+	playerIsPressing(player: _PlayerSchema | undefined, key: string, callback: (player: _PlayerSchema) => void) {
+		if(key.length === 1) key = key.toLowerCase();
+
+		if(player) {
+			this.players[player.id].client.controller.listenTo(key);
+			const event = this.multyx.on(_Multyx.Events.Update, () => {
+				if(this.players[player.id].client.controller.state.keys[key]) {
+					callback(player);
+				}
+			});
+			return () => event.delete();
+		} else {
+			return this.runForAnyClient(client => {
+				client.controller.listenTo(key);
+				const event = this.multyx.on(_Multyx.Events.Update, () => {
+					if(client.controller.state.keys[key]) {
+						callback(this.players[client.uuid].schema);
+					}
+				});
+				return () => event.delete();
+			});
+		};
+	}
+
+	playerClicksOn(player: _PlayerSchema | undefined, object: _EntitySchema, callback: (player: _PlayerSchema) => void) {
+		if(player) {
+			const client = this.players[player.id].client;
+			const event = client.controller.listenTo(_Multyx.Input.MouseDown, () => {
+				if(client.controller.state.mouse.x >= object.position.x && client.controller.state.mouse.x <= object.position.x + object.width &&
+					client.controller.state.mouse.y >= object.position.y && client.controller.state.mouse.y <= object.position.y + object.height) {
+					callback(player);
+				}
+			}) as unknown as _Event;
+			return () => event.delete();
+		} else {
+			return this.runForAnyClient(client => {
+				const event = client.controller.listenTo(_Multyx.Input.MouseDown, () => {
+					if(client.controller.state.mouse.x >= object.position.x && client.controller.state.mouse.x <= object.position.x + object.width &&
+						client.controller.state.mouse.y >= object.position.y && client.controller.state.mouse.y <= object.position.y + object.height) {
+						callback(this.players[client.uuid].schema);
+					}
+				}) as unknown as _Event;
+				return () => event.delete();
+			});	
+		}
+	}
+
+	loopFor(times: number, callback: () => void) {
+		for(let i = 0; i < times; i++) callback();
+	}
+
+	loopForIndex(start: number, end: number, callback: (index: number) => void) {
+		if(start < end) for(let i = start; i < end; i++) callback(i);
+		else for(let i = start; i > end; i--) callback(i);
+	}
+
+	loopWhile(condition: _Resolvable<boolean>, callback: () => void) {
+		while(condition()) callback();
+	}
+
+	loopOverList(list: any[], callback: (item: any) => void) {
+		for(const item of list) callback(item);
+	}
+
+	if(condition: _Resolvable<boolean>, callback: () => void) {
+		if(condition()) callback();
+	}
+
+	waitForSeconds(seconds: number) {
+		return new Promise<void>(resolve => setTimeout(resolve, seconds * 1000));
+	}
+
+	waitForMilliseconds(milliseconds: number) {
+		return new Promise<void>(resolve => setTimeout(resolve, milliseconds));
+	}
+
+	waitUntil(condition: _Resolvable<boolean>) {
+		return new Promise<void>(resolve => {
+			const event = this.multyx.on(_Multyx.Events.Update, () => {
+				if(condition()) {
+					event.delete();
+					resolve();
+				}
+			});
+		});
+	}
+
+	create(entity: _EntitySchema, position: { x: number, y: number }) {
+		const id = _randomUUID();
+		const obj = {
+			id,
+			sprite: entity.sprite,
+			position,
+			width: entity.width,
+			height: entity.height,
+			angle: entity.angle,
+		};
+
+		this.multyx.all.self.objects[id] = obj;
+
+		return this.multyx.all.self.objects[id];
+	}
+
+	destroy(object: _EntitySchema) {
+		delete this.multyx.all.self.objects[object.id];
+	}
+
+	moveObject(object: _EntitySchema, position: { x: number, y: number }) {
+		object.position = position;
+	}
+
+	moveObjectBy(object: _EntitySchema, vector: { x: number, y: number }) {
+		object.position.x += vector.x;
+		object.position.y += vector.y;
+	}
+
+	moveObjectLeft = (object: _EntitySchema, units: number) => object.position.x -= units;
+	moveObjectRight = (object: _EntitySchema, units: number) => object.position.x += units;
+	moveObjectUp = (object: _EntitySchema, units: number) => object.position.y -= units;
+	moveObjectDown = (object: _EntitySchema, units: number) => object.position.y += units;
+
+	moveObjectSpeed(object: _EntitySchema, speed: number, vector: { x: number, y: number }) {
+		const magnitude = Math.hypot(vector.x, vector.y);
+		object.position.x += speed * vector.x / magnitude * this.multyx.deltaTime;
+		object.position.y += speed * vector.y / magnitude * this.multyx.deltaTime;
+	}
+
+	moveObjectDirection(object: _EntitySchema, units: number, direction: { x: number, y: number }) {
+		const angle = Math.atan2(direction.y, direction.x);
+		object.position.x += units * Math.cos(angle);
+		object.position.y += units * Math.sin(angle);
+	}
+	
+	cameraFollow(player: _PlayerSchema | undefined, object: _EntitySchema) {
+		const obj = object.position as unknown as _Multyx.MultyxObject<{ x: number, y: number }>;
+		const players = player ? [player] : this.multyx.all.clients.map(client => this.players[client.uuid].schema);
+		players.forEach(player => {
+			player.cameraPosition.x = object.position.x;
+			player.cameraPosition.y = object.position.y;
+		});
+		obj.onWrite("x", value => players.forEach(player => player.cameraPosition.x = value));
+		obj.onWrite("y", value => players.forEach(player => player.cameraPosition.y = value));
+	}
+
+	cameraLookAt(player: _PlayerSchema | undefined, object: _EntitySchema) {
+		const players = player ? [player] : this.multyx.all.clients.map(client => this.players[client.uuid].schema);
+		players.forEach(player => player.cameraPosition.x = object.position.x);
+		players.forEach(player => player.cameraPosition.y = object.position.y);
+	}
+
+	cameraZoom(player: _PlayerSchema | undefined, amount: number) {
+		const players = player ? [player] : this.multyx.all.clients.map(client => this.players[client.uuid].schema);
+		players.forEach(player => player.cameraWidth *= amount);
+		players.forEach(player => player.cameraHeight *= amount);
+	}
+
+	cameraSetPosition(player: _PlayerSchema | undefined, position: { x: number, y: number }) {
+		const players = player ? [player] : this.multyx.all.clients.map(client => this.players[client.uuid].schema);
+		players.forEach(player => player.cameraPosition = position);
+	}
+}
+
+type _Resolvable<T> = () => T;
+const _val = <T>(v: T | _Resolvable<T>): T => typeof v === "function" ? (v as _Resolvable<T>)() : v;
+
+const _operations = {
+	number: {
+		add: (a: number, b: number) => a + b,
+		subtract: (a: number, b: number) => a - b,
+		multiply: (a: number, b: number) => a * b,
+		divide: (a: number, b: number) => a / b,
+		round: (a: number) => Math.round(a),
+		toNumber: (a: any) => Number(a),
+		random: (min: number, max: number) => Math.random() * (max - min) + min,
+		randomInt: (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min,
+		getDirection: (x: number, y: number) => Math.atan2(y, x),
+		getX: (v: { x: number; y: number }) => v.x,
+		getY: (v: { x: number; y: number }) => v.y,
+		distance: (v1: { x: number; y: number }, v2: { x: number; y: number }) => Math.sqrt((v1.x - v2.x) ** 2 + (v1.y - v2.y) ** 2),
+	},
+	string: {
+		concat: (a: string, b: string) => a + b,
+		substring: (s: string, start: number, end: number) => s.substring(start, end),
+		toString: (a: any) => String(a),
+	},
+	boolean: {
+		and: (a: any, b: any): _Resolvable<boolean> => () => _val(a) && _val(b),
+		or: (a: any, b: any): _Resolvable<boolean> => () => _val(a) || _val(b),
+		not: (a: any): _Resolvable<boolean> => () => !_val(a),
+		equals: (a: any, b: any): _Resolvable<boolean> => () => _val(a) === _val(b),
+		greaterThan: (a: any, b: any): _Resolvable<boolean> => () => _val(a) > _val(b),
+		lessThan: (a: any, b: any): _Resolvable<boolean> => () => _val(a) < _val(b),
+		toBoolean: (a: any): _Resolvable<boolean> => () => !!_val(a),
+	},
+	vector: {
+		vector: (x: number, y: number) => ({ x, y }),
+		add: (v1: { x: number; y: number }, v2: { x: number; y: number }) => ({ x: v1.x + v2.x, y: v1.y + v2.y }),
+		subtract: (v1: { x: number; y: number }, v2: { x: number; y: number }) => ({ x: v1.x - v2.x, y: v1.y - v2.y }),
+		multiply: (v: { x: number; y: number }, n: number) => ({ x: v.x * n, y: v.y * n }),
+		divide: (v: { x: number; y: number }, n: number) => ({ x: v.x / n, y: v.y / n }),
+		randomVectorCircle: (radius: number) => {
+			const angle = Math.random() * Math.PI * 2;
+			const r = Math.sqrt(Math.random()) * radius;
+			return { x: Math.cos(angle) * r, y: Math.sin(angle) * r };
+		},
+	},
+	list: {
+		concat: (a: any[], b: any[]) => a.concat(b),
+		slice: (list: any[], start: number, end: number) => list.slice(start, end),
+	},
+	team: {},
+	entity: {},
+	player: {},
+	agent: {},
+	any: {},
+	function: {},
+};
+
+const _baseEngine = new _Engine();
+const _engine = _baseEngine;
+
+function listenerProxy(engine: _Engine) {
+	const _stoppers: (() => void)[] = [];
+	return new Proxy(engine, {
+		get(target, prop) {
+			if(prop === "_stoppers") return _stoppers;
+			if(prop === "stop") return () => {
+				_stoppers.forEach(s => s());
+				_stoppers.length = 0;
+			};
+			const value = (target as any)[prop];
+			if(typeof value === "function") {
+				return (...args: any[]) => {
+					const res = value.apply(target, args);
+					if(typeof res === "function") _stoppers.push(res);
+					return res;
+				};
+			}
+			return value;
+		},
+	}) as _Engine & { _stoppers: (() => void)[], stop: () => void };
+}
+
+/* START GENERATED CODE */`;
+
+export const HTML_ENTITY = `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multyx Game</title>
+    <script src="https://cdn.jsdelivr.net/npm/multyx-client@latest/multyx.js"></script>
+    <style>
+        body { margin: 0; padding: 0; overflow: hidden; }
+		canvas { width: 100vw; height: 100vh; }
+    </style>
+</head>
+<body>
+	<canvas id="multyx-canvas"></canvas>
+    <script>
+        const multyx = new Multyx({ port: 8443, secure: true, uri: "ws.multyx.io/%GAME_ID%" });
+    </script>
+	<script>
+		const entityList = [
+			%ENTITY_LIST%
+		];
+	</script>
+	<script>
+        const canvas = document.getElementById("multyx-canvas");
+		const ctx = canvas.getContext("2d");
+		canvas.width = Math.ceil(window.innerWidth * window.devicePixelRatio * 1.5);
+		canvas.height = Math.ceil(window.innerHeight * window.devicePixelRatio * 1.5);
+		window.addEventListener("resize", () => {
+			canvas.width = Math.ceil(window.innerWidth * window.devicePixelRatio * 1.5);
+			canvas.height = Math.ceil(window.innerHeight * window.devicePixelRatio * 1.5);
+			multyx.self.schema.cameraHeight = multyx.self.schema.cameraWidth * (canvas.height / canvas.width);
+		});
+
+		const entities = Object.fromEntries(entityList.map(id => {
+			const image = new Image(256, 256);
+			image.src = "https://d35vyw9s0rf6pr.cloudfront.net/%GAME_ID%_%VERSION%/" + id + ".png";
+			return [id, image];
+		}));
+
+		/**
+		 * Convert camera size to canvas size
+		 * @param width - The width of the object
+		 * @param height - The height of the object
+		 * @returns The canvas size
+		 */
+		function ctcSize(width, height) {
+			return {
+				width: width * (canvas.width / multyx.self.schema.cameraWidth),
+				height: height * (canvas.height / multyx.self.schema.cameraHeight)
+			}
+		}
+		
+		/**
+		 * Convert camera coordinates to canvas coordinates
+		 * @param x - The x coordinate of the object
+		 * @param y - The y coordinate of the object
+		 * @returns The canvas coordinates
+		 */
+		function ctcPos(x, y) {
+			const xdif = x - (multyx.self.schema.cameraPosition.x - multyx.self.schema.cameraWidth / 2);
+			const ydif = (multyx.self.schema.cameraPosition.y + multyx.self.schema.cameraHeight / 2) - y;
+			return {
+				x: xdif * (canvas.width / multyx.self.schema.cameraWidth),
+				y: ydif * (canvas.height / multyx.self.schema.cameraHeight)
+			}
+		}
+
+		// Map mouse coordinates to camera coordinates
+		document.addEventListener('mousemove', function(e) {
+			// Inverse of ctcPos
+			multyx.controller.setMouseAs(() => {	
+				const xdif = e.clientX / (canvas.width / multyx.self.schema.cameraWidth);
+				const ydif = e.clientY / (canvas.height / multyx.self.schema.cameraHeight);
+				return {
+					x: xdif + (multyx.self.schema.cameraPosition.x - multyx.self.schema.cameraWidth / 2),
+					y: ydif + (multyx.self.schema.cameraPosition.y + multyx.self.schema.cameraHeight / 2)
+				};
+			})
+		});
+
+		function draw() {
+			ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.imageSmoothingQuality = "high";
+
+			const objects = [
+				...multyx.all.objects.values(),
+				...multyx.self.objects.values(),
+			];
+
+			for(const object of objects) {
+				const entity = entities[object.sprite];
+				if(entity) {
+					const pos = ctcPos(object.position.x - object.width / 2, object.position.y - object.height / 2);
+					const size = ctcSize(object.width, object.height);
+					ctx.drawImage(entity, Math.round(pos.x), Math.round(pos.y), Math.round(size.width), Math.round(size.height));
+				}
+			}
+			requestAnimationFrame(draw);
+		}
+
+        multyx.on(Multyx.Start, () => {		
+            multyx.self.schema.cameraHeight = multyx.self.schema.cameraWidth * (canvas.height / canvas.width);
+			multyx.self.schema.cameraPosition.x.Lerp();
+			multyx.self.schema.cameraPosition.y.Lerp();
+
+			multyx.all.objects.values().map(v => {
+				v.position.x.Lerp();
+				v.position.y.Lerp();
+			});
+			multyx.self.objects.values().map(v => {
+				v.position.x.Lerp();
+				v.position.y.Lerp();
+			});
+
+			multyx.all.objects.onWrite((key, value) => {
+				if(!value) return;
+				value.position.x.Lerp();
+				value.position.y.Lerp();
+			});	
+			multyx.self.objects.onWrite((key, value) => {
+				if(!value) return;
+				value.position.x.Lerp();
+				value.position.y.Lerp();
+			});	
+            requestAnimationFrame(draw);
         });
-        _multyx.paused = false;
-    }
-    window.parent.postMessage({ type: "SERVER_NODE_LOG", payload: { id: nodeId, depth, triggerId, parentId, run: _multyx.getFrame() } }, '*');
-};
-window.addEventListener("message", (event) => {
-    if(event.data?.type === "ADD_BREAKPOINT") {
-        _multyx.breakpoints.add(event.data.payload);
-    }
-    if(event.data?.type === "REMOVE_BREAKPOINT") {
-        _multyx.breakpoints.delete(event.data.payload);
-    }
-    if(event.data?.type === "PAUSE") {
-        _multyx.pauseNext = true;
-    }
-    if(event.data?.type === "MULTYX_CONTINUE") {
-        _multyx.pauseNext = false;
-    }
-});
-`;
-
-export const SAFE_STRINGIFY = `const stringifyArgs = (args) => {
-    const visited = new WeakSet();
-    
-    const stringify = (value, depth = 0) => {
-        if (depth > 50) return '[Max Depth]';
-        
-        if (value === null) return 'null';
-        if (value === undefined) return 'undefined';
-        
-        const type = typeof value;
-        
-        if (type === 'string') return value;
-        if (type === 'number' || type === 'boolean') return String(value);
-        if (type === 'function') {
-            const name = value.name || 'anonymous';
-            return \`[Function: \${name}]\`;
-        }
-        if (type === 'symbol') {
-            try {
-                return value.toString();
-            } catch {
-                return '[Symbol]';
-            }
-        }
-        
-        if (type === 'template') {
-            if (visited.has(value)) return '[Circular]';
-            visited.add(value);
-            
-            try {
-                if (Array.isArray(value)) {
-                    const items = [];
-                    for (let i = 0; i < value.length; i++) {
-                        const str = stringify(value[i], depth + 1);
-                        items.push(str);
-                    }
-                    visited.delete(value);
-                    return \`[\${items.join(', ')}]\`;
-                }
-                
-                if (value instanceof Error) {
-                    visited.delete(value);
-                    const name = value.name || 'Error';
-                    const message = value.message || '';
-                    return \`\${name}: \${message}\`;
-                }
-                
-                if (value instanceof Date) {
-                    visited.delete(value);
-                    return value.toString();
-                }
-                
-                if (value instanceof RegExp) {
-                    visited.delete(value);
-                    return value.toString();
-                }
-
-                if(Symbol.for("_multyxitem") in value) {
-                    visited.delete(value);
-                    return "MultyxItem<" + stringify(value.value, depth + 1) + ">";
-                }
-                
-                // Handle plain objects
-                const keys = Object.keys(value);
-                const props = [];
-                
-                for (const key of keys) {
-                    let propValue;
-                    try {
-                        propValue = value[key];
-                    } catch (e) {
-                        props.push(\`\${key}: [Error accessing property]\`);
-                        continue;
-                    }
-                    const str = stringify(propValue, depth + 1);
-                    props.push(\`\${key}: \${str}\`);
-                }
-                
-                visited.delete(value);
-                
-                if (props.length === 0) {
-                    // Empty object - check constructor
-                    const constructor = value.constructor?.name;
-                    if (constructor && constructor !== 'Object') {
-                        return \`[object \${constructor}]\`;
-                    }
-                    return '{}';
-                }
-                
-                return \`{\${props.join(', ')}}\`;
-            } catch (e) {
-                visited.delete(value);
-                // Try to get constructor name
-                try {
-                    const constructor = value?.constructor?.name;
-                    if (constructor) {
-                        return \`[object \${constructor}]\`;
-                    }
-                } catch {}
-                return '[Object]';
-            }
-        }
-        
-        // Fallback
-        try {
-            const str = String(value);
-            return str;
-        } catch (e) {
-            return '[Unable to stringify]';
-        }
-    };
-    
-    const result = args.map(arg => {
-        const str = stringify(arg);
-        return str;
-    }).join(' ');
-    
-    return result;
-};`;
-
-export const SERVER_CONSOLE_LOG_HANDLER = `${SAFE_STRINGIFY}
-const _multyxOriginalConsoleLog = console.log;
-console.log = (...args) => {
-    _multyxOriginalConsoleLog(...args);
-    if(window.parent && window.parent !== window) {
-        window.parent.postMessage({
-            type: "SERVER_CONSOLE_LOG",
-        payload: stringifyArgs(args)
-        }, '*');
-    }
-};
-const _multyxOriginalConsoleError = console.error;
-console.error = (...args) => {
-    _multyxOriginalConsoleError(...args);
-    if(window.parent && window.parent !== window) {
-        window.parent.postMessage({
-            type: "SERVER_CONSOLE_LOG",
-            payload: stringifyArgs(args)
-        }, '*');
-    }
-};
-`;
-
-export const CLIENT_CONSOLE_LOG_HANDLER = `${SAFE_STRINGIFY}
-const _multyxOriginalConsoleLog = console.log;
-console.log = (...args) => {
-    _multyxOriginalConsoleLog(...args);
-    if(window.parent && window.parent !== window) {
-        window.parent.postMessage({
-            type: "CLIENT_CONSOLE_LOG",
-            payload: stringifyArgs(args)
-        }, '*');
-    }
-};
-const _multyxOriginalConsoleError = console.error;
-console.error = (...args) => {
-    _multyxOriginalConsoleError(...args);
-    if(window.parent && window.parent !== window) {
-        window.parent.postMessage({
-            type: "CLIENT_CONSOLE_LOG",
-            payload: stringifyArgs(args)
-        }, '*');
-    }
-};`
-
-export const RUNTIME_ERROR_HANDLER = `window.onerror = function (message, source, lineno, colno, error) {
-    window.parent.postMessage({
-        type: "IFRAME_RUNTIME_ERROR",
-        message,
-        source,
-        lineno,
-        colno,
-        stack: error?.stack
-    }, "*");
-    return true;
-};`;
+	</script>
+</body>
+</html>`;

@@ -26,7 +26,7 @@ export function findDescribeNode(
 ): WorkflowNode | null {
     // 1. Check if the describeNodeId is a global workflow head
     const globalNode = nodes[describeNodeId];
-    if (globalNode && globalNode.nodeType === "workflow" && globalNode.type === "describe") {
+    if (globalNode?.nodeType === "workflow" && globalNode.type === "describe") {
         return globalNode;
     }
 

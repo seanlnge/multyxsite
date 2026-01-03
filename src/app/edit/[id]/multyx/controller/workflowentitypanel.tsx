@@ -4,19 +4,19 @@ import ControlTab from "./tabs/workflow";
 import ValuesTab from "./tabs/operations";
 import ClientTab from "./tabs/player";
 import TeamsTab from "./tabs/teams";
-import TemplatesTab from "./tabs/templates";
+import EntitiesTab from "./tabs/entities";
 import { useControl } from "./reducer";
 import type { WorkspaceNode } from "../reducer/types";
 
 type TeamNode = WorkspaceNode<"team">;
-type TemplateNode = WorkspaceNode<"template">;
+type EntityNode = WorkspaceNode<"entity">;
 
 type Props = {
     teams: TeamNode[];
-    templates: TemplateNode[];
+    entities: EntityNode[];
 };
 
-export default function WorkflowTemplatePanel({ teams, templates }: Props) {
+export default function WorkflowEntityPanel({ teams, entities }: Props) {
     const { state } = useControl();
 
     if (state.activeCategoryId === "workflow") {
@@ -35,8 +35,8 @@ export default function WorkflowTemplatePanel({ teams, templates }: Props) {
         return <TeamsTab teams={teams} activeSubcategoryId={state.activeSubcategoryId} />;
     }
 
-    if (state.activeCategoryId === "templates") {
-        return <TemplatesTab templates={templates} />;
+    if (state.activeCategoryId === "entities") {
+        return <EntitiesTab entities={entities} />;
     }
 
     return null;
