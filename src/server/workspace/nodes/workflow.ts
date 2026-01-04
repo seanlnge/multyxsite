@@ -234,7 +234,7 @@ export const WorkflowNodeInfo = {
     start: {
         generics: [["function"]],
         parameters: [{ generic: 0 }, { generic: 0, isVariable: true, isSpawn: true }],
-        visibleString: ["Start", 0, "and save as", 1],
+        visibleString: ["Start", 0, 1],
         shortDescription: "Starts a function and saves the result",
         hasBody: true,
         category: "functions",
@@ -257,7 +257,7 @@ export const WorkflowNodeInfo = {
     create: {
         generics: [["entity"]],
         parameters: [{ generic: 0 }, { generic: 0, isVariable: true, isSpawn: true }],
-        visibleString: ["Create", 0, "and save as", 1],
+        visibleString: ["Create", 0, 1],
         shortDescription: "Creates an object from an entity",
         hasBody: false,
         category: "entities",
