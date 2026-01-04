@@ -11,7 +11,6 @@ import {
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 import { env } from "~/env";
-import type { Workspace } from "~/server/db/schema";
 
 // Initialize AWS client
 const s3Client = new S3Client({
@@ -101,65 +100,21 @@ export async function CopyTemplateCode(copyGameId: number, newGameId: number, co
     }));
 }
 
-/**
- * Delete code files from an S3 bucket
- * @param gameId Game ID
- * @param codeIds Code IDs
- */
-export async function DeleteCodeFiles(gameId: number, codeIds: string[]) {
-    if(codeIds.length == 0) return;
+export async function CopyTemplateEntities(copyGameId: number, newGameId: number, entities: Map<string, string>) {
+    const oldPrefix = `templates/${copyGameId}/entities/`;
+    const newPrefix = `workspace/${newGameId}/entities/`;
 
-    const keyPrefix = `workspace/${gameId}/0/backend/`;
-
-    const objects = codeIds.map(codeId => ({ Key: keyPrefix + codeId }));
-
-    const deleteCommand = new DeleteObjectsCommand({
-        Bucket: env.S3_BUCKET,
-        Delete: { Objects: objects }
-    });
-
-    await s3Client.send(deleteCommand);
-}
-
-/**
- * Get presigned urls for all the codes for a workspace
- * @param workspace Workspace to get presigned urls for
- * @returns Presigned urls for all codes
- */
-export async function GetPresignedCodes(workspace: Workspace) {
-    const keyPrefix = `workspace/${workspace.gameId}/0/backend/`;
-    if(!workspace.codes) return {} as Record<string, string>;
-
-    const presigns = workspace.codes.map(async uuid => ({
-        uuid,
-        url: await getSignedUrl(s3Client, new GetObjectCommand({
+    await Promise.all(Array.from(entities.entries()).map(async ([oldId, newId]) => {
+        if(!oldId || !newId) return Promise.resolve();
+        console.log(oldPrefix+oldId+".png", newPrefix+newId+".png")
+        
+        return await s3Client.send(new CopyObjectCommand({
             Bucket: env.S3_BUCKET,
-            Key: keyPrefix + uuid
-        }), { expiresIn: 60 * 60 * 24 })
+            CopySource: `${env.S3_BUCKET}/${oldPrefix}${oldId}.png`,
+            Key: `${newPrefix}${newId}.png`,
+        }));
     }));
-
-    const codes = await Promise.all(presigns);
-    return codes.reduce((acc, code) => {
-        acc[code.uuid] = code.url;
-        return acc;
-    }, {} as Record<string, string>);
 }
-
-/**
- * Create a presigned url to put a code into an S3 bucket
- * @param gameId Game ID
- * @param codeId Code ID
- * @returns Presigned url
- */
-export async function CreatePresignedCodePut(gameId: number, codeId: string) {
-    const key = `workspace/${gameId}/0/backend/${codeId}`;
-
-    return await getSignedUrl(s3Client, new PutObjectCommand({
-        Bucket: env.S3_BUCKET,
-        Key: key
-    }), { expiresIn: 15 });
-}
-
 
 /**
  * Get presigned GET URLs for entity images

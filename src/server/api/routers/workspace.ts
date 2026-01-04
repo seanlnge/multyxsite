@@ -39,26 +39,11 @@ export const workspaceRouter = createTRPCRouter({
             };
         }),
 
-    getPresignedCodes: protectedProcedure
-        .input(z.object({ gameId: z.number().int() }))
-        .query(async ({ ctx, input }) => {
-            const workspace = await ctx.db.query.workspaces.findFirst({
-                where: and(eq(workspaces.gameId, input.gameId), eq(workspaces.createdById, ctx.session.user.id))
-            });
-
-            if(!workspace) throw new TRPCError({
-                code: "BAD_REQUEST",
-                message: "Workspace does not exist in your games"
-            });
-            return await aws.s3.GetPresignedCodes(workspace);
-        }),
-
     saveChanges: protectedProcedure
         .input(z.object({
             workspaceId: z.number().int(),
             additions: z.array(WorkspaceNodeSchema),
             deletions: z.array(z.string()),
-            codeUpdates: z.array(z.string()).optional(),
             groupAdditions: z.array(WorkspaceGroupSchema).optional(),
             groupDeletions: z.array(z.string()).optional(),
             entityImageChanges: z.array(z.string()).optional(),
@@ -74,16 +59,7 @@ export const workspaceRouter = createTRPCRouter({
                 message: "Workspace does not exist in your games"
             });
 
-            // Get current codes array and convert to set
-            const codesSet = new Set(workspace.codes);
             const errors: string[] = [];
-
-            const codeUpdates = input.codeUpdates ?? [];
-
-            // Add all code updates to the codes set
-            for (const codeUuid of codeUpdates) {
-                codesSet.add(codeUuid);
-            }
 
             // Process additions - check if node exists in DB
             for (const node of input.additions) {
@@ -149,25 +125,10 @@ export const workspaceRouter = createTRPCRouter({
                 }
             }
 
-            // Update workspace codes and groups
-            const updatedCodes = Array.from(codesSet);
+            // Update workspace groups
             await ctx.db.update(workspaces)
-                .set({ codes: updatedCodes, groups: updatedGroups })
+                .set({ groups: updatedGroups })
                 .where(eq(workspaces.gameId, input.workspaceId));
-
-            // Create presigned URLs for code updates
-            const codeUploadUrls: Record<string, string> = {};
-            for (const codeUuid of codeUpdates) {
-                try {
-                    const presignedUrl = await aws.s3.CreatePresignedCodePut(input.workspaceId, codeUuid);
-                    codeUploadUrls[codeUuid] = presignedUrl;
-                } catch (error) {
-                    errors.push(`Failed to generate presigned URL for ${codeUuid}: ${String(error)}`);
-                }
-            }
-
-            const deletedCodes = workspace.codes.filter(code => !updatedCodes.includes(code));
-            await aws.s3.DeleteCodeFiles(input.workspaceId, deletedCodes);
 
             // Generate PUT URLs for entities being added/updated OR having explicit image changes
             const imageUpdateNodeIds = new Set<string>(input.entityImageChanges ?? []);
@@ -179,7 +140,6 @@ export const workspaceRouter = createTRPCRouter({
 
             return {
                 success: errors.length === 0,
-                codeUploadUrls: Object.keys(codeUploadUrls).length > 0 ? codeUploadUrls : undefined,
                 entityImageUrls,
                 errors: errors.length > 0 ? errors : undefined
             };

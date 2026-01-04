@@ -163,7 +163,6 @@ export const workspaces = createTable("workspace", {
     createdById: varchar("created_by", { length: 256 }).notNull().references(() => creators.id),
     template: templateTypes("template").default("empty"),
     ide: ideTypes("ide").notNull(),
-    codes: jsonb("codes").notNull().$type<string[]>().default([]),
     groups: jsonb("groups").notNull().$type<WorkspaceGroup[]>().default([]),
     updatedAt: timestamp("updated_at", { withTimezone: true }).$onUpdate(() => new Date()).defaultNow().notNull()
 });

@@ -77,8 +77,8 @@ export function UserSetupFlow() {
     }
     const prevStep = () => setStep(prev => Math.min(1, prev - 1));
 
-    return (<div className="flex justify-center items-center min-h-screen bg-[url(/gradient_purple.png)] bg-cover bg-center">
-        <Card className="w-full max-w-xl p-6 shadow-xl shadow-black/30 hover:shadow-black/50 transition-all duration-300">
+    return (
+        <Card className="w-full max-w-xl min-w-96 p-6 shadow-xl shadow-black/30 hover:shadow-black/50 transition-all duration-300">
             <CardHeader>
                 <h1 className="text-xl font-bold">
                     {step === 1 && 'Welcome to Multyx!'}
@@ -136,17 +136,15 @@ export function UserSetupFlow() {
                 {step === 4 && loaded && (
                     <div>
                         <p>You are all set! Head over to your dashboard to start exploring.</p>
-                        <br />
-                        <p>To get you started, we&apos;ve gifted you <span className="font-bold text-m-primary">400 deploy tokens</span>. Thank you for choosing Multyx!</p>
                     </div>
                 )}
             </CardContent>
-            <div className="flex justify-between mt-4">
+            <div className="flex justify-between mt-4 w-full">
                 {step > 1 && (
                     <Button variant="outline" onClick={prevStep}>Back</Button>
                 )}
                 {step < 4 ? (
-                    <Button onClick={nextStep}>Next</Button>
+                    <Button className="ml-auto" onClick={nextStep}>Next</Button>
                 ) : (
                     <Link href={`/edit/${gameId}`}>
                         <Button>Let&apos;s Build!</Button>
@@ -154,5 +152,5 @@ export function UserSetupFlow() {
                 )}
             </div>
         </Card>
-    </div>);
+    );
 };

@@ -6,7 +6,6 @@ import type { Workspace, DBWorkspaceNode } from "../db/schema";
 
 type DeployFlowInput = DeploymentConfiguration & {
     nodes: DBWorkspaceNode[];
-    codes: string[];
     undeployFirst?: boolean;
     undeployArn?: string;
     vCPU: number;
@@ -45,8 +44,7 @@ export async function StartDeployFlow(config: DeploymentConfiguration, workspace
         maxPlayers: config.maxPlayers,
         forceSignIn: config.forceSignIn,
         version: config.version,
-        nodes: workspace.nodes ?? [],
-        codes: workspace.codes,
+        nodes: workspace.nodes ?? []
     };
     
     const gameData = await GetRunningGameData(config.gameId);

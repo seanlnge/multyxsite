@@ -293,15 +293,17 @@ function NotificationDropdown({ textColor }: { textColor: string }) {
     );
 }
 
-export function SignedInNavigation(props: { user: Session['user'], transparent?: boolean }) {
+export function SignedInNavigation(props: { user: Session['user'], transparent?: boolean, forceMode?: "light" | "dark" }) {
     const user = props.user;
 
     const router = useRouter();
-    const [theme, setTheme] = useState<'light' | 'dark'>('dark');
+    const [theme, setTheme] = useState<'light' | 'dark'>(props.forceMode ?? 'dark');
     
     const { data: userData } = api.profile.getById.useQuery({ userId: user.id, games: true, deployments: true });
 
     useEffect(() => {
+        if(props.forceMode) return;
+
         // Check if user has a saved theme preference
         const savedTheme = localStorage.getItem('theme') as 'light' | 'dark' | null;
         if (savedTheme) {
@@ -321,7 +323,7 @@ export function SignedInNavigation(props: { user: Session['user'], transparent?:
                 document.documentElement.classList.remove('dark');
             }
         }
-    }, []);
+    }, [props.forceMode]);
 
     const toggleTheme = () => {
         const newTheme = theme === 'dark' ? 'light' : 'dark';
@@ -370,12 +372,14 @@ export function SignedInNavigation(props: { user: Session['user'], transparent?:
     </nav>{!props.transparent && <div className="h-12" />}</>);
 }
 
-export function SignedOutNavigation(props: { transparent?: boolean }) {
+export function SignedOutNavigation(props: { transparent?: boolean, forceMode?: "light" | "dark" }) {
     const [open, setOpen] = useState(false);
-    const [theme, setTheme] = useState<'light' | 'dark'>('dark');
+    const [theme, setTheme] = useState<'light' | 'dark'>(props.forceMode ?? 'dark');
     const router = useRouter();
 
     useEffect(() => {
+        if(props.forceMode) return;
+        
         // Check if user has a saved theme preference
         const savedTheme = localStorage.getItem('theme') as 'light' | 'dark' | null;
         if (savedTheme) {
@@ -395,7 +399,7 @@ export function SignedOutNavigation(props: { transparent?: boolean }) {
                 document.documentElement.classList.remove('dark');
             }
         }
-    }, []);
+    }, [props.forceMode]);
 
     const toggleTheme = () => {
         const newTheme = theme === 'dark' ? 'light' : 'dark';
@@ -414,18 +418,18 @@ export function SignedOutNavigation(props: { transparent?: boolean }) {
     return (<><nav className={`fixed w-full z-50! h-12 p-4 flex justify-between items-center transition-colors duration-300 ${bgColor}`}>
         <Button variant="ghost" className={textColor} onClick={() => router.push("/")}>
             <Image src="/multyx_logo.png" alt="Multyx Logo" width={32} height={32} />
-            <span className="text-xl font-bold"> Multyx<span className="text-m-accent">Create</span></span>
+            <span className="text-xl font-bold"> Multyx<span className="text-m-accent">.io</span></span>
         </Button>
 
-        <div className="gap-6 mr-auto">
-            <Link href="/documentation">
-                <Button variant="link" className={textColor}>Documentation</Button>
-            </Link>
+        <div className="gap-8 mr-auto">
             <Link href="/explore">
                 <Button variant="link" className={textColor}>Explore</Button>
             </Link>
+            <Link href="/about">
+                <Button variant="link" className={textColor}>About</Button>
+            </Link>
             <Link href="/pricing">
-                <Button variant="link" className={textColor}>Pricing</Button>
+                <Button variant="link" className={textColor}>Plans</Button>
             </Link>
         </div>
 
@@ -434,12 +438,12 @@ export function SignedOutNavigation(props: { transparent?: boolean }) {
                 {theme === 'dark' ? <Sun /> : <Moon />}
             </Button>
             <Link href="/login" className={textColor}>
-                <Button variant="link" className={`${textColor} w-24`}>
+                <Button variant="link" className={`${textColor} w-28`}>
                     Sign In
                 </Button>
             </Link>
             <Link href="/signup" className={textColor}>
-                <Button className={`${textColor} bg-m-accent hover:bg-m-accent-dark w-24`}>
+                <Button className={`${textColor} bg-m-primary hover:bg-m-primary-dark w-28`}>
                     Sign Up
                 </Button>
             </Link>
@@ -466,8 +470,8 @@ export function SignedOutNavigation(props: { transparent?: boolean }) {
     </nav>{!props.transparent && <div className="h-12" />}</>);
 }
 
-export default function Navigation(props: { user ?: Session['user'], transparent?: boolean }) {
+export default function Navigation(props: { user ?: Session['user'], transparent?: boolean, forceMode?: "light" | "dark" }) {
     return props.user
-        ? <SignedInNavigation user={props.user} transparent={props.transparent} />
-        : <SignedOutNavigation transparent={props.transparent} />;
+        ? <SignedInNavigation user={props.user} transparent={props.transparent} forceMode={props.forceMode} />
+        : <SignedOutNavigation transparent={props.transparent} forceMode={props.forceMode} />;
 }

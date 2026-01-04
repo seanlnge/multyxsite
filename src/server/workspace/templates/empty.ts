@@ -51,6 +51,5 @@ export const EmptyTemplate = {
           "9e7d7703-34b0-4c5a-a54e-cad6ea6d9bd3": { "x": 0, "y": 0 }
         }
       }
-    ],
-    "codes": []
+    ]
 } as const;

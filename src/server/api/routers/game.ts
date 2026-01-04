@@ -243,12 +243,11 @@ export const gameRouter = createTRPCRouter({
                 createdById: user.id,
                 template: input.template,
                 ide: "multyx",
-                codes: Array.from(template.codes.values()),
                 groups: template.groups,
             });
 
             // Copy template code into new game
-            await aws.s3.CopyTemplateCode(template.templateGameId, gameId, template.codes);
+            await aws.s3.CopyTemplateEntities(template.templateGameId, gameId, template.entities);
 
             // Store nodes to db
             await ctx.db.insert(workspaceNodes).values(template.nodes);

@@ -1,11 +1,11 @@
 import { type DBWorkspaceNode } from "~/server/db/schema";
 import type { WorkspaceGroup } from "../nodes";
 import { EmptyTemplate } from "./empty";
-import { TestTemplate } from "./test";
+import { SquaresTemplate } from "./squares";
 
 export const Templates = {
     empty: EmptyTemplate,
-    test: TestTemplate,
+    squares: SquaresTemplate,
 };
 
 export const TemplateNames = Object.keys(Templates) as [keyof typeof Templates];
@@ -21,19 +21,13 @@ export function GenerateTemplate(workspaceId: number, templateName: Template): {
     nodes: DBWorkspaceNode[],
     groups: WorkspaceGroup[],
     templateGameId: number,
-    codes: Map<string, string>,
+    entities: Map<string, string>,
 } {
     const template = Templates[templateName];
-    const codeIdMap = new Map<string, string>();
+    const entityIdMap = new Map<string, string>();
     const idMap = new Map<string, string>();
 
     for(const node of template.workspaceNodes) idMap.set(node.nodeId, crypto.randomUUID());
-
-    for(const code of template.codes) {
-        const newCode = crypto.randomUUID();
-        idMap.set(code, newCode);
-        codeIdMap.set(code, newCode);
-    }
 
     const nodes: DBWorkspaceNode[] = [];
 
@@ -65,14 +59,16 @@ export function GenerateTemplate(workspaceId: number, templateName: Template): {
 
     // Deep copy all nodes (with correct UUIDs) and correct workspace ID
     for(const node of template.workspaceNodes) {
+        const id = node.node.id;
         const newNode = rebuildObject(node) as unknown as DBWorkspaceNode;
         newNode.workspaceId = workspaceId;
         newNode.createdAt = new Date();
         newNode.updatedAt = new Date();
+        if(newNode.node.nodeType == "entity") entityIdMap.set(id, newNode.nodeId);
         nodes.push(newNode);
     }
 
     const groups = (template.groups ? rebuildObject(template.groups) : []) as unknown as WorkspaceGroup[];
 
-    return { nodes, groups, templateGameId: template.configuration.gameId, codes: codeIdMap };
+    return { nodes, groups, templateGameId: template.configuration.gameId, entities: entityIdMap };
 }
