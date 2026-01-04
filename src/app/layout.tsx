@@ -11,9 +11,14 @@ import { TRPCReactProvider } from "~/trpc/react";
 import { Toaster } from "@/components/ui/toaster"
 
 export const metadata: Metadata = {
-    title: "Multyx Create",
-    description: "Create a Multyx game",
+    title: "Multyx.io",
+    description: "Build and play multiplayer games instantly with drag and drop blocks.",
     icons: [{ rel: "icon", url: "/favicon.ico" }],
+    openGraph: {
+        images: [{ url: "https://multyx.io/images/playerjoin.png" }],
+        title: "Multyx.io",
+        description: "Build and play multiplayer games instantly with drag and drop blocks.",
+    },
 };
 
 export default function RootLayout({

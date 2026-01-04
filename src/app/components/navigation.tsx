@@ -80,7 +80,7 @@ function ProfileDropdown({ userData }: { userData: Creator | undefined }) {
                                 </div>
                             </TooltipTrigger>
                             <TooltipContent>
-                                Days on MultyxCreate
+                                Days on Multyx.io
                             </TooltipContent>
                         </Tooltip>
                     </div>
