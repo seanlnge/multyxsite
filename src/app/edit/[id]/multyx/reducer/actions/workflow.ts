@@ -1,4 +1,4 @@
-import type { EditorState, Value, Variable, WorkflowNode, WorkflowNodeType, WorkspaceNode, ParameterType } from "../types";
+import type { EditorState, Value, Variable, WorkflowNode, WorkflowNodeType, WorkspaceNode, ParameterType, Parameter, ListValue } from "../types";
 
 import { addDeletion } from "../changes";
 import { createWorkflowAstNode, createSpawnVariableForParameter } from "../generate";
@@ -438,6 +438,72 @@ export function deleteWorkflowSubsequent(state: EditorState, nodeId: string) {
     };
 }
 
+export function insertWorkflowSubtree(
+    state: EditorState,
+    subtree: WorkflowNode,
+    parentId?: string,
+    beforeChildId?: string,
+    x?: number,
+    y?: number,
+) {
+    const cloned = cloneWorkflowNodeSubtree(subtree);
+
+    if (!parentId) {
+        // Create as a new workflow head
+        const headId = cloned.id;
+        const groupId = state.activeGroup;
+        const group = state.groups[groupId];
+        if (group?.type !== "group") {
+            return { ...state, error: "No workflow group selected" };
+        }
+
+        const nextHeadIds = group.headIds.includes(headId) ? group.headIds : [...group.headIds, headId];
+        const nextHeadPositions = {
+            ...group.headPositions,
+            [headId]: { x: x ?? 0, y: y ?? 0 },
+        };
+
+        return {
+            ...state,
+            nodes: { ...state.nodes, [headId]: cloned },
+            groups: {
+                ...state.groups,
+                [groupId]: {
+                    ...group,
+                    headIds: nextHeadIds,
+                    headPositions: nextHeadPositions
+                }
+            },
+            currentNode: cloned,
+            activeComponentId: headId,
+            changeTracker: { ...state.changeTracker, hasUnsavedChanges: true },
+        };
+    }
+
+    // Insert into existing workflow
+    const workflowHeads = Object.values(state.nodes).filter(
+        (n): n is WorkspaceNode<"workflow"> => n.nodeType === "workflow",
+    );
+    const headNode = workflowHeads.find((h) => containsWorkflowNode(h, parentId ?? beforeChildId ?? ""));
+    if (!headNode) return state;
+
+    if (beforeChildId) {
+        const ok = insertBetweenAst(headNode, parentId, beforeChildId, cloned);
+        if (!ok) return state;
+    } else {
+        const ok = insertBeforeChild(headNode, parentId, cloned);
+        if (!ok) return state;
+    }
+
+    return {
+        ...state,
+        nodes: { ...state.nodes, [headNode.id]: { ...headNode } },
+        currentNode: headNode,
+        activeComponentId: headNode.id,
+        changeTracker: { ...state.changeTracker, hasUnsavedChanges: true },
+    };
+}
+
 /**
  * Deeply clone a workflow node subtree, generating new IDs for all nodes and spawned variables.
  */
@@ -478,11 +544,28 @@ function cloneWorkflowNodeSubtree(
     
     const newBody = node.body.map((child) => cloneWorkflowNodeSubtree(child, variableMap, nodeIdMap));
 
-    // 2. Clone parameters and remap variables
-    const newParameters = node.parameters.map((param) => {
-        if (param && typeof param === "object" && param.nodeType === "variable") {
+    // 2. Remap schema item IDs if they exist
+    const newSchema = node.schema?.map(item => ({
+        ...item,
+        id: randomUUID()
+    }));
+
+    // 3. Clone parameters and remap variables
+    const remapParameter = (param: Parameter): Parameter => {
+        if (param.nodeType === "variable") {
             const v = param;
-            const newVarId = variableMap.get(v.variableId) ?? v.variableId;
+            let newVarId = variableMap.get(v.variableId);
+            
+            if (!newVarId && v.variableId.includes(".")) {
+                const parts = v.variableId.split(".");
+                const rootId = parts[0]!;
+                const newRootId = variableMap.get(rootId);
+                if (newRootId) {
+                    newVarId = [newRootId, ...parts.slice(1)].join(".");
+                }
+            }
+            
+            newVarId = newVarId ?? v.variableId;
             const newOwnerId = nodeIdMap.get(v.ownerNodeId) ?? v.ownerNodeId;
             return {
                 ...v,
@@ -490,8 +573,33 @@ function cloneWorkflowNodeSubtree(
                 variableId: newVarId,
             } satisfies Variable;
         }
+
+        if (param.nodeType === "value") {
+            if (param.isLiteral) return { ...param };
+            return {
+                ...param,
+                parameters: param.parameters.map(remapParameter),
+            } as Value;
+        }
+
+        if (param.nodeType === "list") {
+            if (param.isLiteral) {
+                return {
+                    ...param,
+                    values: param.values.map(remapParameter),
+                } as ListValue;
+            } else {
+                return {
+                    ...param,
+                    parameters: param.parameters.map(remapParameter),
+                } as ListValue;
+            }
+        }
+
         return param;
-    });
+    };
+
+    const newParameters = node.parameters.map(remapParameter);
 
     return {
         ...node,
@@ -499,6 +607,7 @@ function cloneWorkflowNodeSubtree(
         variables: newVariables,
         parameters: newParameters,
         body: newBody,
+        schema: newSchema,
     };
 }
 

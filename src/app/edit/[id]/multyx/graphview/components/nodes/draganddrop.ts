@@ -315,7 +315,28 @@ export function useDragAndDrop(opts: {
         const workflowRaw = event.dataTransfer.getData(WORKFLOW_TEMPLATE_DRAG_TYPE);
         if (workflowRaw) {
             try {
-                const payload = JSON.parse(workflowRaw) as { nodeType?: WorkflowNodeType };
+                const payload = JSON.parse(workflowRaw) as { nodeType?: WorkflowNodeType; subtree?: WorkflowNode };
+                
+                if (payload.subtree) {
+                    const hint = computeDropHint(event);
+                    if (!hint) return;
+
+                    if (hint.action === "intoBody") {
+                        editor.insertWorkflowSubtree(payload.subtree, node.id);
+                    } else if (hint.action === "afterAtDepth") {
+                        editor.insertWorkflowSubtree(payload.subtree, hint.anchorId);
+                    } else {
+                        const head = state.nodes[workflowId] as WorkflowNode;
+                        const loc = findWorkflowNode(head, node.id);
+                        if (loc?.parent) {
+                            const idx = loc.parentIndex ?? -1;
+                            const nextSiblingId = idx >= 0 ? loc.parent.body?.[idx + 1]?.id : undefined;
+                            editor.insertWorkflowSubtree(payload.subtree, loc.parent.id, nextSiblingId);
+                        }
+                    }
+                    return;
+                }
+
                 nodeType = payload?.nodeType;
             } catch { /* ignore */ }
         } else {

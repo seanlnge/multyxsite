@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, ChevronUp, Dice5, Rocket, Save, RotateCcw, Play, StopCircle, Pause, StepForward, FlaskConical, ImagePlay } from "lucide-react";
+import { ChevronDown, ChevronUp, Dice5, Rocket, Save, RotateCcw, Play, StopCircle, StepForward, FlaskConical, ImagePlay } from "lucide-react";
 import { useState, useCallback, useRef, useEffect } from "react";
 import type { KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -218,13 +218,6 @@ export function EditFooter(props: { game: Game }) {
         }
     }, [runtimeErrors, stopGame]);
 
-    // Function to pause workflows
-    const pauseWorkflows = useCallback(() => {
-        tester.serverIframeRef.current?.contentWindow?.postMessage({
-            type: "PAUSE"
-        }, "*");
-    }, [tester.serverIframeRef]);
-
     // Function to continue workflows
     const continueWorkflows = useCallback(() => {
         tester.serverIframeRef.current?.contentWindow?.postMessage({
@@ -241,10 +234,12 @@ export function EditFooter(props: { game: Game }) {
         }, "*");
     }, [tester.serverIframeRef]);
 
-    // Auto-open footer when starting the tester
+    // Auto-open footer when starting the tester, and close when stopping
     useEffect(() => {
         if (isRunning && !open) {
             setOpen(true);
+        } else if (!isRunning && open) {
+            setOpen(false);
         }
     }, [isRunning, open]);
 
@@ -405,17 +400,7 @@ export function EditFooter(props: { game: Game }) {
                         <div className="flex items-center gap-1" onClick={e => e.stopPropagation()}>
                             {isRunning ? (
                                 <>
-                                    {!tester.isPaused ? (
-                                        <Button
-                                            onClick={pauseWorkflows}
-                                            variant="ghost"
-                                            size="sm"
-                                            className="h-8 w-8 p-0 text-yellow-600 hover:text-yellow-700 hover:bg-yellow-100 dark:hover:bg-yellow-900/30"
-                                            title="Pause"
-                                        >
-                                            <Pause className="w-4 h-4" />
-                                        </Button>
-                                    ) : (
+                                    {tester.isPaused && (
                                         <>
                                             {tester.pausedNodeInfo && (() => {
                                                 const node = state.nodes[tester.pausedNodeInfo.nodeId];
@@ -454,9 +439,10 @@ export function EditFooter(props: { game: Game }) {
                                         onClick={stopGame}
                                         variant="ghost"
                                         size="sm"
-                                        className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-100 dark:hover:bg-red-900/30"
+                                        className="h-8 gap-2 px-3 text-red-600 hover:text-red-700 hover:bg-red-100 dark:hover:bg-red-900/30"
                                         title="Stop"
                                     >
+                                        <span className="font-bold">Stop</span>
                                         <StopCircle className="w-4 h-4" />
                                     </Button>
                                 </>
@@ -469,9 +455,10 @@ export function EditFooter(props: { game: Game }) {
                                     }}
                                     variant="ghost"
                                     size="sm"
-                                    className="h-8 w-8 p-0 text-green-600 hover:text-green-700 hover:bg-green-100 dark:hover:bg-green-900/30"
+                                    className="h-8 gap-2 px-3 text-green-600 hover:text-green-700 hover:bg-green-100 dark:hover:bg-green-900/30"
                                     title="Run Game"
                                 >
+                                    <span className="font-bold">Test</span>
                                     <Play className="w-4 h-4" />
                                 </Button>
                             )}
@@ -535,11 +522,9 @@ export function EditFooter(props: { game: Game }) {
                         >
                             <Rocket className="h-4 w-4" />
                         </Button>
-
-                        {open ? <ChevronUp className="size-6" /> : <ChevronDown className="size-6" />}
                     </div>
                 </div>
-                <div className={cn("bg-m-accent-ultrashallow dark:bg-m-black transition-all duration-300 border-t-2 border-m-black/15 dark:border-m-white/35 overflow-hidden", open ? "h-[calc(75vh-80px)] opacity-100" : "h-0 opacity-0")}>
+                <div className={cn("bg-m-accent-ultrashallow dark:bg-m-black transition-all duration-300 border-t-2 border-m-black/15 dark:border-m-white/35 overflow-hidden", open ? "h-[calc(100vh-48px-48px)] opacity-100" : "h-0 opacity-0")}>
                     <div className="flex border-b border-m-black/10 dark:border-m-white/20">
                         <button
                             onClick={() => setActiveFooterTab("tester")}

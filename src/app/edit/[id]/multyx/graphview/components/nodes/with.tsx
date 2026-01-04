@@ -9,7 +9,7 @@ import { ParameterComponent } from "../parameters/parameter";
 import { useEditor } from "@edit/reducer/provider";
 import { WorkflowNodeInfo } from "@edit/utils";
 import { useDragAndDrop, useHeadDrag } from "./draganddrop";
-import { createParameterDefault, getParameterTypes, getVariableType } from '@edit/workflow/utils';
+import { createParameterDefault, getParameterTypes } from '@edit/workflow/utils';
 import { findDescribeNode } from "@edit/workflow/ast";
 
 interface WorkflowNodeData {
@@ -79,7 +79,7 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
         }
 
         return [];
-    }, [node, nodeInfo, state, workflowId]);
+    }, [node, nodeInfo, state]);
 
     // Index that the "with" parameters start at
     const reqParamStartIndex = useMemo(() => nodeInfo.visibleString.reduce<number>((acc, curr) => typeof curr === "number" ? acc + 1 : acc, 0), [nodeInfo.visibleString]);

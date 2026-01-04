@@ -71,8 +71,5 @@ export default function compile(workspaceNodes: WorkspaceNode[], gameId: number,
         // Replaces image CDN URL with local entity image URL
         .replaceAll(/image\.src\s*=\s*"https:\/\/d35vyw9s0rf6pr\.cloudfront\.net\/.*?\.png";/g, "image.src = ENTITY_IMAGE_URL_MAP[id];");
 
-        console.log(frontendCode);
-        console.log(backendCode);
-
     return { frontendCode, backendCode };
 };

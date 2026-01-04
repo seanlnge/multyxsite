@@ -209,7 +209,12 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
         const workflowRaw = event.dataTransfer.getData(WORKFLOW_TEMPLATE_DRAG_TYPE);
         if (workflowRaw) {
             try {
-                const payload = JSON.parse(workflowRaw) as { nodeType?: WorkflowNodeType };
+                const payload = JSON.parse(workflowRaw) as { nodeType?: WorkflowNodeType; subtree?: WorkflowNode };
+                if (payload.subtree) {
+                    const pos = screenToFlowPosition({ x: event.clientX, y: event.clientY });
+                    editor.insertWorkflowSubtree(payload.subtree, undefined, undefined, pos.x, pos.y);
+                    return;
+                }
                 nodeType = payload?.nodeType;
             } catch { /* ignore */ }
         } else {

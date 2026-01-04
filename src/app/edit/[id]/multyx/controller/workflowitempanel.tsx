@@ -5,6 +5,7 @@ import ValuesTab from "./tabs/operations";
 import ClientTab from "./tabs/player";
 import TeamsTab from "./tabs/teams";
 import EntitiesTab from "./tabs/entities";
+import PresetsTab from "./tabs/presets";
 import { useControl } from "./reducer";
 import type { WorkspaceNode } from "../reducer/types";
 
@@ -37,6 +38,10 @@ export default function WorkflowItemPanel({ teams, entities }: Props) {
 
     if (state.activeCategoryId === "entities") {
         return <EntitiesTab entities={entities} />;
+    }
+
+    if (state.activeCategoryId === "presets") {
+        return <PresetsTab />;
     }
 
     return null;
