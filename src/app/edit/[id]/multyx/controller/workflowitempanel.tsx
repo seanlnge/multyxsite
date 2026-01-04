@@ -16,14 +16,14 @@ type Props = {
     entities: EntityNode[];
 };
 
-export default function WorkflowEntityPanel({ teams, entities }: Props) {
+export default function WorkflowItemPanel({ teams, entities }: Props) {
     const { state } = useControl();
 
     if (state.activeCategoryId === "workflow") {
         return <ControlTab activeSubcategoryId={state.activeSubcategoryId} />;
     }
 
-    if (state.activeCategoryId === "operations") {
+    if (state.activeCategoryId === "values") {
         return <ValuesTab activeSubcategoryId={state.activeSubcategoryId} />;
     }
 

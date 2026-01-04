@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { Workflow, Variable, User, Users, Shapes } from "lucide-react";
 import CategorySelector from "./category";
-import WorkflowEntityPanel from "./workflowentitypanel";
+import WorkflowItemPanel from "./workflowitempanel";
 import { useEditor } from "../reducer/provider";
 import { ControlProvider, type ControlCategory } from "./reducer";
 import { OperationVariants, ValueParameterInfo, type ValueType, type WorkspaceNode } from "../reducer/types";
@@ -47,8 +47,8 @@ function buildCategories(teams: TeamNode[], entities: EntityNode[]): ControlCate
             ],
         },
         {
-            id: "operations",
-            label: "Operations",
+            id: "values",
+            label: "Values",
             icon: Variable,
             subcategories: operationsSubcategories,
         },
@@ -96,7 +96,7 @@ export default function ControlPanel() {
             <div className="flex h-full w-full">
                 <CategorySelector />
                 <div id="modal-panel" className="flex-1 min-h-0 bg-m-white dark:bg-slate-900 overflow-hidden border-l border-slate-200 dark:border-slate-800">
-                    <WorkflowEntityPanel teams={teams} entities={entities} />
+                    <WorkflowItemPanel teams={teams} entities={entities} />
                 </div>
             </div>
         </ControlProvider>

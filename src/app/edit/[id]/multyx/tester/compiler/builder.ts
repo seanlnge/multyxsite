@@ -167,8 +167,7 @@ export class BuilderSuite {
         }
         
         // Nodes that do not utilize _engine methods
-        if(node.type === "start") return `await ${params[0]}([${params.slice(1).join(", ")}]);`;
-        if(node.type === "startAs") return `const ${params[1]} = await ${params[0]}([${params.slice(2).join(", ")}]);`;
+        if(node.type === "start") return `const ${params[1]} = await ${params[0]}([${params.slice(2).join(", ")}]);`;
         if(node.type === "stop") return `${params[0]}.stop();`;
         if(node.type === "set") return `${params[0]} = ${params[1]};`;
         if(node.type === "addTo") return `${params[1]} += ${params[0]};`;

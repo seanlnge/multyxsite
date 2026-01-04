@@ -374,7 +374,7 @@ export function ParameterComponent(props: {
     const renderedValue = (
         <>
             {value?.nodeType === "variable" ?
-                <VariableComponent variable={value} ownerNodeId={workflowHeadId} expectedType={type ? (type as ParameterType) : getVariableType(state, value, workflowHeadId!)} highlighted={isHovered || isTooltipOpen} />
+                <VariableComponent variable={value} ownerNodeId={workflowHeadId} expectedType={type ? (type as ParameterType) : getVariableType(state, value, workflowHeadId!)} expectedTypes={expectedTypes} highlighted={isHovered || isTooltipOpen} />
                 : value.nodeType === "list" ?
                     <ListValueComponent value={value as ListValue} inUse={inUse} ownerNodeId={workflowHeadId} hostWorkflowNodeId={hostWorkflowNodeId} highlighted={isHovered || isTooltipOpen} />
                 : value.type == "string" ? <StringValueComponent value={value as Value<"string">} inUse={inUse} ownerNodeId={workflowHeadId} hostWorkflowNodeId={hostWorkflowNodeId} highlighted={isHovered || isTooltipOpen} />

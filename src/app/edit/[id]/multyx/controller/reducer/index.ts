@@ -4,7 +4,7 @@ import { createContext, createElement, useContext, useEffect, useMemo, useReduce
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 
-export type ControlCategoryId = "workflow" | "operations" | "player" | "teams" | "entities";
+export type ControlCategoryId = "workflow" | "values" | "player" | "teams" | "entities";
 
 export type ControlSubcategory = {
     id: string;

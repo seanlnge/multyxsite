@@ -11,7 +11,7 @@ export function extractWorkflowEdges(
     nodes.forEach(n => nodesMap.set(n.id, n));
     
     // Default edge color.
-    const fallbackColor = isDarkMode ? "#ffffff" : "#ffffff";
+    const fallbackColor = isDarkMode ? "#ffffff" : "#000000";
     
     const createEdge = (
         source: string, 

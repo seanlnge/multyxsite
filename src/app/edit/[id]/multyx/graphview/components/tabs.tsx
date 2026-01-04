@@ -38,7 +38,7 @@ export function GraphTabs({ activeGroup, onGroupChange }: GraphTabsProps) {
     return (
         <div id="graph-tabs" className="flex items-center bg-gray-100 dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700">
             {/* Scrollable Tabs Area */}
-            <ScrollArea className="flex-1 bg-gray-50 dark:bg-gray-900/50">
+            <ScrollArea className="flex-1 bg-slate-200 dark:bg-gray-900/50">
                 <div className="flex items-center">
                     {workflowGroups.map((group) => {
                         const isActive = activeGroup === group.id;
@@ -53,7 +53,7 @@ export function GraphTabs({ activeGroup, onGroupChange }: GraphTabsProps) {
                                 className={`flex items-center justify-between w-36 h-10 group border-r-2 border-gray-100 dark:border-gray-800 cursor-pointer transition-colors ${
                                     isActive
                                         ? "bg-white dark:bg-gray-900 border-b-2 border-m-accent"
-                                        : "hover:bg-gray-50 dark:hover:bg-gray-700"
+                                        : "hover:bg-slate-300 dark:hover:bg-gray-700"
                                 } ${hoverGroup === group.id ? "ring-2 ring-m-accent/40" : ""}`}
                                 onClick={() => onGroupChange(group.id)}
                                 onDragOver={(e) => {

@@ -133,57 +133,69 @@ const defaultWorkflowParams = (nodeType: WorkflowNodeType, ownerNodeId: string, 
     const paramTypes = nodeInfo?.parameters ?? [];
     return paramTypes.map(t => {
         if ("isVariable" in t) {
-            const variableId = randomUUID();
-            // Get the generic type for this parameter
-            const genericIndex = t.generic;
-            const genericDef = nodeInfo?.generics[genericIndex];
-            const resolvedType = genericDef ? resolveGenericTypeForInit(genericDef, nodeInfo) : "any";
-            
-            // Generate a default name based on the type
-            const typeName = typeof resolvedType === "string" ? resolvedType : "list";
-            const nextIndex = Object.keys(variablesOut).length + 1;
-            
-            // Store variable metadata on the owning workflow node.
-            variablesOut[variableId] = {
-                name: variableName(`${typeName}${nextIndex}`),
-                type: resolvedType,
-            };
-
             const isSpawn = "isSpawn" in t && t.isSpawn === true;
 
-            // If this is an entity spawn, we also spawn its field variables (position)
-            if (isSpawn && resolvedType === "entity") {
-                const parentName = variablesOut[variableId].name;
-                variablesOut[`${variableId}.position`] = {
-                    name: `${parentName}.position`,
-                    type: "vector",
+            if (isSpawn) {
+                const variableId = randomUUID();
+                // Get the generic type for this parameter
+                const genericIndex = t.generic;
+                const genericDef = nodeInfo?.generics[genericIndex];
+                const resolvedType = genericDef ? resolveGenericTypeForInit(genericDef, nodeInfo) : "any";
+                
+                // Generate a default name based on the type
+                const typeName = typeof resolvedType === "string" ? resolvedType : "list";
+                const nextIndex = Object.keys(variablesOut).length + 1;
+                
+                // Store variable metadata on the owning workflow node.
+                variablesOut[variableId] = {
+                    name: variableName(`${typeName}${nextIndex}`),
+                    type: resolvedType,
                 };
-            }
 
-            // If this is a player spawn, we also spawn its camera position variable
-            if (isSpawn && resolvedType === "player") {
-                const parentName = variablesOut[variableId].name;
-                variablesOut[`${variableId}.cameraPosition`] = {
-                    name: `${parentName}.cameraPosition`,
-                    type: "vector",
-                };
-                variablesOut[`${variableId}.mousePosition`] = {
-                    name: `${parentName}.mousePosition`,
-                    type: "vector",
-                };
-                variablesOut[`${variableId}.mouseDown`] = {
-                    name: `${parentName}.mouseDown`,
-                    type: "boolean",
-                };
-            }
+                // If this is an entity spawn, we also spawn its field variables (position)
+                if (resolvedType === "entity") {
+                    const parentName = variablesOut[variableId].name;
+                    variablesOut[`${variableId}.position`] = {
+                        name: `${parentName}.position`,
+                        type: "vector",
+                    };
+                }
 
-            return {
-                nodeType: "variable",
-                ownerNodeId,
-                variableId,
-                isSpawn,
-                isLiteral: false,
-            } satisfies Variable;
+                // If this is a player spawn, we also spawn its camera position variable
+                if (resolvedType === "player") {
+                    const parentName = variablesOut[variableId].name;
+                    variablesOut[`${variableId}.cameraPosition`] = {
+                        name: `${parentName}.cameraPosition`,
+                        type: "vector",
+                    };
+                    variablesOut[`${variableId}.mousePosition`] = {
+                        name: `${parentName}.mousePosition`,
+                        type: "vector",
+                    };
+                    variablesOut[`${variableId}.mouseDown`] = {
+                        name: `${parentName}.mouseDown`,
+                        type: "boolean",
+                    };
+                }
+
+                return {
+                    nodeType: "variable",
+                    ownerNodeId,
+                    variableId,
+                    isSpawn,
+                    isLiteral: false,
+                } satisfies Variable;
+            } else {
+                // If it's not a spawn, we don't automatically generate it anymore.
+                // We return a placeholder variable.
+                return {
+                    nodeType: "variable",
+                    ownerNodeId: "",
+                    variableId: "",
+                    isSpawn: false,
+                    isLiteral: false,
+                } satisfies Variable;
+            }
         }
         // For non-variable parameters, get the type from the generic
         const genericIndex = t.generic;

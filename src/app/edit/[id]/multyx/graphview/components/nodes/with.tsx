@@ -75,28 +75,7 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
 
         // Special case for "create" node and "entity" type
         if (node.type === "create") {
-            const sourceParam = node.parameters[1];
-            if (!sourceParam) return [];
-
-            let isTemplate = false;
-            if (sourceParam.nodeType === "value" && sourceParam.type === "entity") {
-                // If it's a literal entity, only show x/y if it points to a valid basis node
-                if (sourceParam.isLiteral && typeof sourceParam.value === "string" && sourceParam.value && state.nodes[sourceParam.value]?.nodeType === "entity") {
-                    isTemplate = true;
-                }
-            } else if (sourceParam.nodeType === "variable") {
-                // If it's a variable, check its type
-                const varType = getVariableType(state, sourceParam, workflowId);
-                if (varType === "entity") {
-                    isTemplate = true;
-                }
-            }
-
-            if (isTemplate) {
-                return [
-                    { name: "position", type: "vector" },
-                ];
-            }
+            return [{ name: "position", type: "vector" }];
         }
 
         return [];
@@ -201,8 +180,8 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
                 <div className={`inline-flex min-w-[100px] items-center gap-2 ${nodeInfo.bgColor} min-h-18 px-4 py-2 font-semibold whitespace-nowrap`}>
                     <div className="flex font-mono items-center gap-4 tracking-wide text-xl">
                             {nodeInfo.visibleString.map((label, index) => {
-                                // For create/startAs, skip "and save as" and parameter 1 (store as)
-                                if ((node.type === "create" || node.type === "startAs") && (label === 1 || label === "and save as")) {
+                                // For create/start, skip parameter 1 (store as)
+                                if ((node.type === "create" || node.type === "start") && (label === 1)) {
                                     return null;
                                 }
 
@@ -255,7 +234,7 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
                 })}
 
                 {/* Store as row for create/startAs */}
-                {(node.type === "create" || node.type === "startAs") && (
+                {(node.type === "create" || node.type === "start") && (
                     <div className="inline-flex items-center px-4 py-2 border-t border-black/20">
                         <div className="flex font-mono items-center gap-3 tracking-wide text-xl pl-6 font-semibold">
                             <span>Store as</span>

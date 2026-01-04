@@ -11,7 +11,6 @@ import { randomUUID } from "@edit/utils";
 import { EntityComponent } from "../../graphview/components/parameters/entity";
 import { MULTYX_VALUE_MIME, useValueDrop } from "../../graphview/components/parameters/valuedrop";
 import { EntityEditorDialog } from "./entityEditor";
-import Image from "next/image";
 
 type EntityNode = WorkspaceNode<"entity">;
 
@@ -172,7 +171,7 @@ export default function EntitiesTab({ entities }: Props) {
                                                         title={`Edit ${obj.node.name} image`}
                                                     >
                                                         {imageUrl ? (
-                                                            <Image
+                                                            <img
                                                                 src={imageUrl}
                                                                 alt={obj.node.name}
                                                                 className="w-16 h-16 object-contain"

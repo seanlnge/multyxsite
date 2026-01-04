@@ -376,7 +376,6 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
                 noPanClassName="no-pan"
                 onDragOver={onPaneDragOver}
                 onDrop={onPaneDrop}
-                className="bg-gray-50 dark:bg-gray-900"
                 proOptions={{ hideAttribution: true }}
                 defaultViewport={{ x: 0, y: 0, zoom: 1 }}
                 id="graphview-reactflow"
@@ -385,7 +384,7 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
                     variant={BackgroundVariant.Dots}
                     gap={20}
                     size={1}
-                    color="#e5e7eb"
+                    color="#94a3b8"
                     className="dark:opacity-30"
                 />
                 <CustomControls />
@@ -429,7 +428,7 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
                 closeContextMenu();
             }}
             onPaneClick={closeContextMenu}
-            className="bg-gray-50 dark:bg-gray-900"
+            className="bg-slate-200 dark:bg-gray-900"
             proOptions={{ hideAttribution: true }}
             defaultViewport={{ x: 0, y: 0, zoom: 1 }}
             id="graphview-reactflow"
@@ -438,8 +437,9 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
                 variant={BackgroundVariant.Dots} 
                 gap={20} 
                 size={1}
-                color="#e5e7eb"
+                color="#94a3b8"
                 className="dark:opacity-30"
+                bgColor={isDarkMode ? "oklch(12% 0.028 261.692)" : "oklch(93.4% 0.013 264.695)"}
             />
             <CustomControls />
         </ReactFlow>

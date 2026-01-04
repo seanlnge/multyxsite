@@ -279,6 +279,18 @@ class _Engine {
 		return () => event.delete();
 	}
 
+	whileEntityExists(entity: _EntitySchema | undefined, callback: (entity: _EntitySchema) => void) {
+        const id = entity?.id;
+		const event = id ? this.multyx.on(_Multyx.Events.Update, () => {
+            if(this.multyx.all.self.objects[id]) {
+                callback(this.multyx.all.self.objects[id]);
+            }
+        }) : this.multyx.on(_Multyx.Events.Update, () => {
+            for(const entity of this.multyx.all.self.objects.values()) callback(entity);
+        });
+		return () => event.delete();
+	}
+
 	playerJoin(player: _PlayerSchema | undefined, callback: (player: _PlayerSchema) => void) {
 		if(player) return () => {}; // doesn't make sense to join a player already in the game
 
@@ -310,11 +322,6 @@ class _Engine {
 				return () => event.delete();
 			});
 		}
-	}
-
-	playerRightClicks(player: _PlayerSchema | undefined, callback: (player: _PlayerSchema) => void) {
-		// multyx doesn't support right clicks yet lmfao
-		return () => {};
 	}
 
 	playerMouseMove(player: _PlayerSchema | undefined, callback: (player: _PlayerSchema) => void) {
@@ -421,6 +428,13 @@ class _Engine {
 		for(let i = 0; i < times; i++) callback();
 	}
 
+	loopOverPlayers(callback: (player: _PlayerSchema) => void) {
+		this.multyx.all.clients.forEach(client => {
+			const schema = this.players[client.uuid]?.schema;
+			if(schema) callback(schema);
+		});
+	}
+
 	loopForIndex(start: number, end: number, callback: (index: number) => void) {
 		if(start < end) for(let i = start; i < end; i++) callback(i);
 		else for(let i = start; i > end; i--) callback(i);
@@ -481,20 +495,21 @@ class _Engine {
 		object.position = position;
 	}
 
-	moveObjectBy(object: _EntitySchema, vector: { x: number, y: number }) {
-		object.position.x += vector.x;
-		object.position.y += vector.y;
-	}
-
 	moveObjectLeft = (object: _EntitySchema, units: number) => object.position.x -= units;
 	moveObjectRight = (object: _EntitySchema, units: number) => object.position.x += units;
-	moveObjectUp = (object: _EntitySchema, units: number) => object.position.y -= units;
-	moveObjectDown = (object: _EntitySchema, units: number) => object.position.y += units;
+	moveObjectUp = (object: _EntitySchema, units: number) => object.position.y += units;
+	moveObjectDown = (object: _EntitySchema, units: number) => object.position.y -= units;
 
-	moveObjectSpeed(object: _EntitySchema, speed: number, vector: { x: number, y: number }) {
-		const magnitude = Math.hypot(vector.x, vector.y);
-		object.position.x += speed * vector.x / magnitude * this.multyx.deltaTime;
-		object.position.y += speed * vector.y / magnitude * this.multyx.deltaTime;
+	rotateObject(object: _EntitySchema, degrees: number) {
+		object.angle += degrees;
+	}
+
+	rotateObjectTo(object: _EntitySchema, degrees: number) {
+		object.angle = degrees;
+	}
+
+	faceObject(object: _EntitySchema, target: { x: number, y: number }) {
+		object.angle = Math.atan2(target.y - object.position.y, target.x - object.position.x) * (180 / Math.PI);
 	}
 
 	moveObjectDirection(object: _EntitySchema, units: number, direction: { x: number, y: number }) {
@@ -541,7 +556,15 @@ const _operations = {
 		subtract: (a: number, b: number) => a - b,
 		multiply: (a: number, b: number) => a * b,
 		divide: (a: number, b: number) => a / b,
+		modulo: (a: number, b: number) => a % b,
 		round: (a: number) => Math.round(a),
+		abs: (a: number) => Math.abs(a),
+		floor: (a: number) => Math.floor(a),
+		ceil: (a: number) => Math.ceil(a),
+		sqrt: (a: number) => Math.sqrt(a),
+		power: (a: number, b: number) => Math.pow(a, b),
+		sin: (a: number) => Math.sin(a * Math.PI / 180),
+		cos: (a: number) => Math.cos(a * Math.PI / 180),
 		toNumber: (a: any) => Number(a),
 		random: (min: number, max: number) => Math.random() * (max - min) + min,
 		randomInt: (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min,
@@ -549,20 +572,25 @@ const _operations = {
 		getX: (v: { x: number; y: number }) => v.x,
 		getY: (v: { x: number; y: number }) => v.y,
 		distance: (v1: { x: number; y: number }, v2: { x: number; y: number }) => Math.sqrt((v1.x - v2.x) ** 2 + (v1.y - v2.y) ** 2),
+		length: (list: any[]) => list.length,
+		magnitude: (v: { x: number; y: number }) => Math.sqrt(v.x ** 2 + v.y ** 2),
 	},
 	string: {
 		concat: (a: string, b: string) => a + b,
 		substring: (s: string, start: number, end: number) => s.substring(start, end),
 		toString: (a: any) => String(a),
+		getId: (obj: { id: string }) => obj.id,
 	},
 	boolean: {
 		and: (a: any, b: any): _Resolvable<boolean> => () => _val(a) && _val(b),
 		or: (a: any, b: any): _Resolvable<boolean> => () => _val(a) || _val(b),
 		not: (a: any): _Resolvable<boolean> => () => !_val(a),
 		equals: (a: any, b: any): _Resolvable<boolean> => () => _val(a) === _val(b),
+		notEquals: (a: any, b: any): _Resolvable<boolean> => () => _val(a) !== _val(b),
 		greaterThan: (a: any, b: any): _Resolvable<boolean> => () => _val(a) > _val(b),
 		lessThan: (a: any, b: any): _Resolvable<boolean> => () => _val(a) < _val(b),
 		toBoolean: (a: any): _Resolvable<boolean> => () => !!_val(a),
+		contains: (list: any[], item: any): _Resolvable<boolean> => () => list.includes(_val(item)),
 	},
 	vector: {
 		vector: (x: number, y: number) => ({ x, y }),
@@ -575,6 +603,11 @@ const _operations = {
 			const r = Math.sqrt(Math.random()) * radius;
 			return { x: Math.cos(angle) * r, y: Math.sin(angle) * r };
 		},
+		normalize: (v: { x: number; y: number }) => {
+			const mag = Math.sqrt(v.x ** 2 + v.y ** 2);
+			return mag === 0 ? { x: 0, y: 0 } : { x: v.x / mag, y: v.y / mag };
+		},
+		getPosition: (obj: { position: { x: number; y: number } }) => obj.position,
 	},
 	list: {
 		concat: (a: any[], b: any[]) => a.concat(b),

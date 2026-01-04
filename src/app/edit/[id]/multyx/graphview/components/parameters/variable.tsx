@@ -26,17 +26,35 @@ export function VariableComponent({
     variable,
     ownerNodeId,
     expectedType,
+    expectedTypes,
     highlighted,
 }: {
     variable: Variable;
     ownerNodeId?: string;
     expectedType?: ParameterType;
+    expectedTypes?: ParameterType[];
     highlighted?: boolean;
 }) {
     const { state, editor } = useEditor();
     const workflowHeadId = ownerNodeId;
 
     const isPlaceholder = variable.ownerNodeId === "" && variable.variableId === "";
+
+    const fmtType = (t: ParameterType | null | undefined): string => {
+        if (!t) return "any";
+        if (typeof t === "string") return t;
+        if (isListValueType(t)) return `list`;
+        return "any";
+    };
+
+    const placeholderLabel = useMemo(() => {
+        if (!isPlaceholder) return "";
+        const types = expectedTypes && expectedTypes.length > 0 ? expectedTypes : (expectedType ? [expectedType] : []);
+        const typeStr = types.length > 0 
+            ? types.map(t => fmtType(t)).join("/")
+            : "any";
+        return typeStr;
+    }, [isPlaceholder, expectedTypes, expectedType]);
 
     // Get the owner node (the workflow node that spawned this variable)
     const ownerNode = useMemo(() => {
@@ -99,8 +117,8 @@ export function VariableComponent({
     }, [variable.isSpawn, allowedTypes, varType]);
     
     const typeInfo = getTypeInfo(varType);
-    const bg = typeInfo.bgColor;
-    const label = info?.name ?? (isPlaceholder ? "variable" : "var");
+    const bg = isPlaceholder ? "bg-white/20" : typeInfo.bgColor;
+    const label = info?.name ?? (isPlaceholder ? placeholderLabel : "var");
     const containerName = meta?.containerName;
 
     const renderedLabel = useMemo(() => {
@@ -221,17 +239,30 @@ export function VariableComponent({
 
         const hoverClasses = isSpawn ? "hover:drop-shadow-[0_0_8px_rgba(0,0,0,0.6)] transition-all duration-300" : "";
 
+        const spawnStyle = isSpawn ? {
+            backgroundImage: `repeating-linear-gradient(
+                -45deg,
+                transparent,
+                transparent 7px,
+                rgba(0, 0, 0, 0.15) 7px,
+                rgba(0, 0, 0, 0.15) 14px
+            )`
+        } : {};
+
         // Hex tokens need a wrapper "border" + inner clipped body to look right (same as object/team pills).
         if (shape === "hex") {
             const wrapperClip = { clipPath: "polygon(13px 0, calc(100% - 13px) 0, 100% 50%, calc(100% - 13px) 100%, 13px 100%, 0 50%)" } as const;
-            const innerClip = { clipPath: "polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%)" } as const;
+            const innerClip = { 
+                clipPath: "polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%)",
+                ...spawnStyle 
+            } as const;
 
             return (
                 <div className={hoverClasses}>
                     <div
                         className={[
                             "p-[2px]",
-                            highlighted ? "bg-white" : (isPlaceholder ? "bg-slate-900/70 opacity-80" : "bg-slate-900"),
+                            highlighted ? "bg-white" : (isPlaceholder ? "bg-white/20" : "bg-slate-900"),
                             canOpenFieldPopover ? "cursor-pointer" : "cursor-default",
                         ].join(" ")}
                         style={wrapperClip}
@@ -241,11 +272,12 @@ export function VariableComponent({
                             className={[
                                 bg,
                                 "inline-flex items-center gap-2",
-                                "font-mono text-nowrap text-white w-min text-lg px-2 py-1",
+                                "font-mono text-nowrap w-min text-lg px-2 py-1",
+                                isPlaceholder ? "text-white/70 italic" : "text-white",
                             ].join(" ")}
                             style={innerClip}
                         >
-                            <span className="font-semibold">{nameToDisplay}</span>
+                            <span className={isPlaceholder ? "" : "font-semibold"}>{nameToDisplay}</span>
                         </div>
                     </div>
                 </div>
@@ -258,17 +290,19 @@ export function VariableComponent({
                 className={[
                     "inline-flex items-center gap-2",
                     bg,
-                    "font-mono text-nowrap text-white w-min text-lg px-2 py-1",
+                    "font-mono text-nowrap w-min text-lg px-2 py-1",
+                    isPlaceholder ? "text-white/70 italic" : "text-white",
                     rounding,
                     highlighted ? "border-white" : "border-slate-900",
                     "border-2",
-                    isPlaceholder ? "border-dashed opacity-80" : "",
+                    isPlaceholder ? "border-dashed" : "",
                     canOpenFieldPopover ? "cursor-pointer" : "cursor-default",
                     hoverClasses,
                 ].filter(Boolean).join(" ")}
+                style={spawnStyle}
                 onClick={onClick}
             >
-                <span className="font-semibold">{nameToDisplay}</span>
+                <span className={isPlaceholder ? "" : "font-semibold"}>{nameToDisplay}</span>
             </div>
         );
     };
