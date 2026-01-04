@@ -15,9 +15,9 @@ export const metadata: Metadata = {
     description: "Build and play multiplayer games instantly with drag and drop blocks.",
     icons: [{ rel: "icon", url: "/favicon.ico" }],
     openGraph: {
-        images: [{ url: "https://multyx.io/images/playerjoin.png" }],
-        title: "Multyx.io",
-        description: "Build and play multiplayer games instantly with drag and drop blocks.",
+        images: [{ url: "https://multyx.io/images/overviewoggraph.png" }],
+        title: "Build multiplayer games with Multyx.io",
+        description: "Create and play multiplayer games instantly with drag and drop blocks. No coding required.",
     },
 };
 
