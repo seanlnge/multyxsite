@@ -6,9 +6,9 @@ import { api } from "~/trpc/react";
 
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetTrigger, SheetContent } from "@/components/ui/sheet";
+import { Sheet, SheetTrigger, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Bell, Calendar, Coins, Gamepad, GitCompare, LogOut, Menu, Moon, Search, Settings, Sun, User, X, Mail } from "lucide-react";
+import { Bell, Calendar, Coins, Gamepad, GitCompare, LogOut, Menu, Moon, Search, Settings, Sun, User, X, Mail, Home, Book, Compass, PlusSquare, Info } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 import {
@@ -337,14 +337,16 @@ export function SignedInNavigation(props: { user: Session['user'], transparent?:
     };
 
     const bgColor = props.transparent ? "bg-transparent shadow-none dark:hover:bg-m-black/30 backdrop-blur-md hover:backdrop-blur-xl hover:bg-m-white/20" : "bg-m-black shadow-md";
-    const textColor = props.transparent ? "text-m-black dark:text-m-white" : "text-m-white";
+    const textColor = props.transparent 
+        ? "text-m-white" // Transparent nav is used on dark hero sections
+        : "text-m-black dark:text-m-white";
 
     return (<><nav className={`fixed w-full z-50! h-12 p-4 flex justify-between items-center transition-colors duration-300 ${bgColor}`}>
         <Button variant="ghost" className={textColor} onClick={() => router.push("/")}>
             <Image src="/logo.png" alt="Multyx Logo" width={144} height={36} />
         </Button>
 
-        <div className="gap-6 mr-auto">
+        <div className="hidden md:flex gap-6 mr-auto">
             <Link href="/documentation">
                 <Button variant="link" className={textColor}>Documentation</Button>
             </Link>
@@ -368,6 +370,87 @@ export function SignedInNavigation(props: { user: Session['user'], transparent?:
         
         <div className="hidden md:block">
             <ProfileDropdown userData={userData} />
+        </div>
+
+        <div className="md:hidden flex flex-row gap-2">
+            <NotificationDropdown textColor={textColor}/>
+            <Sheet>
+                <SheetTrigger asChild>
+                    <Button variant="ghost" size="icon">
+                        <Menu className="w-6 h-6" />
+                    </Button>
+                </SheetTrigger>
+                <SheetContent side="right" className="p-0 bg-m-primary-black text-m-white border-m-primary-light flex flex-col h-full">
+                    <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
+                    <SheetDescription className="sr-only">Access your profile, games, and site navigation.</SheetDescription>
+                    <div className="p-6 border-b border-m-primary-light flex items-center justify-between">
+                        <div className="flex items-center gap-4">
+                            <Avatar className="size-12 border-2 border-m-accent">
+                                <AvatarImage src={`https://d1qgib74a8xma4.cloudfront.net/${user.id}`} />
+                                <AvatarFallback>You</AvatarFallback>
+                            </Avatar>
+                            <div className="flex flex-col">
+                                <span className="font-bold text-lg text-m-white">{userData?.displayName ?? "User"}</span>
+                                <span className="text-xs text-slate-400">Welcome back!</span>
+                            </div>
+                        </div>
+                        <Button variant="ghost" size="icon" className="text-slate-400 mr-8" onClick={toggleTheme}>
+                            {theme === 'dark' ? <Sun className="size-5" /> : <Moon className="size-5" />}
+                        </Button>
+                    </div>
+                    
+                    <div className="flex-1 overflow-y-auto py-4">
+                        <div className="px-4 mb-4">
+                            <h2 className="px-2 text-[10px] font-bold text-m-accent uppercase tracking-wider mb-2">Navigation</h2>
+                            <div className="flex flex-col gap-1">
+                                <Link href="/" className="flex items-center gap-3 px-3 py-2 rounded-md hover:bg-m-white/5 transition-colors">
+                                    <Home className="size-5 text-m-primary-light" />
+                                    <span>Home</span>
+                                </Link>
+                                <Link href="/explore" className="flex items-center gap-3 px-3 py-2 rounded-md hover:bg-m-white/5 transition-colors">
+                                    <Compass className="size-5 text-m-primary-light" />
+                                    <span>Explore</span>
+                                </Link>
+                                <Link href="/new" className="flex items-center gap-3 px-3 py-2 rounded-md hover:bg-m-white/5 transition-colors">
+                                    <PlusSquare className="size-5 text-m-primary-light" />
+                                    <span>New Game</span>
+                                </Link>
+                                <Link href="/documentation" className="flex items-center gap-3 px-3 py-2 rounded-md hover:bg-m-white/5 transition-colors">
+                                    <Book className="size-5 text-m-primary-light" />
+                                    <span>Documentation</span>
+                                </Link>
+                            </div>
+                        </div>
+
+                        <Separator className="bg-m-primary-light/50 my-2 mx-4" />
+
+                        <div className="px-4 mt-4">
+                            <h2 className="px-2 text-[10px] font-bold text-m-accent uppercase tracking-wider mb-2">Account</h2>
+                            <div className="flex flex-col gap-1">
+                                <Link href="/profile" className="flex items-center gap-3 px-3 py-2 rounded-md hover:bg-m-white/5 transition-colors">
+                                    <User className="size-5 text-m-primary-light" />
+                                    <span>My Profile</span>
+                                </Link>
+                                <Link href="/profile/settings" className="flex items-center gap-3 px-3 py-2 rounded-md hover:bg-m-white/5 transition-colors">
+                                    <Settings className="size-5 text-m-primary-light" />
+                                    <span>Settings</span>
+                                </Link>
+                                <Link href="/pricing" className="flex items-center gap-3 px-3 py-2 rounded-md hover:bg-m-white/5 transition-colors">
+                                    <Coins className="size-5 text-m-primary-light" />
+                                    <span>Pricing</span>
+                                </Link>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="p-4 border-t border-m-primary-light mt-auto">
+                        <Button variant="destructive" className="w-full flex items-center justify-center gap-2 h-11 shadow-lg shadow-red-900/20" onClick={() => signOut({ redirectTo: "/" })}>
+                            <LogOut className="size-4" />
+                            Log Out
+                        </Button>
+                    </div>
+                </SheetContent>
+            </Sheet>
         </div>
     </nav>{!props.transparent && <div className="h-12" />}</>);
 }
@@ -413,7 +496,9 @@ export function SignedOutNavigation(props: { transparent?: boolean, forceMode?: 
     };
 
     const bgColor = props.transparent ? "bg-transparent shadow-none dark:hover:bg-m-black/30 hover:backdrop-blur-xl hover:bg-m-white/20" : "bg-m-accent dark:bg-m-black shadow-md";
-    const textColor = props.transparent ? "text-m-white dark:text-m-black" : "text-m-black dark:text-m-white";
+    const textColor = props.transparent 
+        ? "text-m-white" // Transparent nav is used on dark hero sections
+        : "text-m-black dark:text-m-white";
 
     return (<><nav className={`fixed w-full z-50! h-12 p-4 flex justify-between items-center transition-colors duration-300 ${bgColor}`}>
         <Button variant="ghost" className={textColor} onClick={() => router.push("/")}>
@@ -421,7 +506,7 @@ export function SignedOutNavigation(props: { transparent?: boolean, forceMode?: 
             <span className="text-xl font-bold"> Multyx<span className="text-m-accent">.io</span></span>
         </Button>
 
-        <div className="gap-8 mr-auto">
+        <div className="hidden md:flex gap-8 mr-auto">
             <Link href="/explore">
                 <Button variant="link" className={textColor}>Explore</Button>
             </Link>
@@ -452,19 +537,71 @@ export function SignedOutNavigation(props: { transparent?: boolean, forceMode?: 
         <div className="md:hidden">
             <Sheet open={open} onOpenChange={setOpen}>
                 <SheetTrigger asChild>
-                    <Button variant="ghost" size="icon" onClick={() => setOpen(true)}>
+                    <Button variant="ghost" size="icon" className={textColor}>
                         <Menu className="w-6 h-6" />
                     </Button>
                 </SheetTrigger>
-            <SheetContent side="right" className="p-4">
-                <div className="flex flex-col gap-4">
-                    <a href="#" className="hover:text-blue-500" onClick={() => setOpen(false)}>Home</a>
-                    <a href="#" className="hover:text-blue-500" onClick={() => setOpen(false)}>Documentation</a>
-                    <a href="#" className="hover:text-blue-500" onClick={() => setOpen(false)}>Explore</a>
-                    <a href="#" className="hover:text-blue-500" onClick={() => setOpen(false)}>Pricing</a>
-                    <Button variant="outline" className="mt-4">Sign In</Button>
-                </div>
-            </SheetContent>
+                <SheetContent side="right" className="p-0 bg-m-primary-black text-m-white border-m-primary-light flex flex-col h-full">
+                    <SheetTitle className="sr-only">Main Menu</SheetTitle>
+                    <SheetDescription className="sr-only">Navigate through Multyx.io and manage your account.</SheetDescription>
+                    <div className="p-6 border-b border-m-primary-light flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                            <Image src="/multyx_logo.png" alt="Multyx Logo" width={28} height={28} />
+                            <span className="font-bold text-lg">Multyx<span className="text-m-accent">.io</span></span>
+                        </div>
+                        <Button variant="ghost" size="icon" className="text-slate-400 mr-8" onClick={toggleTheme}>
+                            {theme === 'dark' ? <Sun className="size-5" /> : <Moon className="size-5" />}
+                        </Button>
+                    </div>
+
+                    <div className="flex-1 overflow-y-auto py-6 px-4">
+                        <div className="flex flex-col gap-2">
+                            <Link href="/" onClick={() => setOpen(false)} className="flex items-center gap-4 px-4 py-3 rounded-lg hover:bg-m-white/5 transition-all group">
+                                <div className="p-2 rounded-md bg-m-primary/10 group-hover:bg-m-primary/20 transition-colors">
+                                    <Home className="size-5 text-m-primary-light" />
+                                </div>
+                                <span className="font-medium">Home</span>
+                            </Link>
+                            <Link href="/explore" onClick={() => setOpen(false)} className="flex items-center gap-4 px-4 py-3 rounded-lg hover:bg-m-white/5 transition-all group">
+                                <div className="p-2 rounded-md bg-m-primary/10 group-hover:bg-m-primary/20 transition-colors">
+                                    <Compass className="size-5 text-m-primary-light" />
+                                </div>
+                                <span className="font-medium">Explore</span>
+                            </Link>
+                            <Link href="/documentation" onClick={() => setOpen(false)} className="flex items-center gap-4 px-4 py-3 rounded-lg hover:bg-m-white/5 transition-all group">
+                                <div className="p-2 rounded-md bg-m-primary/10 group-hover:bg-m-primary/20 transition-colors">
+                                    <Book className="size-5 text-m-primary-light" />
+                                </div>
+                                <span className="font-medium">Documentation</span>
+                            </Link>
+                            <Link href="/about" onClick={() => setOpen(false)} className="flex items-center gap-4 px-4 py-3 rounded-lg hover:bg-m-white/5 transition-all group">
+                                <div className="p-2 rounded-md bg-m-primary/10 group-hover:bg-m-primary/20 transition-colors">
+                                    <Info className="size-5 text-m-primary-light" />
+                                </div>
+                                <span className="font-medium">About</span>
+                            </Link>
+                            <Link href="/pricing" onClick={() => setOpen(false)} className="flex items-center gap-4 px-4 py-3 rounded-lg hover:bg-m-white/5 transition-all group">
+                                <div className="p-2 rounded-md bg-m-primary/10 group-hover:bg-m-primary/20 transition-colors">
+                                    <Coins className="size-5 text-m-primary-light" />
+                                </div>
+                                <span className="font-medium">Pricing</span>
+                            </Link>
+                        </div>
+                    </div>
+
+                    <div className="p-6 border-t border-m-primary-light flex flex-col gap-3 mt-auto">
+                        <Link href="/login" onClick={() => setOpen(false)} className="w-full">
+                            <Button variant="outline" className="w-full h-12 text-m-white border-m-primary-light hover:bg-m-white/10 bg-m-white/5 transition-all">
+                                Sign In
+                            </Button>
+                        </Link>
+                        <Link href="/signup" onClick={() => setOpen(false)} className="w-full">
+                            <Button className="w-full h-12 bg-m-primary hover:bg-m-primary-dark text-m-white font-bold shadow-lg shadow-m-primary/20">
+                                Create Account
+                            </Button>
+                        </Link>
+                    </div>
+                </SheetContent>
             </Sheet>
         </div>
     </nav>{!props.transparent && <div className="h-12" />}</>);
