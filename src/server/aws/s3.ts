@@ -137,6 +137,26 @@ export async function CreateEntityImageGetUrls(gameId: number, entityNodeIds: st
 }
 
 /**
+ * Get presigned GET URLs for template entity images
+ * @param templateGameId Template Game ID
+ * @param entityMap Map of old entity IDs to new entity IDs
+ * @returns Presigned GET URLs for entity images
+ */
+export async function CreateTemplateEntityImageGetUrls(templateGameId: number, entityMap: Map<string, string>): Promise<Record<string, string>> {
+    const urls: Record<string, string> = {};
+
+    await Promise.all(Array.from(entityMap.entries()).map(async ([oldId, newId]) => {
+        const key = `templates/${templateGameId}/entities/${oldId}.png`;
+        urls[newId] = await getSignedUrl(s3Client, new GetObjectCommand({
+            Bucket: env.S3_BUCKET,
+            Key: key
+        }), { expiresIn: 60 * 60 * 24 });
+    }));
+
+    return urls;
+}
+
+/**
  * Get presigned PUT URLs for entity images
  * @param gameId Game ID
  * @param entityNodeIds Entity node IDs

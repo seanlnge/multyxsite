@@ -23,7 +23,7 @@ const getNodeInfo = (nodeType: string) => {
     return { icon: FlaskConical, bgColor: "bg-purple-500", borderColor: "border-purple-600", iconColor: "text-white" };
 };
 
-export function EditFooter(props: { game: Game }) {
+export function EditFooter(props: { game?: Game }) {
     const router = useRouter();
     const game = props.game;
     const [open, setOpen] = useState(false);
@@ -391,10 +391,11 @@ export function EditFooter(props: { game: Game }) {
                 <div className="cursor-pointer flex flex-row justify-between items-center h-12" onClick={() => setOpen(!open)}>
                     <div className="gap-2 ml-4 mr-auto flex flex-row items-center">
                         <Button variant="ghost" onClick={e => {
+                            if(!game) return;
                             e.stopPropagation();
                             router.push("/game/" + game.id);
                         }}>
-                            <Dice5 /><span className="text-xl font-bold">{game.name}</span>
+                            <Dice5 /><span className="text-xl font-bold">{game?.name ?? "Multyx.io"}</span>
                         </Button>
                         <Separator orientation="vertical" className="h-6 mx-2" />
                         <div className="flex items-center gap-1" onClick={e => e.stopPropagation()}>
@@ -465,55 +466,58 @@ export function EditFooter(props: { game: Game }) {
                         </div>
                     </div>
                     <div className="flex flex-row gap-2 ml-auto mr-4 items-center">
+                        {game && (<>
+                            <Button 
+                                id="save-button"
+                                variant="ghost" 
+                                size="sm"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    void handleSave();
+                                }}
+                                disabled={!state.changeTracker.hasUnsavedChanges || state.saving}
+                                className="h-8 w-8 p-0"
+                                title="Save changes"
+                            >
+                                <Save className="h-4 w-4" />
+                            </Button>
+
+                            <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                    <Button 
+                                        variant="ghost" 
+                                        size="sm"
+                                        onClick={(e) => e.stopPropagation()}
+                                        disabled={!state.changeTracker.hasUnsavedChanges}
+                                        className="h-8 w-8 p-0"
+                                        title="Reset changes"
+                                    >
+                                        <RotateCcw className="h-4 w-4" />
+                                    </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent onClick={(e) => e.stopPropagation()}>
+                                    <AlertDialogHeader>
+                                        <AlertDialogTitle>Reset Changes</AlertDialogTitle>
+                                        <AlertDialogDescription>
+                                            Are you sure you want to reset all unsaved changes? This action cannot be undone.
+                                        </AlertDialogDescription>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                        <AlertDialogAction onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleReset();
+                                        }}>Reset Changes</AlertDialogAction>
+                                    </AlertDialogFooter>
+                                </AlertDialogContent>
+                            </AlertDialog>
+                        </>)}
+
                         <Button 
-                            id="save-button"
                             variant="ghost" 
                             size="sm"
                             onClick={(e) => {
-                                e.stopPropagation();
-                                void handleSave();
-                            }}
-                            disabled={!state.changeTracker.hasUnsavedChanges || state.saving}
-                            className="h-8 w-8 p-0"
-                            title="Save changes"
-                        >
-                            <Save className="h-4 w-4" />
-                        </Button>
-
-                        <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                                <Button 
-                                    variant="ghost" 
-                                    size="sm"
-                                    onClick={(e) => e.stopPropagation()}
-                                    disabled={!state.changeTracker.hasUnsavedChanges}
-                                    className="h-8 w-8 p-0"
-                                    title="Reset changes"
-                                >
-                                    <RotateCcw className="h-4 w-4" />
-                                </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent onClick={(e) => e.stopPropagation()}>
-                                <AlertDialogHeader>
-                                    <AlertDialogTitle>Reset Changes</AlertDialogTitle>
-                                    <AlertDialogDescription>
-                                        Are you sure you want to reset all unsaved changes? This action cannot be undone.
-                                    </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                    <AlertDialogAction onClick={(e) => {
-                                        e.stopPropagation();
-                                        handleReset();
-                                    }}>Reset Changes</AlertDialogAction>
-                                </AlertDialogFooter>
-                            </AlertDialogContent>
-                        </AlertDialog>
-
-                        <Button 
-                            variant="ghost" 
-                            size="sm"
-                            onClick={(e) => {
+                                if(!game) return;
                                 e.stopPropagation();
                                 router.push("/deploy/" + game.id);
                             }}

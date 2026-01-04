@@ -19,10 +19,15 @@ export default async function Home() {
                 <div className="flex-1 pt-28 pb-8 px-8 md:p-16 lg:p-24 h-full flex flex-col gap-8 justify-center relative z-30 text-center lg:text-left">
                     <h1 className="font-extrabold text-5xl md:text-6xl lg:text-7xl">Multiplayer for <span className="text-m-accent-light">Everyone</span></h1>   
                     <p className="font-normal text-base md:text-lg font-header text-slate-300">Build the game, we&apos;ll handle the rest.</p>
-                    <div className="flex flex-row justify-center lg:justify-start gap-8">
+                    <div className="flex flex-col justify-center lg:justify-start gap-4">
                         <Link href="/signup">
                             <Button className="bg-m-black text-m-white tracking-wide font-semibold w-64 hover:bg-m-primary-white hover:text-m-black duration-300">
                                 Get Started <ArrowRight className="w-4 h-4" />
+                            </Button>
+                        </Link>
+                        <Link href="/edit">
+                            <Button className="bg-m-accent text-m-black tracking-wide font-semibold w-64 hover:bg-m-primary-white hover:text-m-black duration-300">
+                                Try the Editor <ArrowRight className="w-4 h-4" />
                             </Button>
                         </Link>
                     </div>

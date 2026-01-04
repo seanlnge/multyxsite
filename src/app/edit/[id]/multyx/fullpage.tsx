@@ -29,3 +29,21 @@ export default function MultyxEditorPage({ session, workspace, game }: { session
         </main>
     );
 }
+
+export function TemporaryMultyxEditorPage({ workspace }: { workspace: Workspace }) {
+    if(!workspace.nodes) return <div>Loading...</div>;
+    
+    return (
+        <main className="overflow-hidden flex flex-col h-screen">
+            <Navigation user={undefined} />
+            <TooltipProvider>
+                <ClientEditorProvider workspace={workspace}>
+                    <TesterProvider>
+                        <MainEditor />
+                        <EditFooter />
+                    </TesterProvider>
+                </ClientEditorProvider>
+            </TooltipProvider>
+        </main>
+    );
+}

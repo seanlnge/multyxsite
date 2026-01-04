@@ -4,12 +4,14 @@ import { and, eq } from "drizzle-orm";
 import {
     createTRPCRouter,
     protectedProcedure,
+    publicProcedure,
 } from "~/server/api/trpc";
 
 import { workspaceNodes, workspaces } from "~/server/db/schema";
 import { TRPCError } from "@trpc/server";
 import { aws } from "~/server/aws";
 import { WorkspaceNodeSchema, WorkspaceGroupSchema } from "~/server/workspace/nodes";
+import { GenerateTemplate } from "~/server/workspace/templates";
 
 export const workspaceRouter = createTRPCRouter({
     get: protectedProcedure
@@ -36,6 +38,24 @@ export const workspaceRouter = createTRPCRouter({
             return {
                 ...workspace,
                 entityImageUrls
+            };
+        }),
+
+    getTemporary: publicProcedure
+        .query(async () => {
+            const { nodes, groups, templateGameId, entities } = GenerateTemplate(67, "squares");
+
+            const entityImageUrls = await aws.s3.CreateTemplateEntityImageGetUrls(templateGameId, entities);
+
+            return {
+                gameId: 67,
+                createdById: "1",
+                template: "squares" as const,
+                ide: "multyx" as const,
+                groups,
+                nodes,
+                entityImageUrls,
+                updatedAt: new Date(),
             };
         }),
 
