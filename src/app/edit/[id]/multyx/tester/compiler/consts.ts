@@ -146,6 +146,7 @@ type _EntitySchema = {
 	id: string;
 	sprite: string;
 	position: { x: number, y: number };
+	forces: { x: number, y: number };
 	width: number;
 	height: number;
 	angle: number;
@@ -250,6 +251,7 @@ class _Engine {
 			id: _randomUUID(),
 			sprite,
 			position: { x: 0, y: 0 },
+			forces: { x: 0, y: 0 },
 			width: 10,
 			height: 10,
 			angle: 0,
@@ -477,12 +479,17 @@ class _Engine {
 			id,
 			sprite: entity.sprite,
 			position,
+			forces: { x: 0, y: 0 },
 			width: entity.width,
 			height: entity.height,
 			angle: entity.angle,
 		};
 
-		this.multyx.all.self.objects[id] = obj;
+		const multyxObj = this.multyx.all.self.objects[id] = obj;
+		this.multyx.on(_Multyx.Events.Update, () => {
+			multyxObj.position.x += multyxObj.forces.x * this.multyx.deltaTime;
+			multyxObj.position.y += multyxObj.forces.y * this.multyx.deltaTime;
+		})
 
 		return this.multyx.all.self.objects[id];
 	}

@@ -73,6 +73,7 @@ export const BasisFields = {
     "entity": {
         "id": "string",
         "position": "vector",
+        "forces": "vector",
         "width": "number",
         "height": "number",
         "angle": "number",
