@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Workflow, Variable, User, Users, Shapes, LayoutGrid } from "lucide-react";
+import { Workflow, Variable, User, Users, Shapes, LayoutGrid, Globe } from "lucide-react";
 import CategorySelector from "./category";
 import WorkflowItemPanel from "./workflowitempanel";
 import { useEditor } from "../reducer/provider";
@@ -62,6 +62,12 @@ function buildCategories(teams: TeamNode[], entities: EntityNode[]): ControlCate
             id: "teams",
             label: "Teams",
             icon: Users,
+            subcategories: [],
+        },
+        {
+            id: "variables",
+            label: "Globals",
+            icon: Globe,
             subcategories: [],
         },
         {

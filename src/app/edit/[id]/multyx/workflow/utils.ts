@@ -185,7 +185,7 @@ export type VariableMetadata = {
     info: { name: string; type: ParameterType };
     containerId: string;
     containerName?: string;
-    containerType?: "player" | "team" | "entity" | "agent" | "function" | "vector";
+    containerType?: "player" | "team" | "entity" | "agent" | "function" | "vector" | "variable";
     isBasis: boolean;
 };
 
@@ -222,16 +222,30 @@ function getBaseVariableMetadata(
                 return { info, containerId: variable.ownerNodeId, isBasis: false };
             }
         }
-        if (ownerNode.nodeType === "team" || ownerNode.nodeType === "entity" || ownerNode.nodeType === "player") {
+        if (ownerNode.nodeType === "team" || ownerNode.nodeType === "entity" || ownerNode.nodeType === "player" || ownerNode.nodeType === "variable") {
             const basisNode = ownerNode.node;
             
+            // Handle global variables
+            if (ownerNode.nodeType === "variable") {
+                return {
+                    info: {
+                        name: basisNode.name ?? "Variable",
+                        type: (basisNode as any).type ?? "any",
+                    },
+                    containerId: variable.ownerNodeId,
+                    containerName: basisNode.name ?? "Variable",
+                    containerType: "variable",
+                    isBasis: true,
+                };
+            }
+
             // Check preset fields first
             let presetType: ParameterType | undefined;
             if (isBasisNodeType(ownerNode.nodeType)) {
                 presetType = (BasisFields[ownerNode.nodeType] as Record<string, ParameterType>)[variable.variableId];
             }
 
-            const fieldInfo = variable.variableId ? (basisNode as WorkspaceNode<"player" | "team">["node"]).schema?.[variable.variableId] : null;
+            const fieldInfo = variable.variableId ? (basisNode as any).schema?.[variable.variableId] : null;
             const finalType = presetType ?? fieldInfo?.type;
 
             if (finalType) {

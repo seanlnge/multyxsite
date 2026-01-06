@@ -145,12 +145,14 @@ export function VariableComponent({
     const [typeSelectionOpen, setTypeSelectionOpen] = useState(false);
 
     const basisType = useMemo(() => {
+        const cType = meta?.containerType;
+        if (cType === "variable") return "variable";
         if (!varType || typeof varType !== "string") return null;
         if (["player", "team", "entity", "function", "agent"].includes(varType)) {
             return varType as "player" | "team" | "entity" | "function" | "agent";
         }
         return null;
-    }, [varType]);
+    }, [varType, meta?.containerType]);
 
     const canOpenFieldPopover = !isPlaceholder && (Boolean(variable.isSpawn) || basisType !== null);
 

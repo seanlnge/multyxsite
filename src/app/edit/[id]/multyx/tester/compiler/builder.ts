@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/restrict-template-expressions */
-import { type BasisNodeType, isBasisNodeType, type WorkflowNode, type WorkspaceNode, type Parameter, WorkflowNodeInfo, type Variable, type ParameterType } from '@edit/reducer/types';
+import { BasisNodeType, isBasisNodeType, WorkflowNode, WorkspaceNode, Parameter, WorkflowNodeInfo, Variable, ParameterType } from '@edit/reducer/types';
 import { PACKAGE_JSON, TSCONFIG_JSON, DOCKERFILE, DOCKER_IGNORE, BUILDSPEC, ENGINE_INIT, HTML_ENTITY } from './consts';
-import { type DeploymentConfiguration, File } from './types';
+import { DeploymentConfiguration, File } from './types';
 import { variableName, wrap } from './utils';
 
 export interface BuildMetadata {
@@ -22,7 +22,7 @@ export class BuilderSuite {
         buildWorkflowNodes?: { code: string };
     };
 
-    constructor(nodes: ({ node: WorkspaceNode })[], config: DeploymentConfiguration) {
+    constructor(nodes: (object & { node: WorkspaceNode })[], config: DeploymentConfiguration) {
         this.frontend = {
             spaces: {},
             scripts: {}
@@ -42,7 +42,7 @@ export class BuilderSuite {
 
     private resolveTypeToCode(type: ParameterType): string {
         if (typeof type == "object") {
-            return `${this.resolveTypeToCode(type.itemType as ParameterType)}[]`;
+            return `${this.resolveTypeToCode(type.itemType)}[]`;
         }
 
         switch(type) {
@@ -67,7 +67,7 @@ export class BuilderSuite {
             case "any":
                 return "any";
             default:
-                throw new Error(`Unknown type: ${(type)}`);
+                throw new Error(`Unknown type: ${type}`);
         }
     }
 
@@ -79,7 +79,7 @@ export class BuilderSuite {
                     return `_operations.vector.vector(${val.x}, ${val.y})`;
                 }
                 if (param.type === "string") {
-                    return `"${typeof param.value === "object" ? JSON.stringify(param.value) : param.value}"`;
+                    return `"${param.value}"`;
                 }
                 if (param.type === "entity") {
                     const entityNode = this.nodes.find(n => n.id === param.value && isBasisNodeType(n.nodeType)) as WorkspaceNode<BasisNodeType> | undefined;
@@ -87,22 +87,22 @@ export class BuilderSuite {
                         return variableName(entityNode.node.name || "Entity");
                     }
                 }
-                return typeof param.value === "object" ? JSON.stringify(param.value) : String(param.value);
+                return String(param.value);
             } else {
                 const params = param.parameters.map(p => this.resolveParameter(p, metadata)).join(", ");
                 return `_operations.${param.type}.${param.operation}(${params})`;
             }
         } else if (param.nodeType === "variable") {
-            // Check for explicit full ID mapping first (e.g. "funcVarId.fieldName")
-            if (metadata.variables.has(param.variableId)) {
-                return metadata.variables.get(param.variableId)!;
-            }
-
             const parts = param.variableId.split(".");
-            const baseId = parts[0]!;
-            const field = parts[1];
-            const varName = metadata.variables.get(baseId);
-            return field ? `${varName}.${field}` : varName ?? "unknownVar";
+            for (let i = parts.length; i > 0; i--) {
+                const prefix = parts.slice(0, i).join(".");
+                if (metadata.variables.has(prefix)) {
+                    const varName = metadata.variables.get(prefix)!;
+                    const suffix = parts.slice(i).join(".");
+                    return suffix ? `${varName}.${suffix}` : varName;
+                }
+            }
+            return "unknownVar";
         } else if (param.nodeType === "list") {
             if (param.isLiteral) {
                 const items = param.values.map(v => this.resolveParameter(v as Parameter, metadata)).join(", ");
@@ -186,7 +186,14 @@ export class BuilderSuite {
                 if((p as Variable)?.isSpawn) return "undefined";
             }
 
-            return this.resolveParameter(p, metadata);
+            let code = this.resolveParameter(p, metadata);
+
+            // Wrap boolean conditions in an arrow function for reactivity
+            if (i === 0 && ["trigger", "loopWhile", "if", "waitUntil"].includes(node.type)) {
+                code = `() => ${code}`;
+            }
+
+            return code;
         });
 
         // If node has a body, add callback function to end of parameter list

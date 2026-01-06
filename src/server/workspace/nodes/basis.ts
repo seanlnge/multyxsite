@@ -33,17 +33,25 @@ export const EntitySchema = z.object({
     name: z.string().default("Entity"),
 })
 
+export const GlobalVariableSchema = z.object({
+    id: z.string(),
+    name: z.string().default("Variable"),
+    type: z.enum(ValueType).default("number"),
+});
+
 export type Team = z.infer<typeof TeamSchema>;
 export type Entity = z.infer<typeof EntitySchema>;
 export type Player = z.infer<typeof PlayerSchema>;
+export type GlobalVariable = z.infer<typeof GlobalVariableSchema>;
 
 export const BasisNodeSchemaUnion = z.discriminatedUnion("nodeType", [
     z.object({ nodeType: z.literal("team"), node: TeamSchema, id: z.string() }),
     z.object({ nodeType: z.literal("entity"), node: EntitySchema, id: z.string() }),
     z.object({ nodeType: z.literal("player"), node: PlayerSchema, id: z.string() }),
+    z.object({ nodeType: z.literal("variable"), node: GlobalVariableSchema, id: z.string() }),
 ]);
 
-export const BasisNodeTypes = ["team", "entity", "player"] as const;
+export const BasisNodeTypes = ["team", "entity", "player", "variable"] as const;
 export type BasisNodeType = z.infer<typeof BasisNodeSchemaUnion>["nodeType"];
 
 export const BasisFields = {
@@ -69,6 +77,7 @@ export const BasisFields = {
         "height": "number",
         "angle": "number",
     },
+    "variable": {},
 } as const satisfies Record<BasisNodeType, Record<string, ParameterType>>;
 
 /**

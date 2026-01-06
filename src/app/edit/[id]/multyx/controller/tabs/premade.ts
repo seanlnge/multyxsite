@@ -256,6 +256,228 @@ export const PRE_MADE_ITEMS: PresetItem[] = [
                         }
                     ]
                 }
+            ],
+        }
+    },
+    {
+        id: "gravity-movement",
+        name: "Gravity Movement",
+        description: "Give entity gravity",
+        subtree: {
+            "id": "8d8d939e-b77b-4df3-bda3-235f30df19d6",
+            "body": [
+                {
+                    "id": "ac79db57-aadc-474c-b99b-5397b00b8445",
+                    "body": [],
+                    "type": "set",
+                    "nodeType": "workflow",
+                    "variables": {},
+                    "parameters": [
+                        {
+                            "isSpawn": false,
+                            "nodeType": "variable",
+                            "isLiteral": false,
+                            "variableId": "ed3d1975-8da5-400e-9b24-22a61be0e95e.vy",
+                            "ownerNodeId": "8d8d939e-b77b-4df3-bda3-235f30df19d6"
+                        },
+                        {
+                            "type": "number",
+                            "value": 0,
+                            "nodeType": "value",
+                            "isLiteral": true
+                        }
+                    ]
+                },
+                {
+                    "id": "e33d4db7-8ff1-432b-9d44-871c07b7a321",
+                    "body": [
+                        {
+                            "id": "3eda0368-ccfe-49f1-b3c9-0ab0fe7e8712",
+                            "body": [],
+                            "type": "subtractFrom",
+                            "nodeType": "workflow",
+                            "variables": {},
+                            "parameters": [
+                                {
+                                    "type": "number",
+                                    "value": 3,
+                                    "nodeType": "value",
+                                    "isLiteral": true
+                                },
+                                {
+                                    "isSpawn": false,
+                                    "nodeType": "variable",
+                                    "isLiteral": false,
+                                    "variableId": "ed3d1975-8da5-400e-9b24-22a61be0e95e.vy",
+                                    "ownerNodeId": "8d8d939e-b77b-4df3-bda3-235f30df19d6"
+                                }
+                            ]
+                        },
+                        {
+                            "id": "2e18ddeb-af82-485e-8c7f-8d9260b9da6b",
+                            "body": [],
+                            "type": "moveObjectUp",
+                            "nodeType": "workflow",
+                            "variables": {},
+                            "parameters": [
+                                {
+                                    "isSpawn": false,
+                                    "nodeType": "variable",
+                                    "isLiteral": false,
+                                    "variableId": "ed3d1975-8da5-400e-9b24-22a61be0e95e.entity",
+                                    "ownerNodeId": "8d8d939e-b77b-4df3-bda3-235f30df19d6"
+                                },
+                                {
+                                    "isSpawn": false,
+                                    "nodeType": "variable",
+                                    "isLiteral": false,
+                                    "variableId": "ed3d1975-8da5-400e-9b24-22a61be0e95e.vy",
+                                    "ownerNodeId": "8d8d939e-b77b-4df3-bda3-235f30df19d6"
+                                }
+                            ]
+                        },
+                        {
+                            "id": "c3b41196-f87a-42dc-9f24-27512d100ffe",
+                            "nodeType": "workflow",
+                            "type": "if",
+                            "variables": {},
+                            "parameters": [
+                                {
+                                    "type": "boolean",
+                                    "nodeType": "value",
+                                    "isLiteral": false,
+                                    "operation": "lessThan",
+                                    "parameters": [
+                                        {
+                                            "isSpawn": false,
+                                            "nodeType": "variable",
+                                            "isLiteral": false,
+                                            "variableId": "ed3d1975-8da5-400e-9b24-22a61be0e95e.entity.position.y",
+                                            "ownerNodeId": "8d8d939e-b77b-4df3-bda3-235f30df19d6"
+                                        },
+                                        {
+                                            "type": "number",
+                                            "value": 0,
+                                            "nodeType": "value",
+                                            "isLiteral": true
+                                        }
+                                    ]
+                                }
+                            ],
+                            "body": [
+                                {
+                                    "id": "8dc26d8d-2687-4082-8619-eed474f3acc2",
+                                    "nodeType": "workflow",
+                                    "type": "set",
+                                    "variables": {},
+                                    "parameters": [
+                                        {
+                                            "isSpawn": false,
+                                            "nodeType": "variable",
+                                            "isLiteral": false,
+                                            "variableId": "ed3d1975-8da5-400e-9b24-22a61be0e95e.vy",
+                                            "ownerNodeId": "8d8d939e-b77b-4df3-bda3-235f30df19d6"
+                                        },
+                                        {
+                                            "type": "number",
+                                            "value": 0,
+                                            "nodeType": "value",
+                                            "isLiteral": true
+                                        }
+                                    ],
+                                    "body": []
+                                },
+                                {
+                                    "id": "384861e1-5b21-48ca-beef-045795722dce",
+                                    "nodeType": "workflow",
+                                    "type": "set",
+                                    "variables": {},
+                                    "parameters": [
+                                        {
+                                            "isSpawn": false,
+                                            "nodeType": "variable",
+                                            "isLiteral": false,
+                                            "variableId": "ed3d1975-8da5-400e-9b24-22a61be0e95e.entity.position.y",
+                                            "ownerNodeId": "8d8d939e-b77b-4df3-bda3-235f30df19d6"
+                                        },
+                                        {
+                                            "type": "number",
+                                            "value": 0,
+                                            "nodeType": "value",
+                                            "isLiteral": true
+                                        }
+                                    ],
+                                    "body": []
+                                }
+                            ]
+                        }
+                    ],
+                    "type": "trigger",
+                    "nodeType": "workflow",
+                    "variables": {},
+                    "parameters": [
+                        {
+                            "nodeType": "value",
+                            "isLiteral": false,
+                            "type": "boolean",
+                            "operation": "not",
+                            "parameters": [
+                                {
+                                    "nodeType": "value",
+                                    "isLiteral": false,
+                                    "type": "boolean",
+                                    "operation": "greaterThan",
+                                    "parameters": [
+                                        {
+                                            "nodeType": "value",
+                                            "isLiteral": true,
+                                            "type": "number",
+                                            "value": 0
+                                        },
+                                        {
+                                            "nodeType": "variable",
+                                            "ownerNodeId": "8d8d939e-b77b-4df3-bda3-235f30df19d6",
+                                            "variableId": "ed3d1975-8da5-400e-9b24-22a61be0e95e.entity.position.y",
+                                            "isSpawn": false,
+                                            "isLiteral": false
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ],
+            "type": "describe",
+            "schema": [
+                {
+                    "id": "80e44fc0-81b7-465b-8a27-a0b36c759bab",
+                    "name": "entity",
+                    "type": "entity",
+                    "isInput": true
+                },
+                {
+                    "id": "8b6e056e-fbad-470d-b135-28d313db49e6",
+                    "name": "vy",
+                    "type": "number",
+                    "isInput": false
+                }
+            ],
+            "nodeType": "workflow",
+            "variables": {
+                "ed3d1975-8da5-400e-9b24-22a61be0e95e": {
+                    "name": "Gravity",
+                    "type": "function"
+                }
+            },
+            "parameters": [
+                {
+                    "isSpawn": true,
+                    "nodeType": "variable",
+                    "isLiteral": false,
+                    "variableId": "ed3d1975-8da5-400e-9b24-22a61be0e95e",
+                    "ownerNodeId": "8d8d939e-b77b-4df3-bda3-235f30df19d6"
+                }
             ]
         }
     }

@@ -272,9 +272,9 @@ class _Engine {
 		return this.teams[team.uuid].schema;
 	}
 
-	trigger(condition: boolean | _Resolvable<boolean>, callback: () => void) {
+	trigger(condition: () => boolean, callback: () => void) {
 		const event = this.multyx.on(_Multyx.Events.Update, () => {
-			if(_val(condition)) callback();
+			if(condition()) callback();
 		});
 		return () => event.delete();
 	}
@@ -440,7 +440,7 @@ class _Engine {
 		else for(let i = start; i > end; i--) callback(i);
 	}
 
-	loopWhile(condition: _Resolvable<boolean>, callback: () => void) {
+	loopWhile(condition: () => boolean, callback: () => void) {
 		while(condition()) callback();
 	}
 
@@ -448,7 +448,7 @@ class _Engine {
 		for(const item of list) callback(item);
 	}
 
-	if(condition: _Resolvable<boolean>, callback: () => void) {
+	if(condition: () => boolean, callback: () => void) {
 		if(condition()) callback();
 	}
 
@@ -460,7 +460,7 @@ class _Engine {
 		return new Promise<void>(resolve => setTimeout(resolve, milliseconds));
 	}
 
-	waitUntil(condition: _Resolvable<boolean>) {
+	waitUntil(condition: () => boolean) {
 		return new Promise<void>(resolve => {
 			const event = this.multyx.on(_Multyx.Events.Update, () => {
 				if(condition()) {
@@ -547,9 +547,6 @@ class _Engine {
 	}
 }
 
-type _Resolvable<T> = () => T;
-const _val = <T>(v: T | _Resolvable<T>): T => typeof v === "function" ? (v as _Resolvable<T>)() : v;
-
 const _operations = {
 	number: {
 		add: (a: number, b: number) => a + b,
@@ -582,15 +579,15 @@ const _operations = {
 		getId: (obj: { id: string }) => obj.id,
 	},
 	boolean: {
-		and: (a: any, b: any): _Resolvable<boolean> => () => _val(a) && _val(b),
-		or: (a: any, b: any): _Resolvable<boolean> => () => _val(a) || _val(b),
-		not: (a: any): _Resolvable<boolean> => () => !_val(a),
-		equals: (a: any, b: any): _Resolvable<boolean> => () => _val(a) === _val(b),
-		notEquals: (a: any, b: any): _Resolvable<boolean> => () => _val(a) !== _val(b),
-		greaterThan: (a: any, b: any): _Resolvable<boolean> => () => _val(a) > _val(b),
-		lessThan: (a: any, b: any): _Resolvable<boolean> => () => _val(a) < _val(b),
-		toBoolean: (a: any): _Resolvable<boolean> => () => !!_val(a),
-		contains: (list: any[], item: any): _Resolvable<boolean> => () => list.includes(_val(item)),
+		and: (a: any, b: any): boolean => a && b,
+		or: (a: any, b: any): boolean => a || b,
+		not: (a: any): boolean => !a,
+		equals: (a: any, b: any): boolean => a == b,
+		notEquals: (a: any, b: any): boolean => a != b,
+		greaterThan: (a: any, b: any): boolean => a > b,
+		lessThan: (a: any, b: any): boolean => a < b,
+		toBoolean: (a: any): boolean => !!a,
+		contains: (list: any[], item: any): boolean => list.includes(item),
 	},
 	vector: {
 		vector: (x: number, y: number) => ({ x, y }),

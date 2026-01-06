@@ -38,6 +38,7 @@ export default function compile(workspaceNodes: WorkspaceNode[], gameId: number,
             forceSignIn: false
         }
     );
+    console.log(JSON.stringify(workspaceNodes.map(node => ({ node: node })), null, 4));
 
     const frontendFiles = builder.GenerateFrontendFiles();
     const backendFiles = builder.GenerateBackendFiles();

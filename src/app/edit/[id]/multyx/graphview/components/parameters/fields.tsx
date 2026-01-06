@@ -257,7 +257,7 @@ export function BasisFieldMenu({
     canRename,
 }: {
     basisNodeId?: string;
-    type?: "player" | "team" | "entity" | "function" | "agent" | "vector";
+    type?: "player" | "team" | "entity" | "function" | "agent" | "vector" | "variable";
     onDragStart?: () => void;
     variableIdPrefix?: string;
     ownerNodeIdOverride?: string;
