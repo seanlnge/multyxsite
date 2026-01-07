@@ -485,7 +485,8 @@ class _Engine {
 			angle: entity.angle,
 		};
 
-		const multyxObj = this.multyx.all.self.objects[id] = obj;
+		this.multyx.all.self.objects[id] = obj;
+		const multyxObj = this.multyx.all.self.objects[id];
 		this.multyx.on(_Multyx.Events.Update, () => {
 			multyxObj.position.x += multyxObj.forces.x * this.multyx.deltaTime;
 			multyxObj.position.y += multyxObj.forces.y * this.multyx.deltaTime;

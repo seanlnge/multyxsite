@@ -97,10 +97,15 @@ export function EditFooter(props: { game?: Game }) {
 
             const workspaceNodes = Object.values(state.nodes);
 
+            const entityImageUrls = { ...state.entityImageUrls };
+            Object.entries(state.entityImageRefs).forEach(([nodeId, img]) => {
+                entityImageUrls[nodeId] = img.src;
+            });
+
             const result = compile(
                 workspaceNodes,
                 state.gameId,
-                state.entityImageUrls
+                entityImageUrls
             );
             if (!result) throw new Error("Failed to compile game");
             const { frontendCode, backendCode } = result;

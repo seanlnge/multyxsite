@@ -70,7 +70,7 @@ export default function compile(workspaceNodes: WorkspaceNode[], gameId: number,
         .replaceAll(multyxScript, clientStubs)
 
         // Replaces image CDN URL with local entity image URL
-        .replaceAll(/image\.src\s*=\s*"https:\/\/d35vyw9s0rf6pr\.cloudfront\.net\/.*?\.png";/g, "image.src = ENTITY_IMAGE_URL_MAP[id];");
+        .replaceAll(/image\.src\s*=\s*"https:\/\/d35vyw9s0rf6pr\.cloudfront\.net\/.*?"\s*\+\s*id\s*\+\s*"\.png";/g, "image.src = ENTITY_IMAGE_URL_MAP[id];");
 
     return { frontendCode, backendCode };
 };
