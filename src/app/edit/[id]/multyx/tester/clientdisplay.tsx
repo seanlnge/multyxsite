@@ -3,10 +3,12 @@
 import { useTester } from "./provider";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import { Button } from "~/app/components/ui/button";
-import { RefreshCcw, Terminal, X } from "lucide-react";
+import { RefreshCcw, X, ChevronDown, ChevronUp } from "lucide-react";
+import { useState } from "react";
 
 export default function ClientDisplayContent() {
     const tester = useTester();
+    const [errorsExpanded, setErrorsExpanded] = useState(false);
 
     const addClient = () => {
         const newId = crypto.randomUUID();
@@ -33,6 +35,75 @@ export default function ClientDisplayContent() {
                     Add Client
                 </Button>
             </div>
+            {tester.runtimeErrors.length > 0 && (
+                <div className={`border-b border-red-500/50 bg-red-900/20 shrink-0 ${errorsExpanded ? "bg-red-900/50" : ""}`}>
+                    <div
+                        className={`flex items-center justify-between px-4 py-2 cursor-pointer transition-colors ${errorsExpanded ? "hover:bg-transparent" : "hover:bg-red-900/30"}`}
+                        onClick={() => setErrorsExpanded(!errorsExpanded)}
+                    >
+                        <div className="flex items-center gap-2">
+                            <span className="text-red-500 font-semibold">
+                                {tester.runtimeErrors.length} Runtime Error{tester.runtimeErrors.length !== 1 ? "s" : ""}
+                            </span>
+                        </div>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            className="text-red-500 hover:text-red-400 hover:bg-red-900/40"
+                        >
+                            {errorsExpanded ? (
+                                <>
+                                    <ChevronUp className="w-4 h-4 mr-1" />
+                                    Hide Details
+                                </>
+                            ) : (
+                                <>
+                                    <ChevronDown className="w-4 h-4 mr-1" />
+                                    Show Details
+                                </>
+                            )}
+                        </Button>
+                    </div>
+                    
+                    {errorsExpanded && (
+                        <div className="px-4 pb-4 max-h-64 overflow-y-auto">
+                            <ScrollArea className="h-full">
+                                {tester.runtimeErrors.map((error, index) => (
+                                    <div
+                                        key={index}
+                                        className="mb-3 p-3 bg-red-950/50 border border-red-500/30 rounded-md"
+                                    >
+                                        <div className="flex items-start gap-2">
+                                            <div className="flex-1 min-w-0">
+                                                <p className="text-red-400 font-semibold text-sm mb-1">
+                                                    {error.message}
+                                                </p>
+                                                <div className="text-xs text-slate-400 mb-2 space-y-0.5">
+                                                    <p>{new Date(error.timestamp).toLocaleTimeString()}</p>
+                                                    {error.source && (
+                                                        <p>
+                                                            Source: {error.source}
+                                                            {error.lineno !== undefined && error.colno !== undefined && (
+                                                                <span> (Line {error.lineno}, Column {error.colno})</span>
+                                                            )}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                                {error.stack && (
+                                                    <pre className="text-xs text-red-300/70 font-mono bg-black/30 p-2 rounded overflow-x-auto whitespace-pre-wrap wrap-break-word">
+                                                        {error.stack}
+                                                    </pre>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                                <ScrollBar orientation="vertical" />
+                            </ScrollArea>
+                        </div>
+                    )}
+                </div>
+            )}
             <ScrollArea className="flex-1">
                 <div className="p-6 flex flex-wrap gap-6 justify-center">
                     {tester.clientIframes.map((clientId) => (
@@ -53,21 +124,6 @@ export default function ClientDisplayContent() {
 
 function ClientPreview({ clientId }: { clientId: string }) {
     const tester = useTester();
-    const isConsoleOpen = tester.clientConsoleOpen.get(clientId) ?? false;
-    const messages = tester.clientConsoleMessages.get(clientId) ?? [];
-    const consoleInput = tester.clientConsoleInputs.get(clientId) ?? "";
-
-    const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-        if (e.key === "Enter") {
-            tester.handleClientConsoleSubmit(clientId, consoleInput);
-        } else if (e.key === "ArrowUp") {
-            e.preventDefault();
-            tester.handleClientArrowUp(clientId);
-        } else if (e.key === "ArrowDown") {
-            e.preventDefault();
-            tester.handleClientArrowDown(clientId);
-        }
-    };
 
     const removeClient = () => {
         tester.setClientIframes((prev) => prev.filter((id) => id !== clientId));
@@ -80,15 +136,6 @@ function ClientPreview({ clientId }: { clientId: string }) {
                     Client: {clientId.split("-")[0]}...
                 </span>
                 <div className="flex items-center gap-1">
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-6 w-6 p-0 text-slate-400 hover:text-white"
-                        onClick={() => tester.toggleClientConsole(clientId)}
-                        title="Toggle Console"
-                    >
-                        <Terminal className="h-3.5 w-3.5" />
-                    </Button>
                     <Button
                         variant="ghost"
                         size="sm"
@@ -123,50 +170,6 @@ function ClientPreview({ clientId }: { clientId: string }) {
                     className="w-full h-full border-none"
                     title={`Client Preview ${clientId}`}
                 />
-                
-                {isConsoleOpen && (
-                    <div className="absolute inset-0 bg-slate-900/95 flex flex-col font-mono text-[10px]">
-                        <div className="flex items-center justify-between px-2 py-1 bg-slate-800 border-b border-slate-700">
-                            <span className="text-slate-400 uppercase tracking-wider">Console</span>
-                            <button 
-                                onClick={() => tester.toggleClientConsole(clientId)}
-                                className="text-slate-500 hover:text-white"
-                            >
-                                <X className="h-3 w-3" />
-                            </button>
-                        </div>
-                        <ScrollArea 
-                            className="flex-1 p-2"
-                            ref={(el) => {
-                                if (el) tester.clientConsoleScrollAreaRefs.current.set(clientId, el);
-                                else tester.clientConsoleScrollAreaRefs.current.delete(clientId);
-                            }}
-                        >
-                            {messages.length === 0 ? (
-                                <div className="text-slate-600 italic">No output...</div>
-                            ) : (
-                                messages.map((msg, i) => (
-                                    <div key={i} className="mb-0.5 text-green-400 break-all">
-                                        {msg}
-                                    </div>
-                                ))
-                            )}
-                            <ScrollBar orientation="vertical" />
-                        </ScrollArea>
-                        <div className="p-1.5 border-t border-slate-700 bg-slate-800">
-                            <input
-                                type="text"
-                                value={consoleInput}
-                                onChange={(e) => tester.setClientConsoleInput(clientId, e.target.value)}
-                                onKeyDown={handleKeyDown}
-                                className="w-full bg-slate-900 text-green-400 border-none outline-none px-1.5 py-0.5 rounded"
-                                placeholder="Enter command..."
-                                autoComplete="off"
-                                spellCheck={false}
-                            />
-                        </div>
-                    </div>
-                )}
             </div>
         </div>
     );
