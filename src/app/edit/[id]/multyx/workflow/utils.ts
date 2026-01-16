@@ -214,7 +214,7 @@ function getBaseVariableMetadata(
                     return { 
                         info, 
                         containerId: variable.ownerNodeId, 
-                        isBasis: true,
+                        isBasis: false,
                         containerType: "function",
                         containerName: undefined
                     };

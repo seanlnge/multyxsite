@@ -473,16 +473,17 @@ class _Engine {
 		});
 	}
 
-	create(entity: _EntitySchema, position: { x: number, y: number }) {
+	create(entity: _EntitySchema, params: { [key: string]: any }) {
 		const id = _randomUUID();
 		const obj = {
 			id,
 			sprite: entity.sprite,
-			position,
+			position: params.position ?? { x: 0, y: 0 },
 			forces: { x: 0, y: 0 },
-			width: entity.width,
-			height: entity.height,
-			angle: entity.angle,
+			width: params.width ?? entity.width,
+			height: params.height ?? entity.height,
+			angle: params.angle ?? entity.angle,
+			...params,
 		};
 
 		this.multyx.all.self.objects[id] = obj;

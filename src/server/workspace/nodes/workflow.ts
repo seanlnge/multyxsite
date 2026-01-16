@@ -5,6 +5,15 @@ export type WorkflowNodeVariants = [
     {
         type: "with";
         parameterIndex: number;
+    },
+    {
+        type: "describe";
+    },
+    {
+        type: "create";
+    },
+    {
+        type: "start";
     }
 ];
 
@@ -230,18 +239,20 @@ export const WorkflowNodeInfo = {
         hasBody: true,
         category: "functions",
         bgColor: "bg-violet-500",
+        variant: {
+            type: "describe",
+        },
     },
     start: {
         generics: [["function"]],
-        parameters: [{ generic: 0 }, { generic: 0, isVariable: true, isSpawn: true }],
-        visibleString: ["Start", 0, 1],
+        parameters: [{ generic: 0, isVariable: true, isSpawn: true }],
+        visibleString: ["Start function"],
         shortDescription: "Starts a function and saves the result",
-        hasBody: true,
+        hasBody: false,
         category: "functions",
         bgColor: "bg-violet-500",
         variant: {
-            type: "with",
-            parameterIndex: 0,
+            type: "start",
         },
     },
     stop: {
@@ -256,15 +267,14 @@ export const WorkflowNodeInfo = {
 
     create: {
         generics: [["entity"]],
-        parameters: [{ generic: 0 }, { generic: 0, isVariable: true, isSpawn: true }],
-        visibleString: ["Create", 0, 1],
+        parameters: [{ generic: 0, isVariable: true, isSpawn: true }],
+        visibleString: ["Create", 0],
         shortDescription: "Creates an object from an entity",
         hasBody: false,
         category: "entities",
         bgColor: "bg-violet-500",
         variant: {
-            type: "with",
-            parameterIndex: 1,
+            type: "create",
         },
     },
     destroy: {
@@ -485,6 +495,10 @@ export type WorkflowNode = {
     parameters: Parameter[];
     body: WorkflowNode[];
     /**
+     * Entity ID or other metadata for specialized nodes (like 'create').
+     */
+    metadata?: string;
+    /**
      * Ordered function field definitions for `describe` nodes.
      * Stored as an array to preserve parameter order deterministically.
      */
@@ -528,17 +542,18 @@ export const WorkflowNodeSchema: ZodType<WorkflowNode> = z.lazy((): ZodType<Work
     return z.discriminatedUnion(
         "type",
         // `z.discriminatedUnion` expects a tuple of options; this is runtime-safe but TS can't infer it from `.map()`.
-        Object.keys(WorkflowNodeInfo).map(type => {
-            const nodeInfo = WorkflowNodeInfo[type as WorkflowNodeType] as WorkflowNodeInfoEntry;
-            const baseTuple = z.tuple(WorkflowParameterSchemaMap[type as WorkflowNodeType]);
-            const hasWithVariant = nodeInfo.variant?.type === "with";
+            Object.keys(WorkflowNodeInfo).map(type => {
+                const nodeInfo = WorkflowNodeInfo[type as WorkflowNodeType] as WorkflowNodeInfoEntry;
+                const baseTuple = z.tuple(WorkflowParameterSchemaMap[type as WorkflowNodeType]);
+                const hasWithVariant = nodeInfo.variant?.type === "with";
+                const isDescribe = type === "describe";
 
-            return z.object({
-                type: z.literal(type),
-                // Use .rest(ParameterSchema) to allow extra parameters added by the "with" variant
-                parameters: hasWithVariant ? baseTuple.rest(ParameterSchema) : baseTuple,
-            });
-        }) as unknown as [ZodDiscriminatedUnionOption<"type">, ...ZodDiscriminatedUnionOption<"type">[]],
+                return z.object({
+                    type: z.literal(type),
+                    // Use .rest(ParameterSchema) to allow extra parameters added by the "with", "describe", "create", or "start" variant
+                    parameters: (hasWithVariant || isDescribe || nodeInfo.variant?.type === "create" || nodeInfo.variant?.type === "start") ? baseTuple.rest(ParameterSchema) : baseTuple,
+                });
+            }) as unknown as [ZodDiscriminatedUnionOption<"type">, ...ZodDiscriminatedUnionOption<"type">[]],
     ).and(z.object({
         id: z.string(),
         body: z.array(z.lazy(() => WorkflowNodeSchema)).default([]),
@@ -548,5 +563,6 @@ export const WorkflowNodeSchema: ZodType<WorkflowNode> = z.lazy((): ZodType<Work
             type: z.union([ValueTypeSchema, ListValueTypeSchema]),
         })),
         schema: DescribeSchema,
+        metadata: z.string().optional(),
     })) as unknown as ZodType<WorkflowNode>;
 });

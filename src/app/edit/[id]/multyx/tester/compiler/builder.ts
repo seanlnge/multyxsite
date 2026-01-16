@@ -143,17 +143,18 @@ export class BuilderSuite {
                 }
             }
 
-            // Body for function definition: maps "funcId.fieldName" to "fieldName"
+            // Body for function definition: maps "fieldName" to "fieldName" and "funcId.fieldName" to "fieldName"
             const defMetadata: BuildMetadata = { variables: new Map(metadata.variables) };
             if(funcVarId) {
                 for(const input of inputs) {
+                    defMetadata.variables.set(input, input);
                     defMetadata.variables.set(`${funcVarId}.${input}`, `${funcName}.${input}`);
                 }
             }
             const defBody = node.body ? node.body.map(child => this.buildNodeIR(child, defMetadata)).join("\n") : "";
-            const setVars = inputs.map((input, index) => `${funcName}.${input} = args[${index}];`).join("\n");
+            const setVars = inputs.map((input) => `const ${input} = args["${input}"]; ${funcName}.${input} = ${input};`).join("\n");
             
-            const definition = `async function ${funcName}(args: any[], ${funcName}: { [key: string]: any } = {}) {\n${wrap(`const _engine = listenerProxy(_baseEngine);\n${setVars}\n${defBody}\nreturn {\n\tstop: () => _engine.stop()\n};`)}\n}`;
+            const definition = `async function ${funcName}(args: { [key: string]: any }, ${funcName}: { [key: string]: any } = {}) {\n${wrap(`const _engine = listenerProxy(_baseEngine);\n${setVars}\n${defBody}\nreturn {\n\tstop: () => _engine.stop()\n};`)}\n}`;
             
             return `${definition}`;
         }
@@ -162,12 +163,51 @@ export class BuilderSuite {
         const params = node.parameters.map(p => this.resolveParameter(p, metadata));
 
         if(node.type === "create") {
-            const setterPrefix = (node.parameters[1]! as Variable).isSpawn ? "let " : "";
-            return `${setterPrefix}${params[1]} = _engine.create(${params[0]}, ${params[2]});`;
+            const spawnVar = node.parameters[0] as Variable;
+            const setterPrefix = spawnVar.isSpawn ? "let " : "";
+            const spawnName = params[0];
+            const entityId = node.metadata;
+            
+            // Resolve entity variable name if possible
+            const entityNode = entityId ? this.nodes.find(n => n.id === entityId && isBasisNodeType(n.nodeType)) as WorkspaceNode<BasisNodeType> | undefined : undefined;
+            const entityVarName = entityNode ? variableName(entityNode.node.name || "Entity") : "undefined";
+
+            // Build parameters object
+            const schema = node.schema ?? [];
+            const objProps = schema.map((field, i) => {
+                const paramIdx = i + 1;
+                const paramValue = params[paramIdx];
+                return `"${field.name}": ${paramValue}`;
+            }).join(", ");
+
+            return `${setterPrefix}${spawnName} = _engine.create(${entityVarName}, { ${objProps} });`;
         }
         
-        // Nodes that do not utilize _engine methods
-        if(node.type === "start") return `const ${params[1]} = await ${params[0]}([${params.slice(2).join(", ")}]);`;
+        if(node.type === "start") {
+            const spawnVar = node.parameters[0] as Variable;
+            const setterPrefix = spawnVar.isSpawn ? "let " : "";
+            const spawnName = params[0];
+            const funcId = node.metadata;
+            
+            // Resolve function variable name
+            const funcNode = funcId ? this.nodes.find(n => n.id === funcId && n.nodeType === "workflow" && n.type === "describe") as WorkflowNode | undefined : undefined;
+            let funcVarName = "anonymous";
+            if (funcNode) {
+                const funcVar = funcNode.parameters[0] as Variable;
+                funcVarName = variableName(funcNode.variables[funcVar.variableId]?.name ?? "func");
+            }
+
+            // Build parameters object
+            const schema = node.schema ?? [];
+            const objProps = schema.map((field, i) => {
+                const paramIdx = i + 1;
+                const paramValue = params[paramIdx];
+                return `"${field.name}": ${paramValue}`;
+            }).join(", ");
+
+            return `${setterPrefix}${spawnName} = await ${funcVarName}({ ${objProps} });`;
+        }
+        
         if(node.type === "stop") return `${params[0]}.stop();`;
         if(node.type === "set") return `${params[0]} = ${params[1]};`;
         if(node.type === "addTo") return `${params[1]} += ${params[0]};`;

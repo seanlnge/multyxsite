@@ -1,0 +1,274 @@
+"use client";
+
+import { memo, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import { Handle, Position } from "@xyflow/react";
+import { ChevronDown } from "lucide-react";
+
+import type { WorkflowNode, WorkspaceNode } from "@edit/reducer/types";
+import { ParameterComponent } from "../parameters/parameter";
+import { useEditor } from "@edit/reducer/provider";
+import { WorkflowNodeInfo } from "@edit/utils";
+import { useDragAndDrop, useHeadDrag } from "./draganddrop";
+import { getParameterTypes, createParameterDefault } from '@edit/workflow/utils';
+import { Popover, PopoverContent, PopoverTrigger } from "~/app/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandItem, CommandList } from "~/app/components/ui/command";
+
+interface WorkflowNodeData {
+    groupId: string;
+    workflowId: string;
+    node: WorkflowNode;
+    onNodeClick?: (nodeId: string) => void;
+    parentId?: string | null;
+}
+
+function StartWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
+    const { node, workflowId, onNodeClick } = data;
+    const { state, editor } = useEditor();
+
+    const nodeInfo = WorkflowNodeInfo[node.type];
+    const hasBodyField = useMemo(() => WorkflowNodeInfo[node.type].hasBody, [node.type]);
+
+    const { containerRef, dropHint, dndActive, hoverBox, handlers } = useDragAndDrop({
+        node,
+        workflowId,
+        hasBodyField,
+    });
+    const isHead = node.id === workflowId;
+    const { handlers: headDragHandlers } = useHeadDrag({
+        enabled: isHead && !dndActive,
+        headId: workflowId,
+        groupId: data.groupId,
+    });
+
+    const schema = node.schema ?? [];
+    const [funcPopoverOpen, setFuncPopoverOpen] = useState(false);
+
+    const functions = useMemo(() => {
+        return Object.values(state.nodes).filter(
+            n => n.nodeType === "workflow" && n.type === "describe"
+        ) as WorkspaceNode<"workflow">[];
+    }, [state.nodes]);
+
+    const currentFunction = useMemo(() => {
+        return functions.find(f => f.id === node.metadata);
+    }, [functions, node.metadata]);
+
+    // Sync schema with the selected function's schema
+    useEffect(() => {
+        let changed = false;
+        const nextParameters = [...node.parameters];
+        const nextVariables = { ...node.variables };
+
+        // 0. Initialize/Sync the primary spawn variable (parameters[0])
+        let baseVarId = nextParameters[0]?.nodeType === "variable" ? (nextParameters[0] as Variable).variableId : null;
+        if (!baseVarId) {
+            baseVarId = "result";
+            nextParameters[0] = {
+                nodeType: "variable",
+                ownerNodeId: node.id,
+                variableId: baseVarId,
+                isSpawn: true,
+                isLiteral: false,
+            };
+            changed = true;
+        }
+        if (!nextVariables[baseVarId]) {
+            nextVariables[baseVarId] = {
+                name: "result",
+                type: "function",
+            };
+            changed = true;
+        }
+
+        if (!currentFunction) {
+            if (changed) {
+                editor.updateNode(node.id, {
+                    parameters: nextParameters,
+                    variables: nextVariables,
+                });
+            }
+            return;
+        }
+
+        const targetSchema = (currentFunction.schema ?? []).filter(f => f.isInput);
+        
+        // Compare current schema with target schema
+        const schemaChanged = JSON.stringify(schema.map(s => ({ name: s.name, type: s.type }))) !== 
+                             JSON.stringify(targetSchema.map(s => ({ name: s.name, type: s.type })));
+
+        if (schemaChanged) {
+            editor.updateNode(node.id, { 
+                schema: targetSchema,
+                variables: nextVariables, // ensure result variable is kept
+            });
+            return;
+        }
+
+        // Ensure parameters array matches schema
+        if (nextParameters.length !== targetSchema.length + 1) {
+            const rebuiltParams = [nextParameters[0]!];
+            
+            for (let i = 0; i < targetSchema.length; i++) {
+                const field = targetSchema[i]!;
+                const existingParam = node.parameters[i + 1];
+                if (existingParam) {
+                    rebuiltParams.push(existingParam);
+                } else {
+                    rebuiltParams.push(createParameterDefault(field.type));
+                }
+            }
+            nextParameters.splice(0, nextParameters.length, ...rebuiltParams);
+            changed = true;
+        }
+
+        if (changed) {
+            editor.updateNode(node.id, {
+                parameters: nextParameters,
+                variables: nextVariables,
+            });
+        }
+    }, [node.id, currentFunction, schema, node.parameters, node.variables, editor]);
+
+    return (
+        <div
+            data-workflow-node-id={node.id}
+            className="relative inline-flex no-pan"
+            onClick={() => onNodeClick?.(node.id)}
+            style={{ minWidth: 100 }}
+            ref={containerRef}
+            onPointerDown={headDragHandlers.onPointerDown}
+        >
+            {/* Expanded hover target */}
+            <div
+                className="absolute inset-y-0"
+                style={{
+                    left: hoverBox.left,
+                    width: hoverBox.width || "100%",
+                    pointerEvents: dndActive ? "auto" : "none",
+                }}
+                onDragEnter={handlers.onDragEnter}
+                onDragOver={handlers.onDragOver}
+                onDragLeave={handlers.onDragLeave}
+                onDrop={handlers.onDrop}
+            />
+            {dropHint
+                ? createPortal(
+                    <div
+                        className="pointer-events-none fixed h-1 rounded-sm bg-black dark:bg-white"
+                        style={{
+                            top: dropHint.line.top,
+                            left: dropHint.line.left,
+                            width: dropHint.line.width,
+                            zIndex: 2147483647,
+                        }}
+                    />,
+                    document.body
+                )
+                : null}
+
+            <div className={`${nodeInfo.bgColor} border-2 border-black/20 inline-flex flex-col overflow-hidden rounded-lg text-white shadow-md`}>
+                {/* Target: middle-left */}
+                <Handle
+                    type="target"
+                    position={Position.Left}
+                    id="body"
+                    className="w-3 h-3 invisible transform -translate-y-1/2"
+                    style={{ top: "50%" }}
+                />
+
+                {/* Main row */}
+                <div className={`inline-flex min-w-[100px] items-center gap-2 ${nodeInfo.bgColor} min-h-18 px-4 py-2 font-semibold whitespace-nowrap`}>
+                    <div className="flex font-mono items-center gap-4 tracking-wide text-xl">
+                        <span>Start function</span>
+                        
+                        <Popover open={funcPopoverOpen} onOpenChange={setFuncPopoverOpen}>
+                            <PopoverTrigger asChild>
+                                <div className="inline-flex items-center gap-2 px-2 py-0.5 bg-white/10 hover:bg-white/20 rounded cursor-pointer transition-colors border border-white/10 text-lg">
+                                    <span>{currentFunction ? (currentFunction.variables[currentFunction.parameters[0].variableId]?.name || "anonymous") : "Select..."}</span>
+                                    <ChevronDown size={14} />
+                                </div>
+                            </PopoverTrigger>
+                            <PopoverContent className="p-0 w-48 dark:bg-m-black dark:text-m-white dark:border-m-white/20" align="start">
+                                <Command className="dark:bg-m-black dark:text-m-white">
+                                    <CommandList>
+                                        <CommandEmpty>No functions found.</CommandEmpty>
+                                        <CommandGroup>
+                                            {functions.map(func => {
+                                                const varId = func.parameters[0]?.variableId;
+                                                const name = varId ? func.variables[varId]?.name : "anonymous";
+                                                return (
+                                                    <CommandItem
+                                                        key={func.id}
+                                                        onSelect={() => {
+                                                            editor.updateNode(node.id, { metadata: func.id });
+                                                            setFuncPopoverOpen(false);
+                                                        }}
+                                                        className="dark:text-m-white"
+                                                    >
+                                                        {name}
+                                                    </CommandItem>
+                                                );
+                                            })}
+                                        </CommandGroup>
+                                    </CommandList>
+                                </Command>
+                            </PopoverContent>
+                        </Popover>
+
+                        <ParameterComponent
+                            value={node.parameters[0]!}
+                            types={getParameterTypes(state, node, 0, workflowId)}
+                            inUse={true}
+                            ownerNodeId={workflowId}
+                            hostWorkflowNodeId={node.id}
+                            mustBeVariable={true}
+                            isSpawnSlot={true}
+                            parameterIndex={0}
+                        />
+                    </div>
+                </div>
+
+                {/* Indented schema rows */}
+                {schema.map((field, i) => {
+                    const paramIdx = i + 1;
+                    const paramValue = node.parameters[paramIdx];
+                    if (!paramValue) return null;
+
+                    return (
+                        <div
+                            key={field.id}
+                            className="inline-flex items-center px-4 py-2 border-t border-black/20 group"
+                        >
+                            <div className="flex font-mono items-center gap-3 tracking-wide text-xl pl-6 font-semibold">
+                                <span>With</span>
+                                <span className="text-white/60 capitalize">{field.name}</span>
+                                <span>as</span>
+                                <ParameterComponent
+                                    value={paramValue}
+                                    types={[field.type]}
+                                    inUse={true}
+                                    ownerNodeId={workflowId}
+                                    hostWorkflowNodeId={node.id}
+                                    isSpawnSlot={false}
+                                    parameterIndex={paramIdx}
+                                />
+                            </div>
+                        </div>
+                    );
+                })}
+
+                {/* Source: bottom-left */}
+                <Handle
+                    type="source"
+                    position={Position.Bottom}
+                    id="body"
+                    className="w-3 h-3 invisible transform translate-x-1/2"
+                    style={{ left: 20 }}
+                />
+            </div>
+        </div>
+    );
+}
+
+export default memo(StartWorkflowNodeComponent);

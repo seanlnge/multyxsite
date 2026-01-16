@@ -1,10 +1,8 @@
 import { type WorkflowNode, type Variable, type ParameterType, type WorkspaceNode, BasisFields, ValueParameterInfo } from "@edit/reducer/types";
 import { useEditor } from "@edit/reducer/provider";
 import { useMemo, useState } from "react";
-import { ChevronDown, ChevronRight, Plus, Trash2, CheckCircle2, Circle, GripVertical } from "lucide-react";
+import { ChevronDown, ChevronRight, GripVertical } from "lucide-react";
 import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
-import { Button } from "~/app/components/ui/button";
-import { randomUUID } from "@edit/utils";
 
 import { StringTemplateComponent } from "./strings";
 import { NumberTemplateComponent } from "./numbers";
@@ -267,8 +265,7 @@ export function BasisFieldMenu({
     onNameBlur?: () => void;
     canRename?: boolean;
 }) {
-    const { state, editor } = useEditor();
-    const [isEditing, setIsEditing] = useState(false);
+    const { state } = useEditor();
     const node = basisNodeId ? state.nodes[basisNodeId] : undefined;
 
     const describeNode = useMemo(() => {
@@ -286,8 +283,6 @@ export function BasisFieldMenu({
                    : type === "vector" ? VECTOR_FIELDS
                    : [];
         
-        // WHY THE FUCK IS THIS NECESSARY??? ESLINT IS RETARDED??
-        // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
         const showSchema = (type === "player") || (isInstance && type === "team") || (type === "function");
         const schemaFields = (() => {
             if (!showSchema) return [];
@@ -316,52 +311,6 @@ export function BasisFieldMenu({
         return [...base, ...schemaFields];
     }, [type, node, isInstance, describeNode]);
 
-    const addFunctionField = () => {
-        if (!describeNode) return;
-        const cur = describeNode.schema ?? [];
-        const id = randomUUID();
-        const next = [
-            ...cur,
-            { id, name: `arg${cur.length + 1}`, type: "number", isInput: true } satisfies NonNullable<WorkflowNode["schema"]>[number],
-        ];
-        editor.updateNode(describeNode.id, { schema: next });
-    };
-
-    const removeFunctionField = (id: string) => {
-        if (!describeNode) return;
-        const cur = describeNode.schema ?? [];
-        const next = cur.filter((f) => f.id !== id);
-        editor.updateNode(describeNode.id, { schema: next });
-    };
-
-    const renameFunctionField = (id: string, nextName: string) => {
-        if (!describeNode) return;
-        const cur = describeNode.schema ?? [];
-        const next = cur.map((f) => (f.id === id ? { ...f, name: nextName } : f));
-        editor.updateNode(describeNode.id, { schema: next });
-    };
-
-    const setFunctionFieldType = (id: string, nextType: ParameterType) => {
-        if (!describeNode) return;
-        const cur = describeNode.schema ?? [];
-        const next = cur.map((f) => (f.id === id ? { ...f, type: nextType } : f));
-        editor.updateNode(describeNode.id, { schema: next });
-    };
-
-    const setFunctionFieldIsInput = (id: string, isInput: boolean) => {
-        if (!describeNode) return;
-        const cur = describeNode.schema ?? [];
-        const next = cur.map((f) => (f.id === id ? { ...f, isInput } : f));
-        editor.updateNode(describeNode.id, { schema: next });
-    };
-
-    const setFunctionFieldMustBeVariable = (id: string, mustBeVariable: boolean) => {
-        if (!describeNode) return;
-        const cur = describeNode.schema ?? [];
-        const next = cur.map((f) => (f.id === id ? { ...f, mustBeVariable } : f));
-        editor.updateNode(describeNode.id, { schema: next });
-    };
-
     return (
         <div className="flex flex-col min-w-[220px] w-fit">
             {canRename && (
@@ -381,141 +330,22 @@ export function BasisFieldMenu({
                         <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
                             {type} Fields
                         </span>
-                        <div className="flex items-center gap-1">
-                            {type === "function" && (
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="h-6 px-2 text-[10px] uppercase font-bold text-slate-500 hover:text-slate-200"
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        setIsEditing(!isEditing);
-                                    }}
-                                >
-                                    {isEditing ? "View" : "Edit"}
-                                </Button>
-                            )}
-                            {type === "function" && isEditing && (
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="h-6 w-6 text-slate-500 hover:text-slate-200"
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        addFunctionField();
-                                    }}
-                                >
-                                    <Plus size={14} />
-                                </Button>
-                            )}
-                        </div>
                     </div>
                     
                     {type === "function" && describeNode && (
                         <div className="flex flex-col p-1">
-                            {!isEditing ? (
-                                (describeNode.schema ?? []).map((info) => (
-                                    <DraggableFieldItem
-                                        key={info.id}
-                                        name={info.name}
-                                        type={info.type}
-                                        description={info.isInput !== false ? "Input" : "Local"}
-                                        basisNodeId={describeNode.id}
-                                        onDragStart={onDragStart}
-                                        variableIdPrefix={variableIdPrefix}
-                                        ownerNodeIdOverride={ownerNodeIdOverride}
-                                        indicator={info.isInput !== false ? (
-                                            <CheckCircle2 size={10} className="text-emerald-500" />
-                                        ) : (
-                                            <Circle size={10} className="text-slate-500" />
-                                        )}
-                                    />
-                                ))
-                            ) : (
-                                (describeNode.schema ?? []).map((info) => (
-                                    <div key={info.id} className="flex items-center gap-1.5 p-1 group">
-                                        <div className="scale-75 origin-left shrink-0">
-                                            <TypeBadge 
-                                                type={info.type} 
-                                                label={(
-                                                    <input
-                                                        className="bg-transparent outline-hidden font-mono min-w-[60px] max-w-[120px] border-b border-white/20 focus:border-white/50 px-0.5 text-center"
-                                                        style={{ width: `${Math.max(info.name.length, 4)}ch` }}
-                                                        value={info.name}
-                                                        onChange={(e) => renameFunctionField(info.id, e.target.value)}
-                                                        onClick={(e) => e.stopPropagation()}
-                                                        onPointerDown={(e) => e.stopPropagation()}
-                                                    />
-                                                )} 
-                                            />
-                                        </div>
-
-                                        <div className="flex-1" />
-
-                                        {info.isInput !== false && (
-                                            <button
-                                                className={`px-1 py-0.5 rounded-xs border text-[9px] font-bold uppercase transition-colors cursor-pointer ${
-                                                    info.mustBeVariable
-                                                        ? "bg-slate-500 border-slate-300 text-white"
-                                                        : "bg-slate-500/20 border-slate-300/20 text-slate-500/50"
-                                                }`}
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    setFunctionFieldMustBeVariable(info.id, !info.mustBeVariable);
-                                                }}
-                                                title="Must be a variable"
-                                            >
-                                                var
-                                            </button>
-                                        )}
-
-                                        <select
-                                            className="bg-slate-800 text-[10px] rounded px-1 py-0.5 border-none outline-hidden text-slate-300"
-                                            value={typeof info.type === "string" ? info.type : "list"}
-                                            onChange={(e) => {
-                                                const val = e.target.value;
-                                                if (val === "list") {
-                                                    setFunctionFieldType(info.id, { nodeType: "list", itemType: "number" });
-                                                } else {
-                                                    setFunctionFieldType(info.id, val as ParameterType);
-                                                }
-                                            }}
-                                            onClick={(e) => e.stopPropagation()}
-                                        >
-                                            {["number", "string", "boolean", "player", "team", "entity", "agent", "vector", "list"].map(t => (
-                                                <option key={t} value={t}>{t}</option>
-                                            ))}
-                                        </select>
-
-                                        <button
-                                            className="flex items-center justify-center h-6 w-6 rounded hover:bg-slate-800 transition-colors shrink-0"
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                setFunctionFieldIsInput(info.id, info.isInput === false);
-                                            }}
-                                            title={info.isInput !== false ? "Is Input" : "Is Output/Local"}
-                                        >
-                                            {info.isInput !== false ? (
-                                                <CheckCircle2 size={14} className="text-emerald-400" />
-                                            ) : (
-                                                <Circle size={14} className="text-slate-500" />
-                                            )}
-                                        </button>
-
-                                        <Button
-                                            variant="ghost"
-                                            size="icon"
-                                            className="h-6 w-6 text-slate-600 hover:text-rose-400 opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                removeFunctionField(info.id);
-                                            }}
-                                        >
-                                            <Trash2 size={14} />
-                                        </Button>
-                                    </div>
-                                ))
-                            )}
+                            {(describeNode.schema ?? []).map((info) => (
+                                <DraggableFieldItem
+                                    key={info.id}
+                                    name={info.name}
+                                    type={info.type}
+                                    description=""
+                                    basisNodeId={describeNode.id}
+                                    onDragStart={onDragStart}
+                                    variableIdPrefix={variableIdPrefix}
+                                    ownerNodeIdOverride={ownerNodeIdOverride}
+                                />
+                            ))}
                         </div>
                     )}
 

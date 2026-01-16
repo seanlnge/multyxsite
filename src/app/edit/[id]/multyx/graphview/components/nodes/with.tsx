@@ -49,7 +49,7 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
 
     const requiredParameters = useMemo<RequiredParameter[]>(() => {
         const variant = "variant" in nodeInfo ? nodeInfo.variant : undefined;
-        if (!variant) return [];
+        if (!variant || variant.type !== "with") return [];
 
         const idx = variant.parameterIndex;
         const candidate = node.parameters[idx];
@@ -97,7 +97,7 @@ function WithWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
             changed = true;
             if (node.type === "create" && param.mustBeVariable) {
                 const variant = "variant" in nodeInfo ? nodeInfo.variant : undefined;
-                const spawnVar = variant ? nextParameters[variant.parameterIndex] as Variable : undefined;
+                const spawnVar = variant?.type == "with" ? nextParameters[variant.parameterIndex] as Variable : undefined;
                 if (spawnVar?.nodeType === "variable") {
                     const fieldVarId = `${spawnVar.variableId}.${param.name}`;
                     nextParameters[paramIdx] = {
