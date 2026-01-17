@@ -10,9 +10,12 @@ import { StringValueComponent } from "@edit/graphview/components/parameters/stri
 import { VectorValueComponent } from "@edit/graphview/components/parameters/vector";
 import { MULTYX_VALUE_MIME, type DraggedExpression, useValueDrop } from "@edit/graphview/components/parameters/valuedrop";
 import { useControl } from "../reducer";
+import { useEditor } from "@edit/reducer/provider";
 import { ListValueComponent } from "@edit/graphview/components/parameters/list";
 import { createParameterDefault } from "@edit/workflow/utils";
 import { randomLiteralForValueType } from "@edit/utils";
+import { parseQueryToValue } from "./parser";
+import { ParameterComponent } from "@edit/graphview/components/parameters/parameter";
 import React from "react";
 
 type Props = {
@@ -90,7 +93,8 @@ function previewParameters(operation: string, subcategory: string): Parameter[] 
 }
 
 export default function ValuesTab({ activeSubcategoryId }: Props) {
-    const { state, selectSubcategory } = useControl();
+    const { state: controlState, selectSubcategory } = useControl();
+    const { state: editorState } = useEditor();
     const [searchQuery, setSearchQuery] = React.useState("");
     
     // Dynamic subcategories from OperationVariants + list
@@ -107,7 +111,7 @@ export default function ValuesTab({ activeSubcategoryId }: Props) {
     const title = info.label;
     const description = info.description;
 
-    const valuesCategory = state.categories.find(c => c.id === "values");
+    const valuesCategory = controlState.categories.find(c => c.id === "values");
     
     const filteredOperations = React.useMemo(() => {
         const query = searchQuery.toLowerCase();
@@ -170,6 +174,13 @@ export default function ValuesTab({ activeSubcategoryId }: Props) {
             return cat === sub;
         });
     }, [searchQuery, sub]);
+
+    const builtOperation = React.useMemo(() => {
+        if (searchQuery && filteredOperations.length === 0) {
+            return parseQueryToValue(searchQuery, editorState);
+        }
+        return null;
+    }, [searchQuery, filteredOperations, editorState]);
 
     const literalInfo = React.useMemo(() => {
         if (searchQuery) return null;
@@ -256,9 +267,34 @@ export default function ValuesTab({ activeSubcategoryId }: Props) {
                     )}
                     
                     {filteredOperations.length === 0 ? (
-                        <div className="rounded-md border border-dashed border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 px-3 py-2 text-xs text-slate-500">
-                            {searchQuery ? `No operations found matching "${searchQuery}"` : `No ${title.toLowerCase()} operations are available yet.`}
-                        </div>
+                        searchQuery && builtOperation ? (
+                            <div className="grid gap-2">
+                                <div className="rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden">
+                                    <div className="p-3">
+                                        <div
+                                            className="inline-flex cursor-grab active:cursor-grabbing select-none"
+                                            draggable={true}
+                                            onDragStart={(e) => {
+                                                const dragPayload: DraggedExpression = { expr: builtOperation, mode: "copy" };
+                                                e.dataTransfer.effectAllowed = "copy";
+                                                e.dataTransfer.setData(MULTYX_VALUE_MIME, JSON.stringify(builtOperation));
+                                                // Fallback for some browsers / tooling.
+                                                e.dataTransfer.setData("text/plain", JSON.stringify(builtOperation));
+                                                setDragged(dragPayload);
+                                            }}
+                                            onDragEnd={() => setDragged(null)}
+                                        >
+                                            <ParameterComponent value={builtOperation} types={["any"]} inUse={true} size="sm" />
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="text-[10px] text-slate-500 italic px-1">Built operation from your query</div>
+                            </div>
+                        ) : (
+                            <div className="rounded-md border border-dashed border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 px-3 py-2 text-xs text-slate-500">
+                                {searchQuery ? `Could not build operation from your query` : `No ${title.toLowerCase()} operations are available yet.`}
+                            </div>
+                        )
                     ) : (
                         <div className="grid gap-2">
                             {filteredOperations.map(({ op, cat, dragValue, dragPayload }) => {
