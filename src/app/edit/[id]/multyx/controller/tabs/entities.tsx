@@ -1,14 +1,19 @@
 "use client";
 
 import { useMemo, useState, useEffect } from "react";
-import { Plus } from "lucide-react";
+import { Plus, MoreVertical, Pencil, Trash2 } from "lucide-react";
 import { ScrollArea } from "~/app/components/ui/scroll-area";
 import { Button } from "~/app/components/ui/button";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "~/app/components/ui/dropdown-menu";
 import type { Value, WorkspaceNode } from "../../reducer/types";
 import { useEditor } from "../../reducer/provider";
 import { useControl } from "../reducer";
 import { randomUUID } from "@edit/utils";
-import { EntityComponent } from "../../graphview/components/parameters/entity";
 import { MULTYX_VALUE_MIME, useValueDrop } from "../../graphview/components/parameters/valuedrop";
 import { EntityEditorDialog } from "./entityEditor";
 
@@ -18,10 +23,19 @@ type Props = {
     entities: EntityNode[];
 };
 
-function EditableEntityLabel({ obj, dragValue }: { obj: EntityNode; dragValue: Value<"entity"> }) {
+function EditableEntityLabel({ 
+    obj, 
+    dragValue,
+    isEditing,
+    setIsEditing
+}: { 
+    obj: EntityNode; 
+    dragValue: Value<"entity">;
+    isEditing: boolean;
+    setIsEditing: (val: boolean) => void;
+}) {
     const { editor } = useEditor();
     const { setDragged } = useValueDrop();
-    const [isEditing, setIsEditing] = useState(false);
     const [name, setName] = useState(obj.node.name);
 
     useEffect(() => {
@@ -51,7 +65,7 @@ function EditableEntityLabel({ obj, dragValue }: { obj: EntityNode; dragValue: V
 
     return (
         <div
-            className="inline-flex cursor-grab active:cursor-grabbing select-none"
+            className="inline-flex select-none max-w-full"
             draggable={!isEditing}
             onDragStart={(e) => {
                 if (isEditing) {
@@ -65,30 +79,27 @@ function EditableEntityLabel({ obj, dragValue }: { obj: EntityNode; dragValue: V
             }}
             onDragEnd={() => setDragged(null)}
         >
-            <EntityComponent variant="specific">
-                {isEditing ? (
-                    <input
-                        autoFocus
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        onBlur={handleBlur}
-                        onKeyDown={handleKeyDown}
-                        onClick={(e) => e.stopPropagation()}
-                        className="bg-transparent border-none outline-none text-white font-mono text-lg w-full text-center font-semibold placeholder:text-white/50"
-                        style={{ width: `${Math.max(name.length, 1)}ch`, minWidth: '40px' }}
-                    />
-                ) : (
-                    <span 
-                        className="font-semibold cursor-text" 
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            setIsEditing(true);
-                        }}
-                    >
-                        {obj.node.name}
-                    </span>
-                )}
-            </EntityComponent>
+            {isEditing ? (
+                <input
+                    autoFocus
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    onBlur={handleBlur}
+                    onKeyDown={handleKeyDown}
+                    onClick={(e) => e.stopPropagation()}
+                    className="bg-transparent font-header border-b border-slate-300 dark:border-slate-700 outline-none text-slate-900 dark:text-slate-100 font-medium text-sm w-full placeholder:text-slate-400"
+                />
+            ) : (
+                <span 
+                    className="font-medium text-sm font-header text-slate-900 dark:text-slate-100 cursor-text truncate max-w-[150px] hover:text-m-accent transition-colors" 
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        setIsEditing(true);
+                    }}
+                >
+                    {obj.node.name}
+                </span>
+            )}
         </div>
     );
 }
@@ -97,6 +108,7 @@ export default function EntitiesTab({ entities }: Props) {
     const { state, editor } = useEditor();
     const control = useControl();
     const [editingEntityId, setEditingEntityId] = useState<string | null>(null);
+    const [renamingEntityId, setRenamingEntityId] = useState<string | null>(null);
 
     const editingEntity = useMemo(() => {
         return editingEntityId ? entities.find(o => o.id === editingEntityId) : null;
@@ -128,69 +140,95 @@ export default function EntitiesTab({ entities }: Props) {
                                 Visual entities that appear in your game.
                             </div>
                         </div>
-                        <Button size="sm" variant="outline" onClick={createEntity}>
-                            <Plus className="w-4 h-4 mr-1" />
-                            New Entity
-                        </Button>
                     </div>
                 </div>
                 <ScrollArea className="flex-1">
-                    <div className="p-4 space-y-3">
-                        {entities.length === 0 ? (
-                            <div className="rounded-md border border-dashed border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 px-3 py-2 text-xs text-slate-500">
-                                No entities yet. Add an Entity basis node to populate this list.
-                            </div>
-                        ) : (
-                            <div className="flex flex-col gap-3">
-                                {entities.map((obj) => {
-                                    const dragValue: Value<"entity"> = {
-                                        nodeType: "value",
-                                        isLiteral: true,
-                                        type: "entity",
-                                        value: obj.id,
-                                    };
+                    <div className="p-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {entities.map((obj) => {
+                                const dragValue: Value<"entity"> = {
+                                    nodeType: "value",
+                                    isLiteral: true,
+                                    type: "entity",
+                                    value: obj.id,
+                                };
 
-                                    const imageUrl = state.entityImageRefs[obj.id]?.src;
+                                const imageUrl = state.entityImageRefs[obj.id]?.src;
 
-                                    return (
-                                        <div
-                                            key={obj.id}
-                                            className="rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-3 shadow-xs"
-                                        >
-                                            <div className="flex items-center gap-3">
-                                                {/* Left side: Draggable template */}
-                                                <div className="shrink-0">
-                                                    <EditableEntityLabel obj={obj} dragValue={dragValue} />
-                                                </div>
-
-                                                {/* Right side: Image preview square */}
-                                                <div className="flex-1 flex justify-end">
-                                                    <button
-                                                        onClick={() => setEditingEntityId(obj.id)}
-                                                        className="p-2 rounded-sm bg-white border border-slate-200 dark:border-slate-700 hover:border-m-accent transition-colors"
-                                                        title={`Edit ${obj.node.name} image`}
-                                                    >
-                                                        {imageUrl ? (
-                                                            // eslint-disable-next-line @next/next/no-img-element
-                                                            <img
-                                                                src={imageUrl}
-                                                                alt={obj.node.name}
-                                                                className="w-16 h-16 object-contain"
-                                                                crossOrigin="anonymous"
-                                                            />
-                                                        ) : (
-                                                            <div className="w-16 h-16 flex items-center justify-center text-slate-400 text-xs text-center">
-                                                                No image
-                                                            </div>
-                                                        )}
-                                                    </button>
-                                                </div>
+                                return (
+                                    <div
+                                        key={obj.id}
+                                        className="flex flex-col rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm hover:shadow-md transition-shadow h-[200px]"
+                                    >
+                                        {/* Header */}
+                                        <div className="flex items-start justify-between p-3 gap-2">
+                                            <div className="min-w-0">
+                                                <EditableEntityLabel 
+                                                    obj={obj} 
+                                                    dragValue={dragValue} 
+                                                    isEditing={renamingEntityId === obj.id}
+                                                    setIsEditing={(val) => setRenamingEntityId(val ? obj.id : null)}
+                                                />
+                                            </div>
+                                            <div className="flex items-center gap-0.5 shrink-0">
+                                                <Button 
+                                                    size="icon" 
+                                                    className="h-8 w-8 text-slate-500 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-100 transition-colors"
+                                                    onClick={() => setEditingEntityId(obj.id)}
+                                                    title="Edit image"
+                                                >
+                                                    <Pencil className="w-4 h-4" />
+                                                </Button>
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button 
+                                                            size="icon" 
+                                                            className="h-8 w-8 text-slate-500 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-100 transition-colors"
+                                                        >
+                                                            <MoreVertical className="w-4 h-4" />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end">
+                                                        <DropdownMenuItem 
+                                                            onClick={() => editor.deleteNode(obj.id)}
+                                                            className="text-red-500 focus:text-red-500 focus:bg-red-50 dark:focus:bg-red-950/50"
+                                                        >
+                                                            <Trash2 className="w-4 h-4 mr-2" />
+                                                            Delete
+                                                        </DropdownMenuItem>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
                                             </div>
                                         </div>
-                                    );
-                                })}
-                            </div>
-                        )}
+
+                                        {/* Image Content */}
+                                        <div className="flex-1 flex items-center justify-center p-4 pt-0 overflow-hidden">
+                                            {imageUrl ? (
+                                                <img
+                                                    src={imageUrl}
+                                                    alt={obj.node.name}
+                                                    className="max-w-full max-h-full object-contain"
+                                                    crossOrigin="anonymous"
+                                                />
+                                            ) : (
+                                                <div className="flex flex-col items-center gap-2 text-slate-400">
+                                                    <div className="text-xs">No image</div>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                );
+                            })}
+
+                            {/* Create New Entity Card */}
+                            <button
+                                onClick={createEntity}
+                                className="flex flex-col items-center justify-center p-6 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all group min-h-[200px]"
+                            >
+                                <Plus className="w-10 h-10 text-slate-400 dark:text-slate-400 mb-3 group-hover:scale-110 transition-transform" />
+                                <span className="text-sm font-medium text-slate-500 dark:text-slate-400">Create new entity</span>
+                            </button>
+                        </div>
                     </div>
                 </ScrollArea>
             </div>
