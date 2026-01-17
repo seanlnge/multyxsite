@@ -13,410 +13,323 @@ export const PRE_MADE_ITEMS: PresetItem[] = [
         name: "WASD Movement",
         description: "Move an entity with WASD keys",
         subtree: {
-            "id": "174862d0-a3eb-4cdc-823c-2aebe15cabf4",
-            "type": "describe",
-            "nodeType": "workflow",
-            "variables": {
-                "142e494b-2b11-4ac9-9217-6b26947a0661": {
-                    "name": "WASD",
-                    "type": "function"
-                }
-            },
-            "parameters": [
+            "id": "c8502fc8-6e30-41a2-a73b-c685f6ceec17",
+            "body": [
                 {
-                    "nodeType": "variable",
-                    "variableId": "142e494b-2b11-4ac9-9217-6b26947a0661",
-                    "ownerNodeId": "174862d0-a3eb-4cdc-823c-2aebe15cabf4",
-                    "isSpawn": true,
-                    "isLiteral": false
+                    "id": "b900f8fb-95d8-4e29-aa89-88f0924cecf7",
+                    "body": [
+                        {
+                            "id": "92ae27ec-5fe5-4b97-b467-d7139b5d2409",
+                            "body": [],
+                            "type": "moveObjectUp",
+                            "nodeType": "workflow",
+                            "variables": {
+                                "6f3d30ef-a7ca-40c4-a615-b2418ab61547": {
+                                    "name": "entity1",
+                                    "type": "entity"
+                                }
+                            },
+                            "parameters": [
+                                {
+                                    "nodeType": "variable",
+                                    "ownerNodeId": "c8502fc8-6e30-41a2-a73b-c685f6ceec17",
+                                    "variableId": "entity",
+                                    "isSpawn": false,
+                                    "isLiteral": false
+                                },
+                                {
+                                    "nodeType": "variable",
+                                    "ownerNodeId": "c8502fc8-6e30-41a2-a73b-c685f6ceec17",
+                                    "variableId": "speed",
+                                    "isSpawn": false,
+                                    "isLiteral": false
+                                }
+                            ]
+                        }
+                    ],
+                    "type": "playerIsPressing",
+                    "nodeType": "workflow",
+                    "variables": {
+                        "70571c68-cbbe-4f3b-b457-3b26766adf5e": {
+                            "name": "player1",
+                            "type": "player"
+                        },
+                        "70571c68-cbbe-4f3b-b457-3b26766adf5e.mouseDown": {
+                            "name": "player1.mouseDown",
+                            "type": "boolean"
+                        },
+                        "70571c68-cbbe-4f3b-b457-3b26766adf5e.mousePosition": {
+                            "name": "player1.mousePosition",
+                            "type": "vector"
+                        },
+                        "70571c68-cbbe-4f3b-b457-3b26766adf5e.cameraPosition": {
+                            "name": "player1.cameraPosition",
+                            "type": "vector"
+                        }
+                    },
+                    "parameters": [
+                        {
+                            "nodeType": "variable",
+                            "ownerNodeId": "c8502fc8-6e30-41a2-a73b-c685f6ceec17",
+                            "variableId": "player",
+                            "isSpawn": false,
+                            "isLiteral": false
+                        },
+                        {
+                            "type": "string",
+                            "value": "W",
+                            "nodeType": "value",
+                            "isLiteral": true
+                        }
+                    ]
+                },
+                {
+                    "id": "40655ccb-8e6c-451f-82fb-ee832557f079",
+                    "body": [
+                        {
+                            "id": "f3e2f53d-b4a2-47c7-8d01-2ac18a284838",
+                            "body": [],
+                            "type": "moveObjectLeft",
+                            "nodeType": "workflow",
+                            "variables": {
+                                "e58ccd47-710b-419f-ab98-a11c757e1b7b": {
+                                    "name": "entity1",
+                                    "type": "entity"
+                                }
+                            },
+                            "parameters": [
+                                {
+                                    "nodeType": "variable",
+                                    "ownerNodeId": "c8502fc8-6e30-41a2-a73b-c685f6ceec17",
+                                    "variableId": "entity",
+                                    "isSpawn": false,
+                                    "isLiteral": false
+                                },
+                                {
+                                    "nodeType": "variable",
+                                    "ownerNodeId": "c8502fc8-6e30-41a2-a73b-c685f6ceec17",
+                                    "variableId": "speed",
+                                    "isSpawn": false,
+                                    "isLiteral": false
+                                }
+                            ]
+                        }
+                    ],
+                    "type": "playerIsPressing",
+                    "nodeType": "workflow",
+                    "variables": {
+                        "17137bca-4c36-4ca6-8c29-42149ba691d9": {
+                            "name": "player1",
+                            "type": "player"
+                        },
+                        "17137bca-4c36-4ca6-8c29-42149ba691d9.mouseDown": {
+                            "name": "player1.mouseDown",
+                            "type": "boolean"
+                        },
+                        "17137bca-4c36-4ca6-8c29-42149ba691d9.mousePosition": {
+                            "name": "player1.mousePosition",
+                            "type": "vector"
+                        },
+                        "17137bca-4c36-4ca6-8c29-42149ba691d9.cameraPosition": {
+                            "name": "player1.cameraPosition",
+                            "type": "vector"
+                        }
+                    },
+                    "parameters": [
+                        {
+                            "nodeType": "variable",
+                            "ownerNodeId": "c8502fc8-6e30-41a2-a73b-c685f6ceec17",
+                            "variableId": "player",
+                            "isSpawn": false,
+                            "isLiteral": false
+                        },
+                        {
+                            "type": "string",
+                            "value": "A",
+                            "nodeType": "value",
+                            "isLiteral": true
+                        }
+                    ]
+                },
+                {
+                    "id": "f19b739f-698a-4317-b028-b8bf04502fbe",
+                    "body": [
+                        {
+                            "id": "f182afa1-9a69-4863-81a8-3c94ffb43743",
+                            "body": [],
+                            "type": "moveObjectDown",
+                            "nodeType": "workflow",
+                            "variables": {
+                                "2082b1ac-d2a0-49ce-a6cc-5ca7449fa56c": {
+                                    "name": "entity1",
+                                    "type": "entity"
+                                }
+                            },
+                            "parameters": [
+                                {
+                                    "nodeType": "variable",
+                                    "ownerNodeId": "c8502fc8-6e30-41a2-a73b-c685f6ceec17",
+                                    "variableId": "entity",
+                                    "isSpawn": false,
+                                    "isLiteral": false
+                                },
+                                {
+                                    "nodeType": "variable",
+                                    "ownerNodeId": "c8502fc8-6e30-41a2-a73b-c685f6ceec17",
+                                    "variableId": "speed",
+                                    "isSpawn": false,
+                                    "isLiteral": false
+                                }
+                            ]
+                        }
+                    ],
+                    "type": "playerIsPressing",
+                    "nodeType": "workflow",
+                    "variables": {
+                        "bda78218-4d8f-4aa0-852b-67127f55987c": {
+                            "name": "player1",
+                            "type": "player"
+                        },
+                        "bda78218-4d8f-4aa0-852b-67127f55987c.mouseDown": {
+                            "name": "player1.mouseDown",
+                            "type": "boolean"
+                        },
+                        "bda78218-4d8f-4aa0-852b-67127f55987c.mousePosition": {
+                            "name": "player1.mousePosition",
+                            "type": "vector"
+                        },
+                        "bda78218-4d8f-4aa0-852b-67127f55987c.cameraPosition": {
+                            "name": "player1.cameraPosition",
+                            "type": "vector"
+                        }
+                    },
+                    "parameters": [
+                        {
+                            "nodeType": "variable",
+                            "ownerNodeId": "c8502fc8-6e30-41a2-a73b-c685f6ceec17",
+                            "variableId": "player",
+                            "isSpawn": false,
+                            "isLiteral": false
+                        },
+                        {
+                            "type": "string",
+                            "value": "S",
+                            "nodeType": "value",
+                            "isLiteral": true
+                        }
+                    ]
+                },
+                {
+                    "id": "17996e1d-8fc9-4b9a-966f-2b2840d5feae",
+                    "body": [
+                        {
+                            "id": "80ee263d-4c78-4f47-b308-bc484ddf016a",
+                            "body": [],
+                            "type": "moveObjectRight",
+                            "nodeType": "workflow",
+                            "variables": {
+                                "128736fd-44cc-4d56-bca3-c3bc66e28f28": {
+                                    "name": "entity1",
+                                    "type": "entity"
+                                }
+                            },
+                            "parameters": [
+                                {
+                                    "nodeType": "variable",
+                                    "ownerNodeId": "c8502fc8-6e30-41a2-a73b-c685f6ceec17",
+                                    "variableId": "entity",
+                                    "isSpawn": false,
+                                    "isLiteral": false
+                                },
+                                {
+                                    "nodeType": "variable",
+                                    "ownerNodeId": "c8502fc8-6e30-41a2-a73b-c685f6ceec17",
+                                    "variableId": "speed",
+                                    "isSpawn": false,
+                                    "isLiteral": false
+                                }
+                            ]
+                        }
+                    ],
+                    "type": "playerIsPressing",
+                    "nodeType": "workflow",
+                    "variables": {
+                        "600e6d7f-18a5-47be-beb4-14e055dc27e6": {
+                            "name": "player1",
+                            "type": "player"
+                        },
+                        "600e6d7f-18a5-47be-beb4-14e055dc27e6.mouseDown": {
+                            "name": "player1.mouseDown",
+                            "type": "boolean"
+                        },
+                        "600e6d7f-18a5-47be-beb4-14e055dc27e6.mousePosition": {
+                            "name": "player1.mousePosition",
+                            "type": "vector"
+                        },
+                        "600e6d7f-18a5-47be-beb4-14e055dc27e6.cameraPosition": {
+                            "name": "player1.cameraPosition",
+                            "type": "vector"
+                        }
+                    },
+                    "parameters": [
+                        {
+                            "nodeType": "variable",
+                            "ownerNodeId": "c8502fc8-6e30-41a2-a73b-c685f6ceec17",
+                            "variableId": "player",
+                            "isSpawn": false,
+                            "isLiteral": false
+                        },
+                        {
+                            "type": "string",
+                            "value": "D",
+                            "nodeType": "value",
+                            "isLiteral": true
+                        }
+                    ]
                 }
             ],
+            "type": "describe",
             "schema": [
                 {
-                    "id": "p1",
+                    "id": "1aa9166a-1cc8-476b-812d-c49afd4e8da9",
                     "name": "player",
                     "type": "player",
                     "isInput": true
                 },
                 {
-                    "id": "e1",
+                    "id": "d7b76af9-71b1-40da-a6ff-9289f4c1983a",
                     "name": "entity",
                     "type": "entity",
                     "isInput": true
                 },
                 {
-                    "id": "s1",
+                    "id": "d80f186c-81a0-47e9-9352-d13610dcb308",
                     "name": "speed",
                     "type": "number",
                     "isInput": true
                 }
             ],
-            "body": [
-                {
-                    "id": "764fb616-f93c-4213-a219-ca16a6799d9b",
-                    "type": "playerIsPressing",
-                    "nodeType": "workflow",
-                    "variables": {
-                        "cd132b5d-57f4-4d51-9ee1-867d4df4b034": {
-                            "name": "p",
-                            "type": "player"
-                        }
-                    },
-                    "parameters": [
-                        {
-                            "nodeType": "variable",
-                            "ownerNodeId": "174862d0-a3eb-4cdc-823c-2aebe15cabf4",
-                            "variableId": "142e494b-2b11-4ac9-9217-6b26947a0661.player",
-                            "isSpawn": false,
-                            "isLiteral": false
-                        },
-                        {
-                            "nodeType": "value",
-                            "type": "string",
-                            "isLiteral": true,
-                            "value": "W"
-                        }
-                    ],
-                    "body": [
-                        {
-                            "id": "6447e717-f126-4d25-af2f-e0db01b12bf6",
-                            "type": "moveObjectUp",
-                            "nodeType": "workflow",
-                            "variables": {},
-                            "parameters": [
-                                {
-                                    "nodeType": "variable",
-                                    "ownerNodeId": "174862d0-a3eb-4cdc-823c-2aebe15cabf4",
-                                    "variableId": "142e494b-2b11-4ac9-9217-6b26947a0661.entity",
-                                    "isSpawn": false,
-                                    "isLiteral": false
-                                },
-                                {
-                                    "nodeType": "variable",
-                                    "ownerNodeId": "174862d0-a3eb-4cdc-823c-2aebe15cabf4",
-                                    "variableId": "142e494b-2b11-4ac9-9217-6b26947a0661.speed",
-                                    "isSpawn": false,
-                                    "isLiteral": false
-                                }
-                            ],
-                            "body": []
-                        }
-                    ]
-                },
-                {
-                    "id": "d7fb7d75-ad6f-439d-b0df-971b724d5740",
-                    "type": "playerIsPressing",
-                    "nodeType": "workflow",
-                    "variables": {
-                        "5dc7fc89-815b-4812-8fdf-908503a1a0a0": {
-                            "name": "p",
-                            "type": "player"
-                        }
-                    },
-                    "parameters": [
-                        {
-                            "nodeType": "variable",
-                            "ownerNodeId": "174862d0-a3eb-4cdc-823c-2aebe15cabf4",
-                            "variableId": "142e494b-2b11-4ac9-9217-6b26947a0661.player",
-                            "isSpawn": false,
-                            "isLiteral": false
-                        },
-                        {
-                            "nodeType": "value",
-                            "type": "string",
-                            "isLiteral": true,
-                            "value": "a"
-                        }
-                    ],
-                    "body": [
-                        {
-                            "id": "053d3baf-e146-42f6-9ec1-96f7b4efa8db",
-                            "type": "moveObjectLeft",
-                            "nodeType": "workflow",
-                            "variables": {},
-                            "parameters": [
-                                {
-                                    "nodeType": "variable",
-                                    "ownerNodeId": "174862d0-a3eb-4cdc-823c-2aebe15cabf4",
-                                    "variableId": "142e494b-2b11-4ac9-9217-6b26947a0661.entity",
-                                    "isSpawn": false,
-                                    "isLiteral": false
-                                },
-                                {
-                                    "nodeType": "variable",
-                                    "ownerNodeId": "174862d0-a3eb-4cdc-823c-2aebe15cabf4",
-                                    "variableId": "142e494b-2b11-4ac9-9217-6b26947a0661.speed",
-                                    "isSpawn": false,
-                                    "isLiteral": false
-                                }
-                            ],
-                            "body": []
-                        }
-                    ]
-                },
-                {
-                    "id": "91498f09-794e-46b3-b1fc-23690cba20ba",
-                    "type": "playerIsPressing",
-                    "nodeType": "workflow",
-                    "variables": {
-                        "87d85569-9cfc-4137-b682-ff984247415a": {
-                            "name": "p",
-                            "type": "player"
-                        }
-                    },
-                    "parameters": [
-                        {
-                            "nodeType": "variable",
-                            "ownerNodeId": "174862d0-a3eb-4cdc-823c-2aebe15cabf4",
-                            "variableId": "142e494b-2b11-4ac9-9217-6b26947a0661.player",
-                            "isSpawn": false,
-                            "isLiteral": false
-                        },
-                        {
-                            "nodeType": "value",
-                            "type": "string",
-                            "isLiteral": true,
-                            "value": "S"
-                        }
-                    ],
-                    "body": [
-                        {
-                            "id": "afd6ec1c-a9df-4f4e-810a-36be3417c98b",
-                            "type": "moveObjectDown",
-                            "nodeType": "workflow",
-                            "variables": {},
-                            "parameters": [
-                                {
-                                    "nodeType": "variable",
-                                    "ownerNodeId": "174862d0-a3eb-4cdc-823c-2aebe15cabf4",
-                                    "variableId": "142e494b-2b11-4ac9-9217-6b26947a0661.entity",
-                                    "isSpawn": false,
-                                    "isLiteral": false
-                                },
-                                {
-                                    "nodeType": "variable",
-                                    "ownerNodeId": "174862d0-a3eb-4cdc-823c-2aebe15cabf4",
-                                    "variableId": "142e494b-2b11-4ac9-9217-6b26947a0661.speed",
-                                    "isSpawn": false,
-                                    "isLiteral": false
-                                }
-                            ],
-                            "body": []
-                        }
-                    ]
-                },
-                {
-                    "id": "a995d163-c93f-4593-b076-47bf23f32e3b",
-                    "type": "playerIsPressing",
-                    "nodeType": "workflow",
-                    "variables": {
-                        "d1f1cfe7-0bf2-45e2-a95a-71c07345e8e8": {
-                            "name": "p",
-                            "type": "player"
-                        }
-                    },
-                    "parameters": [
-                        {
-                            "nodeType": "variable",
-                            "ownerNodeId": "174862d0-a3eb-4cdc-823c-2aebe15cabf4",
-                            "variableId": "142e494b-2b11-4ac9-9217-6b26947a0661.player",
-                            "isSpawn": false,
-                            "isLiteral": false
-                        },
-                        {
-                            "nodeType": "value",
-                            "type": "string",
-                            "isLiteral": true,
-                            "value": "d"
-                        }
-                    ],
-                    "body": [
-                        {
-                            "id": "cec31054-54a2-417c-8010-1972fccefb70",
-                            "type": "moveObjectRight",
-                            "nodeType": "workflow",
-                            "variables": {},
-                            "parameters": [
-                                {
-                                "nodeType": "variable",
-                                "ownerNodeId": "174862d0-a3eb-4cdc-823c-2aebe15cabf4",
-                                "variableId": "142e494b-2b11-4ac9-9217-6b26947a0661.entity",
-                                "isSpawn": false,
-                                "isLiteral": false
-                                },
-                                {
-                                "nodeType": "variable",
-                                "ownerNodeId": "174862d0-a3eb-4cdc-823c-2aebe15cabf4",
-                                "variableId": "142e494b-2b11-4ac9-9217-6b26947a0661.speed",
-                                "isSpawn": false,
-                                "isLiteral": false
-                                }
-                            ],
-                            "body": []
-                        }
-                    ]
-                }
-            ],
-        }
-    },
-    {
-        id: "gravity-movement",
-        name: "Gravity Movement",
-        description: "Give entity gravity",
-        subtree: {
-            "id": "1d5cb76c-c3e6-4e6a-9458-8faa18751243",
-            "body": [
-                {
-                    "id": "b47d49a0-987a-48da-a5c0-b747372d9a9e",
-                    "body": [
-                        {
-                            "id": "dd6be9b2-92d7-4b8e-8484-7f7de99e984f",
-                            "body": [],
-                            "type": "subtractFrom",
-                            "nodeType": "workflow",
-                            "variables": {},
-                            "parameters": [
-                                {
-                                    "type": "number",
-                                    "value": 3,
-                                    "nodeType": "value",
-                                    "isLiteral": true
-                                },
-                                {
-                                    "nodeType": "variable",
-                                    "ownerNodeId": "1d5cb76c-c3e6-4e6a-9458-8faa18751243",
-                                    "variableId": "0045ae36-7427-4b7b-a916-65117cdc11e2.entity.forces.y",
-                                    "isSpawn": false,
-                                    "isLiteral": false
-                                }
-                            ]
-                        },
-                        {
-                            "id": "70724dbc-7f21-44ed-acb6-e40cb320eb3a",
-                            "nodeType": "workflow",
-                            "type": "if",
-                            "variables": {},
-                            "parameters": [
-                                {
-                                    "type": "boolean",
-                                    "nodeType": "value",
-                                    "isLiteral": false,
-                                    "operation": "lessThan",
-                                    "parameters": [
-                                        {
-                                            "isSpawn": false,
-                                            "nodeType": "variable",
-                                            "isLiteral": false,
-                                            "variableId": "0045ae36-7427-4b7b-a916-65117cdc11e2.entity.position.y",
-                                            "ownerNodeId": "1d5cb76c-c3e6-4e6a-9458-8faa18751243"
-                                        },
-                                        {
-                                            "type": "number",
-                                            "value": 0,
-                                            "nodeType": "value",
-                                            "isLiteral": true
-                                        }
-                                    ]
-                                }
-                            ],
-                            "body": [
-                                {
-                                    "id": "c5fc7e88-fcd2-4a16-aef7-16d72fb7f849",
-                                    "nodeType": "workflow",
-                                    "type": "set",
-                                    "variables": {},
-                                    "parameters": [
-                                        {
-                                            "nodeType": "variable",
-                                            "ownerNodeId": "1d5cb76c-c3e6-4e6a-9458-8faa18751243",
-                                            "variableId": "0045ae36-7427-4b7b-a916-65117cdc11e2.entity.forces.y",
-                                            "isSpawn": false,
-                                            "isLiteral": false
-                                        },
-                                        {
-                                            "type": "number",
-                                            "value": 0,
-                                            "nodeType": "value",
-                                            "isLiteral": true
-                                        }
-                                    ],
-                                    "body": []
-                                },
-                                {
-                                    "id": "ac40c5b9-2265-4715-9817-a436a0bf44fb",
-                                    "nodeType": "workflow",
-                                    "type": "set",
-                                    "variables": {},
-                                    "parameters": [
-                                        {
-                                            "isSpawn": false,
-                                            "nodeType": "variable",
-                                            "isLiteral": false,
-                                            "variableId": "0045ae36-7427-4b7b-a916-65117cdc11e2.entity.position.y",
-                                            "ownerNodeId": "1d5cb76c-c3e6-4e6a-9458-8faa18751243"
-                                        },
-                                        {
-                                            "type": "number",
-                                            "value": 0,
-                                            "nodeType": "value",
-                                            "isLiteral": true
-                                        }
-                                    ],
-                                    "body": []
-                                }
-                            ]
-                        }
-                    ],
-                    "type": "trigger",
-                    "nodeType": "workflow",
-                    "variables": {},
-                    "parameters": [
-                        {
-                            "nodeType": "value",
-                            "isLiteral": false,
-                            "type": "boolean",
-                            "operation": "not",
-                            "parameters": [
-                                {
-                                    "nodeType": "value",
-                                    "isLiteral": false,
-                                    "type": "boolean",
-                                    "operation": "greaterThan",
-                                    "parameters": [
-                                        {
-                                            "nodeType": "value",
-                                            "isLiteral": true,
-                                            "type": "number",
-                                            "value": 0
-                                        },
-                                        {
-                                            "nodeType": "variable",
-                                            "ownerNodeId": "1d5cb76c-c3e6-4e6a-9458-8faa18751243",
-                                            "variableId": "0045ae36-7427-4b7b-a916-65117cdc11e2.entity.position.y",
-                                            "isSpawn": false,
-                                            "isLiteral": false
-                                        }
-                                    ]
-                                }
-                            ]
-                        }
-                    ]
-                }
-            ],
-            "type": "describe",
-            "schema": [
-                {
-                    "id": "a8dc236b-354b-4f62-93a2-dade630014cf",
-                    "name": "entity",
-                    "type": "entity",
-                    "isInput": true
-                }
-            ],
             "nodeType": "workflow",
             "variables": {
-                "0045ae36-7427-4b7b-a916-65117cdc11e2": {
-                    "name": "Gravity",
+                "8024b5ad-a832-4fea-a48d-51ab8167d19a": {
+                    "name": "WASD",
                     "type": "function"
+                },
+                "player": {
+                    "name": "player",
+                    "type": "player"
+                },
+                "entity": {
+                    "name": "entity",
+                    "type": "entity"
+                },
+                "speed": {
+                    "name": "speed",
+                    "type": "number"
+                },
+                "arg4": {
+                    "name": "arg4",
+                    "type": "number"
                 }
             },
             "parameters": [
@@ -424,8 +337,29 @@ export const PRE_MADE_ITEMS: PresetItem[] = [
                     "isSpawn": true,
                     "nodeType": "variable",
                     "isLiteral": false,
-                    "variableId": "0045ae36-7427-4b7b-a916-65117cdc11e2",
-                    "ownerNodeId": "1d5cb76c-c3e6-4e6a-9458-8faa18751243"
+                    "variableId": "8024b5ad-a832-4fea-a48d-51ab8167d19a",
+                    "ownerNodeId": "c8502fc8-6e30-41a2-a73b-c685f6ceec17"
+                },
+                {
+                    "nodeType": "variable",
+                    "ownerNodeId": "c8502fc8-6e30-41a2-a73b-c685f6ceec17",
+                    "variableId": "player",
+                    "isSpawn": true,
+                    "isLiteral": false
+                },
+                {
+                    "nodeType": "variable",
+                    "ownerNodeId": "c8502fc8-6e30-41a2-a73b-c685f6ceec17",
+                    "variableId": "entity",
+                    "isSpawn": true,
+                    "isLiteral": false
+                },
+                {
+                    "nodeType": "variable",
+                    "ownerNodeId": "c8502fc8-6e30-41a2-a73b-c685f6ceec17",
+                    "variableId": "speed",
+                    "isSpawn": true,
+                    "isLiteral": false
                 }
             ]
         }

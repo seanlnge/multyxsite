@@ -5,6 +5,10 @@ export const SquaresTemplate = {
     },
     "workspaceNodes": [
         {
+            "workspaceId": 1,
+            "nodeId": "601dd02a-08bc-4ac1-9ce7-d6fbd326d2c5",
+            "createdAt": "2026-01-16T00:00:00.000Z",
+            "updatedAt": "2026-01-16T00:00:00.000Z",
             "node": {
                 "id": "601dd02a-08bc-4ac1-9ce7-d6fbd326d2c5",
                 "node": {
@@ -16,6 +20,10 @@ export const SquaresTemplate = {
             }
         },
         {
+            "workspaceId": 1,
+            "nodeId": "85acc934-541d-4d8c-acdb-5dbd987fcfc2",
+            "createdAt": "2026-01-16T00:00:00.000Z",
+            "updatedAt": "2026-01-16T00:00:00.000Z",
             "node": {
                 "id": "85acc934-541d-4d8c-acdb-5dbd987fcfc2",
                 "node": {
@@ -26,6 +34,10 @@ export const SquaresTemplate = {
             }
         },
         {
+            "workspaceId": 1,
+            "nodeId": "c8502fc8-6e30-41a2-a73b-c685f6ceec17",
+            "createdAt": "2026-01-16T00:00:00.000Z",
+            "updatedAt": "2026-01-16T00:00:00.000Z",
             "node": {
                 "id": "c8502fc8-6e30-41a2-a73b-c685f6ceec17",
                 "body": [
@@ -379,6 +391,10 @@ export const SquaresTemplate = {
             }
         },
         {
+            "workspaceId": 1,
+            "nodeId": "86749edf-42c0-4718-b91b-d0bd8559704f",
+            "createdAt": "2026-01-16T00:00:00.000Z",
+            "updatedAt": "2026-01-16T00:00:00.000Z",
             "node": {
                 "id": "86749edf-42c0-4718-b91b-d0bd8559704f",
                 "body": [
@@ -530,11 +546,11 @@ export const SquaresTemplate = {
             "label":"Workflows",
             "headIds":["c8502fc8-6e30-41a2-a73b-c685f6ceec17","86749edf-42c0-4718-b91b-d0bd8559704f"],
             "headPositions":{
-                "00cc3213-8444-4c6b-bd80-8edaffdf47ef": {
+                "c8502fc8-6e30-41a2-a73b-c685f6ceec17": {
                     "x": 244.28433363999727,
                     "y":-524.7642282006715
                 },
-                "566f4e97-fe13-4bc0-82f7-2f692e6a7e5b" : {
+                "86749edf-42c0-4718-b91b-d0bd8559704f" : {
                     "x":-498.3744755901415,
                     "y":-490.27578205915387
                 }

@@ -3,10 +3,6 @@ import { type ValueType, ValueTypeSchema, VariableSchema, ListValueTypeSchema, t
 
 export type WorkflowNodeVariants = [
     {
-        type: "with";
-        parameterIndex: number;
-    },
-    {
         type: "describe";
     },
     {
@@ -545,13 +541,12 @@ export const WorkflowNodeSchema: ZodType<WorkflowNode> = z.lazy((): ZodType<Work
             Object.keys(WorkflowNodeInfo).map(type => {
                 const nodeInfo = WorkflowNodeInfo[type as WorkflowNodeType] as WorkflowNodeInfoEntry;
                 const baseTuple = z.tuple(WorkflowParameterSchemaMap[type as WorkflowNodeType]);
-                const hasWithVariant = nodeInfo.variant?.type === "with";
                 const isDescribe = type === "describe";
 
                 return z.object({
                     type: z.literal(type),
-                    // Use .rest(ParameterSchema) to allow extra parameters added by the "with", "describe", "create", or "start" variant
-                    parameters: (hasWithVariant || isDescribe || nodeInfo.variant?.type === "create" || nodeInfo.variant?.type === "start") ? baseTuple.rest(ParameterSchema) : baseTuple,
+                    // Use .rest(ParameterSchema) to allow extra parameters added by the "describe", "create", or "start" variant
+                    parameters: (isDescribe || nodeInfo.variant?.type === "create" || nodeInfo.variant?.type === "start") ? baseTuple.rest(ParameterSchema) : baseTuple,
                 });
             }) as unknown as [ZodDiscriminatedUnionOption<"type">, ...ZodDiscriminatedUnionOption<"type">[]],
     ).and(z.object({

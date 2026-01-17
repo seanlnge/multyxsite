@@ -14,7 +14,6 @@ import { WORKFLOW_TEMPLATE_DRAG_TYPE } from '@edit/constants/dragTypes';
 import { MULTYX_VALUE_MIME } from './components/parameters/valuedrop';
 import { WorkflowNodeInfo } from '@edit/utils';
 //import { useTutorialContext } from '@edit/tutorial/provider';
-import WithWorkflowNodeComponent from './components/nodes/with';
 import DescribeWorkflowNodeComponent from './components/nodes/describe';
 import CreateWorkflowNodeComponent from './components/nodes/create';
 import StartWorkflowNodeComponent from './components/nodes/start';
@@ -25,7 +24,6 @@ const edgeTypes = {
 
 const nodeTypes = {
     workflow: WorkflowNodeComponent,
-    with: WithWorkflowNodeComponent,
     describe: DescribeWorkflowNodeComponent,
     create: CreateWorkflowNodeComponent,
     start: StartWorkflowNodeComponent,
