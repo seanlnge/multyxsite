@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronDown, Plus, Trash2, GripVertical } from "lucide-react";
+import { ChevronDown, Plus, Trash2, GripVertical, Info } from "lucide-react";
 import { ScrollArea } from "~/app/components/ui/scroll-area";
 import { Button } from "~/app/components/ui/button";
 import {
@@ -15,11 +15,6 @@ import {
 } from "~/app/components/ui/dropdown-menu";
 import { useEditor } from "../../reducer/provider";
 import type { WorkspaceNode, Value, Variable } from "../../reducer/types";
-import { NumberTemplateComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/numbers";
-import { StringTemplateComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/strings";
-import { BooleanTemplateComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/booleans";
-import { PlayerTemplateComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/player";
-import { AgentTemplateComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/agent";
 import { TeamTemplateComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/team";
 import { EntityComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/entity";
 import { MULTYX_VALUE_MIME, useValueDrop } from "../../graphview/components/parameters/valuedrop";
@@ -28,35 +23,9 @@ type PlayerNode = WorkspaceNode<"player">;
 type TeamNode = WorkspaceNode<"team">;
 type EntityNode = WorkspaceNode<"entity">;
 
-type SchemaEntry = { type: Value["type"]; id?: string | null | undefined };
+type SchemaEntry = { type: Value["type"]; id?: string | null | undefined; description?: string };
 
 const allowedTypes: SchemaEntry["type"][] = ["number", "string", "boolean", "player", "agent", "team", "entity"];
-
-function TypeBadge({ entry, teams, entities, label }: { entry: SchemaEntry; teams: TeamNode[]; entities: EntityNode[]; label?: React.ReactNode }) {
-    const teamName = entry.type === "team" ? teams.find((t) => t.id === entry.id)?.node.name : undefined;
-    const entityName = entry.type === "entity" ? entities.find((o) => o.id === entry.id)?.node.name : undefined;
-
-    const displayLabel = label ?? (entry.type === "team" ? (teamName ?? "Team") : entry.type === "entity" ? (entityName ?? "Entity") : entry.type);
-
-    switch (entry.type) {
-        case "number":
-            return <NumberTemplateComponent label={displayLabel} />;
-        case "string":
-            return <StringTemplateComponent label={displayLabel} />;
-        case "boolean":
-            return <BooleanTemplateComponent label={displayLabel} />;
-        case "player":
-            return <PlayerTemplateComponent label={displayLabel} />;
-        case "agent":
-            return <AgentTemplateComponent label={displayLabel} />;
-        case "team":
-            return <TeamTemplateComponent label={displayLabel} variant={entry.id ? "specific" : "any"} />;
-        case "entity":
-            return <EntityComponent label={displayLabel} variant={entry.id ? "specific" : "any"} />;
-        default:
-            return null;
-    }
-}
 
 function SchemaRow({
     field,
@@ -97,7 +66,7 @@ function SchemaRow({
 
     return (
         <div 
-            className="flex items-center gap-1 p-1 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 group min-w-0"
+            className="flex items-start gap-2 p-3 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/50 group min-w-0 border border-transparent hover:border-slate-200 dark:hover:border-slate-700 transition-all"
             draggable={!editing}
             onDragStart={(e) => {
                 if (editing) {
@@ -111,53 +80,61 @@ function SchemaRow({
             }}
             onDragEnd={() => setDragged(null)}
         >
-            <div className="shrink-0 text-slate-500 mr-1 group-hover:text-slate-300 transition-colors cursor-grab active:cursor-grabbing">
-                <GripVertical size={12} />
+            <div className="shrink-0 text-slate-300 mt-1 group-hover:text-slate-400 dark:group-hover:text-slate-500 transition-colors cursor-grab active:cursor-grabbing">
+                <GripVertical size={16} />
             </div>
 
-            <div className="flex-1 flex items-center gap-2 min-w-0">
-                <div className="scale-75 origin-left shrink-0">
-                    <TypeBadge 
-                        entry={entry} 
-                        teams={teams} 
-                        entities={entities} 
-                        label={editing ? (
-                            <input
-                                autoFocus
-                                className="bg-transparent outline-hidden font-mono min-w-[60px] border-b border-white/20 focus:border-white/50 px-0.5 text-center"
-                                style={{ width: `${Math.max(draftName.length, 4)}ch` }}
-                                value={draftName}
-                                onChange={(e) => setDraftName(e.target.value)}
-                                onBlur={finishRename}
-                                onKeyDown={(e) => {
-                                    if (e.key === "Enter") {
-                                        e.preventDefault();
-                                        finishRename();
-                                    }
-                                    if (e.key === "Escape") {
-                                        e.preventDefault();
-                                        setEditing(false);
-                                        setDraftName(field);
-                                    }
-                                }}
-                                onClick={(e) => e.stopPropagation()}
-                            />
-                        ) : (
-                            <span onClick={() => setEditing(true)} className="cursor-pointer">{field}</span>
-                        )}
-                    />
+            <div className="flex-1 flex flex-col min-w-0">
+                <div className="flex items-center gap-2 min-w-0 mb-0.5">
+                    {editing ? (
+                        <input
+                            autoFocus
+                            className="bg-transparent outline-none font-bold text-sm min-w-[80px] border-b-2 border-blue-500 px-0.5 text-slate-900 dark:text-slate-100"
+                            style={{ width: `${Math.max(draftName.length, 6)}ch` }}
+                            value={draftName}
+                            onChange={(e) => setDraftName(e.target.value)}
+                            onBlur={finishRename}
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter") {
+                                    e.preventDefault();
+                                    finishRename();
+                                }
+                                if (e.key === "Escape") {
+                                    e.preventDefault();
+                                    setEditing(false);
+                                    setDraftName(field);
+                                }
+                            }}
+                            onClick={(e) => e.stopPropagation()}
+                        />
+                    ) : (
+                        <span 
+                            onClick={() => setEditing(true)} 
+                            className="cursor-text font-bold text-sm text-slate-900 dark:text-slate-100 hover:text-blue-500 transition-colors truncate"
+                        >
+                            {field}
+                        </span>
+                    )}
                 </div>
+                
+                <input 
+                    className="text-[11px] bg-transparent outline-none border-none text-slate-500 dark:text-slate-400 placeholder:text-slate-300 dark:placeholder:text-slate-600 focus:placeholder:text-slate-400 dark:focus:placeholder:text-slate-500 transition-colors w-full"
+                    placeholder="Describe what this is for..."
+                    defaultValue={entry.description ?? ""}
+                    onBlur={() => onSetEntry({ ...entry, description: entry.description?.trim() })}
+                    onClick={(e) => e.stopPropagation()}
+                />
+            </div>
 
-                <div className="flex-1" />
-
+            <div className="flex items-center gap-1.5 shrink-0 ml-2">
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                         <button
                             type="button"
-                            className="bg-slate-800 text-[10px] rounded px-2 py-0.5 border-none outline-hidden text-slate-300 flex items-center gap-1 hover:bg-slate-700 transition-colors"
+                            className="bg-slate-100 dark:bg-slate-800 text-[10px] rounded-full px-3 py-1 border border-slate-200 dark:border-slate-700 outline-none text-slate-600 dark:text-slate-300 flex items-center gap-2 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
                         >
-                            <span className="uppercase font-bold">{entry.type}</span>
-                            <ChevronDown className="w-3 h-3 text-slate-500" />
+                            <span className="uppercase font-bold tracking-wider">{entry.type}</span>
+                            <ChevronDown className="w-3 h-3 text-slate-400" />
                         </button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent className="dark:bg-m-black dark:text-m-white" align="end">
@@ -171,7 +148,7 @@ function SchemaRow({
                                         <DropdownMenuSubContent className="dark:bg-m-black dark:text-m-white">
                                             <DropdownMenuItem
                                                 className="px-2 py-2"
-                                                onSelect={() => onSetEntry({ type: "team", id: null })}
+                                                onSelect={() => onSetEntry({ ...entry, type: "team", id: null })}
                                             >
                                                 <TeamTemplateComponent label="Any Team" variant="any" />
                                             </DropdownMenuItem>
@@ -179,7 +156,7 @@ function SchemaRow({
                                                 <DropdownMenuItem
                                                     key={team.id}
                                                     className="px-2 py-2"
-                                                    onSelect={() => onSetEntry({ type: "team", id: team.id })}
+                                                    onSelect={() => onSetEntry({ ...entry, type: "team", id: team.id })}
                                                 >
                                                     <TeamTemplateComponent label={team.node.name} variant="specific" />
                                                 </DropdownMenuItem>
@@ -198,7 +175,7 @@ function SchemaRow({
                                         <DropdownMenuSubContent className="dark:bg-m-black dark:text-m-white">
                                             <DropdownMenuItem
                                                 className="px-2 py-2"
-                                                onSelect={() => onSetEntry({ type: "entity", id: null })}
+                                                onSelect={() => onSetEntry({ ...entry, type: "entity", id: null })}
                                             >
                                                 <EntityComponent label="Any Entity" variant="any" />
                                             </DropdownMenuItem>
@@ -206,7 +183,7 @@ function SchemaRow({
                                                 <DropdownMenuItem
                                                     key={obj.id}
                                                     className="px-2 py-2"
-                                                    onSelect={() => onSetEntry({ type: "entity", id: obj.id })}
+                                                    onSelect={() => onSetEntry({ ...entry, type: "entity", id: obj.id })}
                                                 >
                                                     <EntityComponent label={obj.node.name} variant="specific" />
                                                 </DropdownMenuItem>
@@ -220,25 +197,25 @@ function SchemaRow({
                                 <DropdownMenuItem
                                     key={t}
                                     className="px-2 py-2"
-                                    onSelect={() => onSetEntry({ type: t, id: null } as SchemaEntry)}
+                                    onSelect={() => onSetEntry({ ...entry, type: t, id: null })}
                                 >
-                                    <TypeBadge entry={{ type: t, id: null } as SchemaEntry} teams={teams} entities={entities} />
+                                    <span className="uppercase text-xs font-bold px-2 py-1">{t}</span>
                                 </DropdownMenuItem>
                             );
                         })}
                     </DropdownMenuContent>
                 </DropdownMenu>
-            </div>
 
-            <Button 
-                variant="ghost" 
-                size="icon" 
-                onClick={onRemove} 
-                className="h-8 w-8 text-slate-500 hover:text-rose-400 opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
-                aria-label="Remove field"
-            >
-                <Trash2 className="w-4 h-4" />
-            </Button>
+                <Button 
+                    variant="ghost" 
+                    size="icon" 
+                    onClick={onRemove} 
+                    className="h-8 w-8 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 opacity-0 group-hover:opacity-100 transition-all shrink-0"
+                    aria-label="Remove field"
+                >
+                    <Trash2 className="w-4 h-4" />
+                </Button>
+            </div>
         </div>
     );
 }
@@ -257,7 +234,7 @@ export default function PlayerTab() {
             idx += 1;
             candidate = `field${idx}`;
         }
-        const next = { ...schema, [candidate]: { type: "number", id: null } satisfies SchemaEntry };
+        const next = { ...schema, [candidate]: { type: "number", id: null, description: "" } satisfies SchemaEntry };
         editor.updateNode(player.id, { node: { schema: next } });
     };
 
@@ -289,36 +266,51 @@ export default function PlayerTab() {
     };
 
     return (
-        <div className="h-full flex flex-col">
-            <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800">
-                <div className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">Player</div>
-                <div className="text-sm text-slate-700 dark:text-slate-300">Configure player schema and signals.</div>
+        <div className="h-full flex flex-col bg-slate-50/30 dark:bg-transparent">
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+                <div className="flex items-center gap-2 mb-1">
+                    <div className="text-xs uppercase font-bold tracking-widest text-blue-500">Player Data</div>
+                </div>
+                <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                    Store information into each player, like their <span className="text-blue-500 font-medium">Score</span>, <span className="text-emerald-500 font-medium">Health</span>, or <span className="text-purple-500 font-medium">Gold</span>.
+                </p>
             </div>
+
             <ScrollArea className="flex-1">
-                <div className="p-4 space-y-4">
+                <div className="p-5 space-y-6">
                     {players.length === 0 ? (
-                        <div className="rounded-md border border-dashed border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 px-3 py-2 text-xs text-slate-500">
-                            No player nodes yet. Add a Player basis node to manage controllers and schema.
+                        <div className="rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-800 p-10 text-center bg-white dark:bg-slate-900/50">
+                            <Info className="w-8 h-8 text-slate-300 mx-auto mb-3" />
+                            <div className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-1">No players found</div>
+                            <p className="text-xs text-slate-500 max-w-[200px] mx-auto">
+                                Add a "Player" node to your workspace to start managing player information.
+                            </p>
                         </div>
                     ) : (
                         players.map((player) => {
                             const schemaEntries = Object.entries(player.node.schema ?? {});
                             return (
-                                <div key={player.id} className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
-                                    <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                                <div key={player.id} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+                                    <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800/20">
                                         <div>
-                                            <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">{player.node.name}</div>
-                                            <div className="text-xs text-slate-500 dark:text-slate-400">Player Schema</div>
+                                            <div className="text-sm font-bold text-slate-900 dark:text-slate-100">Properties</div>
+                                            <div className="text-[10px] text-slate-500 uppercase tracking-tight">For {player.node.name}</div>
                                         </div>
-                                        <Button size="sm" variant="outline" onClick={() => addField(player)}>
-                                            <Plus className="w-4 h-4 mr-1" />
-                                            Add field
+                                        <Button 
+                                            size="sm" 
+                                            onClick={() => addField(player)}
+                                            className="bg-blue-600 hover:bg-blue-700 text-white border-none rounded-full px-4"
+                                        >
+                                            <Plus className="w-4 h-4 mr-1.5" />
+                                            Add Data
                                         </Button>
                                     </div>
-                                    <div className="p-4 space-y-3">
+                                    <div className="p-2 space-y-1">
                                         {schemaEntries.length === 0 ? (
-                                            <div className="rounded-md border border-dashed border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/40 px-3 py-2 text-xs text-slate-500">
-                                                No schema entries yet.
+                                            <div className="py-10 text-center">
+                                                <p className="text-xs text-slate-400 italic">
+                                                    Click "Add Data" to start storing information!
+                                                </p>
                                             </div>
                                         ) : (
                                             schemaEntries.map(([field, entry]) => (

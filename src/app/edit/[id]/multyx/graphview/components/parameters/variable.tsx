@@ -28,12 +28,14 @@ export function VariableComponent({
     expectedType,
     expectedTypes,
     highlighted,
+    size = "md",
 }: {
     variable: Variable;
     ownerNodeId?: string;
     expectedType?: ParameterType;
     expectedTypes?: ParameterType[];
     highlighted?: boolean;
+    size?: "sm" | "md";
 }) {
     const { state, editor } = useEditor();
     const workflowHeadId = ownerNodeId;
@@ -274,7 +276,8 @@ export function VariableComponent({
                             className={[
                                 bg,
                                 "inline-flex items-center gap-2",
-                                "font-mono text-nowrap w-min text-lg px-2 py-1",
+                                "font-mono text-nowrap w-min px-2 py-1",
+                                size === "sm" ? "text-xs" : "text-lg",
                                 isPlaceholder ? "text-white/70 italic" : "text-white",
                             ].join(" ")}
                             style={innerClip}
@@ -292,7 +295,8 @@ export function VariableComponent({
                 className={[
                     "inline-flex items-center gap-2",
                     bg,
-                    "font-mono text-nowrap w-min text-lg px-2 py-1",
+                    "font-mono text-nowrap w-min px-2 py-1",
+                    size === "sm" ? "text-xs" : "text-lg",
                     isPlaceholder ? "text-white/70 italic" : "text-white",
                     rounding,
                     highlighted ? "border-white" : "border-slate-900",

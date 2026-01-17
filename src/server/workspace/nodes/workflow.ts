@@ -373,6 +373,15 @@ export const WorkflowNodeInfo = {
         category: "variables",
         bgColor: "bg-rose-400"
     },
+    createVariable: {
+        generics: [["any"]],
+        parameters: [{ generic: 0, isVariable: true, isSpawn: true }],
+        visibleString: ["Create variable", 0],
+        shortDescription: "Creates a local variable",
+        hasBody: false,
+        category: "variables",
+        bgColor: "bg-rose-400",
+    },
     addTo: {
         generics: [["number"]],
         parameters: [{ generic: 0 }, { generic: 0, isVariable: true }],

@@ -1,6 +1,8 @@
 "use client";
 
 import { ScrollArea } from "~/app/components/ui/scroll-area";
+import { Input } from "~/app/components/ui/input";
+import { Search, X } from "lucide-react";
 import { OperationVariants, ListValueOperationVariants, type Value, type ParameterType, type ListValue, type Parameter, type OperationVariant, type ValueType } from "@edit/reducer/types";
 import { BooleanValueComponent } from "@edit/graphview/components/parameters/booleans";
 import { NumberValueComponent } from "@edit/graphview/components/parameters/numbers";
@@ -10,6 +12,7 @@ import { MULTYX_VALUE_MIME, type DraggedExpression, useValueDrop } from "@edit/g
 import { useControl } from "../reducer";
 import { ListValueComponent } from "@edit/graphview/components/parameters/list";
 import { createParameterDefault } from "@edit/workflow/utils";
+import { randomLiteralForValueType } from "@edit/utils";
 import React from "react";
 
 type Props = {
@@ -25,12 +28,12 @@ const subcategoryInfo: Record<string, { label: string; description: string }> = 
 };
 
 const valueComponents = {
-    boolean: BooleanValueComponent as React.ComponentType<{ value: Value<"boolean"> }>,
-    number: NumberValueComponent as React.ComponentType<{ value: Value<"number"> }>,
-    string: StringValueComponent as React.ComponentType<{ value: Value<"string"> }>,
-    vector: VectorValueComponent as React.ComponentType<{ value: Value<"vector"> }>,
-    list: ListValueComponent as React.ComponentType<{ value: ListValue }>,
-} as unknown as { [K in ValueType | "list"]: React.ComponentType<{ value: K extends "list" ? ListValue : K extends ValueType ? Value<K> : never }> };
+    boolean: BooleanValueComponent as React.ComponentType<{ value: Value<"boolean">; size?: "sm" | "md" }>,
+    number: NumberValueComponent as React.ComponentType<{ value: Value<"number">; size?: "sm" | "md" }>,
+    string: StringValueComponent as React.ComponentType<{ value: Value<"string">; size?: "sm" | "md" }>,
+    vector: VectorValueComponent as React.ComponentType<{ value: Value<"vector">; size?: "sm" | "md" }>,
+    list: ListValueComponent as React.ComponentType<{ value: ListValue; size?: "sm" | "md" }>,
+} as unknown as { [K in ValueType | "list"]: React.ComponentType<{ value: K extends "list" ? ListValue : K extends ValueType ? Value<K> : never; size?: "sm" | "md" }> };
 
 function titleizeOperationName(operation: string) {
     const spaced = operation.replace(/([a-z])([A-Z])/g, "$1 $2");
@@ -39,12 +42,7 @@ function titleizeOperationName(operation: string) {
 
 function createLiteral(type: string): Value | ListValue {
     if (type === "list") return { nodeType: "list", isLiteral: true, itemType: "any", values: [] };
-    if (type === "vector") return { nodeType: "value", isLiteral: true, type: "vector", value: { x: 0, y: 0 } };
-    if (type === "boolean") return { nodeType: "value", isLiteral: true, type: "boolean", value: false };
-    if (type === "number") return { nodeType: "value", isLiteral: true, type: "number", value: 0 };
-    if (type === "string") return { nodeType: "value", isLiteral: true, type: "string", value: "" };
-    // fallback
-    return { nodeType: "value", isLiteral: true, type: type as ValueType, value: "" };
+    return randomLiteralForValueType(type);
 }
 
 function previewParameters(operation: string, subcategory: string): Parameter[] {
@@ -92,7 +90,8 @@ function previewParameters(operation: string, subcategory: string): Parameter[] 
 }
 
 export default function ValuesTab({ activeSubcategoryId }: Props) {
-    const { selectSubcategory } = useControl();
+    const { state, selectSubcategory } = useControl();
+    const [searchQuery, setSearchQuery] = React.useState("");
     
     // Dynamic subcategories from OperationVariants + list
     const subcategories = [
@@ -107,15 +106,78 @@ export default function ValuesTab({ activeSubcategoryId }: Props) {
     const info = subcategoryInfo[sub] ?? { label: titleizeOperationName(sub), description: "" };
     const title = info.label;
     const description = info.description;
+
+    const valuesCategory = state.categories.find(c => c.id === "values");
     
-    const operations = sub === "list" 
-        ? Object.values(ListValueOperationVariants) 
-        : (OperationVariants[sub as ValueType] ?? []);
+    const filteredOperations = React.useMemo(() => {
+        const query = searchQuery.toLowerCase();
         
-    const ValueComponent = valueComponents[sub as keyof typeof valueComponents];
-    const valueType = sub === "list" 
-        ? ({ itemType: "any", nodeType: "list" } as ParameterType)
-        : (sub as ParameterType);
+        const allOps: { op: OperationVariant, cat: string; dragValue: Value | ListValue; dragPayload: DraggedExpression }[] = [];
+        
+        const processOp = (op: OperationVariant, cat: string) => {
+            const valueType = cat === "list" 
+                ? ({ itemType: "any", nodeType: "list" } as ParameterType)
+                : (cat as ParameterType);
+
+            let dragValue: Value | ListValue | null = null;
+            if (cat === "list" && valueType && typeof valueType === "object" && "nodeType" in valueType) {
+                dragValue = {
+                    nodeType: "list",
+                    isLiteral: false,
+                    itemType: valueType.itemType ?? "any",
+                    operation: op.operation,
+                    parameters: previewParameters(op.operation, cat),
+                } as ListValue;
+            } else if (valueType && typeof valueType === "string") {
+                dragValue = {
+                    nodeType: "value",
+                    isLiteral: false,
+                    type: valueType,
+                    operation: op.operation,
+                    parameters: previewParameters(op.operation, cat),
+                } as Value;
+            }
+
+            if (dragValue) {
+                allOps.push({ 
+                    op, 
+                    cat, 
+                    dragValue, 
+                    dragPayload: { expr: dragValue, mode: "copy" } 
+                });
+            }
+        };
+
+        Object.keys(OperationVariants).forEach(cat => {
+            OperationVariants[cat as ValueType].forEach(op => processOp(op, cat));
+        });
+        Object.values(ListValueOperationVariants).forEach(op => processOp(op, "list"));
+
+        return allOps.filter(({ op, cat }) => {
+            const opName = titleizeOperationName(op.operation).toLowerCase();
+            const desc = op.description.toLowerCase();
+            const visibleText = op.visibleString
+                .map(s => (typeof s === "string" ? s : ""))
+                .join(" ")
+                .toLowerCase();
+
+            const matchesSearch = searchQuery === "" || opName.includes(query) || desc.includes(query) || visibleText.includes(query);
+
+            if (searchQuery !== "") {
+                return matchesSearch;
+            }
+
+            return cat === sub;
+        });
+    }, [searchQuery, sub]);
+
+    const literalInfo = React.useMemo(() => {
+        if (searchQuery) return null;
+        const literalValue = createLiteral(sub);
+        const LiteralComponent = valueComponents[sub as keyof typeof valueComponents];
+        const literalPayload: DraggedExpression | null = literalValue ? { expr: literalValue, mode: "copy" } : null;
+        return { literalValue, LiteralComponent, literalPayload };
+    }, [sub, searchQuery]);
         
     const { setDragged } = useValueDrop();
 
@@ -123,127 +185,108 @@ export default function ValuesTab({ activeSubcategoryId }: Props) {
         <div className="h-full flex flex-col">
             <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800">
                 <div className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">Operations</div>
-                <div className="text-sm text-slate-700 dark:text-slate-300">
-                    {description}
+                <div className="relative mt-3">
+                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
+                    <Input
+                        placeholder="Search operations..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className="h-9 pl-9 pr-8 text-sm bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-800"
+                    />
+                    {searchQuery && (
+                        <button
+                            onClick={() => setSearchQuery("")}
+                            className="absolute right-2 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                        >
+                            <X className="h-4 w-4" />
+                        </button>
+                    )}
                 </div>
                 <div className="mt-2 flex flex-row flex-wrap justify-start gap-2">
-                    {subcategories.map(catId => (
-                        <button
-                            key={catId}
-                            className={`rounded-md border px-2 py-1 text-xs transition ${
-                                sub === catId
-                                    ? "bg-slate-200 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100"
-                                    : "bg-transparent border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900"
-                            }`}
-                            onClick={() => selectSubcategory(catId)}
-                        >
-                            {subcategoryInfo[catId]?.label ?? titleizeOperationName(catId)}
-                        </button>
-                    ))}
+                    {subcategories.map(catId => {
+                        const subcat = valuesCategory?.subcategories?.find(s => s.id === catId);
+                        const color = subcat?.color ?? "bg-slate-200";
+                        const active = sub === catId;
+
+                        return (
+                            <button
+                                key={catId}
+                                className={`rounded-md border px-2 py-0.5 text-xs transition ${
+                                    active
+                                        ? `${color} border-black/20 text-white shadow-sm`
+                                        : "bg-transparent border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-900"
+                                }`}
+                                onClick={() => {
+                                    selectSubcategory(catId);
+                                    setSearchQuery("");
+                                }}
+                            >
+                                {subcategoryInfo[catId]?.label ?? titleizeOperationName(catId)}
+                            </button>
+                        );
+                    })}
                 </div>
             </div>
             <ScrollArea className="flex-1">
-                <div className="p-4 space-y-3 text-sm text-slate-700 dark:text-slate-200">
-                    <div className="font-semibold">{title}</div>
+                <div className="p-4 space-y-3">
+                    <div className="text-sm text-slate-700 dark:text-slate-300">
+                        {searchQuery ? `Searching for "${searchQuery}"` : description}
+                    </div>
                     
-                    {/* Literal value at the top */}
-                    {valueType && (() => {
-                        const literalValue = createLiteral(sub);
-                        
-                        const LiteralComponent = valueComponents[sub as keyof typeof valueComponents];
-                        const literalPayload: DraggedExpression | null = literalValue ? { expr: literalValue, mode: "copy" } : null;
-                        
-                        return literalValue && literalPayload && LiteralComponent ? (
-                            <div className="rounded-md border border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/40 mb-3">
-                                <div className="px-3 pt-3">
-                                    <div className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">Literal</div>
-                                </div>
-                                <div className="p-3 pt-2">
-                                    <div className="rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/30 px-3 py-3">
-                                        <div
-                                            className="inline-flex cursor-grab active:cursor-grabbing select-none"
-                                            draggable={true}
-                                            onDragStart={(e) => {
-                                                e.dataTransfer.effectAllowed = "copy";
-                                                e.dataTransfer.setData(MULTYX_VALUE_MIME, JSON.stringify(literalValue));
-                                                e.dataTransfer.setData("text/plain", JSON.stringify(literalValue));
-                                                setDragged(literalPayload);
-                                            }}
-                                            onDragEnd={() => setDragged(null)}
-                                        >
-                                            {/* @ts-expect-error - IDK WHAT THE FUCK TO DO BRU */}
-                                            <LiteralComponent value={literalValue} />
-                                        </div>
-                                    </div>
+                    {/* Literal value at the top, only if not searching or if category matches */}
+                    {literalInfo && literalInfo.literalValue && literalInfo.literalPayload && literalInfo.LiteralComponent && (
+                        <div className="rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden">
+                            <div className="p-3">
+                                <div
+                                    className="inline-flex cursor-grab active:cursor-grabbing select-none"
+                                    draggable={true}
+                                    onDragStart={(e) => {
+                                        e.dataTransfer.effectAllowed = "copy";
+                                        e.dataTransfer.setData(MULTYX_VALUE_MIME, JSON.stringify(literalInfo.literalValue));
+                                        e.dataTransfer.setData("text/plain", JSON.stringify(literalInfo.literalValue));
+                                        setDragged(literalInfo.literalPayload!);
+                                    }}
+                                    onDragEnd={() => setDragged(null)}
+                                >
+                                    {/* @ts-expect-error - IDK WHAT THE FUCK TO DO BRU */}
+                                    <literalInfo.LiteralComponent value={literalInfo.literalValue} size="sm" />
                                 </div>
                             </div>
-                        ) : null;
-                    })()}
+                        </div>
+                    )}
                     
-                    {operations.length === 0 ? (
+                    {filteredOperations.length === 0 ? (
                         <div className="rounded-md border border-dashed border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 px-3 py-2 text-xs text-slate-500">
-                            No {title.toLowerCase()} operations are available yet.
+                            {searchQuery ? `No operations found matching "${searchQuery}"` : `No ${title.toLowerCase()} operations are available yet.`}
                         </div>
                     ) : (
-                        <div className="space-y-3">
-                            {operations.map((op) => {
-                                let dragValue: Value | ListValue | null = null;
-                                
-                                if (sub === "list" && valueType && typeof valueType === "object" && "nodeType" in valueType) {
-                                    // Create ListValue for list operations
-                                    dragValue = {
-                                        nodeType: "list",
-                                        isLiteral: false,
-                                        itemType: valueType.itemType ?? "any",
-                                        operation: op.operation,
-                                        parameters: previewParameters(op.operation, sub),
-                                    } as ListValue;
-                                } else if (valueType && typeof valueType === "string") {
-                                    // Create Value for primitive operations
-                                    dragValue = {
-                                        nodeType: "value",
-                                        isLiteral: false,
-                                        type: valueType,
-                                        operation: op.operation,
-                                        parameters: previewParameters(op.operation, sub),
-                                    } as Value;
-                                }
-                                
-                                const dragPayload: DraggedExpression | null = dragValue ? { expr: dragValue, mode: "copy" } : null;
+                        <div className="grid gap-2">
+                            {filteredOperations.map(({ op, cat, dragValue, dragPayload }) => {
+                                const ValueComponent = valueComponents[cat as keyof typeof valueComponents];
 
                                 return (
                                     <div
-                                        key={op.operation}
-                                        className="rounded-md border border-slate-200 dark:border-slate-800 bg-white/60 dark:bg-slate-900/40"
+                                        key={`${cat}-${op.operation}`}
+                                        className="rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs overflow-hidden"
                                     >
-                                        <div className="px-3 pt-3">
-                                            <div className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                                                {titleizeOperationName(op.operation)}
-                                            </div>
-                                            <div className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
-                                                {op.description}
-                                            </div>
-                                        </div>
-                                        <div className="p-3 pt-2">
-                                            <div className="rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/30 px-3 py-3">
-                                                {ValueComponent && dragValue && dragPayload ? (
-                                                    <div
-                                                        className="inline-flex cursor-grab active:cursor-grabbing select-none"
-                                                        draggable={true}
-                                                        onDragStart={(e) => {
-                                                            e.dataTransfer.effectAllowed = "copy";
-                                                            e.dataTransfer.setData(MULTYX_VALUE_MIME, JSON.stringify(dragValue));
-                                                            // Fallback for some browsers / tooling.
-                                                            e.dataTransfer.setData("text/plain", JSON.stringify(dragValue));
-                                                            setDragged(dragPayload);
-                                                        }}
-                                                        onDragEnd={() => setDragged(null)}
-                                                    >
-                                                        {/* @ts-expect-error - IDK WHAT THE FUCK TO DO BRU */}
-                                                        <ValueComponent value={dragValue} />
-                                                    </div>
-                                                ) : null}
-                                            </div>
+                                        <div className="p-3">
+                                            {ValueComponent && dragValue && dragPayload ? (
+                                                <div
+                                                    className="inline-flex cursor-grab active:cursor-grabbing select-none"
+                                                    draggable={true}
+                                                    onDragStart={(e) => {
+                                                        e.dataTransfer.effectAllowed = "copy";
+                                                        e.dataTransfer.setData(MULTYX_VALUE_MIME, JSON.stringify(dragValue));
+                                                        // Fallback for some browsers / tooling.
+                                                        e.dataTransfer.setData("text/plain", JSON.stringify(dragValue));
+                                                        setDragged(dragPayload);
+                                                    }}
+                                                    onDragEnd={() => setDragged(null)}
+                                                >
+                                                    {/* @ts-expect-error - IDK WHAT THE FUCK TO DO BRU */}
+                                                    <ValueComponent value={dragValue} size="sm" />
+                                                </div>
+                                            ) : null}
                                         </div>
                                     </div>
                                 );

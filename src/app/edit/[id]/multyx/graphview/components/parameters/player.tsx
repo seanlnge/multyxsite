@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { type Value, ValueParameterInfo } from "@edit/reducer/types";
 import { useEditor } from "@edit/reducer/provider";
 
-const baseShape = `inline-flex items-center justify-center px-[8px] py-[2px] font-mono text-lg text-nowrap text-white ${ValueParameterInfo.player.bgColor}`;
+const baseShape = `inline-flex items-center justify-center font-mono text-nowrap text-white ${ValueParameterInfo.player.bgColor}`;
 const clip = { clipPath: "polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%)" };
 
 export function WrapPolygon({ children, highlighted }: { children: React.ReactNode, highlighted?: boolean }) {
@@ -16,14 +16,14 @@ export function WrapPolygon({ children, highlighted }: { children: React.ReactNo
 export function PlayerTemplateComponent({ label }: { label?: React.ReactNode }) {
     return (
         <WrapPolygon>
-            <div className={baseShape} style={clip}>
+            <div className={`${baseShape} text-lg px-[8px] py-[2px]`} style={clip}>
                 <span>{label ?? "Player"}</span>
             </div>
         </WrapPolygon>
     );
 }
 
-export function PlayerValueComponent({ value, inUse, highlighted }: { value: Value<"player">; inUse?: boolean; highlighted?: boolean }) {
+export function PlayerValueComponent({ value, inUse, highlighted, size }: { value: Value<"player">; inUse?: boolean; highlighted?: boolean, size?: "sm" | "md" }) {
     void inUse;
     const { state } = useEditor();
 
@@ -41,7 +41,7 @@ export function PlayerValueComponent({ value, inUse, highlighted }: { value: Val
     return (
         <WrapPolygon highlighted={highlighted}>
             <div
-                className={baseShape}
+                className={`${baseShape} ${size === "sm" ? "text-xs px-[6px] py-px" : "text-lg px-[8px] py-[2px]"}`}
                 style={clip}
             >
                 <span className="font-semibold">{text}</span>

@@ -16,6 +16,7 @@ export const PlayerSchema = z.object({
     schema: z.record(z.object({
         type: z.enum(ValueType),
         id: z.string().nullish(),
+        description: z.string().optional(),
     })),
 });
 
@@ -25,6 +26,7 @@ export const TeamSchema = z.object({
     schema: z.record(z.object({
         type: z.enum(ValueType),
         id: z.string().nullish(),
+        description: z.string().optional(),
     })),
 });
 

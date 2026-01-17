@@ -5,15 +5,15 @@ import { getOperationParameterTypes } from "@edit/workflow/utils";
 
 import { ParameterComponent } from "./parameter";
 
-const baseShape = "inline-flex items-center justify-center font-mono text-nowrap text-white w-min text-lg rounded-full p-px border-2 border-black/20";
+const baseShape = "inline-flex items-center justify-center font-mono text-nowrap text-white w-min rounded-full p-px border-2 border-black/20";
 
 export function BooleanTemplateComponent({ label }: { label?: React.ReactNode }) {
-    return <div className={`${baseShape} ${ValueParameterInfo.boolean.bgColor}`}>
+    return <div className={`${baseShape} ${ValueParameterInfo.boolean.bgColor} text-lg`}>
         <span>{label ?? "Boolean"}</span>
     </div>;
 }
 
-function BooleanInput({ value, highlighted }: { value: Value<"boolean">, highlighted?: boolean }) {
+function BooleanInput({ value, highlighted, size }: { value: Value<"boolean">, highlighted?: boolean, size?: "sm" | "md" }) {
     const [currentValue, setCurrentValue] = useState(value.isLiteral ? value.value : null);
 
     if(value.isLiteral == false) return null;
@@ -27,7 +27,7 @@ function BooleanInput({ value, highlighted }: { value: Value<"boolean">, highlig
     return <div className="flex flex-row items-center justify-center">
         <button
             type="button"
-            className={`px-2 py-px min-w-12 rounded-full border-2 ${highlighted ? "border-white" : "border-black/20"} text-center font-medium ${ValueParameterInfo.boolean.bgColorDark} text-white`}
+            className={`px-2 py-px ${size === "sm" ? "min-w-8 text-xs" : "min-w-12 text-lg"} rounded-full border-2 ${highlighted ? "border-white" : "border-black/20"} text-center font-medium ${ValueParameterInfo.boolean.bgColorDark} text-white`}
             onClick={toggle}
         >
             {currentValue ? "true" : "false"}
@@ -35,17 +35,17 @@ function BooleanInput({ value, highlighted }: { value: Value<"boolean">, highlig
     </div>
 }
 
-export function BooleanValueComponent({ value, inUse, ownerNodeId, hostWorkflowNodeId, highlighted }: { value: Value<"boolean">, inUse?: boolean, ownerNodeId?: string, hostWorkflowNodeId?: string, highlighted?: boolean }) {
+export function BooleanValueComponent({ value, inUse, ownerNodeId, hostWorkflowNodeId, highlighted, size }: { value: Value<"boolean">, inUse?: boolean, ownerNodeId?: string, hostWorkflowNodeId?: string, highlighted?: boolean, size?: "sm" | "md" }) {
     const { state } = useEditor();
     
     if(value.isLiteral == true) {
-        return <BooleanInput key={value.value ? "true" : "false"} value={value} highlighted={highlighted} />;
+        return <BooleanInput key={value.value ? "true" : "false"} value={value} highlighted={highlighted} size={size} />;
     }
 
     const operation = OperationVariants.boolean.find(o => o.operation == value.operation);
     if(!operation) return null;
 
-    return <div className={`${baseShape} ${ValueParameterInfo.boolean.bgColor} ${highlighted ? "border-white" : "border-black/20"}`}>
+    return <div className={`${baseShape} ${ValueParameterInfo.boolean.bgColor} ${highlighted ? "border-white" : "border-black/20"} ${size === "sm" ? "text-xs px-1 py-0.5" : "text-lg px-2 py-1"}`}>
         <div className="flex items-center gap-2">
             {operation.visibleString.map((label, index) => {
                 if(typeof label === "string") return <span key={index}>{label}</span>;
@@ -67,6 +67,7 @@ export function BooleanValueComponent({ value, inUse, ownerNodeId, hostWorkflowN
                     inUse={inUse}
                     ownerNodeId={ownerNodeId}
                     hostWorkflowNodeId={hostWorkflowNodeId}
+                    size={size}
                 />
             })}
         </div>

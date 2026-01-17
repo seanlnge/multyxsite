@@ -61,8 +61,9 @@ export function ParameterComponent(props: {
     isSpawnSlot?: boolean;
     parameterIndex?: number;
     hostWorkflowNodeId?: string;
+    size?: "sm" | "md";
 }) {
-    const { value, inUse, ownerNodeId, types, isSpawnSlot, parameterIndex } = props;
+    const { value, inUse, ownerNodeId, types, isSpawnSlot, parameterIndex, size } = props;
     const { state, editor } = useEditor();
     const [isTooltipOpen, setIsTooltipOpen] = useState(false);
     const { hoveredTargetId, setHoveredTargetId, dragged, setDragged } = useValueDrop();
@@ -374,19 +375,19 @@ export function ParameterComponent(props: {
     const renderedValue = (
         <>
             {value?.nodeType === "variable" ?
-                <VariableComponent variable={value} ownerNodeId={workflowHeadId} expectedType={type ? (type as ParameterType) : getVariableType(state, value, workflowHeadId!)} expectedTypes={expectedTypes} highlighted={isHovered || isTooltipOpen} />
+                <VariableComponent variable={value} ownerNodeId={workflowHeadId} expectedType={type ? (type as ParameterType) : getVariableType(state, value, workflowHeadId!)} expectedTypes={expectedTypes} highlighted={isHovered || isTooltipOpen} size={size} />
                 : value.nodeType === "list" ?
-                    <ListValueComponent value={value as ListValue} inUse={inUse} ownerNodeId={workflowHeadId} hostWorkflowNodeId={hostWorkflowNodeId} highlighted={isHovered || isTooltipOpen} />
-                : value.type == "string" ? <StringValueComponent value={value as Value<"string">} inUse={inUse} ownerNodeId={workflowHeadId} hostWorkflowNodeId={hostWorkflowNodeId} highlighted={isHovered || isTooltipOpen} />
-                : value.type == "number" ? <NumberValueComponent value={value as Value<"number">} inUse={inUse} ownerNodeId={workflowHeadId} hostWorkflowNodeId={hostWorkflowNodeId} highlighted={isHovered || isTooltipOpen} />
-                : value.type == "boolean" ? <BooleanValueComponent value={value as Value<"boolean">} inUse={inUse} ownerNodeId={workflowHeadId} hostWorkflowNodeId={hostWorkflowNodeId} highlighted={isHovered || isTooltipOpen} />
-                : value.type == "player" ? <PlayerValueComponent value={value as Value<"player">} inUse={inUse} highlighted={isHovered || isTooltipOpen} />
-                : value.type == "agent" ? <AgentValueComponent value={value as Value<"agent">} inUse={inUse} highlighted={isHovered || isTooltipOpen} />
-                : value.type == "team" ? <TeamValueComponent value={value as Value<"team">} inUse={inUse} highlighted={isHovered || isTooltipOpen} />
-                : value.type == "entity" ? <EntityValueComponent value={value as Value<"entity">} inUse={inUse} highlighted={isHovered || isTooltipOpen} />
-                : value.type == "function" ? <FunctionValueComponent value={value as Value<"function">} inUse={inUse} highlighted={isHovered || isTooltipOpen} />
-                : value.type == "vector" ? <VectorValueComponent value={value as Value<"vector">} inUse={inUse} ownerNodeId={workflowHeadId} hostWorkflowNodeId={hostWorkflowNodeId} highlighted={isHovered || isTooltipOpen} />
-                : value.type == "any" ? <AnyValueComponent value={value as Value<"any">} highlighted={isHovered || isTooltipOpen} />
+                    <ListValueComponent value={value as ListValue} inUse={inUse} ownerNodeId={workflowHeadId} hostWorkflowNodeId={hostWorkflowNodeId} highlighted={isHovered || isTooltipOpen} size={size} />
+                : value.type == "string" ? <StringValueComponent value={value as Value<"string">} inUse={inUse} ownerNodeId={workflowHeadId} hostWorkflowNodeId={hostWorkflowNodeId} highlighted={isHovered || isTooltipOpen} size={size} />
+                : value.type == "number" ? <NumberValueComponent value={value as Value<"number">} inUse={inUse} ownerNodeId={workflowHeadId} hostWorkflowNodeId={hostWorkflowNodeId} highlighted={isHovered || isTooltipOpen} size={size} />
+                : value.type == "boolean" ? <BooleanValueComponent value={value as Value<"boolean">} inUse={inUse} ownerNodeId={workflowHeadId} hostWorkflowNodeId={hostWorkflowNodeId} highlighted={isHovered || isTooltipOpen} size={size} />
+                : value.type == "player" ? <PlayerValueComponent value={value as Value<"player">} inUse={inUse} highlighted={isHovered || isTooltipOpen} size={size} />
+                : value.type == "agent" ? <AgentValueComponent value={value as Value<"agent">} inUse={inUse} highlighted={isHovered || isTooltipOpen} size={size} />
+                : value.type == "team" ? <TeamValueComponent value={value as Value<"team">} inUse={inUse} highlighted={isHovered || isTooltipOpen} size={size} />
+                : value.type == "entity" ? <EntityValueComponent value={value as Value<"entity">} inUse={inUse} highlighted={isHovered || isTooltipOpen} size={size} />
+                : value.type == "function" ? <FunctionValueComponent value={value as Value<"function">} inUse={inUse} highlighted={isHovered || isTooltipOpen} size={size} />
+                : value.type == "vector" ? <VectorValueComponent value={value as Value<"vector">} inUse={inUse} ownerNodeId={workflowHeadId} hostWorkflowNodeId={hostWorkflowNodeId} highlighted={isHovered || isTooltipOpen} size={size} />
+                : value.type == "any" ? <AnyValueComponent value={value as Value<"any">} highlighted={isHovered || isTooltipOpen} size={size} />
                 : null
             }
         </>

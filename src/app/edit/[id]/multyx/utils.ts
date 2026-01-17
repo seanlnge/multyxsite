@@ -23,6 +23,38 @@ export function capitalize(str: string) {
     return str.charAt(0).toUpperCase() + str.slice(1);
 }
 
+// Used for random string literals when creating workflow parameters.
+export const slightlyFunnyShortStringsList = [
+    "hello world!",
+    "welcome to multyx.io",
+    "wgat it is",
+    "OK",
+    "this is a string",
+    "did you know?"
+] as const;
+
+export function randomLiteralForValueType(type: string): any {
+    if (type === "number") {
+        return { nodeType: "value", isLiteral: true, type, value: Math.floor(Math.random() * 10 + 1) };
+    }
+    if (type === "boolean") {
+        return { nodeType: "value", isLiteral: true, type, value: Math.random() > 0.5 ? true : false };
+    }
+    if (type === "string") {
+        return {
+            nodeType: "value",
+            isLiteral: true,
+            type,
+            value: slightlyFunnyShortStringsList[Math.floor(Math.random() * slightlyFunnyShortStringsList.length)] ?? "",
+        };
+    }
+    if (type === "vector") {
+        return { nodeType: "value", isLiteral: true, type, value: { x: 0, y: 0 } };
+    }
+    // For team/entity/player/agent (or anything else), literal values are strings in the schema.
+    return { nodeType: "value", isLiteral: true, type, value: "" };
+}
+
 // Helper function to identify node types
 export const isBasisNodeType = (nodeType: string): nodeType is BasisNodeType => {
     return ["team", "entity", "player"].includes(nodeType);

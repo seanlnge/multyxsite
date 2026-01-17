@@ -1,5 +1,5 @@
 import { type Variable, type EditorState, type Value, type WorkflowNode, type ParameterType, type Parameter, type ListValueType, type WorkspaceNode, BasisFields, isBasisNodeType } from "@edit/reducer/types";
-import { WorkflowNodeInfo } from "@edit/utils";
+import { WorkflowNodeInfo, randomLiteralForValueType } from "@edit/utils";
 import { type OperationVariant } from "@edit/reducer/types";
 import { findWorkflowNode } from "./ast";
 
@@ -170,12 +170,7 @@ export function getParameterTypes(state: EditorState, node: WorkflowNode, index:
  */
 export function createParameterDefault(type: ParameterType): Parameter {
     if (typeof type === "string") {
-        const primitiveType = type;
-        if (primitiveType === "number") return { nodeType: "value", isLiteral: true, type: "number", value: 0 };
-        if (primitiveType === "boolean") return { nodeType: "value", isLiteral: true, type: "boolean", value: false };
-        if (primitiveType === "string") return { nodeType: "value", isLiteral: true, type: "string", value: "" };
-        if (primitiveType === "vector") return { nodeType: "value", isLiteral: true, type: "vector", value: { x: 0, y: 0 } };
-        return { nodeType: "value", isLiteral: true, type: primitiveType, value: "" };
+        return randomLiteralForValueType(type);
     }
     // For ListValueType, create a literal list placeholder
     return { nodeType: "list", isLiteral: true, itemType: type.itemType, values: [] };

@@ -7,7 +7,7 @@ import { createParameterDefault, getOperationParameterTypes } from "@edit/workfl
 import { useMemo, useEffect } from "react";
 import { Plus } from "lucide-react";
 
-const baseShape = "inline-flex items-center justify-center font-mono text-nowrap text-white w-min text-lg rounded-full p-px border-2 border-black/20";
+const baseShape = "inline-flex items-center justify-center font-mono text-nowrap text-white w-min rounded-full p-px border-2 border-black/20";
 
 function ListLiteralComponent({ 
     value, 
@@ -15,12 +15,14 @@ function ListLiteralComponent({
     ownerNodeId,
     hostWorkflowNodeId,
     highlighted,
+    size,
 }: { 
     value: ListValue & { isLiteral: true };
     inUse?: boolean;
     ownerNodeId?: string;
     hostWorkflowNodeId?: string;
     highlighted?: boolean;
+    size?: "sm" | "md";
 }) {
     const { state, editor } = useEditor();
     const ownerFromCtx = useValueOwnerNodeId();
@@ -93,7 +95,7 @@ function ListLiteralComponent({
 
     return (
         <div className={`inline-flex items-center gap-2 ${ValueParameterInfo.list.bgColor} rounded-sm px-2 py-1 border-2 ${highlighted ? "border-white" : "border-black/20"}`}>
-            <span className="text-white font-mono text-lg">List of</span>
+            <span className={`text-white font-mono ${size === "sm" ? "text-xs" : "text-lg"}`}>List of</span>
             <div className="flex items-center gap-1">
                 {values.map((val, index) => (
                     <ParameterComponent
@@ -103,14 +105,15 @@ function ListLiteralComponent({
                         inUse={inUse}
                         ownerNodeId={workflowHeadId}
                         hostWorkflowNodeId={hostWorkflowNodeId}
+                        size={size}
                     />
                 ))}
                 <button
                     onClick={addValue}
-                    className={`flex items-center justify-center w-6 h-6 rounded-full ${ValueParameterInfo.list.bgColorDark} hover:opacity-80 text-white font-bold text-sm border-2 border-black/20`}
+                    className={`flex items-center justify-center ${size === "sm" ? "w-4 h-4" : "w-6 h-6"} rounded-full ${ValueParameterInfo.list.bgColorDark} hover:opacity-80 text-white font-bold text-sm border-2 border-black/20`}
                     type="button"
                 >
-                    <Plus className="w-4 h-4" />
+                    <Plus className={size === "sm" ? "w-3 h-3" : "w-4 h-4"} />
                 </button>
             </div>
         </div>
@@ -123,12 +126,14 @@ function ListOperationComponent({
     ownerNodeId,
     hostWorkflowNodeId,
     highlighted,
+    size,
 }: {
     value: ListValue & { isLiteral: false };
     inUse?: boolean;
     ownerNodeId?: string;
     hostWorkflowNodeId?: string;
     highlighted?: boolean;
+    size?: "sm" | "md";
 }) {
     const { state } = useEditor();
     
@@ -136,7 +141,7 @@ function ListOperationComponent({
     if (!operation) return null;
 
     return (
-        <div className={`${baseShape} ${ValueParameterInfo.list.bgColor} ${highlighted ? "border-white" : "border-black/20"}`}>
+        <div className={`${baseShape} ${ValueParameterInfo.list.bgColor} ${highlighted ? "border-white" : "border-black/20"} ${size === "sm" ? "text-xs px-1 py-0.5" : "text-lg px-2 py-1"}`}>
             <div className="flex items-center gap-2">
                 {operation.visibleString.map((label, index) => {
                     if (typeof label === "string") return <span key={index}>{label}</span>;
@@ -159,6 +164,7 @@ function ListOperationComponent({
                             inUse={inUse}
                             ownerNodeId={ownerNodeId}
                             hostWorkflowNodeId={hostWorkflowNodeId}
+                            size={size}
                         />
                     );
                 })}
@@ -173,12 +179,14 @@ export function ListValueComponent({
     ownerNodeId,
     hostWorkflowNodeId,
     highlighted,
+    size,
 }: { 
     value: ListValue;
     inUse?: boolean;
     ownerNodeId?: string;
     hostWorkflowNodeId?: string;
     highlighted?: boolean;
+    size?: "sm" | "md";
 }) {
     if (value.isLiteral) {
         return (
@@ -188,6 +196,7 @@ export function ListValueComponent({
                 ownerNodeId={ownerNodeId}
                 hostWorkflowNodeId={hostWorkflowNodeId}
                 highlighted={highlighted}
+                size={size}
             />
         );
     }
@@ -199,6 +208,7 @@ export function ListValueComponent({
             ownerNodeId={ownerNodeId}
             hostWorkflowNodeId={hostWorkflowNodeId}
             highlighted={highlighted}
+            size={size}
         />
     );
 }

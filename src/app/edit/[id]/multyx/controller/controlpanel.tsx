@@ -6,7 +6,7 @@ import CategorySelector from "./category";
 import WorkflowItemPanel from "./workflowitempanel";
 import { useEditor } from "../reducer/provider";
 import { ControlProvider, type ControlCategory } from "./reducer";
-import { OperationVariants, ValueParameterInfo, type ValueType, type WorkspaceNode } from "../reducer/types";
+import { OperationVariants, ValueParameterInfo, WorkflowNodeCategoryList, type ValueType, type WorkspaceNode } from "../reducer/types";
 
 type TeamNode = WorkspaceNode<"team">;
 type EntityNode = WorkspaceNode<"entity">;
@@ -17,6 +17,23 @@ const subcategoryLabels: Record<string, string> = {
     string: "Strings",
     list: "Lists",
     vector: "Vectors",
+    events: "Events",
+    conditions: "Conditions",
+    loops: "Loops",
+    functions: "Functions",
+    entities: "Entities",
+    variables: "Variables",
+    camera: "Camera",
+};
+
+const workflowSubcategoryColors: Record<string, string> = {
+    events: "bg-purple-500",
+    conditions: "bg-pink-500",
+    loops: "bg-amber-500",
+    functions: "bg-cyan-500",
+    entities: "bg-emerald-500",
+    variables: "bg-rose-500",
+    camera: "bg-sky-500",
 };
 
 function titleize(s: string) {
@@ -40,40 +57,39 @@ function buildCategories(teams: TeamNode[], entities: EntityNode[]): ControlCate
             id: "workflow",
             label: "Workflow",
             icon: Workflow,
-            subcategories: [
-                { id: "events", label: "Events", color: "bg-purple-500" },
-                { id: "conditions", label: "Conditions", color: "bg-pink-500" },
-                { id: "loops", label: "Loops", color: "bg-red-500" },
-            ],
+            color: "bg-blue-500",
+            subcategories: WorkflowNodeCategoryList.map(cat => ({
+                id: cat,
+                label: subcategoryLabels[cat] ?? titleize(cat),
+                color: workflowSubcategoryColors[cat] ?? "bg-slate-500",
+            })),
         },
         {
             id: "values",
             label: "Values",
             icon: Variable,
+            color: "bg-orange-500",
             subcategories: operationsSubcategories,
         },
         {
             id: "player",
             label: "Player",
             icon: User,
+            color: "bg-purple-500",
             subcategories: [],
         },
         {
             id: "teams",
             label: "Teams",
             icon: Users,
-            subcategories: [],
-        },
-        {
-            id: "variables",
-            label: "Globals",
-            icon: Globe,
+            color: "bg-indigo-500",
             subcategories: [],
         },
         {
             id: "entities",
             label: "Entities",
             icon: Shapes,
+            color: "bg-emerald-500",
             subcategories: entities.map((obj) => ({
                 id: obj.id,
                 label: obj.node.name,
@@ -84,6 +100,7 @@ function buildCategories(teams: TeamNode[], entities: EntityNode[]): ControlCate
             id: "presets",
             label: "Presets",
             icon: LayoutGrid,
+            color: "bg-slate-500",
             subcategories: [],
         },
     ];

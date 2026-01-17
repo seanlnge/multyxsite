@@ -5,7 +5,7 @@ import type { Value } from "@edit/reducer/types";
 import { ValueParameterInfo } from "@edit/reducer/types";
 import { useEditor } from "@edit/reducer/provider";
 
-const baseShape = "inline-flex items-center justify-center px-[8px] py-[2px] font-mono text-lg text-nowrap text-white";
+const baseShape = "inline-flex items-center justify-center font-mono text-nowrap text-white";
 const clip = { clipPath: "polygon(12px 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0 50%)" };
 
 export function WrapPolygon({ children, highlighted }: { children: React.ReactNode; highlighted?: boolean }) {
@@ -22,14 +22,14 @@ export function EntityComponent({ label, variant, children }: { label?: React.Re
     const text = label ?? (variant === "specific" ? "Entity (specific)" : "Entity");
     return (
         <WrapPolygon>
-            <div className={`${baseShape} ${ValueParameterInfo.entity.bgColor}`} style={clip}>
+            <div className={`${baseShape} ${ValueParameterInfo.entity.bgColor} text-lg px-[8px] py-[2px]`} style={clip}>
                 {children ?? <span className="font-semibold">{text}</span>}
             </div>
         </WrapPolygon>
     );
 }
 
-export function EntityValueComponent({ value, inUse, highlighted }: { value: Value<"entity">; inUse?: boolean; highlighted?: boolean }) {
+export function EntityValueComponent({ value, inUse, highlighted, size }: { value: Value<"entity">; inUse?: boolean; highlighted?: boolean, size?: "sm" | "md" }) {
     void inUse;
     const { state } = useEditor();
 
@@ -47,7 +47,7 @@ export function EntityValueComponent({ value, inUse, highlighted }: { value: Val
 
     return (
         <WrapPolygon highlighted={highlighted}>
-            <div className={`${baseShape} ${ValueParameterInfo.entity.bgColor}`} style={clip}>
+            <div className={`${baseShape} ${ValueParameterInfo.entity.bgColor} ${size === "sm" ? "text-xs px-[6px] py-px" : "text-lg px-[8px] py-[2px]"}`} style={clip}>
                 <span className="font-semibold">{text}</span>
             </div>
         </WrapPolygon>

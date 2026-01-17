@@ -1,4 +1,4 @@
-import { randomUUID, variableName } from "../utils";
+import { randomUUID, variableName, randomLiteralForValueType } from "../utils";
 import {
     WorkflowNodeInfo,
     type BasisNodeType,
@@ -107,39 +107,6 @@ export function createBasisNode(nodeType: BasisNodeType, nodeName: string, works
             return { node: undefined };
     }
 }
-
-// Used for random string literals when creating workflow parameters.
-// (You can move/replace this later when you rebuild code + proper literals.)
-export const slightlyFunnyShortStringsList = [
-    "hello world!",
-    "welcome to multyx.io",
-    "wgat it is",
-    "OK",
-    "this is a string",
-    "did you know?"
-] as const;
-
-const randomLiteralForValueType = (type: Value["type"]): Value => {
-    if (type === "number") {
-        return { nodeType: "value", isLiteral: true, type, value: Math.floor(Math.random() * 10 + 1) };
-    }
-    if (type === "boolean") {
-        return { nodeType: "value", isLiteral: true, type, value: Math.random() > 0.5 ? true : false };
-    }
-    if (type === "string") {
-        return {
-            nodeType: "value",
-            isLiteral: true,
-            type,
-            value: slightlyFunnyShortStringsList[Math.floor(Math.random() * slightlyFunnyShortStringsList.length)] ?? "",
-        };
-    }
-    if (type === "vector") {
-        return { nodeType: "value", isLiteral: true, type, value: { x: 0, y: 0 } };
-    }
-    // For team/entity/player/agent (or anything else), literal values are strings in the schema.
-    return { nodeType: "value", isLiteral: true, type, value: "" };
-};
 
 const defaultWorkflowParams = (nodeType: WorkflowNodeType, ownerNodeId: string, variablesOut: WorkflowNode["variables"]): (Value | Variable)[] => {
     const nodeInfo = WorkflowNodeInfo[nodeType];
