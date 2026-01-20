@@ -1,4 +1,4 @@
-import { ValueParameterInfo, ValueType, type Value, type Variable, type ParameterType, type ListValueType } from "@edit/reducer/types";
+import { ValueParameterInfo, ValueType, type Variable, type ParameterType, type ListValueType } from "@edit/reducer/types";
 import { useEditor } from "@edit/reducer/provider";
 import { variableName } from "@edit/utils";
 import { useEffect, useMemo, useState } from "react";
@@ -21,6 +21,99 @@ import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from "~/app/co
 import { Command, CommandEmpty, CommandGroup, CommandItem, CommandList } from "~/app/components/ui/command";
 import { BasisFieldMenu } from "./fields";
 import { ChevronDown } from "lucide-react";
+
+function TypeSelector({
+    currentType,
+    allowed,
+    onSelect,
+    variable,
+}: {
+    currentType: ParameterType;
+    allowed: ParameterType[] | null;
+    onSelect: (t: ParameterType) => void;
+    variable: Variable;
+}) {
+    const [open, setOpen] = useState(false);
+    const typeName = typeof currentType === "string" ? currentType : "list";
+
+    const availablePrimitives = (variable.isSpawn && allowed && !allowed.some(t => typeof t === "string" && t === "any")
+        ? allowed.filter((t): t is ValueType => typeof t === "string")
+        : [...ValueType]
+    ) as (ValueType | "list")[];
+
+    // Determine if "list" is an allowed choice here.
+    const listAllowed = allowed === null || (allowed && (
+        allowed.some(t => typeof t === "string" && t === "any") ||
+        allowed.some(t => typeof t === "object" && t !== null && "nodeType" in t && t.nodeType === "list")
+    ));
+
+    const options = [...availablePrimitives];
+    if (listAllowed && !options.includes("list")) {
+        options.push("list");
+    }
+
+    return (
+        <div className="inline-flex items-center gap-1">
+            <Popover open={open} onOpenChange={setOpen}>
+                <PopoverTrigger asChild>
+                    <div
+                        className={[
+                            "inline-flex items-center gap-1 px-2 py-1 rounded-sm",
+                            "bg-white/20 text-slate-100 text-xs font-mono",
+                            "hover:underline hover:bg-white/30",
+                            "cursor-pointer transition-colors",
+                        ].join(" ")}
+                    >
+                        <span>{typeName}</span>
+                        <ChevronDown className="w-3 h-3" />
+                    </div>
+                </PopoverTrigger>
+                <PopoverContent
+                    className="p-0 w-48 dark:bg-m-black dark:text-m-white dark:border-m-white/20"
+                    align="start"
+                    sideOffset={4}
+                >
+                    <Command className="dark:bg-m-black dark:text-m-white">
+                        <CommandList className="max-h-[220px]">
+                            <CommandEmpty>No matches.</CommandEmpty>
+                            <CommandGroup heading="Variable type">
+                                {options.map((t) => (
+                                    <CommandItem
+                                        key={t as string}
+                                        value={t as string}
+                                        className="dark:text-m-white"
+                                        onSelect={() => {
+                                            if (t === "list") {
+                                                onSelect({ nodeType: "list", itemType: "any" });
+                                            } else {
+                                                onSelect(t as ParameterType);
+                                            }
+                                            setOpen(false);
+                                        }}
+                                    >
+                                        {t as string}
+                                    </CommandItem>
+                                ))}
+                            </CommandGroup>
+                        </CommandList>
+                    </Command>
+                </PopoverContent>
+            </Popover>
+
+            {typeof currentType === "object" && currentType.nodeType === "list" && (
+                <>
+                    <span className="text-white/50 text-xs font-mono">of</span>
+                    <TypeSelector
+                        currentType={currentType.itemType}
+                        allowed={allowed ? allowed.some(t => typeof t === "string" && t === "any") ? null : (allowed?.filter(t => typeof t === "object" && t.nodeType === "list") as ListValueType[])?.map(t => t.itemType) : null}
+                        onSelect={(newItemType) => onSelect({ ...currentType, itemType: newItemType })}
+                        variable={variable}
+                    />
+                </>
+            )}
+        </div>
+    );
+}
 
 export function VariableComponent({
     variable,
@@ -141,10 +234,10 @@ export function VariableComponent({
     // 2. There are multiple specific allowed types
     const canPickType = variable.isSpawn && canPersist && !meta.isBasis && allowedTypes !== null && (
         allowedTypes.some(t => typeof t === "string" && t === "any") ||
-        allowedTypes.length > 1
+        allowedTypes.length > 1 ||
+        allowedTypes.some(t => typeof t === "object" && t !== null && "nodeType" in t && t.nodeType === "list")
     );
     const [fieldMenuOpen, setFieldMenuOpen] = useState(false);
-    const [typeSelectionOpen, setTypeSelectionOpen] = useState(false);
 
     const basisType = useMemo(() => {
         const cType = meta?.containerType;
@@ -178,9 +271,9 @@ export function VariableComponent({
     }, [meta, basisType, state.nodes]);
 
     useEffect(() => {
-        if (fieldMenuOpen || typeSelectionOpen) return;
+        if (fieldMenuOpen) return;
         setDraftName(renderedLabel);
-    }, [renderedLabel, fieldMenuOpen, typeSelectionOpen]);
+    }, [renderedLabel, fieldMenuOpen]);
 
     // Auto-fix spawn variable type if it's not allowed
     useEffect(() => {
@@ -313,62 +406,9 @@ export function VariableComponent({
         );
     };
 
-    const renderTypeSelector = () => {
-        if (!canPickType) return null;
-
-        const typeName = typeof varType === "string" ? varType : "any";
-        
-        return (
-            <Popover open={typeSelectionOpen} onOpenChange={setTypeSelectionOpen}>
-                <PopoverTrigger asChild>
-                    <div
-                        className={[
-                            "inline-flex items-center gap-1 px-2 py-1 rounded-sm",
-                            "bg-white/20 text-slate-100 text-xs font-mono",
-                            "hover:underline hover:bg-white/30",
-                            "cursor-pointer transition-colors",
-                        ].join(" ")}
-                    >
-                        <span>{typeName}</span>
-                        <ChevronDown className="w-3 h-3" />
-                    </div>
-                </PopoverTrigger>
-                <PopoverContent
-                    className="p-0 w-48 dark:bg-m-black dark:text-m-white dark:border-m-white/20"
-                    align="start"
-                    sideOffset={4}
-                >
-                    <Command className="dark:bg-m-black dark:text-m-white">
-                        <CommandList className="max-h-[220px]">
-                            <CommandEmpty>No matches.</CommandEmpty>
-                            <CommandGroup heading="Variable type">
-                                {(variable.isSpawn && allowedTypes && !allowedTypes.some(t => typeof t === "string" && t === "any")
-                                    ? allowedTypes.filter((t): t is Value["type"] => typeof t === "string")
-                                    : ValueType.map((t) => t)
-                                ).map((t) => (
-                                    <CommandItem
-                                        key={t}
-                                        value={t}
-                                        className="dark:text-m-white"
-                                        onSelect={() => {
-                                            persistType(t);
-                                            setTypeSelectionOpen(false);
-                                        }}
-                                    >
-                                        {t}
-                                    </CommandItem>
-                                ))}
-                            </CommandGroup>
-                        </CommandList>
-                    </Command>
-                </PopoverContent>
-            </Popover>
-        );
-    };
-
     return (
         <div className="inline-flex items-center gap-1">
-            {renderTypeSelector()}
+            {canPickType && <TypeSelector currentType={varType} allowed={allowedTypes} onSelect={persistType} variable={variable} />}
             <Popover
                 open={fieldMenuOpen}
                 onOpenChange={(open) => {

@@ -1,4 +1,4 @@
-import { type ListValue, type Parameter, type ParameterType, ListValueOperationVariants, ValueParameterInfo } from "../../../reducer/types";
+import { type ListValue, type ParameterType, ListValueOperationVariants, ValueParameterInfo } from "../../../reducer/types";
 import { ParameterComponent } from "./parameter";
 import { useEditor } from "@edit/reducer/provider";
 import { useValueOwnerNodeId } from "./valueowner";
@@ -7,7 +7,7 @@ import { createParameterDefault, getOperationParameterTypes } from "@edit/workfl
 import { useMemo, useEffect } from "react";
 import { Plus } from "lucide-react";
 
-const baseShape = "inline-flex items-center justify-center font-mono text-nowrap text-white w-min rounded-full p-px border-2 border-black/20";
+const baseShape = "inline-flex items-center justify-center font-mono text-nowrap text-white w-min rounded-sm p-px border-2 border-black/20";
 
 function ListLiteralComponent({ 
     value, 
@@ -34,7 +34,7 @@ function ListLiteralComponent({
         : undefined;
 
     // Access values array - now properly typed when isLiteral is true
-    const values = useMemo(() => (value.values as Parameter[]) ?? [], [value.values]);
+    const values = useMemo(() => value.values ?? [], [value.values]);
 
     // Determine the item type based on the values
     const inferredItemType = useMemo((): ParameterType => {
@@ -87,7 +87,7 @@ function ListLiteralComponent({
 
     const addValue = () => {
         const newValue = createParameterDefault(inferredItemType);
-        (value.values as Parameter[]).push(newValue);
+        value.values.push(newValue);
         if (workflowHeadId) {
             editor.updateNode(workflowHeadId, {});
         }

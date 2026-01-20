@@ -183,7 +183,7 @@ export default function ValuesTab({ activeSubcategoryId }: Props) {
     }, [searchQuery, filteredOperations, editorState]);
 
     const literalInfo = React.useMemo(() => {
-        if (searchQuery) return null;
+        if (searchQuery || sub === "vector") return null;
         const literalValue = createLiteral(sub);
         const LiteralComponent = valueComponents[sub as keyof typeof valueComponents];
         const literalPayload: DraggedExpression = { expr: literalValue, mode: "copy" };

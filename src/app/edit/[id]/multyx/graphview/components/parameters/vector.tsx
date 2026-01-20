@@ -12,37 +12,11 @@ export function VectorTemplateComponent({ label }: { label?: React.ReactNode }) 
     </div>;
 }
 
-function VectorInput({ value, highlighted, size }: { value: Value<"vector">, highlighted?: boolean, size?: "sm" | "md" }) {
-    if(value.isLiteral == false) return null;
-
-    const val = value.value as { x: number, y: number };
-
-    return <div className={`p-px rounded-full ${baseShape} ${ValueParameterInfo.vector.bgColorDark} border-2 ${highlighted ? "border-white" : "border-black/20"} px-2 gap-1`}>
-        <span className={`${size === "sm" ? "text-[10px]" : "text-xs"} opacity-70`}>X</span>
-        <input
-            key={`x-${val.x}`}
-            type="text"
-            className={`min-w-10 ${size === "sm" ? "h-6 text-sm" : "h-8 text-xl"} rounded-full border-none field-sizing-content text-center leading-none bg-black/10 text-white outline-none`}
-            defaultValue={val.x.toString()}
-            onBlur={e => val.x = parseFloat(e.target.value)}
-        />
-        <span className={`${size === "sm" ? "text-[10px]" : "text-xs"} opacity-70 pl-2`}>Y</span>
-        <input
-            key={`y-${val.y}`}
-            type="text"
-            className={`min-w-10 ${size === "sm" ? "h-6 text-sm" : "h-8 text-xl"} rounded-full border-none field-sizing-content text-center leading-none bg-black/10 text-white outline-none`}
-            defaultValue={val.y.toString()}
-            onBlur={e => val.y = parseFloat(e.target.value)}
-        />
-    </div>
-}
 
 export function VectorValueComponent({ value, inUse, ownerNodeId, hostWorkflowNodeId, highlighted, size }: { value: Value<"vector">, inUse?: boolean, ownerNodeId?: string, hostWorkflowNodeId?: string, highlighted?: boolean, size?: "sm" | "md" }) {
     const { state } = useEditor();
     
-    if(value.isLiteral == true) {
-        return <VectorInput value={value} highlighted={highlighted} size={size} />;
-    }
+    if (value.isLiteral) return null;
 
     const operation = OperationVariants.vector.find(o => o.operation == value.operation);
     if(!operation) return null;
@@ -75,4 +49,3 @@ export function VectorValueComponent({ value, inUse, ownerNodeId, hostWorkflowNo
         </div>
     </div>;
 }
-

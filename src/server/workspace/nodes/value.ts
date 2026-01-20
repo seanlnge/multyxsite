@@ -12,7 +12,7 @@ export type Value<T extends ValueType = ValueType> = (
     {
         isLiteral: true;
         type: T;
-        value: T extends "number" ? number : T extends "boolean" ? boolean : T extends "vector" ? { x: number; y: number } : string;
+        value: T extends "number" ? number : T extends "boolean" ? boolean : T extends "vector" ? never : string;
     }
 ) & { nodeType: "value" };
 
@@ -363,7 +363,7 @@ export const OperationVariants = {
         {
             operation: "vector",
             description: "Create a vector from x and y",
-            visibleString: ["vector(", 0, ",", 1, ")"],
+            visibleString: ["x:", 0, "y:", 1],
             generics: [["number"]],
             parameters: [0, 0],
         },
@@ -447,7 +447,7 @@ export const ValueSchema: ZodType<Value> = z.discriminatedUnion("isLiteral", [
     z.object({
         isLiteral: z.literal(true),
         type: ValueTypeSchema,
-        value: z.union([z.number(), z.string(), z.boolean(), z.object({ x: z.number(), y: z.number() })]),
+        value: z.union([z.number(), z.string(), z.boolean()]),
     }),
 ]).and(z.object({ nodeType: z.literal("value") })) as ZodType<Value>;
 
@@ -507,21 +507,28 @@ export const ListValueSchema = z.lazy(() => z.discriminatedUnion("isLiteral", [
     z.object({
         isLiteral: z.literal(true),
         itemType: z.union([ValueTypeSchema, ListValueTypeSchema]),
-        values: z.array(z.union([ValueSchema, ListValueSchema])),
+        values: z.array(ParameterSchema),
     }),
-]).and(z.object({ nodeType: z.literal("list") }))) as ZodType<ListValue>;
+], {
+    errorMap: (issue, ctx) => {
+        if (issue.code === z.ZodIssueCode.invalid_union_discriminator) {
+            return { message: "Invalid nodeType" };
+        }
+        return { message: ctx.defaultError };
+    }
+}).and(z.object({ nodeType: z.literal("list") }))) as ZodType<ListValue>;
 
 export type ListValue<T extends ValueType | ListValueType = ValueType | ListValueType> = (
     {
         isLiteral: false;
         itemType: T;
         operation: ListValueOperationType;
-        parameters: (Value | ListValue | Variable)[];
+        parameters: Parameter[];
     } |
     {
         isLiteral: true;
         itemType: T;
-        values: (T extends ListValueType ? ListValue<T["itemType"]> : Value<T extends ValueType ? T : never>)[];
+        values: Parameter[];
     }
 ) & { nodeType: "list" };
 
@@ -543,3 +550,4 @@ export const VariableSchema = z.object({
 
 export type Parameter = Value | Variable | ListValue;
 export type ParameterType = ValueType | ListValueType;
+export const ParameterTypeSchema = z.union([ValueTypeSchema, ListValueTypeSchema]);

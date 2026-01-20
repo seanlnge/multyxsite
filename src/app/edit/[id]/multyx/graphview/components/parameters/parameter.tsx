@@ -105,7 +105,16 @@ export function ParameterComponent(props: {
             if (primitiveType === "number") return { nodeType: "value", isLiteral: true, type: "number", value: 0 };
             if (primitiveType === "boolean") return { nodeType: "value", isLiteral: true, type: "boolean", value: false };
             if (primitiveType === "string") return { nodeType: "value", isLiteral: true, type: "string", value: "" };
-            if (primitiveType === "vector") return { nodeType: "value", isLiteral: true, type: "vector", value: { x: 0, y: 0 } };
+            if (primitiveType === "vector") return {
+                nodeType: "value",
+                isLiteral: false,
+                type: "vector",
+                operation: "vector",
+                parameters: [
+                    { nodeType: "value", isLiteral: true, type: "number", value: 0 },
+                    { nodeType: "value", isLiteral: true, type: "number", value: 0 },
+                ],
+            };
             // For team/object/player/agent/any, literal values are strings in the schema today.
             return { nodeType: "value", isLiteral: true, type: primitiveType, value: "" };
         }
@@ -126,6 +135,9 @@ export function ParameterComponent(props: {
             // Describe nodes are global definitions; their spawned function variables are always in scope.
             // Fields (inputs/locals) are handled by the standard hierarchy rules below.
             if (workspaceOwner.nodeType === "workflow" && workspaceOwner.type === "describe" && v.isSpawn) return true;
+
+            // Global "create variable" nodes define variables that are in scope everywhere.
+            if (workspaceOwner.nodeType === "workflow" && workspaceOwner.type === "createVariable" && v.isSpawn) return true;
         }
 
         // If we don't have enough context (or the owner isn't in this workflow), don't restrict.

@@ -1,5 +1,5 @@
 import { z, type ZodType, type ZodTypeAny, type ZodDiscriminatedUnionOption } from "zod";
-import { type ValueType, ValueTypeSchema, VariableSchema, ListValueTypeSchema, type ParameterType, type Parameter, type ListValueType, ParameterSchema } from "./value";
+import { type ValueType, VariableSchema, type ParameterType, type Parameter, type ListValueType, ParameterSchema, ParameterTypeSchema } from "./value";
 
 export type WorkflowNodeVariants = [
     {
@@ -117,6 +117,15 @@ export const WorkflowNodeInfo = {
         category: "events",
         bgColor: "bg-purple-500",
     },
+    whenStartsTouching: {
+        generics: [["entity"], ["entity"]],
+        parameters: [{ generic: 0, isVariable: true }, { generic: 1, isVariable: true }],
+        visibleString: ["When", 0, "starts touching", 1],
+        shortDescription: "Starts a workflow when two objects start touching",
+        hasBody: true,
+        category: "events",
+        bgColor: "bg-purple-500",
+    },
     playerKeyPress: {
         generics: [["player"], ["string"]],
         parameters: [{ generic: 0, isVariable: true, isSpawn: true, onlyBody: true }, { generic: 1 }],
@@ -194,6 +203,15 @@ export const WorkflowNodeInfo = {
         parameters: [{ generic: 0 }],
         visibleString: ["If", 0],
         shortDescription: "Conditional branch",
+        hasBody: true,
+        category: "conditions",
+        bgColor: "bg-purple-500",
+    },
+    ifTouching: {
+        generics: [["entity"], ["entity"]],
+        parameters: [{ generic: 0, isVariable: true }, { generic: 1, isVariable: true }],
+        visibleString: ["If", 0, "is touching", 1],
+        shortDescription: "Checks if two objects are touching",
         hasBody: true,
         category: "conditions",
         bgColor: "bg-purple-500",
@@ -537,7 +555,7 @@ export const WorkflowNodeSchema: ZodType<WorkflowNode> = z.lazy((): ZodType<Work
     const DescribeFieldSchema = z.object({
         id: z.string(),
         name: z.string(),
-        type: z.union([ValueTypeSchema, ListValueTypeSchema]),
+        type: ParameterTypeSchema,
         isInput: z.boolean().optional(),
         mustBeVariable: z.boolean().optional(),
     });
@@ -564,7 +582,7 @@ export const WorkflowNodeSchema: ZodType<WorkflowNode> = z.lazy((): ZodType<Work
         nodeType: z.literal("workflow"),
         variables: z.record(z.string(), z.object({
             name: z.string(),
-            type: z.union([ValueTypeSchema, ListValueTypeSchema]),
+            type: ParameterTypeSchema,
         })),
         schema: DescribeSchema,
         metadata: z.string().optional(),

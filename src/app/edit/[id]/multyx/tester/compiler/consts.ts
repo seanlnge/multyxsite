@@ -159,6 +159,7 @@ class _Engine {
 
 	private onJoinCallbacks: ((client: _Multyx.Client) => void)[] = [];
 	private onUpdateCallbacks: (() => void)[] = [];
+	public variables: { [key: string]: any } = {};
 
 	stop() {}
 
@@ -207,7 +208,9 @@ class _Engine {
 	}
 
 	constructor() {
-		this.multyx = new _Multyx.MultyxServer(() => console.log("Game started at " + new Date().toISOString()));
+		this.multyx = new _Multyx.MultyxServer(() => {
+			console.log("Game started at " + new Date().toISOString());
+		});
 
 		this.multyx.on(_Multyx.Events.Connect, (client) => {
 			client.self.schema = {
@@ -426,32 +429,55 @@ class _Engine {
 		}
 	}
 
-	loopFor(times: number, callback: () => void) {
-		for(let i = 0; i < times; i++) callback();
+	private _isTouching(a: _EntitySchema, b: _EntitySchema) {
+		return Math.abs(a.position.x - b.position.x) < (a.width + b.width) / 2 &&
+			   Math.abs(a.position.y - b.position.y) < (a.height + b.height) / 2;
 	}
 
-	loopOverPlayers(callback: (player: _PlayerSchema) => void) {
-		this.multyx.all.clients.forEach(client => {
-			const schema = this.players[client.uuid]?.schema;
-			if(schema) callback(schema);
+	whenStartsTouching(entity1: _EntitySchema | undefined, entity2: _EntitySchema | undefined, callback: () => void) {
+		if(!entity1 || !entity2) return () => {};
+		let wasTouching = this._isTouching(entity1, entity2);
+		const event = this.multyx.on(_Multyx.Events.Update, () => {
+			const isTouching = this._isTouching(entity1, entity2);
+			if(isTouching && !wasTouching) {
+				callback();
+			}
+			wasTouching = isTouching;
 		});
+		return () => event.delete();
 	}
 
-	loopForIndex(start: number, end: number, callback: (index: number) => void) {
-		if(start < end) for(let i = start; i < end; i++) callback(i);
-		else for(let i = start; i > end; i--) callback(i);
+	async loopFor(times: number, callback: () => void) {
+		for(let i = 0; i < times; i++) await callback();
 	}
 
-	loopWhile(condition: () => boolean, callback: () => void) {
-		while(condition()) callback();
+	async loopOverPlayers(_player: any, callback: (player: _PlayerSchema) => void) {
+		for (const client of this.multyx.all.clients) {
+			const schema = this.players[client.uuid]?.schema;
+			if(schema) await callback(schema);
+		}
 	}
 
-	loopOverList(list: any[], callback: (item: any) => void) {
-		for(const item of list) callback(item);
+	async loopForIndex(_index: any, start: number, end: number, callback: (index: number) => void) {
+		if(start < end) for(let i = start; i < end; i++) await callback(i);
+		else for(let i = start; i > end; i--) await callback(i);
 	}
 
-	if(condition: () => boolean, callback: () => void) {
-		if(condition()) callback();
+	async loopWhile(condition: () => boolean, callback: () => void) {
+		while(condition()) await callback();
+	}
+
+	async loopOverList(_item: any, list: any[], callback: (item: any) => void) {
+		for(const item of list) await callback(item);
+	}
+
+	async if(condition: () => boolean, callback: () => void) {
+		if(condition()) await callback();
+	}
+
+	async ifTouching(entity1: _EntitySchema | undefined, entity2: _EntitySchema | undefined, callback: () => void) {
+		if(!entity1 || !entity2) return;
+		if(this._isTouching(entity1, entity2)) await callback();
 	}
 
 	waitForSeconds(seconds: number) {

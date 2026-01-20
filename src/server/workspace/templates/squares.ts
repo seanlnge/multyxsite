@@ -427,12 +427,13 @@ export const SquaresTemplate = {
                             },
                             {
                                 "nodeType": "value",
-                                "isLiteral": true,
+                                "isLiteral": false,
                                 "type": "vector",
-                                "value": {
-                                    "x": 0,
-                                    "y": 0
-                                }
+                                "operation": "vector",
+                                "parameters": [
+                                    { "nodeType": "value", "isLiteral": true, "type": "number", "value": 0 },
+                                    { "nodeType": "value", "isLiteral": true, "type": "number", "value": 0 }
+                                ]
                             }
                         ],
                         "schema": [

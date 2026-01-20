@@ -74,17 +74,13 @@ export class BuilderSuite {
     private resolveParameter(param: Parameter, metadata: BuildMetadata): string {
         if (param.nodeType === "value") {
             if (param.isLiteral) {
-                if (param.type === "vector") {
-                    const val = param.value as { x: number; y: number };
-                    return `_operations.vector.vector(${val.x}, ${val.y})`;
-                }
                 if (param.type === "string") {
                     return `"${param.value as string}"`;
                 }
                 if (param.type === "entity") {
                     const entityNode = this.nodes.find(n => n.id === param.value && isBasisNodeType(n.nodeType)) as WorkspaceNode<BasisNodeType> | undefined;
                     if (entityNode) {
-                        return variableName(entityNode.node.name || "Entity");
+                        return `_engine.variables["${entityNode.id}"]`;
                     }
                 }
                 return String(param.value as number | boolean);
@@ -97,15 +93,17 @@ export class BuilderSuite {
             for (let i = parts.length; i > 0; i--) {
                 const prefix = parts.slice(0, i).join(".");
                 if (metadata.variables.has(prefix)) {
-                    const varName = metadata.variables.get(prefix)!;
                     const suffix = parts.slice(i).join(".");
-                    return suffix ? `${varName}.${suffix}` : varName;
+                    const varCode = `_engine.variables["${prefix}"]`;
+                    return suffix ? `${varCode}.${suffix}` : varCode;
                 }
             }
-            return "unknownVar";
+            const uuid = parts[0];
+            const suffix = parts.slice(1).join(".");
+            return suffix ? `_engine.variables["${uuid}"].${suffix}` : `_engine.variables["${uuid}"]`;
         } else if (param.nodeType === "list") {
             if (param.isLiteral) {
-                const items = param.values.map(v => this.resolveParameter(v as Parameter, metadata)).join(", ");
+                const items = param.values.map(v => this.resolveParameter(v, metadata)).join(", ");
                 return `[${items}]`;
             } else {
                 const params = param.parameters.map(p => this.resolveParameter(p, metadata)).join(", ");
@@ -118,9 +116,9 @@ export class BuilderSuite {
     private buildNodeIR(node: WorkflowNode, metadata: BuildMetadata): string {
         // Register variables defined in this node
         if(node.variables) {
-            for(const [id, info] of Object.entries(node.variables)) {
+            for(const [id] of Object.entries(node.variables)) {
                 if(!metadata.variables.has(id)) {
-                    metadata.variables.set(id, info.name);
+                    metadata.variables.set(id, id);
                 }
             }
         }
@@ -131,30 +129,35 @@ export class BuilderSuite {
             const funcName = funcVarId ? variableName(node.variables[funcVarId]?.name ?? "func") : "anonymous";
             
             if(funcVarId) {
-                metadata.variables.set(funcVarId, funcName);
+                metadata.variables.set(funcVarId, funcVarId);
             }
 
-            const inputs: string[] = [];
+            const inputVariableIds: string[] = [];
             if(node.schema) {
+                let inputIdx = 0;
                 for (const schemaInfo of node.schema) {
                     if (schemaInfo.isInput) {
-                        inputs.push(variableName(schemaInfo.name));
+                        const param = node.parameters[inputIdx + 1];
+                        if (param && param.nodeType === "variable") {
+                            inputVariableIds.push(param.variableId);
+                        }
+                        inputIdx++;
                     }
                 }
             }
 
-            // Body for function definition: maps "fieldName" to "fieldName" and "funcId.fieldName" to "fieldName"
+            // Body for function definition: maps "varId" to "varId" and "funcId.varId" to "varId"
             const defMetadata: BuildMetadata = { variables: new Map(metadata.variables) };
             if(funcVarId) {
-                for(const input of inputs) {
-                    defMetadata.variables.set(input, input);
-                    defMetadata.variables.set(`${funcVarId}.${input}`, `${funcName}.${input}`);
+                for(const varId of inputVariableIds) {
+                    defMetadata.variables.set(varId, varId);
+                    defMetadata.variables.set(`${funcVarId}.${varId}`, `${funcVarId}.${varId}`);
                 }
             }
             const defBody = node.body ? node.body.map(child => this.buildNodeIR(child, defMetadata)).join("\n") : "";
-            const setVars = inputs.map((input) => `const ${input} = args["${input}"]; ${funcName}.${input} = ${input};`).join("\n");
+            const setVars = inputVariableIds.map((varId) => `_engine.variables["${varId}"] = args["${varId}"];`).join("\n");
             
-            const definition = `async function ${funcName}(args: { [key: string]: any }, ${funcName}: { [key: string]: any } = {}) {\n${wrap(`const _engine = listenerProxy(_baseEngine);\n${setVars}\n${defBody}\nreturn {\n\tstop: () => _engine.stop()\n};`)}\n}`;
+            const definition = `_engine.variables[${node.id}"] = async function ${funcName}(args: { [key: string]: any }, ${funcName}: { [key: string]: any } = {}) {\n${wrap(`const _engine = listenerProxy(_baseEngine);\n${setVars}\n${defBody}\nreturn {\n\tstop: () => _engine.stop()\n};`)}\n}`;
             
             return `${definition}`;
         }
@@ -163,14 +166,12 @@ export class BuilderSuite {
         const params = node.parameters.map(p => this.resolveParameter(p, metadata));
 
         if(node.type === "create") {
-            const spawnVar = node.parameters[0] as Variable;
-            const setterPrefix = spawnVar.isSpawn ? "let " : "";
             const spawnName = params[0];
             const entityId = node.metadata;
             
             // Resolve entity variable name if possible
             const entityNode = entityId ? this.nodes.find(n => n.id === entityId && isBasisNodeType(n.nodeType)) as WorkspaceNode<BasisNodeType> | undefined : undefined;
-            const entityVarName = entityNode ? variableName(entityNode.node.name || "Entity") : "undefined";
+            const entityVarName = entityNode ? `_engine.variables["${entityNode.id}"]` : "undefined";
 
             // Build parameters object
             const schema = node.schema ?? [];
@@ -180,36 +181,41 @@ export class BuilderSuite {
                 return `"${field.name}": ${paramValue}`;
             }).join(", ");
 
-            return `${setterPrefix}${spawnName} = _engine.create(${entityVarName}, { ${objProps} });`;
+            return `${spawnName} = _engine.create(${entityVarName}, { ${objProps} });`;
         }
         
         if(node.type === "start") {
-            const spawnVar = node.parameters[0] as Variable;
-            const setterPrefix = spawnVar.isSpawn ? "let " : "";
             const spawnName = params[0];
-            const funcId = node.metadata;
+            const funcNodeId = node.metadata;
+            const funcNode = funcNodeId ? this.nodes.find(n => n.id === funcNodeId) as WorkflowNode | undefined : undefined;
             
             // Resolve function variable name
-            const funcNode = funcId ? this.nodes.find(n => n.id === funcId && n.nodeType === "workflow" && n.type === "describe") as WorkflowNode | undefined : undefined;
-            let funcVarName = "anonymous";
-            if (funcNode) {
-                const funcVar = funcNode.parameters[0] as Variable;
-                funcVarName = variableName(funcNode.variables[funcVar.variableId]?.name ?? "func");
-            }
+            const funcCall = funcNodeId ? `_engine.variables["${funcNodeId}"]` : "anonymous";
 
             // Build parameters object
             const schema = node.schema ?? [];
             const objProps = schema.map((field, i) => {
                 const paramIdx = i + 1;
                 const paramValue = params[paramIdx];
-                return `"${field.name}": ${paramValue}`;
+
+                // Use the variableId from the target describe node if available
+                let key = field.id;
+                if (funcNode && funcNode.parameters[i + 1]?.nodeType === "variable") {
+                    key = (funcNode.parameters[i + 1] as Variable).variableId;
+                }
+
+                return `"${key}": ${paramValue}`;
             }).join(", ");
 
-            return `${setterPrefix}${spawnName} = await ${funcVarName}({ ${objProps} });`;
+            return `${spawnName} = await ${funcCall}({ ${objProps} });`;
         }
         
         if(node.type === "stop") return `${params[0]}.stop();`;
         if(node.type === "set") return `${params[0]} = ${params[1]};`;
+        if(node.type === "createVariable") {
+            const spawnName = params[0];
+            return `${spawnName};`;
+        }
         if(node.type === "addTo") return `${params[1]} += ${params[0]};`;
         if(node.type === "subtractFrom") return `${params[1]} -= ${params[0]};`;
         if(node.type === "multiplyBy") return `${params[1]} *= ${params[0]};`;
@@ -238,21 +244,23 @@ export class BuilderSuite {
 
         // If node has a body, add callback function to end of parameter list
         if(info.hasBody && node.body) {
-            const spawnParams = node.parameters
-                .filter(p => {
+            const spawnVars = node.parameters
+                .filter((p): p is Variable => {
                     if(p.nodeType != "variable") return false;
                     if(p.isSpawn) return true;
                     if(p.ownerNodeId == node.id) return true;
                     return false;
-                })
-                .map(p => this.resolveParameter(p, metadata));
+                });
+            
+            const spawnParamNames = spawnVars.map(p => variableName(metadata.variables.get(p.variableId) ?? "item"));
+            const spawnAssignments = spawnVars.map((p, i) => `_engine.variables["${p.variableId}"] = ${spawnParamNames[i]};`).join("\n");
             
             const bodyCode = node.body.map(child => this.buildNodeIR(child, metadata)).join("\n");
-            resolvedParams.push(`async (${spawnParams.join(", ")}) => {\n${wrap(bodyCode)}\n}`);
+            resolvedParams.push(`async (${spawnParamNames.join(", ")}) => {\n${wrap(spawnAssignments + "\n" + bodyCode)}\n}`);
         }
 
         // Call _engine method with resolved parameters
-        const isAsync = ["waitForSeconds", "waitForMilliseconds", "waitUntil"].includes(node.type);
+        const isAsync = ["waitForSeconds", "waitForMilliseconds", "waitUntil", "loopFor", "loopWhile", "loopOverList", "loopForIndex", "loopOverPlayers", "if", "ifTouching"].includes(node.type);
         return `${isAsync ? "await " : ""}_engine.${node.type}(${resolvedParams.join(", ")});`;
     }
 
@@ -262,12 +270,11 @@ export class BuilderSuite {
 
         for(const node of basisNodes) {
             const basisNode = node as WorkspaceNode<BasisNodeType>;
-            const varName = variableName(basisNode.node.name || basisNode.nodeType);
 
             if(node.nodeType == "entity") {
-                codeLines.push(`const ${varName} = _engine.registerEntity("${basisNode.id}");`);
+                codeLines.push(`_engine.variables["${basisNode.id}"] = _engine.registerEntity("${basisNode.id}");`);
             } else if(node.nodeType == "team") {
-                codeLines.push(`const ${varName} = _engine.registerTeam("${basisNode.id}");`);
+                codeLines.push(`_engine.variables["${basisNode.id}"] = _engine.registerTeam("${basisNode.id}");`);
             } else if(node.nodeType == "player") {
                 const schemaText = Object.entries(node.node.schema ?? {}).map(([name, type]) => `"${name}": ${this.resolveTypeToCode(type.type)}`).join(", ") ?? "";
                 codeLines.push(`type _PlayerSchema = _BasePlayerSchema & Partial<{ ${schemaText} }>;`);
@@ -290,12 +297,12 @@ export class BuilderSuite {
         for(const node of basisNodes) {
             if(node.nodeType == "workflow") {
                 const funcVarId = node.parameters[0]?.nodeType === "variable" ? node.parameters[0].variableId : null;
-                const funcName = funcVarId ? variableName(node.variables[funcVarId]?.name ?? "func") : "anonymous";
                 
-                if(funcVarId) metadata.variables.set(funcVarId, funcName);
+                if(funcVarId) metadata.variables.set(funcVarId, funcVarId);
+                metadata.variables.set(node.id, node.id);
             } else {
                 const basisNode = node as WorkspaceNode<BasisNodeType>;
-                metadata.variables.set(basisNode.id, variableName(basisNode.node.name || basisNode.nodeType));
+                metadata.variables.set(basisNode.id, basisNode.id);
             }
         }
 

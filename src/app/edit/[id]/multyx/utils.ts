@@ -49,7 +49,16 @@ export function randomLiteralForValueType(type: string): Value {
         };
     }
     if (type === "vector") {
-        return { nodeType: "value", isLiteral: true, type, value: { x: 0, y: 0 } };
+        return {
+            nodeType: "value",
+            isLiteral: false,
+            type: "vector",
+            operation: "vector",
+            parameters: [
+                { nodeType: "value", isLiteral: true, type: "number", value: 0 },
+                { nodeType: "value", isLiteral: true, type: "number", value: 0 },
+            ],
+        };
     }
     // For team/entity/player/agent (or anything else), literal values are strings in the schema.
     return { nodeType: "value", isLiteral: true, type: type as Value["type"], value: "" };

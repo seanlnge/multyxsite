@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { type ParameterType, ValueType } from "./value";
+import { type ParameterType, ParameterTypeSchema } from "./value";
 
 
 /**
@@ -14,7 +14,7 @@ export const PlayerSchema = z.object({
     id: z.string(),
     name: z.string().default("Player"),
     schema: z.record(z.object({
-        type: z.enum(ValueType),
+        type: ParameterTypeSchema,
         id: z.string().nullish(),
         description: z.string().optional(),
     })),
@@ -24,7 +24,7 @@ export const TeamSchema = z.object({
     id: z.string(),
     name: z.string().default("Team"),
     schema: z.record(z.object({
-        type: z.enum(ValueType),
+        type: ParameterTypeSchema,
         id: z.string().nullish(),
         description: z.string().optional(),
     })),
@@ -38,7 +38,7 @@ export const EntitySchema = z.object({
 export const GlobalVariableSchema = z.object({
     id: z.string(),
     name: z.string().default("Variable"),
-    type: z.enum(ValueType).default("number"),
+    type: ParameterTypeSchema.default("number"),
 });
 
 export type Team = z.infer<typeof TeamSchema>;
