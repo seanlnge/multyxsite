@@ -157,7 +157,7 @@ export class BuilderSuite {
             const defBody = node.body ? node.body.map(child => this.buildNodeIR(child, defMetadata)).join("\n") : "";
             const setVars = inputVariableIds.map((varId) => `_engine.variables["${varId}"] = args["${varId}"];`).join("\n");
             
-            const definition = `_engine.variables[${node.id}"] = async function ${funcName}(args: { [key: string]: any }, ${funcName}: { [key: string]: any } = {}) {\n${wrap(`const _engine = listenerProxy(_baseEngine);\n${setVars}\n${defBody}\nreturn {\n\tstop: () => _engine.stop()\n};`)}\n}`;
+            const definition = `_engine.variables["${node.id}"] = async function ${funcName}(args: { [key: string]: any }, ${funcName}: { [key: string]: any } = {}) {\n${wrap(`const _engine = listenerProxy(_baseEngine);\n${setVars}\n${defBody}\nreturn {\n\tstop: () => _engine.stop()\n};`)}\n}`;
             
             return `${definition}`;
         }
@@ -214,7 +214,8 @@ export class BuilderSuite {
         if(node.type === "set") return `${params[0]} = ${params[1]};`;
         if(node.type === "createVariable") {
             const spawnName = params[0];
-            return `${spawnName};`;
+            const initialValue = params[1] ?? "undefined";
+            return `${spawnName} = ${initialValue};`;
         }
         if(node.type === "addTo") return `${params[1]} += ${params[0]};`;
         if(node.type === "subtractFrom") return `${params[1]} -= ${params[0]};`;

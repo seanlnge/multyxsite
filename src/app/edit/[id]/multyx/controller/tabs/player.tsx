@@ -14,7 +14,7 @@ import {
     DropdownMenuTrigger,
 } from "~/app/components/ui/dropdown-menu";
 import { useEditor } from "../../reducer/provider";
-import type { WorkspaceNode, Value, Variable } from "../../reducer/types";
+import type { WorkspaceNode, ParameterType, Variable } from "../../reducer/types";
 import { TeamTemplateComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/team";
 import { EntityComponent } from "~/app/edit/[id]/multyx/graphview/components/parameters/entity";
 import { MULTYX_VALUE_MIME, useValueDrop } from "../../graphview/components/parameters/valuedrop";
@@ -23,9 +23,17 @@ type PlayerNode = WorkspaceNode<"player">;
 type TeamNode = WorkspaceNode<"team">;
 type EntityNode = WorkspaceNode<"entity">;
 
-type SchemaEntry = { type: Value["type"]; id?: string | null | undefined; description?: string };
+type SchemaEntry = { type: ParameterType; id?: string | null | undefined; description?: string };
 
-const allowedTypes: SchemaEntry["type"][] = ["number", "string", "boolean", "player", "agent", "team", "entity"];
+const allowedTypes = ["number", "string", "boolean", "player", "agent", "team", "entity"] as const satisfies readonly ParameterType[];
+
+const formatParameterType = (valueType: ParameterType): string => {
+    if (typeof valueType === "string") return valueType;
+    if (valueType.nodeType === "list") {
+        return `list<${formatParameterType(valueType.itemType as ParameterType)}>`;
+    }
+    return "any";
+};
 
 function SchemaRow({
     field,
@@ -133,7 +141,7 @@ function SchemaRow({
                             type="button"
                             className="bg-slate-100 dark:bg-slate-800 text-[10px] rounded-full px-3 py-1 border border-slate-200 dark:border-slate-700 outline-none text-slate-600 dark:text-slate-300 flex items-center gap-2 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
                         >
-                            <span className="uppercase font-bold tracking-wider">{entry.type}</span>
+                            <span className="uppercase font-bold tracking-wider">{formatParameterType(entry.type)}</span>
                             <ChevronDown className="w-3 h-3 text-slate-400" />
                         </button>
                     </DropdownMenuTrigger>
@@ -267,13 +275,18 @@ export default function PlayerTab() {
 
     return (
         <div className="h-full flex flex-col bg-slate-50/30 dark:bg-transparent">
-            <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-                <div className="flex items-center gap-2 mb-1">
-                    <div className="text-xs uppercase font-bold tracking-widest text-blue-500">Player Data</div>
+            <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800">
+                <div className="flex items-start justify-between gap-3">
+                    <div>
+                        <div className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">Player Data</div>
+                        <div className="text-sm text-slate-700 dark:text-slate-300">
+                            Store information into each player, like their{" "}
+                            <span className="text-blue-500 font-medium">Score</span>,{" "}
+                            <span className="text-emerald-500 font-medium">Health</span>, or{" "}
+                            <span className="text-purple-500 font-medium">Gold</span>.
+                        </div>
+                    </div>
                 </div>
-                <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                    Store information into each player, like their <span className="text-blue-500 font-medium">Score</span>, <span className="text-emerald-500 font-medium">Health</span>, or <span className="text-purple-500 font-medium">Gold</span>.
-                </p>
             </div>
 
             <ScrollArea className="flex-1">

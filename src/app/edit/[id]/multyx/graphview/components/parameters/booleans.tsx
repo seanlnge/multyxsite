@@ -1,5 +1,5 @@
 import { OperationVariants, ValueParameterInfo, type Value } from "@edit/reducer/types";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useEditor } from "@edit/reducer/provider";
 import { getOperationParameterTypes } from "@edit/workflow/utils";
 
@@ -14,7 +14,17 @@ export function BooleanTemplateComponent({ label }: { label?: React.ReactNode })
 }
 
 function BooleanInput({ value, highlighted, size }: { value: Value<"boolean">, highlighted?: boolean, size?: "sm" | "md" }) {
-    const [currentValue, setCurrentValue] = useState(value.isLiteral ? value.value : null);
+    const literalValue = value.isLiteral ? value.value : null;
+    const [currentValue, setCurrentValue] = useState<boolean | null>(literalValue);
+    const [hydrated, setHydrated] = useState(false);
+
+    useEffect(() => {
+        setHydrated(true);
+    }, []);
+
+    useEffect(() => {
+        setCurrentValue(literalValue);
+    }, [literalValue]);
 
     if(value.isLiteral == false) return null;
 
@@ -30,7 +40,7 @@ function BooleanInput({ value, highlighted, size }: { value: Value<"boolean">, h
             className={`px-2 py-px ${size === "sm" ? "min-w-8 text-xs" : "min-w-12 text-lg"} rounded-full border-2 ${highlighted ? "border-white" : "border-black/20"} text-center font-medium ${ValueParameterInfo.boolean.bgColorDark} text-white`}
             onClick={toggle}
         >
-            {currentValue ? "true" : "false"}
+            {hydrated ? (currentValue ? "true" : "false") : "..."}
         </button>
     </div>
 }

@@ -10,6 +10,9 @@ export type WorkflowNodeVariants = [
     },
     {
         type: "start";
+    },
+    {
+        type: "createVariable";
     }
 ];
 
@@ -393,12 +396,18 @@ export const WorkflowNodeInfo = {
     },
     createVariable: {
         generics: [["any"]],
-        parameters: [{ generic: 0, isVariable: true, isSpawn: true }],
+        parameters: [
+            { generic: 0, isVariable: true, isSpawn: true },
+            { generic: 0 },
+        ],
         visibleString: ["Create variable", 0],
         shortDescription: "Creates a local variable",
         hasBody: false,
         category: "variables",
         bgColor: "bg-rose-400",
+        variant: {
+            type: "createVariable",
+        },
     },
     addTo: {
         generics: [["number"]],

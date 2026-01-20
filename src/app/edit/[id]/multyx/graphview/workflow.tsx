@@ -17,6 +17,7 @@ import { WorkflowNodeInfo } from '@edit/utils';
 import DescribeWorkflowNodeComponent from './components/nodes/describe';
 import CreateWorkflowNodeComponent from './components/nodes/create';
 import StartWorkflowNodeComponent from './components/nodes/start';
+import CreateVariableWorkflowNodeComponent from './components/nodes/createVariable';
 
 const edgeTypes = {
     custom: CustomEdge,
@@ -27,6 +28,7 @@ const nodeTypes = {
     describe: DescribeWorkflowNodeComponent,
     create: CreateWorkflowNodeComponent,
     start: StartWorkflowNodeComponent,
+    createVariable: CreateVariableWorkflowNodeComponent,
 };
 
 interface WorkflowNodeflowProps {
