@@ -222,13 +222,14 @@ function getBaseVariableMetadata(
             
             // Handle global variables
             if (ownerNode.nodeType === "variable") {
+                const varNode = basisNode as Extract<WorkspaceNode, { nodeType: "variable" }>["node"];
                 return {
                     info: {
-                        name: basisNode.name ?? "Variable",
-                        type: (basisNode as any).type ?? "any",
+                        name: varNode.name ?? "Variable",
+                        type: varNode.type ?? "any",
                     },
                     containerId: variable.ownerNodeId,
-                    containerName: basisNode.name ?? "Variable",
+                    containerName: varNode.name ?? "Variable",
                     containerType: "variable",
                     isBasis: true,
                 };
@@ -240,8 +241,13 @@ function getBaseVariableMetadata(
                 presetType = (BasisFields[ownerNode.nodeType] as Record<string, ParameterType>)[variable.variableId];
             }
 
-            const fieldInfo = variable.variableId ? (basisNode as any).schema?.[variable.variableId] : null;
-            const finalType = presetType ?? fieldInfo?.type;
+            let fieldType: ParameterType | undefined;
+            if (ownerNode.nodeType === "player" || ownerNode.nodeType === "team") {
+                const schema = "schema" in basisNode ? basisNode.schema : undefined;
+                fieldType = variable.variableId ? schema?.[variable.variableId]?.type : undefined;
+            }
+            
+            const finalType = presetType ?? fieldType;
 
             if (finalType) {
                 return {
@@ -250,7 +256,7 @@ function getBaseVariableMetadata(
                         type: finalType,
                     },
                     containerId: variable.ownerNodeId,
-                    containerName: basisNode.name ?? ownerNode.nodeType,
+                    containerName: (basisNode as { name?: string }).name ?? ownerNode.nodeType,
                     containerType: ownerNode.nodeType,
                     isBasis: true,
                 };
@@ -258,11 +264,11 @@ function getBaseVariableMetadata(
 
             return {
                 info: {
-                    name: basisNode.name ?? ownerNode.nodeType,
+                    name: (basisNode as { name?: string }).name ?? ownerNode.nodeType,
                     type: ownerNode.nodeType as Value["type"],
                 },
                 containerId: variable.ownerNodeId,
-                containerName: basisNode.name ?? ownerNode.nodeType,
+                containerName: (basisNode as { name?: string }).name ?? ownerNode.nodeType,
                 containerType: ownerNode.nodeType,
                 isBasis: true,
             };

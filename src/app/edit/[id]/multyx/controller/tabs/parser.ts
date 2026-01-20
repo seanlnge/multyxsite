@@ -1,4 +1,4 @@
-import { OperationVariants, ListValueOperationVariants, type Parameter, type ValueType, type Value, type Variable, type EditorState } from "@edit/reducer/types";
+import { OperationVariants, ListValueOperationVariants, type Parameter, type ValueType, type Value, type Variable, type EditorState, type OperationVariant } from "@edit/reducer/types";
 
 // Map common math symbols to operation names
 const INFIX_MAP: Record<string, string> = {
@@ -27,9 +27,9 @@ export function buildOpDictionary() {
     const suffix: Record<string, { op: string; cat: string }> = {};
     const infix: Record<string, { op: string; cat: string }> = {};
 
-    const process = (ops: any, cat: string) => {
-        Object.values(ops).forEach((variant: any) => {
-            if (!variant || !variant.operation) return;
+    const process = (ops: OperationVariant[] | Record<string, OperationVariant>, cat: string) => {
+        Object.values(ops).forEach((variant: OperationVariant) => {
+            if (!variant?.operation) return;
             const op = variant.operation;
             const visible = variant.visibleString;
 
@@ -60,17 +60,17 @@ export function buildOpDictionary() {
         });
     };
 
-    Object.keys(OperationVariants).forEach((cat) => process(OperationVariants[cat as ValueType], cat));
-    process(ListValueOperationVariants, "list");
+    Object.keys(OperationVariants).forEach((cat) => process(OperationVariants[cat as ValueType] as unknown as OperationVariant[], cat));
+    process(ListValueOperationVariants as unknown as Record<string, OperationVariant>, "list");
 
     // Add common aliases and overrides
-    prefix["cosine"] = { op: "cos", cat: "number" };
-    prefix["sine"] = { op: "sin", cat: "number" };
-    prefix["floor"] = { op: "floor", cat: "number" };
-    prefix["ceil"] = { op: "ceil", cat: "number" };
-    prefix["absolute"] = { op: "abs", cat: "number" };
-    prefix["sqrt"] = { op: "sqrt", cat: "number" };
-    prefix["not"] = { op: "not", cat: "boolean" };
+    prefix.cosine = { op: "cos", cat: "number" };
+    prefix.sine = { op: "sin", cat: "number" };
+    prefix.floor = { op: "floor", cat: "number" };
+    prefix.ceil = { op: "ceil", cat: "number" };
+    prefix.absolute = { op: "abs", cat: "number" };
+    prefix.sqrt = { op: "sqrt", cat: "number" };
+    prefix.not = { op: "not", cat: "boolean" };
 
     return { prefix, suffix, infix };
 }
@@ -93,7 +93,7 @@ export function parseQueryToValue(query: string, state: EditorState): Parameter 
         const found = Object.values(state.nodes).find(
             (n) => n.nodeType === "variable" && n.node.name.toLowerCase() === lowerName
         );
-        if (found && found.nodeType === "variable") {
+        if (found?.nodeType === "variable") {
             return {
                 nodeType: "variable",
                 variableId: found.id,
@@ -114,9 +114,9 @@ export function parseQueryToValue(query: string, state: EditorState): Parameter 
 
     function parseComparison(): Parameter {
         let node = parseExpression();
-        while (cursor < tokens.length) {
-            const token = tokens[cursor]!.trim().toLowerCase();
-            const opName = INFIX_MAP[token] || (infix[token] ? infix[token].op : null);
+        while (cursor < tokens!.length) {
+            const token = tokens![cursor]!.trim().toLowerCase();
+            const opName = INFIX_MAP[token] ?? (infix[token] ? infix[token].op : null);
             
             if (opName && (token === "==" || token === "!=" || token === ">" || token === "<" || token === "and" || token === "or" || ["equals", "notEquals", "greaterThan", "lessThan", "and", "or"].includes(opName))) {
                 cursor++;
@@ -137,9 +137,9 @@ export function parseQueryToValue(query: string, state: EditorState): Parameter 
 
     function parseExpression(): Parameter {
         let node = parseTerm();
-        while (cursor < tokens.length) {
-            const token = tokens[cursor]!.trim().toLowerCase();
-            const opName = INFIX_MAP[token] || (infix[token] ? infix[token].op : null);
+        while (cursor < tokens!.length) {
+            const token = tokens![cursor]!.trim().toLowerCase();
+            const opName = INFIX_MAP[token] ?? (infix[token] ? infix[token].op : null);
             
             if (opName && (token === "+" || token === "-" || opName === "add" || opName === "subtract")) {
                 cursor++;
@@ -160,9 +160,9 @@ export function parseQueryToValue(query: string, state: EditorState): Parameter 
 
     function parseTerm(): Parameter {
         let node = parseFactor();
-        while (cursor < tokens.length) {
-            const token = tokens[cursor]!.trim().toLowerCase();
-            const opName = INFIX_MAP[token] || (infix[token] ? infix[token].op : null);
+        while (cursor < tokens!.length) {
+            const token = tokens![cursor]!.trim().toLowerCase();
+            const opName = INFIX_MAP[token] ?? (infix[token] ? infix[token].op : null);
 
             if (opName && (token === "*" || token === "/" || opName === "multiply" || opName === "divide")) {
                 cursor++;
@@ -182,19 +182,19 @@ export function parseQueryToValue(query: string, state: EditorState): Parameter 
     }
 
     function parseFactor(): Parameter {
-        if (cursor >= tokens.length) throw new Error("Unexpected end of input");
+        if (cursor >= tokens!.length) throw new Error("Unexpected end of input");
         
-        const token = tokens[cursor]!.trim().toLowerCase();
+        const token = tokens![cursor]!.trim().toLowerCase();
 
         // Prefix operations
         if (prefix[token]) {
+            const entry = prefix[token];
             cursor++;
-            const entry = prefix[token]!;
             const arg = parseFactor();
             return {
                 nodeType: "value",
                 isLiteral: false,
-                type: entry.cat as any,
+                type: entry.cat as ValueType,
                 operation: entry.op,
                 parameters: [arg],
             } as Value;
@@ -203,7 +203,7 @@ export function parseQueryToValue(query: string, state: EditorState): Parameter 
         if (token === "(") {
             cursor++;
             const node = parseComparison();
-            if (cursor < tokens.length && tokens[cursor] === ")") cursor++;
+            if (cursor < tokens!.length && tokens![cursor] === ")") cursor++;
             return node;
         }
 
@@ -230,15 +230,15 @@ export function parseQueryToValue(query: string, state: EditorState): Parameter 
         }
 
         // Suffix operations
-        if (cursor < tokens.length) {
-            const nextToken = tokens[cursor]!.trim().toLowerCase();
+        if (cursor < tokens!.length) {
+            const nextToken = tokens![cursor]!.trim().toLowerCase();
             if (suffix[nextToken]) {
+                const entry = suffix[nextToken];
                 cursor++;
-                const entry = suffix[nextToken]!;
                 return {
                     nodeType: "value",
                     isLiteral: false,
-                    type: entry.cat as any,
+                    type: entry.cat as ValueType,
                     operation: entry.op,
                     parameters: [node],
                 } as Value;
@@ -251,7 +251,7 @@ export function parseQueryToValue(query: string, state: EditorState): Parameter 
     try {
         const result = parseComparison();
         return result;
-    } catch (e) {
+    } catch {
         return null;
     }
 }

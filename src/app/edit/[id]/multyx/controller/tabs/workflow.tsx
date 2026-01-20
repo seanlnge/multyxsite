@@ -33,7 +33,7 @@ function TemplateCard({ nodeType }: { nodeType: WorkflowNodeType }) {
             }
         }
         return node;
-    }, [nodeType]); // Remove state from dependencies to keep random values stable during card lifetime
+    }, [nodeType, nodeInfo.parameters, state]); // Keep node stable while types are the same
 
     const pillClass = `inline-flex min-w-[80px] items-center gap-2 ${nodeInfo.bgColor} min-h-12 border-2 border-black/20 text-white shadow-md px-3 py-1 font-semibold whitespace-nowrap rounded-lg`;
 

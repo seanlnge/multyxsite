@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { Handle, Position } from "@xyflow/react";
 import { ChevronDown } from "lucide-react";
 
-import type { WorkflowNode, WorkspaceNode } from "@edit/reducer/types";
+import type { WorkflowNode } from "@edit/reducer/types";
 import { ParameterComponent } from "../parameters/parameter";
 import { useEditor } from "@edit/reducer/provider";
 import { WorkflowNodeInfo } from "@edit/utils";
@@ -41,13 +41,13 @@ function StartWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
         groupId: data.groupId,
     });
 
-    const schema = node.schema ?? [];
+    const schema = useMemo(() => node.schema ?? [], [node.schema]);
     const [funcPopoverOpen, setFuncPopoverOpen] = useState(false);
 
     const functions = useMemo(() => {
         return Object.values(state.nodes).filter(
             n => n.nodeType === "workflow" && n.type === "describe"
-        ) as WorkspaceNode<"workflow">[];
+        ) as WorkflowNode[];
     }, [state.nodes]);
 
     const currentFunction = useMemo(() => {
@@ -61,7 +61,8 @@ function StartWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
         const nextVariables = { ...node.variables };
 
         // 0. Initialize/Sync the primary spawn variable (parameters[0])
-        let baseVarId = nextParameters[0]?.nodeType === "variable" ? (nextParameters[0] as Variable).variableId : null;
+        const firstParam = nextParameters[0];
+        let baseVarId = firstParam?.nodeType === "variable" ? firstParam.variableId : null;
         if (!baseVarId) {
             baseVarId = "result";
             nextParameters[0] = {
@@ -185,7 +186,14 @@ function StartWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
                         <Popover open={funcPopoverOpen} onOpenChange={setFuncPopoverOpen}>
                             <PopoverTrigger asChild>
                                 <div className="inline-flex items-center gap-2 px-2 py-0.5 bg-white/10 hover:bg-white/20 rounded cursor-pointer transition-colors border border-white/10 text-lg">
-                                    <span>{currentFunction ? (currentFunction.variables[currentFunction.parameters[0].variableId]?.name || "anonymous") : "Select..."}</span>
+                                    <span>
+                                        {(() => {
+                                            if (!currentFunction) return "Select...";
+                                            const firstParam = currentFunction.parameters[0];
+                                            const varId = firstParam?.nodeType === "variable" ? firstParam.variableId : null;
+                                            return (varId ? currentFunction.variables[varId]?.name : null) ?? "anonymous";
+                                        })()}
+                                    </span>
                                     <ChevronDown size={14} />
                                 </div>
                             </PopoverTrigger>
@@ -195,8 +203,9 @@ function StartWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
                                         <CommandEmpty>No functions found.</CommandEmpty>
                                         <CommandGroup>
                                             {functions.map(func => {
-                                                const varId = func.parameters[0]?.variableId;
-                                                const name = varId ? func.variables[varId]?.name : "anonymous";
+                                                const firstParam = func.parameters[0];
+                                                const varId = firstParam?.nodeType === "variable" ? firstParam.variableId : null;
+                                                const name = (varId ? func.variables[varId]?.name : null) ?? "anonymous";
                                                 return (
                                                     <CommandItem
                                                         key={func.id}

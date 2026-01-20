@@ -1,4 +1,4 @@
-import { type WorkflowNode, type Variable, type ParameterType, type WorkspaceNode, BasisFields, ValueParameterInfo } from "@edit/reducer/types";
+import { type Variable, type ParameterType, type WorkspaceNode, BasisFields, ValueParameterInfo } from "@edit/reducer/types";
 import { useEditor } from "@edit/reducer/provider";
 import { useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, GripVertical } from "lucide-react";
@@ -283,7 +283,7 @@ export function BasisFieldMenu({
                    : type === "vector" ? VECTOR_FIELDS
                    : [];
         
-        const showSchema = (type === "player") || (isInstance && type === "team") || (type === "function");
+        const showSchema = (type === "player") || (!!isInstance && type === "team") || (type === "function");
         const schemaFields = (() => {
             if (!showSchema) return [];
 

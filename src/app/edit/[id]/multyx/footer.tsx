@@ -10,7 +10,6 @@ import { cn } from "~/lib/utils";
 import { useEditor } from "./reducer/provider";
 import { useTester } from "./tester/provider";
 import compile from "./tester/compiler/index";
-import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import { Separator } from "~/app/components/ui/separator";
 import { Badge } from "~/app/components/ui/badge";
 import ClientDisplayContent from "./tester/clientdisplay";
@@ -123,7 +122,7 @@ export function EditFooter(props: { game?: Game }) {
             console.error("Failed to run game:", e);
             editorSetTesterRunning(false);
         }
-    }, [state.nodes, state.gameId, state.entityImageUrls, editorSetTesterRunning, clearConsole, clearRuntimeErrors, setClientIframes, serverIframeRef, clientIframeRefs, tester]);
+    }, [state.nodes, state.gameId, state.entityImageUrls, editorSetTesterRunning, clearConsole, clearRuntimeErrors, setClientIframes, serverIframeRef, clientIframeRefs, tester, state.entityImageRefs]);
 
     // Function to stop the game
     const stopGame = useCallback(() => {

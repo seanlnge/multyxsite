@@ -6,11 +6,9 @@ import { Search, ChevronDown, Plus } from "lucide-react";
 import { useState, useMemo } from "react";
 import { WORKFLOW_TEMPLATE_DRAG_TYPE } from "@edit/constants/dragTypes";
 import { ParameterComponent } from "@edit/graphview/components/parameters/parameter";
-import { useEditor } from "@edit/reducer/provider";
-import { getParameterTypes } from "@edit/workflow/utils";
 import { WorkflowNodeInfo } from "@edit/utils";
 import { PRE_MADE_ITEMS, type PresetItem } from "./premade";
-import { ValueParameterInfo, type ParameterType } from "~/server/workspace/nodes/value";
+import { ValueParameterInfo, type ParameterType, type Parameter } from "~/server/workspace/nodes/value";
 
 function PreviewTypeSelector({ type }: { type: ParameterType }) {
     const typeName = typeof type === "string" ? type : "list";
@@ -23,6 +21,8 @@ function PreviewTypeSelector({ type }: { type: ParameterType }) {
 }
 
 function PreviewVariable({ name, type, isSpawn, size = "md" }: { name: string, type: ParameterType, isSpawn?: boolean, size?: "sm" | "md" }) {
+    void size;
+    
     const typeStr = typeof type === "string" ? type : "list";
     const info = ValueParameterInfo[typeStr];
     
@@ -66,7 +66,7 @@ function PreviewVariable({ name, type, isSpawn, size = "md" }: { name: string, t
     );
 }
 
-function PreviewParameter({ value, variables, size = "md" }: { value: any, variables: any, size?: "sm" | "md" }) {
+function PreviewParameter({ value, variables, size = "md" }: { value: Parameter, variables: Record<string, { name: string; type: ParameterType }>, size?: "sm" | "md" }) {
     if (value.nodeType === "variable") {
         const varInfo = variables[value.variableId];
         return (
@@ -89,7 +89,6 @@ function PreviewParameter({ value, variables, size = "md" }: { value: any, varia
 }
 
 function PresetItemCard({ item }: { item: PresetItem }) {
-    const { state } = useEditor();
     const nodeInfo = WorkflowNodeInfo[item.subtree.type];
 
     const handleDragStart = (event: React.DragEvent) => {
@@ -212,7 +211,7 @@ export default function PresetsTab() {
                 </div>
                 {filteredItems.length === 0 && (
                     <div className="py-8 text-center text-slate-500 text-sm italic">
-                        No presets found matching "{searchQuery}"
+                        No presets found matching &quot;{searchQuery}&quot;
                     </div>
                 )}
             </ScrollArea>

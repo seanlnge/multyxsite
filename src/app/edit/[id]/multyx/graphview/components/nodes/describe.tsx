@@ -10,7 +10,6 @@ import { ParameterComponent } from "../parameters/parameter";
 import { useEditor } from "@edit/reducer/provider";
 import { WorkflowNodeInfo, randomUUID } from "@edit/utils";
 import { useDragAndDrop, useHeadDrag } from "./draganddrop";
-import { getParameterTypes } from '@edit/workflow/utils';
 
 interface WorkflowNodeData {
     groupId: string;
@@ -22,7 +21,7 @@ interface WorkflowNodeData {
 
 function DescribeWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
     const { node, workflowId, onNodeClick } = data;
-    const { state, editor } = useEditor();
+    const { editor } = useEditor();
 
     const nodeInfo = WorkflowNodeInfo[node.type];
     const hasBodyField = useMemo(() => WorkflowNodeInfo[node.type].hasBody, [node.type]);
@@ -39,7 +38,7 @@ function DescribeWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
         groupId: data.groupId,
     });
 
-    const schema = node.schema ?? [];
+    const schema = useMemo(() => node.schema ?? [], [node.schema]);
 
     const funcVar = node.parameters[0] as Variable | undefined;
     const funcName = useMemo(() => {
@@ -68,7 +67,7 @@ function DescribeWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
         const nextSchema = [...schema];
 
         // 0. Initialize/Sync the function variable (parameters[0])
-        let funcVarId = nextParameters[0]?.nodeType === "variable" ? (nextParameters[0] as Variable).variableId : null;
+        let funcVarId = nextParameters[0]?.nodeType === "variable" ? nextParameters[0].variableId : null;
         if (!funcVarId) {
             funcVarId = randomUUID();
             nextParameters[0] = {
@@ -118,7 +117,7 @@ function DescribeWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
                     // Update parameter variableId at index sIdx + 1
                     const pIdx = sIdx + 1;
                     if (nextParameters[pIdx]?.nodeType === "variable") {
-                        nextParameters[pIdx] = { ...(nextParameters[pIdx] as Variable), variableId: newName };
+                        nextParameters[pIdx] = { ...nextParameters[pIdx], variableId: newName };
                     }
                     changed = true;
                 }
@@ -151,12 +150,10 @@ function DescribeWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
                 });
                 
                 // Ensure variables metadata exists
-                if (!nextVariables[field.name]) {
-                    nextVariables[field.name] = {
-                        name: field.name,
-                        type: field.type,
-                    };
-                }
+                nextVariables[field.name] ??= {
+                    name: field.name,
+                    type: field.type,
+                };
             }
             nextParameters.splice(0, nextParameters.length, ...rebuiltParams);
             changed = true;

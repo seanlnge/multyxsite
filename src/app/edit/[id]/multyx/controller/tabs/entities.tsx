@@ -204,6 +204,7 @@ export default function EntitiesTab({ entities }: Props) {
                                         {/* Image Content */}
                                         <div className="flex-1 flex items-center justify-center p-4 pt-0 overflow-hidden">
                                             {imageUrl ? (
+                                                // eslint-disable-next-line @next/next/no-img-element
                                                 <img
                                                     src={imageUrl}
                                                     alt={obj.node.name}

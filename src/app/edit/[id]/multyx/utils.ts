@@ -1,4 +1,4 @@
-import type { BasisNodeType, WorkflowNode, WorkspaceNode, WorkspaceNodeType } from "./reducer/types";
+import type { BasisNodeType, Value, WorkflowNode, WorkspaceNode, WorkspaceNodeType } from "./reducer/types";
 export { WorkflowNodeInfo } from "~/server/workspace/nodes/workflow";
 
 export function randomUUID(): string {
@@ -33,7 +33,7 @@ export const slightlyFunnyShortStringsList = [
     "did you know?"
 ] as const;
 
-export function randomLiteralForValueType(type: string): any {
+export function randomLiteralForValueType(type: string): Value {
     if (type === "number") {
         return { nodeType: "value", isLiteral: true, type, value: Math.floor(Math.random() * 10 + 1) };
     }
@@ -52,7 +52,7 @@ export function randomLiteralForValueType(type: string): any {
         return { nodeType: "value", isLiteral: true, type, value: { x: 0, y: 0 } };
     }
     // For team/entity/player/agent (or anything else), literal values are strings in the schema.
-    return { nodeType: "value", isLiteral: true, type, value: "" };
+    return { nodeType: "value", isLiteral: true, type: type as Value["type"], value: "" };
 }
 
 // Helper function to identify node types

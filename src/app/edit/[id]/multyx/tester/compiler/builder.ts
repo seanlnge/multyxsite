@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/restrict-template-expressions */
-import { BasisNodeType, isBasisNodeType, WorkflowNode, WorkspaceNode, Parameter, WorkflowNodeInfo, Variable, ParameterType } from '@edit/reducer/types';
+import { type BasisNodeType, isBasisNodeType, type WorkflowNode, type WorkspaceNode, type Parameter, WorkflowNodeInfo, type Variable, type ParameterType } from '@edit/reducer/types';
 import { PACKAGE_JSON, TSCONFIG_JSON, DOCKERFILE, DOCKER_IGNORE, BUILDSPEC, ENGINE_INIT, HTML_ENTITY } from './consts';
-import { DeploymentConfiguration, File } from './types';
+import { type DeploymentConfiguration, File } from './types';
 import { variableName, wrap } from './utils';
 
 export interface BuildMetadata {
@@ -22,7 +22,7 @@ export class BuilderSuite {
         buildWorkflowNodes?: { code: string };
     };
 
-    constructor(nodes: (object & { node: WorkspaceNode })[], config: DeploymentConfiguration) {
+    constructor(nodes: { node: WorkspaceNode }[], config: DeploymentConfiguration) {
         this.frontend = {
             spaces: {},
             scripts: {}
@@ -79,7 +79,7 @@ export class BuilderSuite {
                     return `_operations.vector.vector(${val.x}, ${val.y})`;
                 }
                 if (param.type === "string") {
-                    return `"${param.value}"`;
+                    return `"${param.value as string}"`;
                 }
                 if (param.type === "entity") {
                     const entityNode = this.nodes.find(n => n.id === param.value && isBasisNodeType(n.nodeType)) as WorkspaceNode<BasisNodeType> | undefined;
@@ -87,7 +87,7 @@ export class BuilderSuite {
                         return variableName(entityNode.node.name || "Entity");
                     }
                 }
-                return String(param.value);
+                return String(param.value as number | boolean);
             } else {
                 const params = param.parameters.map(p => this.resolveParameter(p, metadata)).join(", ");
                 return `_operations.${param.type}.${param.operation}(${params})`;

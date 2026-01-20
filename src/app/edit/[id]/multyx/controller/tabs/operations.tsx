@@ -186,7 +186,7 @@ export default function ValuesTab({ activeSubcategoryId }: Props) {
         if (searchQuery) return null;
         const literalValue = createLiteral(sub);
         const LiteralComponent = valueComponents[sub as keyof typeof valueComponents];
-        const literalPayload: DraggedExpression | null = literalValue ? { expr: literalValue, mode: "copy" } : null;
+        const literalPayload: DraggedExpression = { expr: literalValue, mode: "copy" };
         return { literalValue, LiteralComponent, literalPayload };
     }, [sub, searchQuery]);
         
@@ -255,7 +255,7 @@ export default function ValuesTab({ activeSubcategoryId }: Props) {
                                         e.dataTransfer.effectAllowed = "copy";
                                         e.dataTransfer.setData(MULTYX_VALUE_MIME, JSON.stringify(literalInfo.literalValue));
                                         e.dataTransfer.setData("text/plain", JSON.stringify(literalInfo.literalValue));
-                                        setDragged(literalInfo.literalPayload!);
+                                        setDragged(literalInfo.literalPayload);
                                     }}
                                     onDragEnd={() => setDragged(null)}
                                 >

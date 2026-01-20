@@ -283,7 +283,7 @@ export default function PlayerTab() {
                             <Info className="w-8 h-8 text-slate-300 mx-auto mb-3" />
                             <div className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-1">No players found</div>
                             <p className="text-xs text-slate-500 max-w-[200px] mx-auto">
-                                Add a "Player" node to your workspace to start managing player information.
+                                Add a Player node to your workspace to start managing player information.
                             </p>
                         </div>
                     ) : (
@@ -309,7 +309,7 @@ export default function PlayerTab() {
                                         {schemaEntries.length === 0 ? (
                                             <div className="py-10 text-center">
                                                 <p className="text-xs text-slate-400 italic">
-                                                    Click "Add Data" to start storing information!
+                                                    Click &quot;Add Data&quot; to start storing information!
                                                 </p>
                                             </div>
                                         ) : (

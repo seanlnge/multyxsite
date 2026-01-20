@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { Handle, Position } from "@xyflow/react";
 import { Plus, Trash2, ChevronDown } from "lucide-react";
 
-import type { WorkflowNode, Variable, WorkspaceNode } from "@edit/reducer/types";
+import type { WorkflowNode, ParameterType } from "@edit/reducer/types";
 import { ParameterComponent } from "../parameters/parameter";
 import { useEditor } from "@edit/reducer/provider";
 import { WorkflowNodeInfo, randomUUID } from "@edit/utils";
@@ -41,7 +41,7 @@ function CreateWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
         groupId: data.groupId,
     });
 
-    const schema = node.schema ?? [];
+    const schema = useMemo(() => node.schema ?? [], [node.schema]);
     const [entityPopoverOpen, setEntityPopoverOpen] = useState(false);
     const [paramPopoverOpen, setParamPopoverOpen] = useState(false);
 
@@ -53,7 +53,7 @@ function CreateWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
         const nextSchema = [...schema];
 
         // 0. Initialize/Sync the primary spawn variable (parameters[0])
-        let baseVarId = nextParameters[0]?.nodeType === "variable" ? (nextParameters[0] as Variable).variableId : null;
+        let baseVarId = nextParameters[0]?.nodeType === "variable" ? nextParameters[0].variableId : null;
         if (!baseVarId) {
             baseVarId = "obj";
             nextParameters[0] = {
@@ -110,7 +110,7 @@ function CreateWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
         const id = randomUUID();
         const next = [
             ...schema,
-            { id, name, type: type as any, isInput: true } satisfies NonNullable<WorkflowNode["schema"]>[number],
+            { id, name, type: type as ParameterType, isInput: true } satisfies NonNullable<WorkflowNode["schema"]>[number],
         ];
         editor.updateNode(node.id, { schema: next });
     };
@@ -123,7 +123,7 @@ function CreateWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
     };
 
     const entities = useMemo(() => {
-        return Object.values(state.nodes).filter(n => n.nodeType === "entity") as WorkspaceNode<"entity">[];
+        return Object.values(state.nodes).filter(n => n.nodeType === "entity");
     }, [state.nodes]);
 
     const currentEntity = useMemo(() => {
@@ -193,7 +193,7 @@ function CreateWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
                         <Popover open={entityPopoverOpen} onOpenChange={setEntityPopoverOpen}>
                             <PopoverTrigger asChild>
                                 <div className="inline-flex items-center gap-2 px-2 py-0.5 bg-white/10 hover:bg-white/20 rounded cursor-pointer transition-colors border border-white/10 text-lg">
-                                    <span>{currentEntity?.node.name || "Select..."}</span>
+                                    <span>{currentEntity?.node.name ?? "Select..."}</span>
                                     <ChevronDown size={14} />
                                 </div>
                             </PopoverTrigger>
