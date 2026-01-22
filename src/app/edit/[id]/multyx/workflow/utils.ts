@@ -7,6 +7,10 @@ function isListValueType(t: ParameterType): t is ListValueType {
     return typeof t === "object" && t !== null && "nodeType" in t && t.nodeType === "list";
 }
 
+function isAnyParameterType(t: ParameterType | undefined): t is "any" {
+    return typeof t === "string" && t === "any";
+}
+
 /**
  * Extract the actual type from a Parameter value
  */
@@ -99,7 +103,31 @@ export function getParameterTypes(state: EditorState, node: WorkflowNode, index:
 
         const paramType = extractParameterType(p, state, workflowHeadId);
         if (paramType) {
-            inferredGenerics.set(otherParam.generic, paramType);
+            const existing = inferredGenerics.get(otherParam.generic);
+            const isSpawn = "isSpawn" in otherParam && Boolean(otherParam.isSpawn);
+            const genericDefForParam = nodeInfo.generics[otherParam.generic];
+            const isDependentGeneric = Boolean(Array.isArray(genericDefForParam?.[0]));
+            const isSpawnDependentList = isSpawn && isListValueType(paramType) && isDependentGeneric;
+            const isSpecificList =
+                isListValueType(paramType) &&
+                !(typeof paramType.itemType === "string" && paramType.itemType === "any");
+            const isExistingListAny = Boolean(
+                existing &&
+                isListValueType(existing) &&
+                typeof existing.itemType === "string" &&
+                existing.itemType === "any"
+            );
+
+            // Lists take precedence over non-lists, unless the list is a spawn variable.
+            // Spawn lists that depend on another generic should be resolved from that dependency instead.
+            const shouldSet = !isSpawnDependentList && (!existing || 
+                (isAnyParameterType(existing) && !isAnyParameterType(paramType)) ||
+                (isListValueType(paramType) && !isListValueType(existing) && !isSpawn) ||
+                (isSpecificList && isExistingListAny));
+
+            if (shouldSet) {
+                inferredGenerics.set(otherParam.generic, paramType);
+            }
         }
     }
 
@@ -130,7 +158,7 @@ export function getParameterTypes(state: EditorState, node: WorkflowNode, index:
                 const firstOption = def[0];
                 if (Array.isArray(firstOption)) {
                     const depIndex = firstOption[0];
-                    if (typeof depIndex === "number" && !inferredGenerics.has(depIndex)) {
+                    if (typeof depIndex === "number") {
                         let baseType = currentType;
                         let possible = true;
                         for (const item of firstOption) {
@@ -142,9 +170,16 @@ export function getParameterTypes(state: EditorState, node: WorkflowNode, index:
                                 break;
                             }
                         }
-                        if (possible && baseType !== "any") {
-                            inferredGenerics.set(depIndex, baseType);
-                            changed = true;
+                        if (possible && !isAnyParameterType(baseType)) {
+                            const existing = inferredGenerics.get(depIndex);
+                            const shouldSet = !existing ||
+                                (isAnyParameterType(existing) && !isAnyParameterType(baseType)) ||
+                                (isListValueType(currentType) && !isListValueType(existing));
+
+                            if (shouldSet && existing !== baseType) {
+                                inferredGenerics.set(depIndex, baseType);
+                                changed = true;
+                            }
                         }
                     }
                 }
@@ -180,7 +215,7 @@ export type VariableMetadata = {
     info: { name: string; type: ParameterType };
     containerId: string;
     containerName?: string;
-    containerType?: "player" | "team" | "entity" | "agent" | "function" | "vector" | "variable";
+    containerType?: "player" | "team" | "entity" | "ui" | "agent" | "function" | "vector" | "variable";
     isBasis: boolean;
 };
 
@@ -217,7 +252,7 @@ function getBaseVariableMetadata(
                 return { info, containerId: variable.ownerNodeId, isBasis: false };
             }
         }
-        if (ownerNode.nodeType === "team" || ownerNode.nodeType === "entity" || ownerNode.nodeType === "player" || ownerNode.nodeType === "variable") {
+        if (ownerNode.nodeType === "team" || ownerNode.nodeType === "entity" || ownerNode.nodeType === "ui" || ownerNode.nodeType === "player" || ownerNode.nodeType === "variable") {
             const basisNode = ownerNode.node;
             
             // Handle global variables
@@ -513,7 +548,26 @@ export function getOperationParameterTypes(
         if (paramType) {
             const paramGenericIndex = operation.parameters[i];
             if (paramGenericIndex !== undefined) {
-                inferredGenerics.set(paramGenericIndex, paramType);
+                const existing = inferredGenerics.get(paramGenericIndex);
+                const isSpecificList =
+                    isListValueType(paramType) &&
+                    !(typeof paramType.itemType === "string" && paramType.itemType === "any");
+                const isExistingListAny = Boolean(
+                    existing &&
+                    isListValueType(existing) &&
+                    typeof existing.itemType === "string" &&
+                    existing.itemType === "any"
+                );
+
+                // Lists take precedence over non-lists.
+                const shouldSet = !existing || 
+                    (isAnyParameterType(existing) && !isAnyParameterType(paramType)) ||
+                    (isListValueType(paramType) && !isListValueType(existing)) ||
+                    (isSpecificList && isExistingListAny);
+
+                if (shouldSet) {
+                    inferredGenerics.set(paramGenericIndex, paramType);
+                }
             }
         }
     }
@@ -544,7 +598,7 @@ export function getOperationParameterTypes(
                 const firstOption = def[0];
                 if (Array.isArray(firstOption)) {
                     const depIndex = firstOption[0];
-                    if (typeof depIndex === "number" && !inferredGenerics.has(depIndex)) {
+                    if (typeof depIndex === "number") {
                         let baseType = currentType;
                         let possible = true;
                         for (const item of firstOption) {
@@ -556,9 +610,16 @@ export function getOperationParameterTypes(
                                 break;
                             }
                         }
-                        if (possible && baseType !== "any") {
-                            inferredGenerics.set(depIndex, baseType);
-                            changed = true;
+                        if (possible && !isAnyParameterType(baseType)) {
+                            const existing = inferredGenerics.get(depIndex);
+                            const shouldSet = !existing ||
+                                (isAnyParameterType(existing) && !isAnyParameterType(baseType)) ||
+                                (isListValueType(currentType) && !isListValueType(existing));
+
+                            if (shouldSet && existing !== baseType) {
+                                inferredGenerics.set(depIndex, baseType);
+                                changed = true;
+                            }
                         }
                     }
                 }

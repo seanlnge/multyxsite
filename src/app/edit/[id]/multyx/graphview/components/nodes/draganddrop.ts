@@ -5,7 +5,6 @@ import { useReactFlow } from "@xyflow/react";
 
 import type { WorkflowNode, WorkflowNodeType, Variable, Value } from "@edit/reducer/types";
 import { WORKFLOW_TEMPLATE_DRAG_TYPE } from "@edit/constants/dragTypes";
-import { MULTYX_VALUE_MIME } from "../parameters/valuedrop";
 import { BODY_INDENT_X } from "@edit/graphview/utils";
 import { findWorkflowNode, type WorkflowNodeLocation } from "@edit/workflow/ast";
 import { useEditor } from "@edit/reducer/provider";
@@ -40,8 +39,7 @@ export function useDragAndDrop(opts: {
     const dropHandledRef = useRef(false);
 
     const isWorkflowTemplateDrag = useCallback((event: DragEvent) => {
-        return Boolean(event.dataTransfer.types?.includes(WORKFLOW_TEMPLATE_DRAG_TYPE)) ||
-               Boolean(event.dataTransfer.types?.includes(MULTYX_VALUE_MIME));
+        return Boolean(event.dataTransfer.types?.includes(WORKFLOW_TEMPLATE_DRAG_TYPE));
     }, []);
 
     const getHeadEl = useCallback(() => {
@@ -339,17 +337,6 @@ export function useDragAndDrop(opts: {
 
                 nodeType = payload?.nodeType;
             } catch { /* ignore */ }
-        } else {
-            const valueRaw = event.dataTransfer.getData(MULTYX_VALUE_MIME);
-            if (valueRaw) {
-                try {
-                    const variable = JSON.parse(valueRaw) as Variable;
-                    if (variable?.nodeType === "variable") {
-                        nodeType = "set";
-                        initialParameters = [variable];
-                    }
-                } catch { /* ignore */ }
-            }
         }
 
         if (!nodeType || !(nodeType in WorkflowNodeInfo)) return;

@@ -11,6 +11,7 @@ import { PlayerTemplateComponent } from "./player";
 import { AgentTemplateComponent } from "./agent";
 import { TeamTemplateComponent } from "./team";
 import { EntityComponent } from "./entity";
+import { UiComponent } from "./ui";
 import { FunctionTemplateComponent } from "./function";
 import { VectorTemplateComponent } from "./vector";
 
@@ -42,6 +43,12 @@ export const ENTITY_FIELDS = Object.entries(BasisFields.entity).map(([name, type
     description: `The entity's ${name}`,
 }));
 
+export const UI_FIELDS = Object.entries(BasisFields.ui).map(([name, type]) => ({
+    name,
+    type: type as ParameterType,
+    description: `The UI element's ${name}`,
+}));
+
 export const VECTOR_FIELDS = [
     { name: "x", type: "number" as const, description: "The vector's x coordinate" },
     { name: "y", type: "number" as const, description: "The vector's y coordinate" },
@@ -69,6 +76,7 @@ export function TypeBadge({ type, label }: { type: ParameterType; label?: React.
         case "player": return <PlayerTemplateComponent label={label} />;
         case "team": return <TeamTemplateComponent label={label} />;
         case "entity": return <EntityComponent label={label} />;
+        case "ui": return <UiComponent label={label} />;
         case "agent": return <AgentTemplateComponent label={label} />;
         case "function": return <FunctionTemplateComponent label={label} />;
         case "vector": return <VectorTemplateComponent label={label} />;
@@ -100,7 +108,7 @@ export function DraggableFieldItem({
     const [isOpen, setIsOpen] = useState(false);
 
     const isExpandable = useMemo(() => {
-        return typeof type === "string" && ["player", "team", "entity", "function", "agent", "vector"].includes(type);
+        return typeof type === "string" && ["player", "team", "entity", "ui", "function", "agent", "vector"].includes(type);
     }, [type]);
 
     const nestedFields = useMemo(() => {
@@ -112,6 +120,12 @@ export function DraggableFieldItem({
             basisNodeId: undefined as string | undefined,
         }));
         if (type === "entity") return ENTITY_FIELDS.map(f => ({
+            name: f.name,
+            type: f.type,
+            description: f.description,
+            basisNodeId: undefined as string | undefined,
+        }));
+        if (type === "ui") return UI_FIELDS.map(f => ({
             name: f.name,
             type: f.type,
             description: f.description,
@@ -255,7 +269,7 @@ export function BasisFieldMenu({
     canRename,
 }: {
     basisNodeId?: string;
-    type?: "player" | "team" | "entity" | "function" | "agent" | "vector" | "variable";
+    type?: "player" | "team" | "entity" | "ui" | "function" | "agent" | "vector" | "variable";
     onDragStart?: () => void;
     variableIdPrefix?: string;
     ownerNodeIdOverride?: string;
@@ -279,6 +293,7 @@ export function BasisFieldMenu({
         const base = type === "entity" ? ENTITY_FIELDS 
                    : type === "player" ? PLAYER_FIELDS
                    : type === "team" ? TEAM_FIELDS
+                   : type === "ui" ? UI_FIELDS
                    : type === "agent" ? AGENT_FIELDS
                    : type === "vector" ? VECTOR_FIELDS
                    : [];

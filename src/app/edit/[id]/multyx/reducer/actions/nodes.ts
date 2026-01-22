@@ -1,7 +1,7 @@
 import type { EditorState, RecursivePartial, WorkspaceNode, WorkspaceNodeType, BasisNodeType } from "../types";
 
 import { addDeletion } from "@edit/reducer/changes";
-import { containsWorkflowNode, deleteAndSplice, findWorkflowNode } from "@edit/workflow/ast";
+import { containsWorkflowNode, deleteSubtree, findWorkflowNode } from "@edit/workflow/ast";
 import { type EditorDispatchState } from "@edit/reducer/useeditor";
 import { createBasisNode as generateBasisNode } from "../generate";
 
@@ -132,7 +132,7 @@ export function deleteNode(state: EditorDispatchState, nodeId: string) {
             (n): n is WorkspaceNode<"workflow"> => n.nodeType === "workflow",
         );
         for (const head of workflowHeads) {
-            const ok = deleteAndSplice(head, nodeId);
+            const ok = deleteSubtree(head, nodeId);
             if (!ok) continue;
 
             // AST mutated in place; shallow-clone the head entry to trigger rerender/hash change.

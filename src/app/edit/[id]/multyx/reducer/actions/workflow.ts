@@ -4,7 +4,7 @@ import { addDeletion } from "../changes";
 import { createWorkflowAstNode, createSpawnVariableForParameter } from "../generate";
 import {
     containsWorkflowNode,
-    deleteAndSplice,
+    deleteSubtree,
     detachWorkflowNode,
     findWorkflowNode,
     insertBeforeChild,
@@ -400,7 +400,7 @@ export function deleteWorkflowNode(state: EditorState, nodeId: string) {
         };
     }
 
-    const ok = deleteAndSplice(headNode, nodeId);
+    const ok = deleteSubtree(headNode, nodeId);
     if (!ok) return state;
     const next: EditorState = {
         ...state,
@@ -658,24 +658,31 @@ export function updateVariable(
     const loc = findWorkflowNode(head, ownerNodeId);
     if (!loc) return state;
 
-    const variable = loc.node.variables[variableId];
+    const currentVariables = loc.node.variables;
+    const variable = currentVariables[variableId];
     if (!variable) return state;
 
+    const nextVariables = { ...currentVariables };
+    const nextBase = { ...variable };
+
     if (update.name !== undefined) {
-        variable.name = update.name;
+        nextBase.name = update.name;
 
         // Also update any fields if this is a root variable
         if (!variableId.includes(".")) {
-            for (const [vId, vInfo] of Object.entries(loc.node.variables)) {
+            for (const [vId, vInfo] of Object.entries(currentVariables)) {
                 if (vId.startsWith(`${variableId}.`)) {
                     const fieldSuffix = vId.slice(variableId.length);
                     // fieldSuffix is something like ".position" or ".cameraPosition"
-                    vInfo.name = update.name + fieldSuffix;
+                    nextVariables[vId] = { ...vInfo, name: update.name + fieldSuffix };
                 }
             }
         }
     }
-    if (update.type !== undefined) variable.type = update.type;
+    if (update.type !== undefined) nextBase.type = update.type;
+
+    nextVariables[variableId] = nextBase;
+    loc.node.variables = nextVariables;
 
     return {
         ...state,

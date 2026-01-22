@@ -8,10 +8,22 @@ export async function saveChanges(saveChangesMutation: SaveChangesMutation, stat
     // Calculate which nodes have changed
     const changedNodes: WorkspaceNode[] = [];
     const currentHashes = new Map<string, string>();
+
+    const workflowHeadIds = new Set<string>();
+    Object.values(state.groups).forEach((group) => {
+        if (group?.type !== "group") return;
+        group.headIds.forEach((id) => workflowHeadIds.add(id));
+    });
+
+    const isWorkflowHeadInGroup = (node: WorkspaceNode) => {
+        if (node.nodeType !== "workflow") return true;
+        return workflowHeadIds.has(node.id);
+    };
     
     // Create current hashes
     Object.values(state.nodes).forEach(node => {
         if (!node) return;
+        if (!isWorkflowHeadInGroup(node)) return;
         const nodeData = JSON.stringify(node);
         const hash = createNodeHash(nodeData);
         currentHashes.set(node.id, hash);
@@ -24,11 +36,18 @@ export async function saveChanges(saveChangesMutation: SaveChangesMutation, stat
     });
     
     // Get deletions (nodes that were in original hashes but not in current nodes)
-    const deletions: string[] = [];
+    const deletions = new Set<string>(state.nodeDeletions);
     state.nodeHashes.forEach((hash, nodeId) => {
         if (!state.nodes[nodeId]) {
-            deletions.push(nodeId);
+            deletions.add(nodeId);
         }
+    });
+
+    Object.values(state.nodes).forEach((node) => {
+        if (!node) return;
+        if (node.nodeType !== "workflow") return;
+        if (workflowHeadIds.has(node.id)) return;
+        deletions.add(node.id);
     });
     
     const changedGroups: Group[] = [];
@@ -82,7 +101,8 @@ export async function saveChanges(saveChangesMutation: SaveChangesMutation, stat
         return;
     }
 
-    if (changedNodes.length === 0 && deletions.length === 0 && changedGroups.length === 0 && groupDeletions.length === 0 && entityImageChanges.length === 0) {
+    const deletionList = Array.from(deletions);
+    if (changedNodes.length === 0 && deletionList.length === 0 && changedGroups.length === 0 && groupDeletions.length === 0 && entityImageChanges.length === 0) {
         return; // Nothing to save
     }
     
@@ -90,7 +110,7 @@ export async function saveChanges(saveChangesMutation: SaveChangesMutation, stat
         const result = await saveChangesMutation({
             workspaceId: state.gameId,
             additions: changedNodes,
-            deletions: deletions,
+            deletions: deletionList,
             groupAdditions: changedGroups,
             groupDeletions: groupDeletions,
             entityImageChanges: entityImageChanges,

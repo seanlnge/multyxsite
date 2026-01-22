@@ -170,4 +170,16 @@ export function deleteAndSplice(root: WorkflowNode, targetId: string): boolean {
     return true;
 }
 
+/**
+ * Delete a node and its entire subtree from the AST.
+ * Returns false if the node is not found or is the root.
+ */
+export function deleteSubtree(root: WorkflowNode, targetId: string): boolean {
+    const loc = findWorkflowNode(root, targetId);
+    if (!loc) return false;
+    if (!loc.parent || loc.parentIndex === null) return false; // can't delete root here
+    loc.parent.body.splice(loc.parentIndex, 1);
+    return true;
+}
+
 

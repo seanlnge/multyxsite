@@ -27,10 +27,6 @@ export function ClientEditorProvider({
     children: ReactNode;
     workspace: WorkspaceWithImages;
 }) {
-    const parsedNodes = useMemo(() => Object.fromEntries(
-        workspace.nodes?.map((row) => [row.nodeId, row.node]) ?? []
-    ), [workspace.nodes]) as Record<string, WorkspaceNode>;
-
     // Build tabs from workflow groups
     const groups: Record<string, Group> = useMemo(() => {
         const result: Record<string, Group> = {};
@@ -48,13 +44,35 @@ export function ClientEditorProvider({
         }
         return result;
     }, [workspace.groups]);
+
+    const { parsedNodes, orphanedWorkflowHeadIds } = useMemo(() => {
+        const workflowHeadIds = new Set<string>();
+        Object.values(groups).forEach((group) => {
+            if (group?.type !== "group") return;
+            group.headIds.forEach((id) => workflowHeadIds.add(id));
+        });
+
+        const nodes: Record<string, WorkspaceNode> = {};
+        const orphanedHeads = new Set<string>();
+        (workspace.nodes ?? []).forEach((row) => {
+            const node = row.node;
+            if (node?.nodeType === "workflow" && !workflowHeadIds.has(row.nodeId)) {
+                orphanedHeads.add(row.nodeId);
+                return;
+            }
+            nodes[row.nodeId] = node;
+        });
+
+        return { parsedNodes: nodes, orphanedWorkflowHeadIds: orphanedHeads };
+    }, [groups, workspace.nodes]);
     
     const { state, editor } = useEditorState(
         parsedNodes, 
         workspace.gameId, 
         workspace.template, 
         groups,
-        workspace.entityImageUrls
+        workspace.entityImageUrls,
+        orphanedWorkflowHeadIds,
     );
 
     // Initialize node hashes on mount

@@ -34,7 +34,7 @@ export type WorkflowNodeConfig = {
     expression?: Value;
     iterateCount?: Value;
     action?: {
-        basisType: "team" | "entity" | "player";
+        basisType: "team" | "entity" | "player" | "ui";
         basisNode: string;
         actionType: string;
         arguments: Value[];

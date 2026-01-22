@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { Handle, Position } from "@xyflow/react";
 import { Plus, Trash2, ChevronDown } from "lucide-react";
 
-import type { WorkflowNode, ParameterType } from "@edit/reducer/types";
+import type { WorkflowNode, ParameterType, WorkspaceNode } from "@edit/reducer/types";
 import { ParameterComponent } from "../parameters/parameter";
 import { useEditor } from "@edit/reducer/provider";
 import { WorkflowNodeInfo, randomUUID } from "@edit/utils";
@@ -44,6 +44,8 @@ function CreateWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
     const schema = useMemo(() => node.schema ?? [], [node.schema]);
     const [entityPopoverOpen, setEntityPopoverOpen] = useState(false);
     const [paramPopoverOpen, setParamPopoverOpen] = useState(false);
+    const isUi = node.type === "createUi";
+    const basisType = isUi ? "ui" : "entity";
 
     // Sync schema with parameters and variables
     useEffect(() => {
@@ -55,7 +57,7 @@ function CreateWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
         // 0. Initialize/Sync the primary spawn variable (parameters[0])
         let baseVarId = nextParameters[0]?.nodeType === "variable" ? nextParameters[0].variableId : null;
         if (!baseVarId) {
-            baseVarId = "obj";
+            baseVarId = isUi ? "ui" : "obj";
             nextParameters[0] = {
                 nodeType: "variable",
                 ownerNodeId: node.id,
@@ -67,33 +69,51 @@ function CreateWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
         }
         if (!nextVariables[baseVarId]) {
             nextVariables[baseVarId] = {
-                name: "obj",
-                type: "entity",
+                name: isUi ? "ui" : "obj",
+                type: basisType,
+            };
+            changed = true;
+        } else if (nextVariables[baseVarId]?.type !== basisType) {
+            const nextName = nextVariables[baseVarId]?.name ?? (isUi ? "ui" : "obj");
+            nextVariables[baseVarId] = {
+                name: nextName,
+                type: basisType,
             };
             changed = true;
         }
 
-        // Ensure parameters array matches schema (for additions/removals)
-        if (nextParameters.length !== nextSchema.length + 1) {
-            const rebuiltParams = [nextParameters[0]!];
-            
-            for (let i = 0; i < nextSchema.length; i++) {
-                const field = nextSchema[i]!;
-                const existingParam = node.parameters[i + 1];
-                if (existingParam) {
-                    rebuiltParams.push(existingParam);
-                } else {
-                    rebuiltParams.push(createParameterDefault(field.type));
+        if (!isUi) {
+            // Ensure parameters array matches schema (for additions/removals)
+            if (nextParameters.length !== nextSchema.length + 1) {
+                const rebuiltParams = [nextParameters[0]!];
+                
+                for (let i = 0; i < nextSchema.length; i++) {
+                    const field = nextSchema[i]!;
+                    const existingParam = node.parameters[i + 1];
+                    if (existingParam) {
+                        rebuiltParams.push(existingParam);
+                    } else {
+                        rebuiltParams.push(createParameterDefault(field.type));
+                    }
                 }
+                nextParameters.splice(0, nextParameters.length, ...rebuiltParams);
+                changed = true;
             }
-            nextParameters.splice(0, nextParameters.length, ...rebuiltParams);
-            changed = true;
-        }
 
-        // Initialize with position if schema is empty
-        if (nextSchema.length === 0 && !changed) {
-            nextSchema.push({ id: randomUUID(), name: "position", type: "vector", isInput: true });
-            changed = true;
+            // Initialize with position if schema is empty
+            if (nextSchema.length === 0 && !changed) {
+                nextSchema.push({ id: randomUUID(), name: "position", type: "vector", isInput: true });
+                changed = true;
+            }
+        } else {
+            if (nextParameters.length !== 1) {
+                nextParameters.splice(0, nextParameters.length, nextParameters[0]!);
+                changed = true;
+            }
+            if (nextSchema.length > 0) {
+                nextSchema.splice(0, nextSchema.length);
+                changed = true;
+            }
         }
 
         if (changed) {
@@ -103,7 +123,7 @@ function CreateWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
                 schema: nextSchema,
             });
         }
-    }, [node.id, schema, node.parameters, node.variables, editor]);
+    }, [node.id, schema, node.parameters, node.variables, editor, isUi, basisType]);
 
     const addField = (name: string, type: string) => {
         if (schema.some(f => f.name === name)) return;
@@ -122,17 +142,23 @@ function CreateWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
         });
     };
 
-    const entities = useMemo(() => {
-        return Object.values(state.nodes).filter(n => n.nodeType === "entity");
-    }, [state.nodes]);
+    const basisNodes = useMemo(() => {
+        const nodes = Object.values(state.nodes);
+        if (basisType === "ui") {
+            return nodes.filter((n): n is WorkspaceNode<"ui"> => n.nodeType === "ui");
+        }
+        return nodes.filter((n): n is WorkspaceNode<"entity"> => n.nodeType === "entity");
+    }, [state.nodes, basisType]);
 
-    const currentEntity = useMemo(() => {
-        return entities.find(e => e.id === node.metadata);
-    }, [entities, node.metadata]);
+    const currentBasisNode = useMemo(() => {
+        return basisNodes.find(e => e.id === node.metadata);
+    }, [basisNodes, node.metadata]);
 
-    const availableParams = [
+    const availableParams = isUi ? [] : [
         { name: "width", type: "number" },
         { name: "height", type: "number" },
+        { name: "friction", type: "number" },
+        { name: "layer", type: "number" },
         { name: "color", type: "string" },
         { name: "health", type: "number" },
         { name: "team", type: "team" },
@@ -188,21 +214,21 @@ function CreateWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
                 {/* Main row */}
                 <div className={`inline-flex min-w-[100px] items-center gap-2 ${nodeInfo.bgColor} min-h-18 px-4 py-2 font-semibold whitespace-nowrap`}>
                     <div className="flex font-mono items-center gap-4 tracking-wide text-xl">
-                        <span>Create entity</span>
+                        <span>{isUi ? "Create UI element" : "Create entity"}</span>
                         
                         <Popover open={entityPopoverOpen} onOpenChange={setEntityPopoverOpen}>
                             <PopoverTrigger asChild>
                                 <div className="inline-flex items-center gap-2 px-2 py-0.5 bg-white/10 hover:bg-white/20 rounded cursor-pointer transition-colors border border-white/10 text-lg">
-                                    <span>{currentEntity?.node.name ?? "Select..."}</span>
+                                    <span>{currentBasisNode?.node.name ?? "Select..."}</span>
                                     <ChevronDown size={14} />
                                 </div>
                             </PopoverTrigger>
                             <PopoverContent className="p-0 w-48 dark:bg-m-black dark:text-m-white dark:border-m-white/20" align="start">
                                 <Command className="dark:bg-m-black dark:text-m-white">
                                     <CommandList>
-                                        <CommandEmpty>No entities found.</CommandEmpty>
+                                        <CommandEmpty>{isUi ? "No UI elements found." : "No entities found."}</CommandEmpty>
                                         <CommandGroup>
-                                            {entities.map(entity => (
+                                            {basisNodes.map(entity => (
                                                 <CommandItem
                                                     key={entity.id}
                                                     onSelect={() => {
@@ -234,7 +260,7 @@ function CreateWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
                 </div>
 
                 {/* Indented schema rows */}
-                {schema.map((field, i) => {
+                    {!isUi && schema.map((field, i) => {
                     const paramIdx = i + 1;
                     const paramValue = node.parameters[paramIdx];
                     if (!paramValue) return null;
@@ -274,34 +300,36 @@ function CreateWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
                 })}
 
                 {/* Add button with dropdown */}
-                <Popover open={paramPopoverOpen} onOpenChange={setParamPopoverOpen}>
-                    <PopoverTrigger asChild>
-                        <button className="w-full py-2 border-t border-black/20 flex justify-center items-center bg-white/5 hover:bg-white/15 transition-colors group">
-                            <Plus size={24} className="text-white/50 group-hover:text-white transition-colors" />
-                        </button>
-                    </PopoverTrigger>
-                    <PopoverContent className="p-0 w-48 dark:bg-m-black dark:text-m-white dark:border-m-white/20" align="center">
-                        <Command className="dark:bg-m-black dark:text-m-white">
-                            <CommandList>
-                                <CommandEmpty>No more parameters.</CommandEmpty>
-                                <CommandGroup heading="Add Parameter">
-                                    {availableParams.map(p => (
-                                        <CommandItem
-                                            key={p.name}
-                                            onSelect={() => {
-                                                addField(p.name, p.type);
-                                                setParamPopoverOpen(false);
-                                            }}
-                                            className="dark:text-m-white capitalize"
-                                        >
-                                            {p.name}
-                                        </CommandItem>
-                                    ))}
-                                </CommandGroup>
-                            </CommandList>
-                        </Command>
-                    </PopoverContent>
-                </Popover>
+                {!isUi && (
+                    <Popover open={paramPopoverOpen} onOpenChange={setParamPopoverOpen}>
+                        <PopoverTrigger asChild>
+                            <button className="w-full py-2 border-t border-black/20 flex justify-center items-center bg-white/5 hover:bg-white/15 transition-colors group">
+                                <Plus size={24} className="text-white/50 group-hover:text-white transition-colors" />
+                            </button>
+                        </PopoverTrigger>
+                        <PopoverContent className="p-0 w-48 dark:bg-m-black dark:text-m-white dark:border-m-white/20" align="center">
+                            <Command className="dark:bg-m-black dark:text-m-white">
+                                <CommandList>
+                                    <CommandEmpty>No more parameters.</CommandEmpty>
+                                    <CommandGroup heading="Add Parameter">
+                                        {availableParams.map(p => (
+                                            <CommandItem
+                                                key={p.name}
+                                                onSelect={() => {
+                                                    addField(p.name, p.type);
+                                                    setParamPopoverOpen(false);
+                                                }}
+                                                className="dark:text-m-white capitalize"
+                                            >
+                                                {p.name}
+                                            </CommandItem>
+                                        ))}
+                                    </CommandGroup>
+                                </CommandList>
+                            </Command>
+                        </PopoverContent>
+                    </Popover>
+                )}
 
                 {/* Source: bottom-left */}
                 <Handle

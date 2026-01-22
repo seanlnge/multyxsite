@@ -35,7 +35,7 @@ const initialState: GameState = {
     tagline: "",
     description: "",
     ideChoice: 'multyx',
-    template: "empty" as Template
+    template: "squares" as Template
 };
 
 // Reducer function
@@ -107,12 +107,13 @@ function MultyxIDEStep({ dispatch }: { state: GameState; dispatch: React.Dispatc
                     <div>
                         <p className="mb-2">What template would you like to use?</p>
                         <Select onValueChange={(value) => dispatch({ type: 'SET_TEMPLATE', payload: value as Template })}>
-                            <SelectTrigger defaultValue="empty">
-                                <SelectValue placeholder="Empty" />
+                            <SelectTrigger defaultValue="squares">
+                                <SelectValue placeholder="Squares" />
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="empty">Empty</SelectItem>
                                 <SelectItem value="squares">Squares</SelectItem>
+                                <SelectItem value="jumper">Jumper</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>

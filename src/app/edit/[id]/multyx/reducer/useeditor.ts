@@ -12,8 +12,11 @@ export function useEditorState(
     gameId: number,
     template: Template | null,
     groups: Record<string, Group>,
-    entityImageUrls: Record<string, string> = {}
+    entityImageUrls: Record<string, string> = {},
+    initialNodeDeletions: Set<string> = new Set<string>(),
 ) {
+    const seededNodeDeletions = new Set(initialNodeDeletions);
+    const hasSeededDeletions = seededNodeDeletions.size > 0;
     const initialState: EditorState = {
         gameId,
         template,
@@ -37,11 +40,11 @@ export function useEditorState(
         testerRunning: false,
 
         changeTracker: {
-            nodeDeletions: new Set(),
-            hasUnsavedChanges: false,
+            nodeDeletions: new Set(seededNodeDeletions),
+            hasUnsavedChanges: hasSeededDeletions,
         },
         nodeHashes: new Map<string, string>(),
-        nodeDeletions: new Set<string>(),
+        nodeDeletions: new Set(seededNodeDeletions),
         groupHashes: new Map<string, string>(),
         groupDeletions: new Set<string>(),
         entityImageChanges: new Set<string>(),

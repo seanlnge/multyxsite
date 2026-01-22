@@ -1,6 +1,6 @@
 "use client";
 
-import { Dice5, Rocket, Save, RotateCcw, Play, StopCircle, StepForward, FlaskConical } from "lucide-react";
+import { Dice5, Rocket, Save, RotateCcw, Play, StopCircle, StepForward, FlaskConical, Monitor } from "lucide-react";
 import { useState, useCallback, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "~/app/components/ui/button";
@@ -18,6 +18,7 @@ const getNodeInfo = (nodeType: string) => {
     if (nodeType === "team") return { icon: Dice5, bgColor: "bg-blue-500", borderColor: "border-blue-600", iconColor: "text-white" };
     if (nodeType === "entity") return { icon: Rocket, bgColor: "bg-emerald-500", borderColor: "border-emerald-600", iconColor: "text-white" };
     if (nodeType === "player") return { icon: Dice5, bgColor: "bg-orange-500", borderColor: "border-orange-600", iconColor: "text-white" };
+    if (nodeType === "ui") return { icon: Monitor, bgColor: "bg-blue-500", borderColor: "border-blue-600", iconColor: "text-white" };
     return { icon: FlaskConical, bgColor: "bg-purple-500", borderColor: "border-purple-600", iconColor: "text-white" };
 };
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Workflow, Variable, User, Users, Shapes, LayoutGrid } from "lucide-react";
+import { Workflow, Variable, User, Users, Shapes, LayoutGrid, Monitor } from "lucide-react";
 import CategorySelector from "./category";
 import WorkflowItemPanel from "./workflowitempanel";
 import { useEditor } from "../reducer/provider";
@@ -10,6 +10,7 @@ import { OperationVariants, ValueParameterInfo, WorkflowNodeCategoryList, type V
 
 type TeamNode = WorkspaceNode<"team">;
 type EntityNode = WorkspaceNode<"entity">;
+type UiNode = WorkspaceNode<"ui">;
 
 const subcategoryLabels: Record<string, string> = {
     boolean: "Booleans",
@@ -24,6 +25,7 @@ const subcategoryLabels: Record<string, string> = {
     entities: "Entities",
     variables: "Variables",
     camera: "Camera",
+    ui: "UI",
 };
 
 const workflowSubcategoryColors: Record<string, string> = {
@@ -34,13 +36,14 @@ const workflowSubcategoryColors: Record<string, string> = {
     entities: "bg-emerald-500",
     variables: "bg-rose-500",
     camera: "bg-sky-500",
+    ui: "bg-blue-500",
 };
 
 function titleize(s: string) {
     return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-function buildCategories(teams: TeamNode[], entities: EntityNode[]): ControlCategory[] {
+function buildCategories(teams: TeamNode[], entities: EntityNode[], uiElements: UiNode[]): ControlCategory[] {
     const operationsSubcategories = [
         ...Object.entries(OperationVariants)
             .filter(([_, ops]) => ops.length > 0)
@@ -97,6 +100,17 @@ function buildCategories(teams: TeamNode[], entities: EntityNode[]): ControlCate
             })),
         },
         {
+            id: "ui",
+            label: "UI",
+            icon: Monitor,
+            color: "bg-blue-500",
+            subcategories: uiElements.map((obj) => ({
+                id: obj.id,
+                label: obj.node.name,
+                color: "bg-blue-500",
+            })),
+        },
+        {
             id: "presets",
             label: "Presets",
             icon: LayoutGrid,
@@ -117,15 +131,22 @@ export default function ControlPanel() {
         () => Object.values(state.nodes).filter((n): n is EntityNode => n?.nodeType === "entity"),
         [state.nodes]
     );
+    const uiElements = useMemo(
+        () => Object.values(state.nodes).filter((n): n is UiNode => n?.nodeType === "ui"),
+        [state.nodes]
+    );
 
-    const categories = useMemo(() => buildCategories(teams, entities), [teams, entities]);
+    const categories = useMemo(
+        () => buildCategories(teams, entities, uiElements),
+        [teams, entities, uiElements]
+    );
 
     return (
         <ControlProvider categories={categories}>
             <div className="flex h-full w-full">
                 <CategorySelector />
                 <div id="modal-panel" className="flex-1 min-h-0 bg-m-white dark:bg-slate-900 overflow-hidden border-l border-slate-200 dark:border-slate-800">
-                    <WorkflowItemPanel teams={teams} entities={entities} />
+                    <WorkflowItemPanel teams={teams} entities={entities} uiElements={uiElements} />
                 </div>
             </div>
         </ControlProvider>

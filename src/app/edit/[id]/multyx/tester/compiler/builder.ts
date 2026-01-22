@@ -55,7 +55,9 @@ export class BuilderSuite {
             case "number":
                 return "number";
             case "entity":
-                return "_EntitySchema";
+				return "_EntityRef";
+            case "ui":
+                return "_UiLike";
             case "team":
                 return "_BaseTeamSchema";
             case "player":
@@ -77,7 +79,7 @@ export class BuilderSuite {
                 if (param.type === "string") {
                     return `"${param.value as string}"`;
                 }
-                if (param.type === "entity") {
+                if (param.type === "entity" || param.type === "ui") {
                     const entityNode = this.nodes.find(n => n.id === param.value && isBasisNodeType(n.nodeType)) as WorkspaceNode<BasisNodeType> | undefined;
                     if (entityNode) {
                         return `_engine.variables["${entityNode.id}"]`;
@@ -93,14 +95,19 @@ export class BuilderSuite {
             for (let i = parts.length; i > 0; i--) {
                 const prefix = parts.slice(0, i).join(".");
                 if (metadata.variables.has(prefix)) {
-                    const suffix = parts.slice(i).join(".");
+                    const suffix = parts.slice(i);
                     const varCode = `_engine.variables["${prefix}"]`;
-                    return suffix ? `${varCode}.${suffix}` : varCode;
+                    if (!suffix.length) return varCode;
+                    const chain = suffix.map(part => `?.${part}`).join("");
+                    return `${varCode}${chain}`;
                 }
             }
             const uuid = parts[0];
-            const suffix = parts.slice(1).join(".");
-            return suffix ? `_engine.variables["${uuid}"].${suffix}` : `_engine.variables["${uuid}"]`;
+            const suffix = parts.slice(1);
+            const varCode = `_engine.variables["${uuid}"]`;
+            if (!suffix.length) return varCode;
+            const chain = suffix.map(part => `?.${part}`).join("");
+            return `${varCode}${chain}`;
         } else if (param.nodeType === "list") {
             if (param.isLiteral) {
                 const items = param.values.map(v => this.resolveParameter(v, metadata)).join(", ");
@@ -183,6 +190,14 @@ export class BuilderSuite {
 
             return `${spawnName} = _engine.create(${entityVarName}, { ${objProps} });`;
         }
+
+        if (node.type === "createUi") {
+            const spawnName = params[0];
+            const uiTemplateId = node.metadata;
+            const uiTemplateNode = uiTemplateId ? this.nodes.find(n => n.id === uiTemplateId && n.nodeType === "ui") as WorkspaceNode<"ui"> | undefined : undefined;
+            const templateVarName = uiTemplateNode ? `_engine.variables["${uiTemplateNode.id}"]` : "undefined";
+            return `${spawnName} = _engine.createUi(${templateVarName});`;
+        }
         
         if(node.type === "start") {
             const spawnName = params[0];
@@ -211,17 +226,22 @@ export class BuilderSuite {
         }
         
         if(node.type === "stop") return `${params[0]}.stop();`;
-        if(node.type === "set") return `${params[0]} = ${params[1]};`;
+        if(node.type === "set") return `${params[0]?.replaceAll("?", "")} = ${params[1]};`;
         if(node.type === "createVariable") {
             const spawnName = params[0];
             const initialValue = params[1] ?? "undefined";
             return `${spawnName} = ${initialValue};`;
         }
-        if(node.type === "addTo") return `${params[1]} += ${params[0]};`;
-        if(node.type === "subtractFrom") return `${params[1]} -= ${params[0]};`;
-        if(node.type === "multiplyBy") return `${params[1]} *= ${params[0]};`;
-        if(node.type === "divideBy") return `${params[1]} /= ${params[0]};`;
-        if(node.type === "setRemainder") return `${params[1]} %= ${params[0]};`;
+        if(node.type === "linkVariables") {
+            return `_engine.gameUpdate(() => { ${params[0]} = ${params[1]}; });`;
+        }
+        if(node.type === "linkUiText") {
+            return `_engine.gameUpdate(() => { _engine.setUiText(${params[0]}, ${params[1]}); });`;
+        }
+        
+        if(node.type === "addTo") return `${params[1]?.replaceAll("?", "")} += ${params[0]};`;
+        if(node.type === "subtractFrom") return `${params[1]?.replaceAll("?", "")} -= ${params[0]};`;
+        if(node.type === "multiplyBy") return `${params[1]?.replaceAll("?", "")} *= ${params[0]};`;
 
         const info = WorkflowNodeInfo[node.type];
 
@@ -274,6 +294,24 @@ export class BuilderSuite {
 
             if(node.nodeType == "entity") {
                 codeLines.push(`_engine.variables["${basisNode.id}"] = _engine.registerEntity("${basisNode.id}");`);
+            } else if (node.nodeType === "ui") {
+                const uiTemplate = (basisNode as WorkspaceNode<"ui">).node;
+                const uiPayload = {
+                    id: basisNode.id,
+                    type: uiTemplate.type ?? "text",
+                    text: uiTemplate.text ?? "Text",
+                    fontFamily: uiTemplate.fontFamily ?? "Inter",
+                    fontSize: uiTemplate.fontSize ?? 24,
+                    color: uiTemplate.color ?? "#ffffff",
+                    backgroundColor: uiTemplate.backgroundColor ?? "#1e293b",
+                    width: uiTemplate.width ?? 240,
+                    height: uiTemplate.height ?? 80,
+                    borderRadius: uiTemplate.borderRadius ?? 8,
+                    padding: uiTemplate.padding ?? 8,
+                    position: uiTemplate.position ?? { x: 0, y: 0 },
+                    anchoredEntityId: uiTemplate.anchoredEntityId ?? undefined,
+                };
+                codeLines.push(`_engine.variables["${basisNode.id}"] = _engine.registerUi(${JSON.stringify(uiPayload)});`);
             } else if(node.nodeType == "team") {
                 codeLines.push(`_engine.variables["${basisNode.id}"] = _engine.registerTeam("${basisNode.id}");`);
             } else if(node.nodeType == "player") {
@@ -353,8 +391,11 @@ export class BuilderSuite {
         const precode = [
             ENGINE_INIT
         ];
+        const postcode = [
+            `_engine._startCallbacks();`
+        ]
 
-        const backendCode = [...precode, this.buildData.buildBasisNodes.code, this.buildData.buildWorkflowNodes.code].join("\n");
+        const backendCode = [...precode, this.buildData.buildBasisNodes.code, this.buildData.buildWorkflowNodes.code, ...postcode].join("\n");
         files.push(new File(backendCode, "index.ts", "server"));
         files.push(new File(PACKAGE_JSON, "package.json", "server"));
         files.push(new File(TSCONFIG_JSON, "tsconfig.json", "server"));

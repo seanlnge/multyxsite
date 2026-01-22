@@ -66,7 +66,7 @@ export function randomLiteralForValueType(type: string): Value {
 
 // Helper function to identify node types
 export const isBasisNodeType = (nodeType: string): nodeType is BasisNodeType => {
-    return ["team", "entity", "player"].includes(nodeType);
+    return ["team", "entity", "ui", "player", "variable"].includes(nodeType);
 };
 
 export const isNodeType = <T extends WorkspaceNodeType>(node: WorkspaceNode, nodeType: T): node is WorkspaceNode<T> => {

@@ -11,6 +11,7 @@ import { PlayerValueComponent } from "./player";
 import { AgentValueComponent } from "./agent";
 import { TeamValueComponent } from "./team";
 import { EntityValueComponent } from "./entity";
+import { UiValueComponent } from "./ui";
 import { FunctionValueComponent } from "./function";
 import { VectorValueComponent } from "./vector";
 import { AnyValueComponent } from "./any";
@@ -124,7 +125,7 @@ export function ParameterComponent(props: {
 
     const isVariableInScope = (v: Variable): boolean => {
         // Generic type-based fields (e.g. "player.id", "team.name") are always in scope.
-        if (["player", "team", "entity", "agent", "function"].includes(v.ownerNodeId)) return true;
+        if (["player", "team", "entity", "ui", "agent", "function"].includes(v.ownerNodeId)) return true;
 
         // Workspace nodes (basis nodes) are always in scope, UNLESS they are workflow nodes.
         // Workflow nodes (like Function Implementations / Describe nodes) must follow hierarchy rules.
@@ -192,6 +193,7 @@ export function ParameterComponent(props: {
     };
     
     const getValueType = (): Value["type"] | null => {
+        if (!value) return null;
         if (value.nodeType === "value") return value.type;
         if (value.nodeType === "list") return null; // Lists don't have a direct Value["type"]
         const paramType = getVariableType(state, value, workflowHeadId!);
@@ -202,6 +204,7 @@ export function ParameterComponent(props: {
     const type = getValueType();
 
     const currentType = useMemo(() => {
+        if (!value) return null;
         return resolveExpressionType(value, workflowHead, state);
     }, [value, workflowHead, state]);
 
@@ -213,6 +216,7 @@ export function ParameterComponent(props: {
             return "any";
         };
 
+        if (!value) return "any";
         const cur = fmt(currentType);
         if (value.nodeType === "variable" && isPlaceholderVariable(value)) {
             if (expectedTypes.length === 1) return `Expected: ${fmt(expectedTypes[0])}`;
@@ -230,7 +234,7 @@ export function ParameterComponent(props: {
     if (!value) return null;
 
     const canAcceptDrop = (expr: Expression | null): boolean => {
-        if (!inUse || !expr) return false;
+        if (!value || !inUse || !expr) return false;
 
         // Spawn variables are immutable "anchors": draggable (copy) but never droppable onto,
         // unless the slot itself is designated as a spawn slot that can be overridden.
@@ -267,8 +271,8 @@ export function ParameterComponent(props: {
                     // If target list expects "any" item type, it accepts any list.
                     if (typeof expectedType.itemType === "string" && expectedType.itemType === "any") return true;
 
-                    // Deep comparison of list types (simplified - may need recursion for nested lists)
-                    return JSON.stringify(et) === JSON.stringify(expectedType);
+                    // Allow list types to match so generics can be updated based on list inputs.
+                    return true;
                 }
                 return false;
             });
@@ -279,7 +283,11 @@ export function ParameterComponent(props: {
 
     const onDragOver = (e: React.DragEvent) => {
         const dropped = readDraggedExpression(e.dataTransfer) ?? dragInfo.expr;
-        if (!canAcceptDrop(dropped)) return;
+        if (!canAcceptDrop(dropped)) {
+            if (hoveredTargetId === targetIdRef.current) setHoveredTargetId(null);
+            e.dataTransfer.dropEffect = "none";
+            return;
+        }
         e.preventDefault();
         e.stopPropagation();
         e.dataTransfer.dropEffect = dragInfo.mode === "move" ? "move" : "copy";
@@ -398,6 +406,7 @@ export function ParameterComponent(props: {
                 : value.type == "team" ? <TeamValueComponent value={value as Value<"team">} inUse={inUse} highlighted={isHovered || isTooltipOpen} size={size} />
                 : value.type == "entity" ? <EntityValueComponent value={value as Value<"entity">} inUse={inUse} highlighted={isHovered || isTooltipOpen} size={size} />
                 : value.type == "function" ? <FunctionValueComponent value={value as Value<"function">} inUse={inUse} highlighted={isHovered || isTooltipOpen} size={size} />
+                : value.type == "ui" ? <UiValueComponent value={value as Value<"ui">} inUse={inUse} highlighted={isHovered || isTooltipOpen} size={size} />
                 : value.type == "vector" ? <VectorValueComponent value={value as Value<"vector">} inUse={inUse} ownerNodeId={workflowHeadId} hostWorkflowNodeId={hostWorkflowNodeId} highlighted={isHovered || isTooltipOpen} size={size} />
                 : value.type == "any" ? <AnyValueComponent value={value as Value<"any">} highlighted={isHovered || isTooltipOpen} size={size} />
                 : null

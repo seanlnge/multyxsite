@@ -77,6 +77,30 @@ export function createBasisNode(nodeType: BasisNodeType, nodeName: string, works
                 },
             };
         }
+        case "ui": {
+            return {
+                node: {
+                    id: actualNodeId,
+                    nodeType: "ui" as const,
+                    node: {
+                        id: actualNodeId,
+                        name: nodeName,
+                        type: "text",
+                        text: "Text",
+                        fontFamily: "Inter",
+                        fontSize: 24,
+                        color: "#ffffff",
+                        backgroundColor: "#1e293b",
+                        width: 240,
+                        height: 80,
+                        borderRadius: 8,
+                        padding: 8,
+                        position: { x: 0, y: 0 },
+                        anchoredEntityId: undefined,
+                    },
+                },
+            };
+        }
         case "player": {
             return {
                 node: {

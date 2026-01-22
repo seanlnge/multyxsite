@@ -16,7 +16,7 @@ import { createParameterDefault } from "@edit/workflow/utils";
 import { randomLiteralForValueType } from "@edit/utils";
 import { parseQueryToValue } from "./parser";
 import { ParameterComponent } from "@edit/graphview/components/parameters/parameter";
-import React from "react";
+import { useMemo, useState, type ComponentType } from "react";
 
 type Props = {
     activeSubcategoryId?: string;
@@ -31,12 +31,12 @@ const subcategoryInfo: Record<string, { label: string; description: string }> = 
 };
 
 const valueComponents = {
-    boolean: BooleanValueComponent as React.ComponentType<{ value: Value<"boolean">; size?: "sm" | "md" }>,
-    number: NumberValueComponent as React.ComponentType<{ value: Value<"number">; size?: "sm" | "md" }>,
-    string: StringValueComponent as React.ComponentType<{ value: Value<"string">; size?: "sm" | "md" }>,
-    vector: VectorValueComponent as React.ComponentType<{ value: Value<"vector">; size?: "sm" | "md" }>,
-    list: ListValueComponent as React.ComponentType<{ value: ListValue; size?: "sm" | "md" }>,
-} as unknown as { [K in ValueType | "list"]: React.ComponentType<{ value: K extends "list" ? ListValue : K extends ValueType ? Value<K> : never; size?: "sm" | "md" }> };
+    boolean: BooleanValueComponent as ComponentType<{ value: Value<"boolean">; size?: "sm" | "md" }>,
+    number: NumberValueComponent as ComponentType<{ value: Value<"number">; size?: "sm" | "md" }>,
+    string: StringValueComponent as ComponentType<{ value: Value<"string">; size?: "sm" | "md" }>,
+    vector: VectorValueComponent as ComponentType<{ value: Value<"vector">; size?: "sm" | "md" }>,
+    list: ListValueComponent as ComponentType<{ value: ListValue; size?: "sm" | "md" }>,
+} as unknown as { [K in ValueType | "list"]: ComponentType<{ value: K extends "list" ? ListValue : K extends ValueType ? Value<K> : never; size?: "sm" | "md" }> };
 
 function titleizeOperationName(operation: string) {
     const spaced = operation.replace(/([a-z])([A-Z])/g, "$1 $2");
@@ -95,7 +95,7 @@ function previewParameters(operation: string, subcategory: string): Parameter[] 
 export default function ValuesTab({ activeSubcategoryId }: Props) {
     const { state: controlState, selectSubcategory } = useControl();
     const { state: editorState } = useEditor();
-    const [searchQuery, setSearchQuery] = React.useState("");
+    const [searchQuery, setSearchQuery] = useState("");
     
     // Dynamic subcategories from OperationVariants + list
     const subcategories = [
@@ -113,7 +113,7 @@ export default function ValuesTab({ activeSubcategoryId }: Props) {
 
     const valuesCategory = controlState.categories.find(c => c.id === "values");
     
-    const filteredOperations = React.useMemo(() => {
+    const filteredOperations = useMemo(() => {
         const query = searchQuery.toLowerCase();
         
         const allOps: { op: OperationVariant, cat: string; dragValue: Value | ListValue; dragPayload: DraggedExpression }[] = [];
@@ -175,14 +175,14 @@ export default function ValuesTab({ activeSubcategoryId }: Props) {
         });
     }, [searchQuery, sub]);
 
-    const builtOperation = React.useMemo(() => {
+    const builtOperation = useMemo(() => {
         if (searchQuery && filteredOperations.length === 0) {
             return parseQueryToValue(searchQuery, editorState);
         }
         return null;
     }, [searchQuery, filteredOperations, editorState]);
 
-    const literalInfo = React.useMemo(() => {
+    const literalInfo = useMemo(() => {
         if (searchQuery || sub === "vector") return null;
         const literalValue = createLiteral(sub);
         const LiteralComponent = valueComponents[sub as keyof typeof valueComponents];

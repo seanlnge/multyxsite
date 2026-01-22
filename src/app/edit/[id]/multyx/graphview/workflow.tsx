@@ -11,7 +11,6 @@ import { useDarkMode } from '~/app/components/hooks/use-darkmode';
 import type { Value, Variable, WorkspaceNode, WorkflowNode, WorkflowNodeType } from '@edit/reducer/types';
 import WorkflowNodeComponent from './components/nodes/basic';
 import { WORKFLOW_TEMPLATE_DRAG_TYPE } from '@edit/constants/dragTypes';
-import { MULTYX_VALUE_MIME } from './components/parameters/valuedrop';
 import { WorkflowNodeInfo } from '@edit/utils';
 //import { useTutorialContext } from '@edit/tutorial/provider';
 import DescribeWorkflowNodeComponent from './components/nodes/describe';
@@ -194,8 +193,7 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
     }, [editor]);
     
     const isWorkflowTemplateDrag = (event: DragEvent) => {
-        return Boolean(event.dataTransfer.types?.includes(WORKFLOW_TEMPLATE_DRAG_TYPE)) ||
-               Boolean(event.dataTransfer.types?.includes(MULTYX_VALUE_MIME));
+        return Boolean(event.dataTransfer.types?.includes(WORKFLOW_TEMPLATE_DRAG_TYPE));
     };
 
     const onPaneDragOver = useCallback((event: DragEvent) => {
@@ -223,17 +221,6 @@ export default function WorkflowNodeflow({ groupId }: WorkflowNodeflowProps) {
                 }
                 nodeType = payload?.nodeType;
             } catch { /* ignore */ }
-        } else {
-            const valueRaw = event.dataTransfer.getData(MULTYX_VALUE_MIME);
-            if (valueRaw) {
-                try {
-                    const variable = JSON.parse(valueRaw) as Variable;
-                    if (variable?.nodeType === "variable") {
-                        nodeType = "set";
-                        initialParameters = [variable];
-                    }
-                } catch { /* ignore */ }
-            }
         }
 
         if (!nodeType || !(nodeType in WorkflowNodeInfo)) return;

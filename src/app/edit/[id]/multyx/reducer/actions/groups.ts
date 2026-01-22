@@ -1,5 +1,6 @@
 import { randomUUID } from "../../utils";
 import type { EditorState, Group } from "../types";
+import { addDeletion } from "../changes";
 
 export function setActiveGroup(state: EditorState, groupId: string) {
     const group = state.groups[groupId];
@@ -37,6 +38,7 @@ export function deleteGroup(state: EditorState, groupId: string) {
     const group = state.groups[groupId];
     if (!group) return state;
 
+    const removedHeadIds = group.headIds;
     const pinnedGroupIds = (state.pinnedGroupIds ?? []).filter((x) => x !== groupId);
     const updatedGroups = { ...state.groups };
     delete updatedGroups[groupId];
@@ -44,13 +46,54 @@ export function deleteGroup(state: EditorState, groupId: string) {
     const activeGroup =
         state.activeGroup === groupId ? (remainingGroupIds[0] ?? state.activeGroup) : state.activeGroup;
 
+    const headsStillReferenced = new Set<string>();
+    Object.values(updatedGroups).forEach((remainingGroup) => {
+        if (remainingGroup?.type !== "group") return;
+        remainingGroup.headIds.forEach((headId) => headsStillReferenced.add(headId));
+    });
+
+    let nextNodes = state.nodes;
+    let nextNodeDeletions = state.nodeDeletions;
+    let nextChangeTracker = state.changeTracker;
+    let nextCurrentNode = state.currentNode;
+    let nextActiveComponentId = state.activeComponentId;
+
+    removedHeadIds.forEach((headId) => {
+        if (headsStillReferenced.has(headId)) return;
+        const node = state.nodes[headId];
+        if (node?.nodeType !== "workflow") return;
+
+        if (nextNodes === state.nodes) nextNodes = { ...state.nodes };
+        delete nextNodes[headId];
+
+        if (nextNodeDeletions === state.nodeDeletions) {
+            nextNodeDeletions = new Set(state.nodeDeletions);
+        }
+        nextNodeDeletions.add(headId);
+        nextChangeTracker = addDeletion(nextChangeTracker, headId);
+
+        if (nextCurrentNode?.id === headId) {
+            nextCurrentNode = undefined;
+        }
+        if (nextActiveComponentId === headId) {
+            nextActiveComponentId = undefined;
+        }
+    });
+
     return {
         ...state,
         groups: updatedGroups,
         pinnedGroupIds,
         activeGroup,
+        nodes: nextNodes,
+        nodeDeletions: nextNodeDeletions,
+        currentNode: nextCurrentNode,
+        activeComponentId: nextActiveComponentId,
         groupDeletions: new Set(state.groupDeletions).add(groupId),
-        changeTracker: { ...state.changeTracker, hasUnsavedChanges: true },
+        changeTracker: {
+            ...nextChangeTracker,
+            hasUnsavedChanges: true,
+        },
     };
 }
 
@@ -110,13 +153,46 @@ export function removeHeadFromGroup(state: EditorState, groupId: string, headId:
         nextPinned = nextPinned.filter((x) => x !== groupId);
         groupDeletions.add(groupId);
     }
+
+    const headStillReferenced = Object.values(nextGroups).some(
+        (remainingGroup) => remainingGroup?.type === "group" && remainingGroup.headIds.includes(headId),
+    );
+
+    let nextNodes = state.nodes;
+    let nextNodeDeletions = state.nodeDeletions;
+    let nextChangeTracker = state.changeTracker;
+    let nextCurrentNode = state.currentNode;
+    let nextActiveComponentId = state.activeComponentId;
+
+    if (!headStillReferenced) {
+        const node = state.nodes[headId];
+        if (node?.nodeType === "workflow") {
+            nextNodes = { ...state.nodes };
+            delete nextNodes[headId];
+            nextNodeDeletions = new Set(state.nodeDeletions);
+            nextNodeDeletions.add(headId);
+            nextChangeTracker = addDeletion(state.changeTracker, headId);
+
+            if (nextCurrentNode?.id === headId) {
+                nextCurrentNode = undefined;
+            }
+            if (nextActiveComponentId === headId) {
+                nextActiveComponentId = undefined;
+            }
+        }
+    }
+
     return {
         ...state,
         groups: nextGroups,
         pinnedGroupIds: nextPinned,
         activeGroup: nextActive,
         groupDeletions,
-        changeTracker: { ...state.changeTracker, hasUnsavedChanges: true },
+        nodes: nextNodes,
+        nodeDeletions: nextNodeDeletions,
+        currentNode: nextCurrentNode,
+        activeComponentId: nextActiveComponentId,
+        changeTracker: { ...nextChangeTracker, hasUnsavedChanges: true },
     };
 }
 

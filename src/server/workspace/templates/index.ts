@@ -2,10 +2,12 @@ import { type DBWorkspaceNode } from "~/server/db/schema";
 import type { WorkspaceGroup } from "../nodes";
 import { EmptyTemplate } from "./empty";
 import { SquaresTemplate } from "./squares";
+import { JumperTemplate } from "./jumper";
 
 export const Templates = {
     empty: EmptyTemplate,
     squares: SquaresTemplate,
+    jumper: JumperTemplate,
 };
 
 export const TemplateNames = Object.keys(Templates) as [keyof typeof Templates];

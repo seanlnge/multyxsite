@@ -5,12 +5,13 @@ import { createPortal } from "react-dom";
 import { Handle, Position } from "@xyflow/react";
 import { ChevronDown } from "lucide-react";
 
-import type { WorkflowNode } from "@edit/reducer/types";
+import type { Parameter, ParameterType, WorkflowNode } from "@edit/reducer/types";
 import { ParameterComponent } from "../parameters/parameter";
 import { useEditor } from "@edit/reducer/provider";
 import { WorkflowNodeInfo } from "@edit/utils";
 import { useDragAndDrop, useHeadDrag } from "./draganddrop";
 import { getParameterTypes, createParameterDefault } from '@edit/workflow/utils';
+import { resolveExpressionType } from "../parameters/valuedrop";
 import { Popover, PopoverContent, PopoverTrigger } from "~/app/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandItem, CommandList } from "~/app/components/ui/command";
 
@@ -40,6 +41,10 @@ function StartWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
         headId: workflowId,
         groupId: data.groupId,
     });
+    const workflowHead = useMemo(() => {
+        const head = state.nodes[workflowId];
+        return head?.nodeType === "workflow" ? head : undefined;
+    }, [state.nodes, workflowId]);
 
     const schema = useMemo(() => node.schema ?? [], [node.schema]);
     const [funcPopoverOpen, setFuncPopoverOpen] = useState(false);
@@ -56,6 +61,17 @@ function StartWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
 
     // Sync schema with the selected function's schema
     useEffect(() => {
+        const isParameterCompatible = (param: Parameter, expected: ParameterType): boolean => {
+            if (typeof expected === "string" && expected === "any") return true;
+            const actual = resolveExpressionType(param, workflowHead, state);
+            if (!actual) return false;
+            if (typeof expected === "string") return actual === expected;
+            if (typeof actual === "object" && actual?.nodeType === "list") {
+                return expected.itemType === "any" || actual.itemType === expected.itemType;
+            }
+            return false;
+        };
+
         let changed = false;
         const nextParameters = [...node.parameters];
         const nextVariables = { ...node.variables };
@@ -98,29 +114,41 @@ function StartWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
         const schemaChanged = JSON.stringify(schema.map(s => ({ name: s.name, type: s.type }))) !== 
                              JSON.stringify(targetSchema.map(s => ({ name: s.name, type: s.type })));
 
-        if (schemaChanged) {
-            editor.updateNode(node.id, { 
+        const rebuiltParams = [nextParameters[0]!];
+        let paramsChanged = false;
+        const oldIndexById = new Map(schema.map((entry, index) => [entry.id, index]));
+        for (const field of targetSchema) {
+            const oldIndex = oldIndexById.get(field.id);
+            const prevField = typeof oldIndex === "number" ? schema[oldIndex] : undefined;
+            const existingParam =
+                typeof oldIndex === "number"
+                    ? node.parameters[oldIndex + 1]
+                    : undefined;
+            const fieldChanged =
+                !prevField ||
+                prevField.name !== field.name ||
+                JSON.stringify(prevField.type) !== JSON.stringify(field.type);
+
+            if (!fieldChanged && existingParam && isParameterCompatible(existingParam, field.type)) {
+                rebuiltParams.push(existingParam);
+            } else {
+                rebuiltParams.push(createParameterDefault(field.type));
+                paramsChanged = true;
+            }
+        }
+
+        if (
+            schemaChanged ||
+            nextParameters.length !== targetSchema.length + 1 ||
+            paramsChanged
+        ) {
+            nextParameters.splice(0, nextParameters.length, ...rebuiltParams);
+            editor.updateNode(node.id, {
                 schema: targetSchema,
+                parameters: nextParameters,
                 variables: nextVariables, // ensure result variable is kept
             });
             return;
-        }
-
-        // Ensure parameters array matches schema
-        if (nextParameters.length !== targetSchema.length + 1) {
-            const rebuiltParams = [nextParameters[0]!];
-            
-            for (let i = 0; i < targetSchema.length; i++) {
-                const field = targetSchema[i]!;
-                const existingParam = node.parameters[i + 1];
-                if (existingParam) {
-                    rebuiltParams.push(existingParam);
-                } else {
-                    rebuiltParams.push(createParameterDefault(field.type));
-                }
-            }
-            nextParameters.splice(0, nextParameters.length, ...rebuiltParams);
-            changed = true;
         }
 
         if (changed) {
@@ -129,7 +157,7 @@ function StartWorkflowNodeComponent({ data }: { data: WorkflowNodeData }) {
                 variables: nextVariables,
             });
         }
-    }, [node.id, currentFunction, schema, node.parameters, node.variables, editor]);
+    }, [node.id, currentFunction, schema, node.parameters, node.variables, editor, state, workflowHead]);
 
     return (
         <div

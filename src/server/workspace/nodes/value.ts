@@ -1,6 +1,6 @@
 import { z, type ZodType } from "zod";
 
-export const ValueType = ["number", "string", "boolean", "team", "entity", "player", "agent", "any", "function", "vector"] as const;
+export const ValueType = ["number", "string", "boolean", "team", "entity", "player", "ui", "agent", "any", "function", "vector"] as const;
 
 export type Value<T extends ValueType = ValueType> = (
     {
@@ -56,6 +56,12 @@ export const ValueParameterInfo: Record<ValueType | "list", {
         description: "An entity",
         bgColor: "bg-emerald-400",
         bgColorDark: "bg-emerald-600",
+        shape: "hex",
+    },
+    ui: {
+        description: "A UI element",
+        bgColor: "bg-blue-400",
+        bgColorDark: "bg-blue-600",
         shape: "hex",
     },
     player: {
@@ -284,7 +290,7 @@ export const OperationVariants = {
             operation: "getId",
             description: "Get an object's unique ID",
             visibleString: ["id of", 0],
-            generics: [["player", "entity"]],
+            generics: [["player", "entity", "ui"]],
             parameters: [0],
         },
     ],
@@ -356,6 +362,7 @@ export const OperationVariants = {
     "team": [],
     "entity": [],
     "player": [],
+    "ui": [],
     "agent": [],
     "any": [],
     "function": [],

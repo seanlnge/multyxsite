@@ -122,7 +122,7 @@ export const ENGINE_INIT = `import _Multyx from "multyx";
 function _randomUUID(): string {
     return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
         const r = Math.random() * 16 | 0;
-        const v = c === 'x' ? r : (r & 0x3 | 0x8); // Ensures 'y' is 8, 9, A, or B
+        const v = c == 'x' ? r : (r & 0x3 | 0x8); // Ensures 'y' is 8, 9, A, or B
         return v.toString(16);
     });
 }
@@ -147,10 +147,37 @@ type _EntitySchema = {
 	sprite: string;
 	position: { x: number, y: number };
 	forces: { x: number, y: number };
+	friction: number;
+	gravity: number;
 	width: number;
 	height: number;
 	angle: number;
+	layer: number;
 };
+
+type _EntityRef = _EntitySchema & { __ref?: true };
+type _EntityLike = _EntityRef | _EntitySchema;
+
+type _UiSchema = {
+	id: string;
+	type: "text" | "box" | "button";
+	text: string;
+	fontFamily: string;
+	fontSize: number;
+	color: string;
+	backgroundColor: string;
+	width: number;
+	height: number;
+	borderRadius: number;
+	padding: number;
+	position: { x: number, y: number };
+	anchoredEntityId: string | undefined;
+};
+
+type _UiRef = _UiSchema & { __ref?: true };
+type _UiLike = _UiRef | _UiSchema;
+
+type _RefKind = "entity" | "ui";
 
 type _Event = { delete: () => void };
 
@@ -158,8 +185,17 @@ class _Engine {
 	private multyx: _Multyx.MultyxServer;
 
 	private onJoinCallbacks: ((client: _Multyx.Client) => void)[] = [];
+	private onGameStartCallbacks: (() => void)[] = [];
 	private onUpdateCallbacks: (() => void)[] = [];
 	public variables: { [key: string]: any } = {};
+	private refCaches: { entity: Map<string, _EntityRef>; ui: Map<string, _UiRef> } = {
+		entity: new Map(),
+		ui: new Map(),
+	};
+	private lifecyclesByKind: { entity: Map<string, Set<() => void>>; ui: Map<string, Set<() => void>> } = {
+		entity: new Map(),
+		ui: new Map(),
+	};
 
 	stop() {}
 
@@ -190,11 +226,146 @@ class _Engine {
 		});
 	}
 
+	private getStore(kind: _RefKind) {
+		return kind === "entity" ? this.multyx.all.self.objects : this.multyx.all.self.elements;
+	}
+
+	private getById<T>(kind: _RefKind, id: string): T | undefined {
+		return this.getStore(kind)[id] as T | undefined;
+	}
+
+	private resolveById<T>(kind: _RefKind, ref: { id: string } | undefined): T | undefined {
+		if (!ref) return undefined;
+		return this.getById<T>(kind, ref.id);
+	}
+
+	private createRef(kind: _RefKind, id: string): _EntityRef | _UiRef {
+		const cache = this.refCaches[kind] as Map<string, _EntityRef | _UiRef>;
+		const cached = cache.get(id);
+		if (cached) return cached;
+		const ref = this.createPathRef(kind, id, []);
+		cache.set(id, ref);
+		return ref;
+	}
+
+	private createPathRef(kind: _RefKind, id: string, path: (string | symbol)[]): _EntityRef | _UiRef {
+		const proxy = new Proxy({} as _EntityRef, {
+			get: (_target, prop) => {
+				if (prop === "id") return id;
+				if (prop === "__ref") return true;
+				if (typeof prop === "symbol") return undefined;
+				const item = this.getById<_EntitySchema | _UiSchema>(kind, id);
+				if (!item) return undefined;
+				let current: unknown = item;
+				for (const key of path) {
+					if (!current || typeof current !== "object") return undefined;
+					if (typeof key === "symbol") return undefined;
+					current = (current as Record<string, unknown>)[key];
+				}
+				if (!current || typeof current !== "object") return undefined;
+				const value = (current as Record<string, unknown>)[prop];
+				if (value && typeof value === "object") return this.createPathRef(kind, id, [...path, prop]);
+				return value;
+			},
+			set: (_target, prop, value) => {
+				if (prop === "id" || prop === "__ref" || typeof prop === "symbol") return false;
+				const item = this.getById<_EntitySchema | _UiSchema>(kind, id);
+				if (!item) return true;
+				let current: unknown = item;
+				for (const key of path) {
+					if (!current || typeof current !== "object") return true;
+					if (typeof key === "symbol") return true;
+					current = (current as Record<string, unknown>)[key];
+				}
+				if (!current || typeof current !== "object") return true;
+				(current as Record<string, unknown>)[prop] = value;
+				return true;
+			},
+		});
+		return proxy as _EntityRef | _UiRef;
+	}
+
+	private bindLifecycleById(kind: _RefKind, id: string, stopper: () => void) {
+		if (!this.getById<_EntitySchema | _UiSchema>(kind, id)) return;
+		const lifecycles = this.lifecyclesByKind[kind] ?? new Map<string, Set<() => void>>();
+		const stoppers = lifecycles.get(id) ?? new Set<() => void>();
+		stoppers.add(stopper);
+		lifecycles.set(id, stoppers);
+		this.lifecyclesByKind[kind] = lifecycles;
+	}
+
+	private cleanupById(kind: _RefKind, id: string) {
+		const lifecycles = this.lifecyclesByKind[kind];
+		const stoppers = lifecycles.get(id);
+		if (stoppers) {
+			stoppers.forEach(stop => stop());
+			stoppers.clear();
+			lifecycles.delete(id);
+		}
+		this.refCaches[kind].delete(id);
+	}
+
+	private getEntityById(id: string): _EntitySchema | undefined {
+		return this.getById<_EntitySchema>("entity", id);
+	}
+
+	private resolveEntity(entity: _EntityLike | undefined): _EntitySchema | undefined {
+		return this.resolveById<_EntitySchema>("entity", entity);
+	}
+
+	private createEntityRef(id: string): _EntityRef {
+		return this.createRef("entity", id) as _EntityRef;
+	}
+
+	private bindEntityLifecycleById(id: string, stopper: () => void) {
+		this.bindLifecycleById("entity", id, stopper);
+	}
+
+	private bindEntityLifecycle(entity: _EntityLike | undefined, stopper: () => void) {
+		const id = entity?.id;
+		if (!id) return;
+		this.bindEntityLifecycleById(id, stopper);
+	}
+
+	private bindEntitiesLifecycle(entities: Array<_EntityLike | undefined>, stopper: () => void) {
+		entities.forEach(entity => this.bindEntityLifecycle(entity, stopper));
+	}
+
+	private cleanupEntity(id: string) {
+		this.cleanupById("entity", id);
+	}
+
+	private getUiById(id: string): _UiSchema | undefined {
+		return this.getById<_UiSchema>("ui", id);
+	}
+
+	private resolveUi(ui: _UiLike | undefined): _UiSchema | undefined {
+		return this.resolveById<_UiSchema>("ui", ui);
+	}
+
+	private createUiRef(id: string): _UiRef {
+		return this.createRef("ui", id) as _UiRef;
+	}
+
+	private bindUiLifecycleById(id: string, stopper: () => void) {
+		this.bindLifecycleById("ui", id, stopper);
+	}
+
+	private bindUiLifecycle(ui: _UiLike | undefined, stopper: () => void) {
+		const id = ui?.id;
+		if (!id) return;
+		this.bindUiLifecycleById(id, stopper);
+	}
+
+	private cleanupUi(id: string) {
+		this.cleanupById("ui", id);
+	}
+
 	private runForAnyClient(callback: (client: _Multyx.Client) => (() => void) | void) {
 		const stoppers = new Map<string, () => void>();
 		const wrappedCallback = (client: _Multyx.Client) => {
 			const stopper = callback(client);
-			if(typeof stopper === "function") stoppers.set(client.uuid, stopper);
+			if(typeof stopper == "function") stoppers.set(client.uuid, stopper);
 		};
 		this.multyx.all.clients.forEach(wrappedCallback);
 		this.onJoinCallbacks.push(wrappedCallback);
@@ -220,6 +391,7 @@ class _Engine {
 				cameraHeight: 80,
 			};
 			client.self.objects = {};
+			client.self.elements = {};
 			this.multyx.all.addClient(client);
 
 			this.players[client.uuid] = {
@@ -236,6 +408,7 @@ class _Engine {
 		});
 
 		this.multyx.all.self.schema = {};
+		this.multyx.all.self.elements = {};
 		this.multyx.all.self.objects = {};
 
 		const all = this.multyx.all;
@@ -249,15 +422,23 @@ class _Engine {
 		}
 	}
 
+	async _startCallbacks() {
+		await new Promise(resolve => setInterval(this.multyx.lastFrame ? resolve : () => {}, 100));
+		this.onGameStartCallbacks.forEach(callback => callback());
+	}
+
 	registerEntity(sprite: string) {
 		return {
 			id: _randomUUID(),
 			sprite,
 			position: { x: 0, y: 0 },
 			forces: { x: 0, y: 0 },
+			friction: 0,
+			gravity: 0,
 			width: 10,
 			height: 10,
 			angle: 0,
+			layer: 0,
 		}
 	}
 
@@ -265,6 +446,7 @@ class _Engine {
 		const team = new _Multyx.MultyxTeam(name);
 		team.self.schema = {};
 		team.self.objects = {};
+		team.self.elements = {};
 
 		this.teams[team.uuid] = {
 			team,
@@ -277,22 +459,112 @@ class _Engine {
 		return this.teams[team.uuid].schema;
 	}
 
+	registerUi(params: { [key: string]: unknown } = {}) {
+		return {
+			id: _randomUUID(),
+			type: params?.type ?? "text",
+			text: params?.text ?? "Hello World",
+			fontFamily: params?.fontFamily ?? "Inter",
+			fontSize: params?.fontSize ?? 24,
+			color: params?.color ?? "#000000",
+			backgroundColor: params?.backgroundColor ?? "#1e293b",
+			width: params?.width ?? 240,
+			height: params?.height ?? 80,
+			borderRadius: params?.borderRadius ?? 8,
+			padding: params?.padding ?? 8,
+			position: params?.position ?? { x: 0, y: 0 },
+			anchoredEntityId: params?.anchoredEntityId ?? undefined,
+		} as _UiSchema;
+	}
+
+	createUi(template: _UiSchema | undefined, params: { [key: string]: unknown } = {}) {
+		const id = _randomUUID();
+		const obj = {
+			id,
+			type: params?.type ?? template?.type ?? "text",
+			text: params?.text ?? template?.text ?? "Hello World",
+			fontFamily: params?.fontFamily ?? template?.fontFamily ?? "Inter",
+			fontSize: params?.fontSize ?? template?.fontSize ?? 24,
+			color: params?.color ?? template?.color ?? "#000000",
+			backgroundColor: params?.backgroundColor ?? template?.backgroundColor ?? "#1e293b",
+			width: params?.width ?? template?.width ?? 240,
+			height: params?.height ?? template?.height ?? 80,
+			borderRadius: params?.borderRadius ?? template?.borderRadius ?? 8,
+			padding: params?.padding ?? template?.padding ?? 8,
+			position: params?.position ?? { x: 0, y: 0 },
+			anchoredEntityId: params?.anchoredEntityId ?? undefined,
+		} as _UiSchema;
+
+		this.multyx.all.self.elements[id] = obj;
+		return this.createUiRef(id);
+	}
+
+	destroyUi(ui: _UiLike | undefined) {
+		const id = ui?.id;
+		if (!id) return;
+		this.cleanupUi(id);
+		delete this.multyx.all.self.elements[id];
+	}
+
+	anchorUi(ui: _UiLike | undefined, entity: _EntityLike | undefined) {
+		const resolvedUi = this.resolveUi(ui);
+		if (!resolvedUi || !entity) return;
+		resolvedUi.anchoredEntityId = entity.id;
+	}
+
+	setUiText(ui: _UiLike | undefined, text: string) {
+		const resolvedUi = this.resolveUi(ui);
+		if (!resolvedUi) return;
+		resolvedUi.text = text;
+	}
+
+	setUiFontSize(ui: _UiLike | undefined, size: number) {
+		const resolvedUi = this.resolveUi(ui);
+		if (!resolvedUi) return;
+		resolvedUi.fontSize = size;
+	}
+
+	setUiPosition(ui: _UiLike | undefined, position: { x: number; y: number }) {
+		const resolvedUi = this.resolveUi(ui);
+		if (!resolvedUi) return;
+		resolvedUi.position = position;
+	}
+
 	trigger(condition: () => boolean, callback: () => void) {
 		const event = this.multyx.on(_Multyx.Events.Update, () => {
-			if(condition()) callback();
+			// must have type coercion, since a may be a MultyxValue<false> (which is truthy)
+			if(condition() == true) callback();
 		});
 		return () => event.delete();
 	}
 
-	whileEntityExists(entity: _EntitySchema | undefined, callback: (entity: _EntitySchema) => void) {
+	whileEntityExists(entity: _EntityLike | undefined, callback: (entity: _EntityRef) => void) {
         const id = entity?.id;
 		const event = id ? this.multyx.on(_Multyx.Events.Update, () => {
-            if(this.multyx.all.self.objects[id]) {
-                callback(this.multyx.all.self.objects[id]);
+            if(this.getEntityById(id)) {
+                callback(this.createEntityRef(id));
             }
         }) : this.multyx.on(_Multyx.Events.Update, () => {
-            for(const entity of this.multyx.all.self.objects.values()) callback(entity);
+            for(const entity of this.multyx.all.self.objects.values()) {
+				callback(this.createEntityRef(entity.id));
+			}
         });
+		const stop = () => event.delete();
+		if (id) this.bindEntityLifecycleById(id, stop);
+		return stop;
+	}
+
+	gameStart(callback: () => void) {
+		this.onGameStartCallbacks.push(callback);
+
+		return () => {
+			const index = this.onGameStartCallbacks.indexOf(callback);
+			if(index !== -1) this.onGameStartCallbacks.splice(index, 1);
+		};
+	}
+
+	gameUpdate(callback: () => void) {
+		const event = this.multyx.on(_Multyx.Events.Update, () => callback());
 		return () => event.delete();
 	}
 
@@ -306,7 +578,7 @@ class _Engine {
 	playerLeave(player: _PlayerSchema | undefined, callback: (player: _PlayerSchema) => void) {
 		const event = this.multyx.on(_Multyx.Events.Disconnect, (client) => {
 			if(player) {
-				if(player.id === client.uuid) callback(player);
+				if(player.id == client.uuid) callback(player);
 			} else {
 				callback(this.players[client.uuid].schema)
 			}
@@ -316,74 +588,88 @@ class _Engine {
 
 	playerClicks(player: _PlayerSchema | undefined, callback: (player: _PlayerSchema) => void) {
 		if(player) {
-			const event = this.players[player.id].client.controller.listenTo(_Multyx.Input.MouseDown, () => callback(player)) as unknown as _Event;
-			return () => event.delete();
+			let stopFlag = false;
+			this.players[player.id].client.controller.listenTo(_Multyx.Input.MouseDown, () => !stopFlag && callback(player));
+			return () => stopFlag = true;
 		} else {
 			return this.runForAnyClient(client => {
-				const event = client.controller.listenTo(_Multyx.Input.MouseDown, () => {
+				let stopFlag = false;
+				client.controller.listenTo(_Multyx.Input.MouseDown, () => {
+					if(stopFlag) return;
 					const schema = this.players[client.uuid]?.schema;
 					if(schema) callback(schema);
-				}) as unknown as _Event;
-				return () => event.delete();
+				});
+				return () => stopFlag = true;
 			});
 		}
 	}
 
 	playerMouseMove(player: _PlayerSchema | undefined, callback: (player: _PlayerSchema) => void) {
 		if(player) {
-			const event = this.players[player.id].client.controller.listenTo(_Multyx.Input.MouseMove, () => callback(player)) as unknown as _Event;
-			return () => event.delete();
+			let stopFlag = false;
+			this.players[player.id].client.controller.listenTo(_Multyx.Input.MouseMove, () => !stopFlag && callback(player));
+			return () => stopFlag = true;
 		} else {
 			return this.runForAnyClient(client => {
-				const event = client.controller.listenTo(_Multyx.Input.MouseMove, () => {
+				let stopFlag = false;
+				client.controller.listenTo(_Multyx.Input.MouseMove, () => {
+					if(stopFlag) return;
 					const schema = this.players[client.uuid]?.schema;
 					if(schema) callback(schema);
-				}) as unknown as _Event;
-				return () => event.delete();
+				});
+				return () => stopFlag = true;
 			});
 		}
 	}
 
 	playerKeyPress(player: _PlayerSchema | undefined, key: string, callback: (player: _PlayerSchema) => void) {
-		if(key.length === 1) key = key.toLowerCase();
+		if(key.length == 1) key = key.toLowerCase();
 		if(player) {
-			const event = this.players[player.id].client.controller.listenTo(key, (state) => {
+			let stopFlag = false;
+			this.players[player.id].client.controller.listenTo(key, (state) => {
+				if(stopFlag) return;
 				if(!state.keys[key]) return;
 				callback(player);
-			}) as unknown as _Event;
-			return () => event.delete();
+			});
+			return () => stopFlag = true;
 		} else {
 			return this.runForAnyClient(client => {
-				const event = client.controller.listenTo(key, (state) => {
+				let stopFlag = false;
+				client.controller.listenTo(key, (state) => {
+					if(stopFlag) return;
 					if(!state.keys[key]) return;
 					callback(this.players[client.uuid].schema);
-				}) as unknown as _Event;
-				return () => event.delete();
+				});
+				return () => stopFlag = true;
 			});
 		}
 	}
 
 	playerKeyRelease(player: _PlayerSchema | undefined, key: string, callback: (player: _PlayerSchema) => void) {
-		if(key.length === 1) key = key.toLowerCase();
+		if(key.length == 1) key = key.toLowerCase();
 		if(player) {
-			const event = this.players[player.id].client.controller.listenTo(key, (state) => {
+			let stopFlag = false;
+			this.players[player.id].client.controller.listenTo(key, (state) => {
+				if(stopFlag) return;
 				if(state.keys[key]) return;
 				callback(player);
-			}) as unknown as _Event;
-			return () => event.delete();
+			});
+			return () => stopFlag = true;
 		} else {
 			return this.runForAnyClient(client => {
-				const event = client.controller.listenTo(key, (state) => {
+				let stopFlag = false;
+				client.controller.listenTo(key, (state) => {
+					if(stopFlag) return;
 					if(state.keys[key]) return;
 					callback(this.players[client.uuid].schema);
-				}) as unknown as _Event;
-				return () => event.delete();
+				});
+				return () => stopFlag = true;
 			});
 		}
 	}
 
 	playerIsPressing(player: _PlayerSchema | undefined, key: string, callback: (player: _PlayerSchema) => void) {
-		if(key.length === 1) key = key.toLowerCase();
+		if(key.length == 1) key = key.toLowerCase();
 
 		if(player) {
 			this.players[player.id].client.controller.listenTo(key);
@@ -406,35 +692,51 @@ class _Engine {
 		};
 	}
 
-	playerClicksOn(player: _PlayerSchema | undefined, object: _EntitySchema, callback: (player: _PlayerSchema) => void) {
+	playerClicksOn(player: _PlayerSchema | undefined, object: _EntityLike, callback: (player: _PlayerSchema) => void) {
+		const objectId = object.id;
 		if(player) {
 			const client = this.players[player.id].client;
-			const event = client.controller.listenTo(_Multyx.Input.MouseDown, () => {
-				if(client.controller.state.mouse.x >= object.position.x && client.controller.state.mouse.x <= object.position.x + object.width &&
-					client.controller.state.mouse.y >= object.position.y && client.controller.state.mouse.y <= object.position.y + object.height) {
+			let stopFlag = false;
+			client.controller.listenTo(_Multyx.Input.MouseDown, () => {
+				if(stopFlag) return;
+				const entity = this.getEntityById(objectId);
+				if (!entity) return;
+				if(client.controller.state.mouse.x >= entity.position.x && client.controller.state.mouse.x <= entity.position.x + entity.width &&
+					client.controller.state.mouse.y >= entity.position.y && client.controller.state.mouse.y <= entity.position.y + entity.height) {
 					callback(player);
 				}
-			}) as unknown as _Event;
-			return () => event.delete();
+			});
+			const stop = () => stopFlag = true;
+			this.bindEntityLifecycleById(objectId, stop);
+			return stop;
 		} else {
-			return this.runForAnyClient(client => {
-				const event = client.controller.listenTo(_Multyx.Input.MouseDown, () => {
-					if(client.controller.state.mouse.x >= object.position.x && client.controller.state.mouse.x <= object.position.x + object.width &&
-						client.controller.state.mouse.y >= object.position.y && client.controller.state.mouse.y <= object.position.y + object.height) {
+			const stop = this.runForAnyClient(client => {
+				let stopFlag = false;
+				client.controller.listenTo(_Multyx.Input.MouseDown, () => {
+					if(stopFlag) return;
+					const entity = this.getEntityById(objectId);
+					if (!entity) return;
+					if(client.controller.state.mouse.x >= entity.position.x && client.controller.state.mouse.x <= entity.position.x + entity.width &&
+						client.controller.state.mouse.y >= entity.position.y && client.controller.state.mouse.y <= entity.position.y + entity.height) {
 						callback(this.players[client.uuid].schema);
 					}
-				}) as unknown as _Event;
-				return () => event.delete();
-			});	
+				});
+				return () => stopFlag = true;
+			});
+			this.bindEntityLifecycleById(objectId, stop);
+			return stop;	
 		}
 	}
 
-	private _isTouching(a: _EntitySchema, b: _EntitySchema) {
-		return Math.abs(a.position.x - b.position.x) < (a.width + b.width) / 2 &&
-			   Math.abs(a.position.y - b.position.y) < (a.height + b.height) / 2;
+	private _isTouching(a: _EntityLike, b: _EntityLike) {
+		const entityA = this.resolveEntity(a);
+		const entityB = this.resolveEntity(b);
+		if (!entityA || !entityB) return false;
+		return Math.abs(entityA.position.x - entityB.position.x) < (entityA.width + entityB.width) / 2 &&
+			   Math.abs(entityA.position.y - entityB.position.y) < (entityA.height + entityB.height) / 2;
 	}
 
-	whenStartsTouching(entity1: _EntitySchema | undefined, entity2: _EntitySchema | undefined, callback: () => void) {
+	whenStartsTouching(entity1: _EntityLike | undefined, entity2: _EntityLike | undefined, callback: () => void) {
 		if(!entity1 || !entity2) return () => {};
 		let wasTouching = this._isTouching(entity1, entity2);
 		const event = this.multyx.on(_Multyx.Events.Update, () => {
@@ -444,7 +746,9 @@ class _Engine {
 			}
 			wasTouching = isTouching;
 		});
-		return () => event.delete();
+		const stop = () => event.delete();
+		this.bindEntitiesLifecycle([entity1, entity2], stop);
+		return stop;
 	}
 
 	async loopFor(times: number, callback: () => void) {
@@ -471,11 +775,38 @@ class _Engine {
 		for(const item of list) await callback(item);
 	}
 
+	async loopEverySeconds(seconds: number, callback: () => Promise<void>) {
+		while(true) {
+			await callback();
+			await this.waitForSeconds(seconds);
+		}
+	}
+
+	async loopEveryMilliseconds(milliseconds: number, callback: () => Promise<void>) {
+		while(true) {
+			await callback();
+			await this.waitForMilliseconds(milliseconds);
+		}
+	}
+
+	emptyList<T>(list: T[]) {
+		list.length = 0;
+	}
+
+	addToList<T>(item: T, list: T[]) {
+		list.push(item);
+	}
+
+	removeFromList<T>(item: T, list: T[]) {
+		const index = list.indexOf(item);
+		if(index !== -1) list.splice(index, 1);
+	}
+
 	async if(condition: () => boolean, callback: () => void) {
 		if(condition()) await callback();
 	}
 
-	async ifTouching(entity1: _EntitySchema | undefined, entity2: _EntitySchema | undefined, callback: () => void) {
+	async ifTouching(entity1: _EntityLike | undefined, entity2: _EntityLike | undefined, callback: () => void) {
 		if(!entity1 || !entity2) return;
 		if(this._isTouching(entity1, entity2)) await callback();
 	}
@@ -506,68 +837,144 @@ class _Engine {
 			sprite: entity.sprite,
 			position: params.position ?? { x: 0, y: 0 },
 			forces: { x: 0, y: 0 },
+			friction: params.friction ?? entity.friction,
+			gravity: params.gravity ?? entity.gravity,
 			width: params.width ?? entity.width,
 			height: params.height ?? entity.height,
 			angle: params.angle ?? entity.angle,
+			layer: params.layer ?? entity.layer ?? 0,
 			...params,
 		};
 
 		this.multyx.all.self.objects[id] = obj;
-		const multyxObj = this.multyx.all.self.objects[id];
-		this.multyx.on(_Multyx.Events.Update, () => {
+		const multyxObj = this.getEntityById(id);
+		if (!multyxObj) return this.createEntityRef(id);
+		const updateEvent = this.multyx.on(_Multyx.Events.Update, () => {
+			if (multyxObj.gravity) multyxObj.forces.y -= multyxObj.gravity * this.multyx.deltaTime;
+			if (multyxObj.friction) {
+				multyxObj.forces.x *= Math.pow(1 - multyxObj.friction, this.multyx.deltaTime);
+				multyxObj.forces.y *= Math.pow(1 - multyxObj.friction, this.multyx.deltaTime);
+			}
 			multyxObj.position.x += multyxObj.forces.x * this.multyx.deltaTime;
 			multyxObj.position.y += multyxObj.forces.y * this.multyx.deltaTime;
 		})
 
-		return this.multyx.all.self.objects[id];
+		this.bindEntityLifecycleById(id, () => updateEvent.delete());
+		return this.createEntityRef(id);
 	}
 
-	destroy(object: _EntitySchema) {
-		delete this.multyx.all.self.objects[object.id];
+	addForce(object: _EntityLike, force: { x: number, y: number }) {
+		const entity = this.resolveEntity(object);
+		if (!entity) return;
+		entity.forces.x += force.x;
+		entity.forces.y += force.y;
 	}
 
-	moveObject(object: _EntitySchema, position: { x: number, y: number }) {
-		object.position = position;
+	setForce(object: _EntityLike, force: { x: number, y: number }) {
+		const entity = this.resolveEntity(object);
+		if (!entity) return;
+		entity.forces.x = force.x;
+		entity.forces.y = force.y;
 	}
 
-	moveObjectLeft = (object: _EntitySchema, units: number) => object.position.x -= units;
-	moveObjectRight = (object: _EntitySchema, units: number) => object.position.x += units;
-	moveObjectUp = (object: _EntitySchema, units: number) => object.position.y += units;
-	moveObjectDown = (object: _EntitySchema, units: number) => object.position.y -= units;
-
-	rotateObject(object: _EntitySchema, degrees: number) {
-		object.angle += degrees;
+	applyFriction(object: _EntityLike, amount: number) {
+		const entity = this.resolveEntity(object);
+		if (!entity) return;
+		entity.friction = amount;
 	}
 
-	rotateObjectTo(object: _EntitySchema, degrees: number) {
-		object.angle = degrees;
+	applyGravity(object: _EntityLike, amount: number) {
+		const entity = this.resolveEntity(object);
+		if (!entity) return;
+		entity.gravity = amount;
 	}
 
-	faceObject(object: _EntitySchema, target: { x: number, y: number }) {
-		object.angle = Math.atan2(target.y - object.position.y, target.x - object.position.x) * (180 / Math.PI);
+	removeAllForces(object: _EntityLike) {
+		const entity = this.resolveEntity(object);
+		if (!entity) return;
+		entity.forces.x = 0;
+		entity.forces.y = 0;
 	}
 
-	moveObjectDirection(object: _EntitySchema, units: number, direction: { x: number, y: number }) {
+	destroy(object: _EntityLike | undefined) {
+		const id = object?.id;
+		if (!id) return;
+		this.cleanupEntity(id);
+		delete this.multyx.all.self.objects[id];
+	}
+
+	moveObject(object: _EntityLike, position: { x: number, y: number }) {
+		const entity = this.resolveEntity(object);
+		if (!entity) return;
+		entity.position = position;
+	}
+
+	moveObjectLeft = (object: _EntityLike, units: number) => {
+		const entity = this.resolveEntity(object);
+		if (entity) entity.position.x -= units;
+	};
+	moveObjectRight = (object: _EntityLike, units: number) => {
+		const entity = this.resolveEntity(object);
+		if (entity) entity.position.x += units;
+	};
+	moveObjectUp = (object: _EntityLike, units: number) => {
+		const entity = this.resolveEntity(object);
+		if (entity) entity.position.y += units;
+	};
+	moveObjectDown = (object: _EntityLike, units: number) => {
+		const entity = this.resolveEntity(object);
+		if (entity) entity.position.y -= units;
+	};
+
+	rotateObject(object: _EntityLike, degrees: number) {
+		const entity = this.resolveEntity(object);
+		if (!entity) return;
+		entity.angle += degrees;
+	}
+
+	rotateObjectTo(object: _EntityLike, degrees: number) {
+		const entity = this.resolveEntity(object);
+		if (!entity) return;
+		entity.angle = degrees;
+	}
+
+	faceObject(object: _EntityLike, target: { x: number, y: number }) {
+		const entity = this.resolveEntity(object);
+		if (!entity) return;
+		entity.angle = Math.atan2(target.y - entity.position.y, target.x - entity.position.x) * (180 / Math.PI);
+	}
+
+	moveObjectDirection(object: _EntityLike, units: number, direction: { x: number, y: number }) {
+		const entity = this.resolveEntity(object);
+		if (!entity) return;
 		const angle = Math.atan2(direction.y, direction.x);
-		object.position.x += units * Math.cos(angle);
-		object.position.y += units * Math.sin(angle);
+		entity.position.x += units * Math.cos(angle);
+		entity.position.y += units * Math.sin(angle);
 	}
 	
-	cameraFollow(player: _PlayerSchema | undefined, object: _EntitySchema) {
-		const obj = object.position as unknown as _Multyx.MultyxObject<{ x: number, y: number }>;
+	cameraFollow(player: _PlayerSchema | undefined, object: _EntityLike) {
+		const entity = this.resolveEntity(object);
+		if (!entity) return;
+		const obj = entity.position as unknown as _Multyx.MultyxObject<{ x: number, y: number }>;
 		const players = player ? [player] : this.multyx.all.clients.map(client => this.players[client.uuid].schema);
 		players.forEach(player => {
-			player.cameraPosition.x = object.position.x;
-			player.cameraPosition.y = object.position.y;
+			player.cameraPosition.x = entity.position.x;
+			player.cameraPosition.y = entity.position.y;
 		});
-		obj.onWrite("x", value => players.forEach(player => player.cameraPosition.x = value));
-		obj.onWrite("y", value => players.forEach(player => player.cameraPosition.y = value));
+		const xEvent = obj.onWrite("x", value => players.forEach(player => player.cameraPosition.x = value));
+		const yEvent = obj.onWrite("y", value => players.forEach(player => player.cameraPosition.y = value));
+		this.bindEntityLifecycleById(entity.id, () => {
+			xEvent.delete();
+			yEvent.delete();
+		});
 	}
 
-	cameraLookAt(player: _PlayerSchema | undefined, object: _EntitySchema) {
+	cameraLookAt(player: _PlayerSchema | undefined, object: _EntityLike) {
+		const entity = this.resolveEntity(object);
+		if (!entity) return;
 		const players = player ? [player] : this.multyx.all.clients.map(client => this.players[client.uuid].schema);
-		players.forEach(player => player.cameraPosition.x = object.position.x);
-		players.forEach(player => player.cameraPosition.y = object.position.y);
+		players.forEach(player => player.cameraPosition.x = entity.position.x);
+		players.forEach(player => player.cameraPosition.y = entity.position.y);
 	}
 
 	cameraZoom(player: _PlayerSchema | undefined, amount: number) {
@@ -579,6 +986,11 @@ class _Engine {
 	cameraSetPosition(player: _PlayerSchema | undefined, position: { x: number, y: number }) {
 		const players = player ? [player] : this.multyx.all.clients.map(client => this.players[client.uuid].schema);
 		players.forEach(player => player.cameraPosition = position);
+	}
+
+	reloadPlayer(player: _PlayerSchema) {
+		const client = this.players[player.id]?.client;
+		if(client) client.send("reload");
 	}
 }
 
@@ -637,7 +1049,7 @@ const _operations = {
 		},
 		normalize: (v: { x: number; y: number }) => {
 			const mag = Math.sqrt(v.x ** 2 + v.y ** 2);
-			return mag === 0 ? { x: 0, y: 0 } : { x: v.x / mag, y: v.y / mag };
+			return mag == 0 ? { x: 0, y: 0 } : { x: v.x / mag, y: v.y / mag };
 		},
 		getPosition: (obj: { position: { x: number; y: number } }) => obj.position,
 	},
@@ -660,16 +1072,16 @@ function listenerProxy(engine: _Engine) {
 	const _stoppers: (() => void)[] = [];
 	return new Proxy(engine, {
 		get(target, prop) {
-			if(prop === "_stoppers") return _stoppers;
-			if(prop === "stop") return () => {
+			if(prop == "_stoppers") return _stoppers;
+			if(prop == "stop") return () => {
 				_stoppers.forEach(s => s());
 				_stoppers.length = 0;
 			};
 			const value = (target as any)[prop];
-			if(typeof value === "function") {
+			if(typeof value == "function") {
 				return (...args: any[]) => {
 					const res = value.apply(target, args);
-					if(typeof res === "function") _stoppers.push(res);
+					if(typeof res == "function") _stoppers.push(res);
 					return res;
 				};
 			}
@@ -696,6 +1108,7 @@ export const HTML_ENTITY = `<!DOCTYPE html>
 	<canvas id="multyx-canvas"></canvas>
     <script>
         const multyx = new Multyx({ port: 8443, secure: true, uri: "ws.multyx.io/%GAME_ID%" });
+		multyx.on("reload", () => window.location.reload());
     </script>
 	<script>
 		const entityList = [
@@ -747,6 +1160,29 @@ export const HTML_ENTITY = `<!DOCTYPE html>
 			}
 		}
 
+		function drawRoundedRect(x, y, width, height, radius) {
+			const r = Math.max(0, Math.min(radius, Math.min(width, height) / 2));
+			ctx.beginPath();
+			ctx.moveTo(x + r, y);
+			ctx.lineTo(x + width - r, y);
+			ctx.quadraticCurveTo(x + width, y, x + width, y + r);
+			ctx.lineTo(x + width, y + height - r);
+			ctx.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
+			ctx.lineTo(x + r, y + height);
+			ctx.quadraticCurveTo(x, y + height, x, y + height - r);
+			ctx.lineTo(x, y + r);
+			ctx.quadraticCurveTo(x, y, x + r, y);
+			ctx.closePath();
+		}
+
+		function getLayer(object) {
+			const layerValue = object?.layer;
+			if (layerValue && typeof layerValue === "object" && "value" in layerValue) {
+				return Number(layerValue.value ?? 0);
+			}
+			return Number(layerValue ?? 0);
+		}
+
 		// Map mouse coordinates to camera coordinates
 		document.addEventListener('mousemove', function(e) {
 			// Inverse of ctcPos
@@ -767,14 +1203,49 @@ export const HTML_ENTITY = `<!DOCTYPE html>
 			const objects = [
 				...multyx.all.objects.values(),
 				...multyx.self.objects.values(),
-			];
+			].sort((a, b) => getLayer(a) - getLayer(b));
 
 			for(const object of objects) {
 				const entity = entities[object.sprite];
 				if(entity) {
-					const pos = ctcPos(object.position.x - object.width / 2, object.position.y - object.height / 2);
+					const pos = ctcPos(object.position.x - object.width / 2, object.position.y + object.height / 2);
 					const size = ctcSize(object.width, object.height);
 					ctx.drawImage(entity, Math.round(pos.x), Math.round(pos.y), Math.round(size.width), Math.round(size.height));
+				}
+			}
+
+			const elements = [
+				...multyx.all.elements.values(),
+				...multyx.self.elements.values()
+			];
+			const objectMap = new Map(objects.map(obj => [obj.id.value, obj]));
+
+			for (const element of elements) {
+				if (!element) return;
+				// type is an MultyxObject native prop, must use this method
+				const type = element.get("type");
+				
+				const padding = element.padding ?? 0;
+				const radius = element.borderRadius ?? 0;
+
+				const target = objectMap.get(element.anchoredEntityId.value);
+				const targetPos = target ? target.position : { x: 0, y: 0, width: 0, height: 0 };
+
+				const pos = ctcPos(targetPos.x + element.position.x - element.width / 2, targetPos.y + element.position.y + element.height / 2);
+				const size = ctcSize(element.width, element.height);
+
+				if (type == "box" || type == "button") {
+					ctx.fillStyle = element.backgroundColor ?? "#1e293b";
+					drawRoundedRect(Math.round(pos.x), Math.round(pos.y), Math.round(size.width), Math.round(size.height), radius);
+					ctx.fill();
+				}
+
+				if (type == "text" || type == "button") {
+					ctx.fillStyle = element.color ?? "#000";
+					ctx.font = (element.fontSize ?? 24) + "px " + (element.fontFamily ?? "Inter");
+					ctx.textAlign = "center";
+					ctx.textBaseline = "middle";
+					ctx.fillText(element.text ?? "", Math.round(pos.x + size.width/2), Math.round(pos.y + size.height/2), Math.round(size.width));
 				}
 			}
 			requestAnimationFrame(draw);
