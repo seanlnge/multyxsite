@@ -976,7 +976,7 @@ class _Engine {
 
 	addToList<T>(item: T, list: T[]) {
 		list.push(item);
-		if (item && typeof item === "object" && "__ref" in item) {
+		if (item && typeof item === "object" && (item as any).__ref) {
 			const entityRef = item as unknown as _EntityRef;
 			this.bindEntityLifecycleById(entityRef.id, () => {
 				this.removeFromList(item, list);
