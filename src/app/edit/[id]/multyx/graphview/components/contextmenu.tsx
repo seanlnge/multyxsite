@@ -103,6 +103,15 @@ export function ContextMenu({ nodeId, position, nodePosition, allNodePositions, 
         onClose();
     };
 
+    const handleRemoveAllParameters = () => {
+        if (nodeId) {
+            editor.clearWorkflowNodeParameters(nodeId);
+        }
+        onClose();
+    };
+
+    const hasParameters = (astNode.parameters?.length ?? 0) > 0;
+
     return (
         <div
             ref={menuRef}
@@ -134,6 +143,20 @@ export function ContextMenu({ nodeId, position, nodePosition, allNodePositions, 
                     <Unlink2 className="h-4 w-4" />
                     Disconnect subsequent
                 </Button>
+            )}
+
+            {hasParameters && (
+                <>
+                    <div className="my-1 h-px bg-gray-200 dark:bg-gray-800" />
+                    <Button
+                        variant="ghost"
+                        className="w-full justify-start gap-2 text-sm font-normal hover:bg-gray-100 dark:hover:bg-gray-800"
+                        onClick={handleRemoveAllParameters}
+                    >
+                        <Unlink2 className="h-4 w-4" />
+                        Remove all parameters
+                    </Button>
+                </>
             )}
 
             <div className="my-1 h-px bg-gray-200 dark:bg-gray-800" />

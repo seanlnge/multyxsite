@@ -1,7 +1,7 @@
 import type { EditorState, Value, Variable, WorkflowNode, WorkflowNodeType, WorkspaceNode, ParameterType, Parameter, ListValue } from "../types";
 
 import { addDeletion } from "../changes";
-import { createWorkflowAstNode, createSpawnVariableForParameter } from "../generate";
+import { createWorkflowAstNode, createSpawnVariableForParameter, createEmptyWorkflowParameters } from "../generate";
 import {
     containsWorkflowNode,
     deleteSubtree,
@@ -712,6 +712,27 @@ export function restoreSpawnVariable(state: EditorState, nodeId: string, paramet
 
     // Update the parameter
     node.parameters[parameterIndex] = newSpawn;
+
+    return {
+        ...state,
+        nodes: { ...state.nodes, [headNode.id]: { ...headNode } },
+        changeTracker: { ...state.changeTracker, hasUnsavedChanges: true },
+    };
+}
+
+export function clearWorkflowNodeParameters(state: EditorState, nodeId: string) {
+    const workflowHeads = Object.values(state.nodes).filter(
+        (n): n is WorkspaceNode<"workflow"> => n.nodeType === "workflow",
+    );
+
+    const headNode = workflowHeads.find((h) => containsWorkflowNode(h, nodeId));
+    if (!headNode) return state;
+
+    const loc = findWorkflowNode(headNode, nodeId);
+    if (!loc) return state;
+
+    const node = loc.node;
+    node.parameters = createEmptyWorkflowParameters(node);
 
     return {
         ...state,
