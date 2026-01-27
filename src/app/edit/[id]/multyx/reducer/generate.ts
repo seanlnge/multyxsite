@@ -7,7 +7,9 @@ import {
     type WorkspaceNode,
     type Value,
     type Variable,
+    type Parameter,
     type ParameterType,
+    type ListValue,
 } from "./types";
 
 /**
@@ -46,6 +48,39 @@ function resolveGenericTypeForInit(
     }
     
     return resolve(genericDef[0]!);
+}
+
+function makeEmptyVariablePlaceholder(): Variable {
+    return {
+        nodeType: "variable",
+        ownerNodeId: "",
+        variableId: "",
+        isSpawn: false,
+        isLiteral: false,
+    };
+}
+
+function makeEmptyLiteralPlaceholder(t: ParameterType): Parameter {
+    if (typeof t === "string") {
+        if (t === "number") return { nodeType: "value", isLiteral: true, type: "number", value: 0 };
+        if (t === "boolean") return { nodeType: "value", isLiteral: true, type: "boolean", value: false };
+        if (t === "string") return { nodeType: "value", isLiteral: true, type: "string", value: "" };
+        if (t === "vector") {
+            return {
+                nodeType: "value",
+                isLiteral: false,
+                type: "vector",
+                operation: "vector",
+                parameters: [
+                    { nodeType: "value", isLiteral: true, type: "number", value: 0 },
+                    { nodeType: "value", isLiteral: true, type: "number", value: 0 },
+                ],
+            };
+        }
+        // For team/object/player/agent/function/ui/any, literal values are strings in the schema today.
+        return { nodeType: "value", isLiteral: true, type: t, value: "" };
+    }
+    return { nodeType: "list", isLiteral: true, itemType: t.itemType, values: [] } satisfies ListValue;
 }
 
 export function createBasisNode(nodeType: BasisNodeType, nodeName: string, workspaceId: number, nodeId?: string): { node: WorkspaceNode<BasisNodeType> | undefined } {
@@ -270,6 +305,24 @@ export function createSpawnVariableForParameter(
         isSpawn,
         isLiteral: false,
     };
+}
+
+export function createEmptyWorkflowParameters(node: WorkflowNode): Parameter[] {
+    const nodeInfo = WorkflowNodeInfo[node.type];
+    const paramTypes = nodeInfo?.parameters ?? [];
+    return paramTypes.map((t, index) => {
+        if ("isVariable" in t) {
+            const isSpawn = "isSpawn" in t && t.isSpawn === true;
+            if (isSpawn) {
+                return createSpawnVariableForParameter(node, index) ?? makeEmptyVariablePlaceholder();
+            }
+            return makeEmptyVariablePlaceholder();
+        }
+        const genericIndex = t.generic;
+        const genericDef = nodeInfo?.generics[genericIndex];
+        const resolvedType = genericDef ? resolveGenericTypeForInit(genericDef, nodeInfo) : "any";
+        return makeEmptyLiteralPlaceholder(resolvedType);
+    });
 }
 
 export function createWorkflowAstNode(
