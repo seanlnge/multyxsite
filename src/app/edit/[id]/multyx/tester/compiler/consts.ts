@@ -127,12 +127,15 @@ function _randomUUID(): string {
     });
 }
 
-type _BasePlayerSchema = {
-	id: string;
+type _PlayerSchema = {
 	cameraPosition: { x: number, y: number };
 	cameraRotation: number;
 	cameraWidth: number;
 	cameraHeight: number;
+};
+
+type _BaseInternalPlayerSchema = {
+	id: string;
 	mousePosition: { x: number, y: number };
 	mouseDown: boolean;
 };
@@ -142,23 +145,28 @@ type _BaseTeamSchema = {
 	clients: _Multyx.Client[];
 };
 
-type _EntitySchema = {
+type _EntitySharedSchema = {
 	id: string;
 	sprite: string;
 	position: { x: number, y: number };
+	width: number;
+	height: number;
+	layer: number;
+};
+
+type _EntityInternalSchema = {
 	forces: { x: number, y: number };
 	friction: number;
 	gravity: number;
-	width: number;
-	height: number;
 	angle: number;
-	layer: number;
 };
+
+type _EntitySchema = _EntitySharedSchema & _EntityInternalSchema;
 
 type _EntityRef = _EntitySchema & { __ref?: true };
 type _EntityLike = _EntityRef | _EntitySchema;
 
-type _UiSchema = {
+type _UiSharedSchema = {
 	id: string;
 	type: "text" | "box" | "button";
 	text: string;
@@ -174,6 +182,10 @@ type _UiSchema = {
 	anchoredEntityId: string | undefined;
 };
 
+type _UiInternalSchema = { [key: string]: unknown };
+
+type _UiSchema = _UiSharedSchema & _UiInternalSchema;
+
 type _UiRef = _UiSchema & { __ref?: true };
 type _UiLike = _UiRef | _UiSchema;
 
@@ -186,22 +198,43 @@ class _Engine {
 
 	private onJoinCallbacks: ((client: _Multyx.Client) => void)[] = [];
 	private onGameStartCallbacks: (() => void)[] = [];
-	private onUpdateCallbacks: (() => void)[] = [];
-	public variables: { [key: string]: any } = {};
+	private onUpdateCallbacks: ((deltaTime: number) => void)[] = [];
 	private refCaches: { entity: Map<string, _EntityRef>; ui: Map<string, _UiRef> } = {
 		entity: new Map(),
 		ui: new Map(),
 	};
+	private entityInternal: Map<string, _EntityInternalSchema> = new Map();
+	private uiInternal: Map<string, _UiInternalSchema> = new Map();
+	private entityProxyCache: Map<string, _EntitySchema> = new Map();
+	private uiProxyCache: Map<string, _UiSchema> = new Map();
+	private entitySharedKeys = new Set<string>(["id", "sprite", "position", "width", "height", "layer"]);
+	private uiSharedKeys = new Set<string>([
+		"id",
+		"type",
+		"text",
+		"fontFamily",
+		"fontSize",
+		"color",
+		"backgroundColor",
+		"width",
+		"height",
+		"borderRadius",
+		"padding",
+		"position",
+		"anchoredEntityId",
+	]);
+	private playerSharedKeys = new Set<string>(["cameraPosition", "cameraRotation", "cameraWidth", "cameraHeight"]);
 	private lifecyclesByKind: { entity: Map<string, Set<() => void>>; ui: Map<string, Set<() => void>> } = {
 		entity: new Map(),
 		ui: new Map(),
 	};
+	private playerLifecycles: Map<string, Set<() => void>> = new Map();
 
 	stop() {}
 
 	private players: { [key: string]: {
 		client: _Multyx.Client;
-		schema: _PlayerSchema;
+		schema: _InternalPlayerSchema;
 	} } = {};
 
 	private teams: { [key: string]: {
@@ -226,12 +259,60 @@ class _Engine {
 		});
 	}
 
-	private getStore(kind: _RefKind) {
+	private createSelectiveProxy<TShared extends Record<string, unknown>, TInternal extends Record<string, unknown>>(
+		shared: TShared,
+		internal: TInternal,
+		sharedKeys: Set<string>
+	): TShared & TInternal {
+		const sharedRecord = shared as Record<string, unknown>;
+		const internalRecord = internal as Record<string, unknown>;
+		return new Proxy({} as TShared & TInternal, {
+			get: (_target, prop) => {
+				if (typeof prop === "symbol") return undefined;
+				const key = prop.toString();
+				if (sharedKeys.has(key)) return sharedRecord[key];
+				return internalRecord[key];
+			},
+			set: (_target, prop, value) => {
+				if (typeof prop === "symbol") return false;
+				const key = prop.toString();
+				if (sharedKeys.has(key)) {
+					sharedRecord[key] = value;
+				} else {
+					internalRecord[key] = value;
+				}
+				return true;
+			},
+		});
+	}
+
+	private getSharedStore(kind: _RefKind) {
 		return kind === "entity" ? this.multyx.all.self.objects : this.multyx.all.self.elements;
 	}
 
+	private getInternalStore(kind: _RefKind) {
+		return kind === "entity" ? this.entityInternal : this.uiInternal;
+	}
+
 	private getById<T>(kind: _RefKind, id: string): T | undefined {
-		return this.getStore(kind)[id] as T | undefined;
+		if (kind === "entity") {
+			const shared = this.multyx.all.self.objects[id] as _EntitySharedSchema | undefined;
+			const internal = this.entityInternal.get(id);
+			if (!shared || !internal) return undefined;
+			const cached = this.entityProxyCache.get(id);
+			if (cached) return cached as T;
+			const proxy = this.createSelectiveProxy(shared, internal, this.entitySharedKeys);
+			this.entityProxyCache.set(id, proxy as _EntitySchema);
+			return proxy as T;
+		}
+		const shared = this.multyx.all.self.elements[id] as _UiSharedSchema | undefined;
+		const internal = this.uiInternal.get(id);
+		if (!shared || !internal) return undefined;
+		const cached = this.uiProxyCache.get(id);
+		if (cached) return cached as T;
+		const proxy = this.createSelectiveProxy(shared, internal, this.uiSharedKeys);
+		this.uiProxyCache.set(id, proxy as _UiSchema);
+		return proxy as T;
 	}
 
 	private resolveById<T>(kind: _RefKind, ref: { id: string } | undefined): T | undefined {
@@ -243,13 +324,14 @@ class _Engine {
 		const cache = this.refCaches[kind] as Map<string, _EntityRef | _UiRef>;
 		const cached = cache.get(id);
 		if (cached) return cached;
-		const ref = this.createPathRef(kind, id, []);
+		const item = this.getById<_EntitySchema | _UiSchema>(kind, id);
+		const ref = this.createPathRef(kind, id, [], (item as object) ?? {});
 		cache.set(id, ref);
 		return ref;
 	}
 
-	private createPathRef(kind: _RefKind, id: string, path: (string | symbol)[]): _EntityRef | _UiRef {
-		const proxy = new Proxy({} as _EntityRef, {
+	private createPathRef(kind: _RefKind, id: string, path: (string | symbol)[], target: object = {}): _EntityRef | _UiRef {
+		const proxy = new Proxy(target as _EntityRef, {
 			get: (_target, prop) => {
 				if (prop === "id") return id;
 				if (prop === "__ref") return true;
@@ -263,8 +345,14 @@ class _Engine {
 					current = (current as Record<string, unknown>)[key];
 				}
 				if (!current || typeof current !== "object") return undefined;
-				const value = (current as Record<string, unknown>)[prop];
-				if (value && typeof value === "object") return this.createPathRef(kind, id, [...path, prop]);
+				let value = (current as Record<string, unknown>)[prop];
+				if (value && typeof value === "object" && (value as any).valueOf && typeof (value as any).valueOf === "function") {
+					const unwrapped = (value as any).valueOf();
+					if (unwrapped !== value) {
+						value = unwrapped;
+					}
+				}
+				if (value && typeof value === "object") return this.createPathRef(kind, id, [...path, prop], value as object);
 				return value;
 			},
 			set: (_target, prop, value) => {
@@ -286,7 +374,10 @@ class _Engine {
 	}
 
 	private bindLifecycleById(kind: _RefKind, id: string, stopper: () => void) {
-		if (!this.getById<_EntitySchema | _UiSchema>(kind, id)) return;
+		if (!this.getById<_EntitySchema | _UiSchema>(kind, id)) {
+			stopper();
+			return;
+		}
 		const lifecycles = this.lifecyclesByKind[kind] ?? new Map<string, Set<() => void>>();
 		const stoppers = lifecycles.get(id) ?? new Set<() => void>();
 		stoppers.add(stopper);
@@ -303,6 +394,33 @@ class _Engine {
 			lifecycles.delete(id);
 		}
 		this.refCaches[kind].delete(id);
+		if (kind === "entity") {
+			this.entityInternal.delete(id);
+			this.entityProxyCache.delete(id);
+		} else {
+			this.uiInternal.delete(id);
+			this.uiProxyCache.delete(id);
+		}
+	}
+
+	private bindPlayerLifecycleById(id: string, stopper: () => void) {
+		if (!this.players[id]) {
+			stopper();
+			return;
+		}
+		const stoppers = this.playerLifecycles.get(id) ?? new Set<() => void>();
+		stoppers.add(stopper);
+		this.playerLifecycles.set(id, stoppers);
+	}
+
+	private cleanupPlayer(id: string) {
+		const stoppers = this.playerLifecycles.get(id);
+		if (stoppers) {
+			stoppers.forEach(stop => stop());
+			stoppers.clear();
+			this.playerLifecycles.delete(id);
+		}
+		delete this.players[id];
 	}
 
 	private getEntityById(id: string): _EntitySchema | undefined {
@@ -365,7 +483,10 @@ class _Engine {
 		const stoppers = new Map<string, () => void>();
 		const wrappedCallback = (client: _Multyx.Client) => {
 			const stopper = callback(client);
-			if(typeof stopper == "function") stoppers.set(client.uuid, stopper);
+			if(typeof stopper == "function") {
+				stoppers.set(client.uuid, stopper);
+				this.bindPlayerLifecycleById(client.uuid, stopper);
+			}
 		};
 		this.multyx.all.clients.forEach(wrappedCallback);
 		this.onJoinCallbacks.push(wrappedCallback);
@@ -394,17 +515,22 @@ class _Engine {
 			client.self.elements = {};
 			this.multyx.all.addClient(client);
 
+			const sharedPlayer = client.self.schema as _PlayerSchema;
+			const internalPlayer: _BaseInternalPlayerSchema = {
+				id: client.uuid,
+				mousePosition: client.controller.state.mouse,
+				get mouseDown() { return client.controller.state.mouse.down },
+			};
 			this.players[client.uuid] = {
 				client,
-				schema: this.proxifyShared({
-					_shared: client.self.schema,
-					id: client.uuid,
-					mousePosition: client.controller.state.mouse,
-					get mouseDown() { return client.controller.state.mouse.down },
-				}) as _PlayerSchema
-			}
+				schema: this.createSelectiveProxy(sharedPlayer, internalPlayer, this.playerSharedKeys) as _InternalPlayerSchema,
+			};
 
 			this.onJoinCallbacks.forEach(callback => callback(client));
+		});
+
+		this.multyx.on(_Multyx.Events.Disconnect, (client) => {
+			this.cleanupPlayer(client.uuid);
 		});
 
 		this.multyx.all.self.schema = {};
@@ -479,22 +605,24 @@ class _Engine {
 
 	createUi(template: _UiSchema | undefined, params: { [key: string]: unknown } = {}) {
 		const id = _randomUUID();
-		const obj = {
+		const typedParams = params as Partial<_UiSharedSchema>;
+		const obj: _UiSharedSchema = {
 			id,
-			type: params?.type ?? template?.type ?? "text",
-			text: params?.text ?? template?.text ?? "Hello World",
-			fontFamily: params?.fontFamily ?? template?.fontFamily ?? "Inter",
-			fontSize: params?.fontSize ?? template?.fontSize ?? 24,
-			color: params?.color ?? template?.color ?? "#000000",
-			backgroundColor: params?.backgroundColor ?? template?.backgroundColor ?? "#1e293b",
-			width: params?.width ?? template?.width ?? 240,
-			height: params?.height ?? template?.height ?? 80,
-			borderRadius: params?.borderRadius ?? template?.borderRadius ?? 8,
-			padding: params?.padding ?? template?.padding ?? 8,
-			position: params?.position ?? { x: 0, y: 0 },
-			anchoredEntityId: params?.anchoredEntityId ?? undefined,
-		} as _UiSchema;
+			type: typedParams.type ?? template?.type ?? "text",
+			text: typedParams.text ?? template?.text ?? "Hello World",
+			fontFamily: typedParams.fontFamily ?? template?.fontFamily ?? "Inter",
+			fontSize: typedParams.fontSize ?? template?.fontSize ?? 24,
+			color: typedParams.color ?? template?.color ?? "#000000",
+			backgroundColor: typedParams.backgroundColor ?? template?.backgroundColor ?? "#1e293b",
+			width: typedParams.width ?? template?.width ?? 240,
+			height: typedParams.height ?? template?.height ?? 80,
+			borderRadius: typedParams.borderRadius ?? template?.borderRadius ?? 8,
+			padding: typedParams.padding ?? template?.padding ?? 8,
+			position: typedParams.position ?? { x: 0, y: 0 },
+			anchoredEntityId: typedParams.anchoredEntityId ?? undefined,
+		};
 
+		this.uiInternal.set(id, {});
 		this.multyx.all.self.elements[id] = obj;
 		return this.createUiRef(id);
 	}
@@ -545,9 +673,9 @@ class _Engine {
                 callback(this.createEntityRef(id));
             }
         }) : this.multyx.on(_Multyx.Events.Update, () => {
-            for(const entity of this.multyx.all.self.objects.values()) {
-				callback(this.createEntityRef(entity.id));
-			}
+			this.entityInternal.forEach((_value, entityId) => {
+				callback(this.createEntityRef(entityId));
+			});
         });
 		const stop = () => event.delete();
 		if (id) this.bindEntityLifecycleById(id, stop);
@@ -568,14 +696,15 @@ class _Engine {
 		return () => event.delete();
 	}
 
-	playerJoin(player: _PlayerSchema | undefined, callback: (player: _PlayerSchema) => void) {
+	playerJoin(player: _InternalPlayerSchema | undefined, callback: (player: _InternalPlayerSchema) => void) {
 		if(player) return () => {}; // doesn't make sense to join a player already in the game
 
 		const event = this.multyx.on(_Multyx.Events.Connect, (client) => callback(this.players[client.uuid].schema));
 		return () => event.delete();
 	}
 
-	playerLeave(player: _PlayerSchema | undefined, callback: (player: _PlayerSchema) => void) {
+	playerLeave(player: _InternalPlayerSchema | undefined, callback: (player: _InternalPlayerSchema) => void) {
+		if (player && !this.players[player.id]) return () => {};
 		const event = this.multyx.on(_Multyx.Events.Disconnect, (client) => {
 			if(player) {
 				if(player.id == client.uuid) callback(player);
@@ -586,119 +715,165 @@ class _Engine {
 		return () => event.delete();
 	}
 
-	playerClicks(player: _PlayerSchema | undefined, callback: (player: _PlayerSchema) => void) {
+	playerClicks(player: _InternalPlayerSchema | undefined, callback: (player: _InternalPlayerSchema) => void) {
 		if(player) {
-			let stopFlag = false;
-			this.players[player.id].client.controller.listenTo(_Multyx.Input.MouseDown, () => !stopFlag && callback(player));
-			return () => stopFlag = true;
+			const playerRecord = this.players[player.id];
+			if (!playerRecord) return () => {};
+			const event = playerRecord.client.controller.listenTo(_Multyx.Input.MouseDown, () => callback(player));
+			const stop = () => {
+				if (Array.isArray(event)) event.forEach(e => e.delete());
+				else event.delete();
+			};
+			this.bindPlayerLifecycleById(player.id, stop);
+			return stop;
 		} else {
 			return this.runForAnyClient(client => {
-				let stopFlag = false;
-				client.controller.listenTo(_Multyx.Input.MouseDown, () => {
-					if(stopFlag) return;
+				const event = client.controller.listenTo(_Multyx.Input.MouseDown, () => {
 					const schema = this.players[client.uuid]?.schema;
 					if(schema) callback(schema);
 				});
-				return () => stopFlag = true;
+				return () => {
+					if (Array.isArray(event)) event.forEach(e => e.delete());
+					else event.delete();
+				};
 			});
 		}
 	}
 
-	playerMouseMove(player: _PlayerSchema | undefined, callback: (player: _PlayerSchema) => void) {
+	playerMouseMove(player: _InternalPlayerSchema | undefined, callback: (player: _InternalPlayerSchema) => void) {
 		if(player) {
-			let stopFlag = false;
-			this.players[player.id].client.controller.listenTo(_Multyx.Input.MouseMove, () => !stopFlag && callback(player));
-			return () => stopFlag = true;
+			const playerRecord = this.players[player.id];
+			if (!playerRecord) return () => {};
+			const event = playerRecord.client.controller.listenTo(_Multyx.Input.MouseMove, () => callback(player));
+			const stop = () => {
+				if (Array.isArray(event)) event.forEach(e => e.delete());
+				else event.delete();
+			};
+			this.bindPlayerLifecycleById(player.id, stop);
+			return stop;
 		} else {
 			return this.runForAnyClient(client => {
-				let stopFlag = false;
-				client.controller.listenTo(_Multyx.Input.MouseMove, () => {
-					if(stopFlag) return;
+				const event = client.controller.listenTo(_Multyx.Input.MouseMove, () => {
 					const schema = this.players[client.uuid]?.schema;
 					if(schema) callback(schema);
 				});
-				return () => stopFlag = true;
+				return () => {
+					if (Array.isArray(event)) event.forEach(e => e.delete());
+					else event.delete();
+				};
 			});
 		}
 	}
 
-	playerKeyPress(player: _PlayerSchema | undefined, key: string, callback: (player: _PlayerSchema) => void) {
+	playerKeyPress(player: _InternalPlayerSchema | undefined, key: string, callback: (player: _InternalPlayerSchema) => void) {
 		if(key.length == 1) key = key.toLowerCase();
 		if(player) {
-			let stopFlag = false;
-			this.players[player.id].client.controller.listenTo(key, (state) => {
-				if(stopFlag) return;
+			const playerRecord = this.players[player.id];
+			if (!playerRecord) return () => {};
+			const event = playerRecord.client.controller.listenTo(key, (state) => {
 				if(!state.keys[key]) return;
 				callback(player);
 			});
-			return () => stopFlag = true;
+			const stop = () => {
+				if (Array.isArray(event)) event.forEach(e => e.delete());
+				else event.delete();
+			};
+			this.bindPlayerLifecycleById(player.id, stop);
+			return stop;
 		} else {
 			return this.runForAnyClient(client => {
-				let stopFlag = false;
-				client.controller.listenTo(key, (state) => {
-					if(stopFlag) return;
+				const event = client.controller.listenTo(key, (state) => {
 					if(!state.keys[key]) return;
-					callback(this.players[client.uuid].schema);
+					const schema = this.players[client.uuid]?.schema;
+					if(schema) callback(schema);
 				});
-				return () => stopFlag = true;
+				return () => {
+					if (Array.isArray(event)) event.forEach(e => e.delete());
+					else event.delete();
+				};
 			});
 		}
 	}
 
-	playerKeyRelease(player: _PlayerSchema | undefined, key: string, callback: (player: _PlayerSchema) => void) {
+	playerKeyRelease(player: _InternalPlayerSchema | undefined, key: string, callback: (player: _InternalPlayerSchema) => void) {
 		if(key.length == 1) key = key.toLowerCase();
 		if(player) {
-			let stopFlag = false;
-			this.players[player.id].client.controller.listenTo(key, (state) => {
-				if(stopFlag) return;
+			const playerRecord = this.players[player.id];
+			if (!playerRecord) return () => {};
+			const event = playerRecord.client.controller.listenTo(key, (state) => {
 				if(state.keys[key]) return;
 				callback(player);
 			});
-			return () => stopFlag = true;
+			const stop = () => {
+				if (Array.isArray(event)) event.forEach(e => e.delete());
+				else event.delete();
+			};
+			this.bindPlayerLifecycleById(player.id, stop);
+			return stop;
 		} else {
 			return this.runForAnyClient(client => {
-				let stopFlag = false;
-				client.controller.listenTo(key, (state) => {
-					if(stopFlag) return;
+				const event = client.controller.listenTo(key, (state) => {
 					if(state.keys[key]) return;
-					callback(this.players[client.uuid].schema);
+					const schema = this.players[client.uuid]?.schema;
+					if(schema) callback(schema);
 				});
-				return () => stopFlag = true;
+				return () => {
+					if (Array.isArray(event)) event.forEach(e => e.delete());
+					else event.delete();
+				};
 			});
 		}
 	}
 
-	playerIsPressing(player: _PlayerSchema | undefined, key: string, callback: (player: _PlayerSchema) => void) {
+	playerIsPressing(player: _InternalPlayerSchema | undefined, key: string, callback: (player: _InternalPlayerSchema) => void) {
 		if(key.length == 1) key = key.toLowerCase();
 
 		if(player) {
-			this.players[player.id].client.controller.listenTo(key);
+			const playerRecord = this.players[player.id];
+			if (!playerRecord) return () => {};
+			const listenEvent = playerRecord.client.controller.listenTo(key);
 			const event = this.multyx.on(_Multyx.Events.Update, () => {
-				if(this.players[player.id].client.controller.state.keys[key]) {
+				if(playerRecord.client.controller.state.keys[key]) {
 					callback(player);
 				}
 			});
-			return () => event.delete();
+			const stop = () => {
+				event.delete();
+				if (listenEvent) {
+					if (Array.isArray(listenEvent)) listenEvent.forEach(e => e.delete());
+					else listenEvent.delete();
+				}
+			};
+			this.bindPlayerLifecycleById(player.id, stop);
+			return stop;
 		} else {
 			return this.runForAnyClient(client => {
-				client.controller.listenTo(key);
+				const listenEvent = client.controller.listenTo(key);
 				const event = this.multyx.on(_Multyx.Events.Update, () => {
 					if(client.controller.state.keys[key]) {
-						callback(this.players[client.uuid].schema);
+						const schema = this.players[client.uuid]?.schema;
+						if(schema) callback(schema);
 					}
 				});
-				return () => event.delete();
+				return () => {
+					event.delete();
+					if (listenEvent) {
+						if (Array.isArray(listenEvent)) listenEvent.forEach(e => e.delete());
+						else listenEvent.delete();
+					}
+				};
 			});
 		};
 	}
 
-	playerClicksOn(player: _PlayerSchema | undefined, object: _EntityLike, callback: (player: _PlayerSchema) => void) {
+	playerClicksOn(player: _InternalPlayerSchema | undefined, object: _EntityLike, callback: (player: _InternalPlayerSchema) => void) {
 		const objectId = object.id;
 		if(player) {
-			const client = this.players[player.id].client;
-			let stopFlag = false;
-			client.controller.listenTo(_Multyx.Input.MouseDown, () => {
-				if(stopFlag) return;
+			const playerRecord = this.players[player.id];
+			if (!playerRecord) return () => {};
+			if (!this.getEntityById(objectId)) return () => {};
+			const client = playerRecord.client;
+			const event = client.controller.listenTo(_Multyx.Input.MouseDown, () => {
 				const entity = this.getEntityById(objectId);
 				if (!entity) return;
 				if(client.controller.state.mouse.x >= entity.position.x && client.controller.state.mouse.x <= entity.position.x + entity.width &&
@@ -706,22 +881,28 @@ class _Engine {
 					callback(player);
 				}
 			});
-			const stop = () => stopFlag = true;
+			const stop = () => {
+				if (Array.isArray(event)) event.forEach(e => e.delete());
+				else event.delete();
+			};
 			this.bindEntityLifecycleById(objectId, stop);
+			this.bindPlayerLifecycleById(player.id, stop);
 			return stop;
 		} else {
 			const stop = this.runForAnyClient(client => {
-				let stopFlag = false;
-				client.controller.listenTo(_Multyx.Input.MouseDown, () => {
-					if(stopFlag) return;
+				const event = client.controller.listenTo(_Multyx.Input.MouseDown, () => {
 					const entity = this.getEntityById(objectId);
 					if (!entity) return;
 					if(client.controller.state.mouse.x >= entity.position.x && client.controller.state.mouse.x <= entity.position.x + entity.width &&
 						client.controller.state.mouse.y >= entity.position.y && client.controller.state.mouse.y <= entity.position.y + entity.height) {
-						callback(this.players[client.uuid].schema);
+						const schema = this.players[client.uuid]?.schema;
+						if(schema) callback(schema);
 					}
 				});
-				return () => stopFlag = true;
+				return () => {
+					if (Array.isArray(event)) event.forEach(e => e.delete());
+					else event.delete();
+				};
 			});
 			this.bindEntityLifecycleById(objectId, stop);
 			return stop;	
@@ -755,7 +936,7 @@ class _Engine {
 		for(let i = 0; i < times; i++) await callback();
 	}
 
-	async loopOverPlayers(_player: any, callback: (player: _PlayerSchema) => void) {
+	async loopOverPlayers(_player: _InternalPlayerSchema, callback: (player: _InternalPlayerSchema) => void) {
 		for (const client of this.multyx.all.clients) {
 			const schema = this.players[client.uuid]?.schema;
 			if(schema) await callback(schema);
@@ -795,6 +976,12 @@ class _Engine {
 
 	addToList<T>(item: T, list: T[]) {
 		list.push(item);
+		if (item && typeof item === "object" && "__ref" in item) {
+			const entityRef = item as unknown as _EntityRef;
+			this.bindEntityLifecycleById(entityRef.id, () => {
+				this.removeFromList(item, list);
+			});
+		}
 	}
 
 	removeFromList<T>(item: T, list: T[]) {
@@ -832,21 +1019,24 @@ class _Engine {
 
 	create(entity: _EntitySchema, params: { [key: string]: any }) {
 		const id = _randomUUID();
-		const obj = {
+		const shared: _EntitySharedSchema = {
 			id,
 			sprite: entity.sprite,
 			position: params.position ?? { x: 0, y: 0 },
+			width: params.width ?? entity.width,
+			height: params.height ?? entity.height,
+			layer: params.layer ?? entity.layer ?? 0,
+		};
+		const internal: _EntityInternalSchema & Record<string, unknown> = {
 			forces: { x: 0, y: 0 },
 			friction: params.friction ?? entity.friction,
 			gravity: params.gravity ?? entity.gravity,
-			width: params.width ?? entity.width,
-			height: params.height ?? entity.height,
 			angle: params.angle ?? entity.angle,
-			layer: params.layer ?? entity.layer ?? 0,
 			...params,
 		};
 
-		this.multyx.all.self.objects[id] = obj;
+		this.entityInternal.set(id, internal);
+		this.multyx.all.self.objects[id] = shared;
 		const multyxObj = this.getEntityById(id);
 		if (!multyxObj) return this.createEntityRef(id);
 		const updateEvent = this.multyx.on(_Multyx.Events.Update, () => {
@@ -952,7 +1142,7 @@ class _Engine {
 		entity.position.y += units * Math.sin(angle);
 	}
 	
-	cameraFollow(player: _PlayerSchema | undefined, object: _EntityLike) {
+	cameraFollow(player: _InternalPlayerSchema | undefined, object: _EntityLike) {
 		const entity = this.resolveEntity(object);
 		if (!entity) return;
 		const obj = entity.position as unknown as _Multyx.MultyxObject<{ x: number, y: number }>;
@@ -963,13 +1153,15 @@ class _Engine {
 		});
 		const xEvent = obj.onWrite("x", value => players.forEach(player => player.cameraPosition.x = value));
 		const yEvent = obj.onWrite("y", value => players.forEach(player => player.cameraPosition.y = value));
-		this.bindEntityLifecycleById(entity.id, () => {
+		const stop = () => {
 			xEvent.delete();
 			yEvent.delete();
-		});
+		};
+		this.bindEntityLifecycleById(entity.id, stop);
+		if (player) this.bindPlayerLifecycleById(player.id, stop);
 	}
 
-	cameraLookAt(player: _PlayerSchema | undefined, object: _EntityLike) {
+	cameraLookAt(player: _InternalPlayerSchema | undefined, object: _EntityLike) {
 		const entity = this.resolveEntity(object);
 		if (!entity) return;
 		const players = player ? [player] : this.multyx.all.clients.map(client => this.players[client.uuid].schema);
@@ -977,18 +1169,18 @@ class _Engine {
 		players.forEach(player => player.cameraPosition.y = entity.position.y);
 	}
 
-	cameraZoom(player: _PlayerSchema | undefined, amount: number) {
+	cameraZoom(player: _InternalPlayerSchema | undefined, amount: number) {
 		const players = player ? [player] : this.multyx.all.clients.map(client => this.players[client.uuid].schema);
 		players.forEach(player => player.cameraWidth *= amount);
 		players.forEach(player => player.cameraHeight *= amount);
 	}
 
-	cameraSetPosition(player: _PlayerSchema | undefined, position: { x: number, y: number }) {
+	cameraSetPosition(player: _InternalPlayerSchema | undefined, position: { x: number, y: number }) {
 		const players = player ? [player] : this.multyx.all.clients.map(client => this.players[client.uuid].schema);
 		players.forEach(player => player.cameraPosition = position);
 	}
 
-	reloadPlayer(player: _PlayerSchema) {
+	reloadPlayer(player: _InternalPlayerSchema) {
 		const client = this.players[player.id]?.client;
 		if(client) client.send("reload");
 	}
@@ -1107,6 +1299,12 @@ export const HTML_ENTITY = `<!DOCTYPE html>
 <body>
 	<canvas id="multyx-canvas"></canvas>
     <script>
+		const mousePos = { x: 0, y: 0 };
+		document.addEventListener('mousemove', function(e) {
+			mousePos.x = e.clientX;
+			mousePos.y = e.clientY;
+		});
+
         const multyx = new Multyx({ port: 8443, secure: true, uri: "ws.multyx.io/%GAME_ID%" });
 		multyx.on("reload", () => window.location.reload());
     </script>
@@ -1184,16 +1382,20 @@ export const HTML_ENTITY = `<!DOCTYPE html>
 		}
 
 		// Map mouse coordinates to camera coordinates
-		document.addEventListener('mousemove', function(e) {
-			// Inverse of ctcPos
-			multyx.controller.setMouseAs(() => {	
-				const xdif = e.clientX / (canvas.width / multyx.self.schema.cameraWidth);
-				const ydif = e.clientY / (canvas.height / multyx.self.schema.cameraHeight);
-				return {
-					x: xdif + (multyx.self.schema.cameraPosition.x - multyx.self.schema.cameraWidth / 2),
-					y: ydif + (multyx.self.schema.cameraPosition.y + multyx.self.schema.cameraHeight / 2)
-				};
-			})
+		// Inverse of ctcPos
+		multyx.controller.setMouseAs(() => {
+			// Convert CSS pixels to Canvas pixels
+			const canvasX = mousePos.x * (canvas.width / window.innerWidth);
+			const canvasY = mousePos.y * (canvas.height / window.innerHeight);
+
+			// Scale to Camera units
+			const xdif = canvasX / (canvas.width / multyx.self.schema.cameraWidth);
+			const ydif = canvasY / (canvas.height / multyx.self.schema.cameraHeight);
+
+			return {
+				x: xdif + (multyx.self.schema.cameraPosition.x - multyx.self.schema.cameraWidth / 2),
+				y: (multyx.self.schema.cameraPosition.y + multyx.self.schema.cameraHeight / 2) - ydif
+			};
 		});
 
 		function draw() {
