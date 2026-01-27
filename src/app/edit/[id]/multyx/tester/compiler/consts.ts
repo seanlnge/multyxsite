@@ -324,13 +324,14 @@ class _Engine {
 		const cache = this.refCaches[kind] as Map<string, _EntityRef | _UiRef>;
 		const cached = cache.get(id);
 		if (cached) return cached;
-		const ref = this.createPathRef(kind, id, []);
+		const item = this.getById<_EntitySchema | _UiSchema>(kind, id);
+		const ref = this.createPathRef(kind, id, [], (item as object) ?? {});
 		cache.set(id, ref);
 		return ref;
 	}
 
-	private createPathRef(kind: _RefKind, id: string, path: (string | symbol)[]): _EntityRef | _UiRef {
-		const proxy = new Proxy({} as _EntityRef, {
+	private createPathRef(kind: _RefKind, id: string, path: (string | symbol)[], target: object = {}): _EntityRef | _UiRef {
+		const proxy = new Proxy(target as _EntityRef, {
 			get: (_target, prop) => {
 				if (prop === "id") return id;
 				if (prop === "__ref") return true;
@@ -344,8 +345,14 @@ class _Engine {
 					current = (current as Record<string, unknown>)[key];
 				}
 				if (!current || typeof current !== "object") return undefined;
-				const value = (current as Record<string, unknown>)[prop];
-				if (value && typeof value === "object") return this.createPathRef(kind, id, [...path, prop]);
+				let value = (current as Record<string, unknown>)[prop];
+				if (value && typeof value === "object" && (value as any).valueOf && typeof (value as any).valueOf === "function") {
+					const unwrapped = (value as any).valueOf();
+					if (unwrapped !== value) {
+						value = unwrapped;
+					}
+				}
+				if (value && typeof value === "object") return this.createPathRef(kind, id, [...path, prop], value as object);
 				return value;
 			},
 			set: (_target, prop, value) => {
@@ -1292,6 +1299,12 @@ export const HTML_ENTITY = `<!DOCTYPE html>
 <body>
 	<canvas id="multyx-canvas"></canvas>
     <script>
+		const mousePos = { x: 0, y: 0 };
+		document.addEventListener('mousemove', function(e) {
+			mousePos.x = e.clientX;
+			mousePos.y = e.clientY;
+		});
+
         const multyx = new Multyx({ port: 8443, secure: true, uri: "ws.multyx.io/%GAME_ID%" });
 		multyx.on("reload", () => window.location.reload());
     </script>
@@ -1369,16 +1382,20 @@ export const HTML_ENTITY = `<!DOCTYPE html>
 		}
 
 		// Map mouse coordinates to camera coordinates
-		document.addEventListener('mousemove', function(e) {
-			// Inverse of ctcPos
-			multyx.controller.setMouseAs(() => {	
-				const xdif = e.clientX / (canvas.width / multyx.self.schema.cameraWidth);
-				const ydif = e.clientY / (canvas.height / multyx.self.schema.cameraHeight);
-				return {
-					x: xdif + (multyx.self.schema.cameraPosition.x - multyx.self.schema.cameraWidth / 2),
-					y: ydif + (multyx.self.schema.cameraPosition.y + multyx.self.schema.cameraHeight / 2)
-				};
-			})
+		// Inverse of ctcPos
+		multyx.controller.setMouseAs(() => {
+			// Convert CSS pixels to Canvas pixels
+			const canvasX = mousePos.x * (canvas.width / window.innerWidth);
+			const canvasY = mousePos.y * (canvas.height / window.innerHeight);
+
+			// Scale to Camera units
+			const xdif = canvasX / (canvas.width / multyx.self.schema.cameraWidth);
+			const ydif = canvasY / (canvas.height / multyx.self.schema.cameraHeight);
+
+			return {
+				x: xdif + (multyx.self.schema.cameraPosition.x - multyx.self.schema.cameraWidth / 2),
+				y: (multyx.self.schema.cameraPosition.y + multyx.self.schema.cameraHeight / 2) - ydif
+			};
 		});
 
 		function draw() {
