@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useToast } from "~/app/components/hooks/use-toast";
 import GraphView from "./graphview/graphview";
 import { ResizablePanel, ResizablePanelGroup, ResizableHandle } from "~/app/components/ui/resizable";
@@ -61,24 +61,24 @@ export function MainEditor() {
     const width = dimensions?.width ?? 100;
 
     //const [isTutorialStarted, setIsTutorialStarted] = useState(() => state.template !== "tutorial");
-    //const [isMounted, setIsMounted] = useState(false);
+    const [isMounted, setIsMounted] = useState(false);
     //const tutorialStorageKey = useMemo(() => `tutorial-completed-${state.gameId}`, [state.gameId]);
     
-    /* useEffect(() => {
+    useEffect(() => {
         setIsMounted(true);
     }, []);
 
-    useEffect(() => {
-        if(!isMounted) return;
-        if(state.template !== "tutorial") {
-            setIsTutorialStarted(true);
-            return;
-        }
-        setIsTutorialStarted(Boolean(localStorage.getItem(tutorialStorageKey)));
-    }, [isMounted, state.template, tutorialStorageKey]); */
+    // useEffect(() => {
+    //     if(!isMounted) return;
+    //     if(state.template !== "tutorial") {
+    //         setIsTutorialStarted(true);
+    //         return;
+    //     }
+    //     setIsTutorialStarted(Boolean(localStorage.getItem(tutorialStorageKey)));
+    // }, [isMounted, state.template, tutorialStorageKey]);
 
     // Don't render ResizablePanelGroup until after mount to prevent ID mismatches
-    /* if (!isMounted) {
+    if (!isMounted) {
         return (
             <main className="flex-1 relative flex flex-row bg-m-white dark:bg-m-black dark:text-m-white max-h-[calc(100vh-96px)]">
                 <div className="flex-1 flex items-center justify-center">
@@ -86,33 +86,10 @@ export function MainEditor() {
                 </div>
             </main>
         );
-    } */
+    }
 
     return (
         <main className="flex-1 relative flex flex-row bg-m-white dark:bg-m-black dark:text-m-white max-h-[calc(100vh-96px)]">
-            {/* {state.template === "tutorial" && !isTutorialStarted && (
-                <div className="absolute top-0 left-0 w-full h-full bg-m-primary-ultradark/70 backdrop-blur-xs z-50">
-                    <div className="flex flex-col items-center justify-center h-full gap-8 text-center">
-                        <h1 className="text-3xl text-white font-bold font-header">Welcome to the Multyx<span className="text-m-accent">Create</span> Editor</h1>
-                        <p className="text-lg text-gray-300 w-[500px]">Let&apos;s make a simple multiplayer clicking game to show you the ropes.</p>
-                        <div className="flex flex-row gap-4">
-                            <Button onClick={() => {
-                                setIsTutorialStarted(true);
-                                //startTutorial();
-                            }} className="bg-m-accent-light text-m-black font-semibold w-48 hover:bg-m-accent-ultralight duration-300 shadow-xs shadow-m-accent-dark">
-                                Start Tutorial
-                            </Button>
-                            <Button onClick={() => {
-                                setIsTutorialStarted(true);
-                                localStorage.setItem(tutorialStorageKey, "true");
-                            }} variant="ghost" className="text-gray-300 w-48 bg-white/10">
-                                Skip Tutorial
-                            </Button>
-                        </div>
-                    </div>
-                </div>
-            )} */}
-            
             <ValueDropProvider>
                 <ResizablePanelGroup direction="horizontal" className="w-full h-full bg-m-white/80 dark:bg-m-black/80">
                     <ResizablePanel id="graphview-panel" className="h-full flex flex-row">

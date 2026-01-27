@@ -1,14 +1,10 @@
-import { redirect } from "next/navigation";
 import Error404 from "~/app/pages/404";
 import Error500 from "~/app/pages/500";
-import { auth } from "~/server/auth";
 import { api } from "~/trpc/server";
 import Gameplay from "./game";
 
 export default async function PlayPage({ params }: { params: Promise<{ id: string }> }) {
     const id = parseInt((await params).id);
-    const session = await auth();
-    if(!session) return redirect("/login");
 
     if(Number.isNaN(id)) return Error404({
         message: "Game was not found",
