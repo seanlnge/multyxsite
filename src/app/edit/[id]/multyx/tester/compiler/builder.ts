@@ -9,6 +9,7 @@ export interface BuildMetadata {
     definedVariables: Set<string>; // Track variables defined with 'let' in the current scope
 }
 
+
 export class BuilderSuite {
     private frontend: {
         spaces: Record<string, string>;
@@ -100,7 +101,7 @@ export class BuilderSuite {
             const baseId = parts[0];
             const suffix = parts.slice(1);
             
-            const varCode = baseId ? this.toSafeVariableName(baseId) : "undefined";
+            let varCode = baseId ? this.toSafeVariableName(baseId) : "undefined";
             if (suffix.length > 0) {
                 const chain = suffix.map(part => `?.${part}`).join("");
                 return `(${varCode}${chain})`;

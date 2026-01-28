@@ -1137,7 +1137,7 @@ class _Engine {
 	moveObjectDirection(object: _EntityLike, units: number, direction: { x: number, y: number }) {
 		const entity = this.resolveEntity(object);
 		if (!entity) return;
-		const angle = Math.atan2(direction.y, direction.x);
+		const angle = Math.atan2(direction.y - entity.position.y, direction.x - entity.position.x);
 		entity.position.x += units * Math.cos(angle);
 		entity.position.y += units * Math.sin(angle);
 	}
@@ -1205,17 +1205,17 @@ const _operations = {
 		random: (min: number, max: number) => Math.random() * (max - min) + min,
 		randomInt: (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min,
 		getDirection: (x: number, y: number) => Math.atan2(y, x),
-		getX: (v: { x: number; y: number }) => v.x,
-		getY: (v: { x: number; y: number }) => v.y,
-		distance: (v1: { x: number; y: number }, v2: { x: number; y: number }) => Math.sqrt((v1.x - v2.x) ** 2 + (v1.y - v2.y) ** 2),
-		length: (list: any[]) => list.length,
-		magnitude: (v: { x: number; y: number }) => Math.sqrt(v.x ** 2 + v.y ** 2),
+		getX: (v: { x: number; y: number }) => v?.x,
+		getY: (v: { x: number; y: number }) => v?.y,
+		distance: (v1: { x: number; y: number }, v2: { x: number; y: number }) => Math.sqrt((v1?.x - v2?.x) ** 2 + (v1?.y - v2?.y) ** 2),
+		length: (list: any[]) => list?.length,
+		magnitude: (v: { x: number; y: number }) => Math.sqrt(v?.x ** 2 + v?.y ** 2),
 	},
 	string: {
 		concat: (a: string, b: string) => a + b,
 		substring: (s: string, start: number, end: number) => s.substring(start, end),
 		toString: (a: any) => String(a),
-		getId: (obj: { id: string }) => obj.id,
+		getId: (obj: { id: string }) => obj?.id,
 	},
 	boolean: {
 		and: (a: any, b: any): boolean => a && b,
@@ -1226,7 +1226,7 @@ const _operations = {
 		greaterThan: (a: any, b: any): boolean => a > b,
 		lessThan: (a: any, b: any): boolean => a < b,
 		toBoolean: (a: any): boolean => !!a,
-		contains: (list: any[], item: any): boolean => list.includes(item),
+		contains: (list: any[], item: any): boolean => list?.includes(item),
 	},
 	vector: {
 		vector: (x: number, y: number) => ({ x, y }),
@@ -1246,8 +1246,8 @@ const _operations = {
 		getPosition: (obj: { position: { x: number; y: number } }) => obj.position,
 	},
 	list: {
-		concat: (a: any[], b: any[]) => a.concat(b),
-		slice: (list: any[], start: number, end: number) => list.slice(start, end),
+		concat: (a: any[], b: any[]) => a?.concat(b),
+		slice: (list: any[], start: number, end: number) => list?.slice(start, end),
 	},
 	team: {},
 	entity: {},
