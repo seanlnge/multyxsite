@@ -54,7 +54,6 @@ function EmbeddedCheckoutComponent({ tier }: { tier: "standard" | "premium" }) {
     );
 }
 
-
 function PriceCard({ tier, loggedIn, children, selected }: { tier: "free" | "standard" | "premium", loggedIn: boolean, children: React.ReactNode, selected: boolean }) {
     function preVerifyPayment() {
         if(!loggedIn) return redirect("/login?redirect=/pricing");

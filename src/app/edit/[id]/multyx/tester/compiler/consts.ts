@@ -696,10 +696,16 @@ class _Engine {
 		return () => event.delete();
 	}
 
-	playerJoin(player: _InternalPlayerSchema | undefined, callback: (player: _InternalPlayerSchema) => void) {
+	playerJoin(player: _InternalPlayerSchema | undefined, callback: (player: _InternalPlayerSchema, engine?: _Engine & { stop: () => void }) => void) {
 		if(player) return () => {}; // doesn't make sense to join a player already in the game
 
-		const event = this.multyx.on(_Multyx.Events.Connect, (client) => callback(this.players[client.uuid].schema));
+		const event = this.multyx.on(_Multyx.Events.Connect, (client) => {
+			const playerSchema = this.players[client.uuid]?.schema;
+			if (!playerSchema) return;
+			const listenerEngine = listenerProxy(this);
+			this.bindPlayerLifecycleById(client.uuid, () => listenerEngine.stop());
+			callback.call(listenerEngine, playerSchema, listenerEngine);
+		});
 		return () => event.delete();
 	}
 
