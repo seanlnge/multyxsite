@@ -8,7 +8,6 @@ import { api } from "~/trpc/react";
 import { Button } from "~/app/components/ui/button";
 import { Input } from "~/app/components/ui/input";
 import { Textarea } from "~/app/components/ui/textarea";
-import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import ImageUpload from "~/app/components/imageupload";
 import { cn, getTagColor } from "~/lib/utils";
 

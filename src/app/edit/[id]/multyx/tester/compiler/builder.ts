@@ -101,7 +101,7 @@ export class BuilderSuite {
             const baseId = parts[0];
             const suffix = parts.slice(1);
             
-            let varCode = baseId ? this.toSafeVariableName(baseId) : "undefined";
+            const varCode = baseId ? this.toSafeVariableName(baseId) : "undefined";
             if (suffix.length > 0) {
                 const chain = suffix.map(part => `?.${part}`).join("");
                 return `(${varCode}${chain})`;
