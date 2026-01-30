@@ -8,7 +8,7 @@ import {
     publicProcedure,
 } from "~/server/api/trpc";
 
-import { games, deployments, workspaces, creators, notifications } from "~/server/db/schema";
+import { games, deployments, workspaces, creators, notifications, gamesToTags, tags } from "~/server/db/schema";
 import { aws } from "~/server/aws";
 import type { DeploymentConfiguration } from "~/server/aws";
 import { GetRunningGameData } from "~/server/aws/redis";
@@ -18,7 +18,7 @@ export const deployRouter = createTRPCRouter({
         .input(z.object({ gameId: z.number() }))
         .query(async ({ ctx, input }) => {
             const deployment = await ctx.db.query.deployments.findFirst({
-                where: eq(deployments.gameId, input.gameId)
+                where: eq(deployments.gameId, input.gameId),
             });
             if(!deployment) return null;
             return deployment;
@@ -58,7 +58,8 @@ export const deployRouter = createTRPCRouter({
             gameId: z.number(),
             terminationMinutes: z.number().optional(),
             maxPlayers: z.number().int().min(0).optional(),
-            forceSignIn: z.boolean().optional()
+            forceSignIn: z.boolean().optional(),
+            tags: z.array(z.string()).optional()
         }))
         .mutation(async ({ ctx, input }) => {
             // Ensure game exists and is made by session user
@@ -97,6 +98,26 @@ export const deployRouter = createTRPCRouter({
                     ...change,
                     createdById: ctx.session.user.id
                 });
+            }
+
+            if (input.tags) {
+                // Delete existing tags
+                await ctx.db.delete(gamesToTags).where(eq(gamesToTags.gameId, input.gameId));
+                
+                if (input.tags.length > 0) {
+                    // Ensure all tags exist in the tags table
+                    for (const tag of input.tags) {
+                        await ctx.db.insert(tags).values({ tag }).onConflictDoNothing();
+                    }
+                    
+                    // Add new tags to game
+                    await ctx.db.insert(gamesToTags).values(
+                        input.tags.map(tag => ({
+                            gameId: input.gameId,
+                            tag: tag
+                        }))
+                    );
+                }
             }
         }),
         

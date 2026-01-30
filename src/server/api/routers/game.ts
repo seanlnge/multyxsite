@@ -7,7 +7,7 @@ import {
     publicProcedure
 } from "~/server/api/trpc";
 
-import { deployments, games, workspaceNodes, workspaces } from "~/server/db/schema";
+import { deployments, games, gamesToTags, tags, workspaceNodes, workspaces } from "~/server/db/schema";
 import type { Game } from "~/server/db/schema";
 import { TRPCError } from "@trpc/server";
 import { aws } from "~/server/aws";
@@ -33,6 +33,7 @@ export const gameRouter = createTRPCRouter({
             if(input.deployment) config.with.deployment = true;
             if(input.workspace) config.with.workspace = true;
             if(input.creator) config.with.creator = true;
+            config.with.tags = true;
 
             return await ctx.db.query.games.findFirst(config) as Game;
         }),
@@ -155,11 +156,21 @@ export const gameRouter = createTRPCRouter({
             : input.sortBy == "newest" ? desc(games.updatedAt)
             : asc(games.updatedAt);
 
-            if(!input.search) return await ctx.db.select().from(games)
-                .orderBy(order)
-                .limit(input.quantity)
-                .where(eq(games.status, "running"));
-
+            if(!input.search) {
+                return await ctx.db
+                    .select({
+                        ...getTableColumns(games),
+                        tags: sql<string[]>`coalesce(array_agg(${tags.tag}) filter (where ${tags.tag} is not null), '{}')`,
+                    })
+                    .from(games)
+                    .leftJoin(gamesToTags, eq(gamesToTags.gameId, games.id))
+                    .leftJoin(tags, eq(tags.tag, gamesToTags.tag))
+                    .where(eq(games.status, "running"))
+                    .groupBy(games.id)
+                    .orderBy(order)
+                    .limit(input.quantity);
+            }
+                
             const matchQuery = sql`(
                 setweight(to_tsvector('english', ${games.name}), 'A') ||
                 setweight(to_tsvector('english', ${games.tagline}), 'B') ||
@@ -169,7 +180,10 @@ export const gameRouter = createTRPCRouter({
             return await ctx.db.select({
                 ...getTableColumns(games),
                 rank: sql`ts_rank(${matchQuery})`,
+                tags: sql<string[]>`coalesce(array_agg(${tags.tag}) filter (where ${tags.tag} is not null), '{}')`,
             }).from(games)
+                .leftJoin(gamesToTags, eq(gamesToTags.gameId, games.id))
+                .leftJoin(tags, eq(tags.tag, gamesToTags.tag))
                 .limit(input.quantity)
                 .where(and(
                     eq(games.status, "running"),
@@ -178,7 +192,9 @@ export const gameRouter = createTRPCRouter({
                         setweight(to_tsvector('english', ${games.tagline}), 'B') ||
                         setweight(to_tsvector('english', ${games.description}), 'C')
                     ) @@ to_tsquery('english', ${input.search})`,
-                )).orderBy((t) => [order, desc(t.rank)]);
+                ))
+                .groupBy(games.id)
+                .orderBy((t) => [order, desc(t.rank)]);
         }),
 
     getAll: publicProcedure

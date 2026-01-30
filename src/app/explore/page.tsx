@@ -6,7 +6,7 @@ import Explore from "./explore";
 export default async function ExplorePage() {
     const session = await auth();
 
-    return <main>
+    return <main className="flex flex-col gap-0">
         <NavigationBar user={session?.user} />
         <Explore />
         <Footer user={session?.user} />

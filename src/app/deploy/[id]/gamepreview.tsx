@@ -2,19 +2,25 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { Pencil } from "lucide-react";
+import { Pencil, Plus, X } from "lucide-react";
 import type { Game } from "~/server/db/schema";
 import { api } from "~/trpc/react";
 import { Button } from "~/app/components/ui/button";
 import { Input } from "~/app/components/ui/input";
 import { Textarea } from "~/app/components/ui/textarea";
-import { ScrollArea } from "~/app/components/ui/scroll-area";
+import { ScrollArea, ScrollBar } from "~/app/components/ui/scroll-area";
 import ImageUpload from "~/app/components/imageupload";
-import { cn } from "~/lib/utils";
+import { cn, getTagColor } from "~/lib/utils";
 
 type EditableField = "name" | "tagline" | "description" | null;
 
-export default function DeployGameModal({ game }: { game: Game }) {
+type DeployGameModalProps = {
+    game: Game;
+    tags: string[];
+    onTagsChange: (tags: string[]) => void;
+};
+
+export default function DeployGameModal({ game, tags, onTagsChange }: DeployGameModalProps) {
     const { data: imageUrl } = api.game.getPresignedImageGetUrl.useQuery({ gameId: game.id });
     const updateGame = api.game.update.useMutation();
 
@@ -23,6 +29,7 @@ export default function DeployGameModal({ game }: { game: Game }) {
     const [name, setName] = useState(game.name);
     const [tagline, setTagline] = useState(game.tagline ?? "");
     const [description, setDescription] = useState(game.description ?? "");
+    const [newTag, setNewTag] = useState("");
 
     useEffect(() => {
         setName(game.name);
@@ -78,12 +85,23 @@ export default function DeployGameModal({ game }: { game: Game }) {
         setEditingField(null);
     };
 
+    const addTag = () => {
+        const trimmed = newTag.trim().toLowerCase();
+        if (!trimmed || tags.includes(trimmed) || tags.length >= 5) return;
+        onTagsChange([...tags, trimmed]);
+        setNewTag("");
+    };
+
+    const removeTag = (tag: string) => {
+        onTagsChange(tags.filter((t) => t !== tag));
+    };
+
     const nameTextClass = "text-2xl font-header font-bold tracking-tight text-m-black dark:text-m-white";
     const taglineTextClass = "text-base font-medium text-m-black/90 dark:text-m-white/90";
     const descriptionTextClass = "text-sm leading-relaxed text-m-black/80 dark:text-m-white/80";
 
     return (
-        <div className="flex h-[560px] w-full flex-1 flex-col gap-4 rounded-2xl border border-m-primary-ultralight bg-m-white/80 p-6 shadow-xl dark:border-m-white/10 dark:bg-m-primary-blueshift/80">
+        <div className="flex min-h-[560px] w-full flex-1 flex-col gap-4 rounded-2xl border border-m-primary-ultralight bg-m-white/80 p-6 shadow-xl dark:border-m-white/10 dark:bg-m-primary-blueshift/80">
             {isImageUploadOpen && (
                 <ImageUpload gameId={game.id} isOpen={isImageUploadOpen} setIsOpen={setIsImageUploadOpen} />
             )}
@@ -133,7 +151,7 @@ export default function DeployGameModal({ game }: { game: Game }) {
                     )}
 
                     <div className="flex flex-col gap-1">
-                        <p className="text-xs font-medium text-m-grey dark:text-m-white/60 font-header">Tagline</p>
+                        <p className="text-xs font-medium text-slate-800 dark:text-m-white/60 font-header">Tagline</p>
                         {editingField === "tagline" ? (
                             <Input
                                 value={tagline}
@@ -160,26 +178,63 @@ export default function DeployGameModal({ game }: { game: Game }) {
                     </div>
                 </div>
 
+                <div className="flex flex-col gap-2">
+                    <p className="text-xs font-medium text-slate-800 dark:text-m-white/60 font-header">Tags</p>
+                    <div className="flex flex-wrap gap-2">
+                        {tags.map((tag) => (
+                            <div
+                                key={tag}
+                                className="flex items-center gap-1 rounded-full px-3 h-6 py-1 text-xs font-medium text-white"
+                                style={{ backgroundColor: getTagColor(tag) }}
+                            >
+                                <span>{tag}</span>
+                                <button
+                                    type="button"
+                                    onClick={() => removeTag(tag)}
+                                    className="hover:text-red-500 transition-colors"
+                                >
+                                    <X className="h-4 w-4" />
+                                </button>
+                            </div>
+                        ))}
+                        {tags.length < 5 && (
+                            <div className="flex gap-0 p-0 h-8">
+                                <Input
+                                    value={newTag}
+                                    onChange={(event) => setNewTag(event.target.value)}
+                                    onKeyDown={(event) => {
+                                        if (event.key === "Enter") {
+                                            event.preventDefault();
+                                            addTag();
+                                        }
+                                    }}
+                                    placeholder="Puzzle, RPG, ..."
+                                    className="field-sizing-content rounded-l-full px-3 py-1 h-6 font-medium bg-m-white dark:bg-m-black/20 border-m-primary-ultralight border-r-0 dark:border-m-white/10"
+                                />
+                                <Button
+                                    variant="outline"
+                                    size="icon"
+                                    onClick={addTag}
+                                    className="border-m-primary-ultralight rounded-r-full h-6 px-2 dark:border-m-white/10 dark:bg-m-white/5 dark:hover:bg-m-white/10"
+                                >
+                                    <Plus className="h-4 w-4" />
+                                </Button>
+                            </div>
+                        )}
+                    </div>
+                </div>
+
                 <div className="flex flex-col gap-1">
                     <p className="text-xs font-medium text-m-grey dark:text-m-white/60 font-header">Description</p>
-                    <ScrollArea className="flex-1 rounded-xl border border-m-primary-ultralight bg-m-white/80 p-3 dark:border-m-white/10 dark:bg-m-black/20">
-                    {editingField === "description" ? (
+                    <div className="flex-1 overflow-x-hidden rounded-xl border border-m-primary-ultralight bg-m-white/80 p-3 dark:border-m-white/10 dark:bg-m-black/20 w-full">
                         <Textarea
                             value={description}
                             onChange={(event) => setDescription(event.target.value)}
                             onBlur={commitDescription}
-                            autoFocus
-                            className={cn("min-h-[200px] border-none bg-transparent p-0 focus-visible:ring-0", descriptionTextClass)}
+                            onFocus={() => setEditingField("description")}
+                            className={cn("min-h-[200px] overflow-x-hidden border-none bg-transparent p-0 focus-visible:ring-0", descriptionTextClass)}
                         />
-                    ) : (
-                        <p
-                            className={cn("cursor-text whitespace-pre-wrap", descriptionTextClass)}
-                            onClick={() => setEditingField("description")}
-                        >
-                            {description || "Click to add a long description."}
-                        </p>
-                    )}
-                    </ScrollArea>
+                    </div>
                 </div>
             </div>
         </div>

@@ -2,9 +2,8 @@ import { auth } from "~/server/auth";
 import { api } from '~/trpc/server';
 import Navigation from "~/app/components/navigation";
 import Error404 from '~/app/pages/404';
-import DeployFlow from "./deploy";
 import { redirect } from "next/navigation";
-import DeployGameModal from "./gamepreview";
+import DeployClient from "./deployclient";
 import Footer from "~/app/components/footer";
 import { BubbleBackground } from "~/app/components/aesthetic/bubble";
 
@@ -33,12 +32,7 @@ export default async function DeployPage({ params }: { params: Promise<{ id: str
             <BubbleBackground interactive={false} className="h-full w-full opacity-50 absolute top-0 left-0 z-10" />
             <div className="z-20 relative w-full px-32">
                 <div className="flex w-full flex-col gap-6 pt-10 lg:flex-row">
-                    <div className="w-full lg:w-2/5">
-                        <DeployGameModal game={game} />
-                    </div>
-                    <div className="w-full lg:w-3/5">
-                        <DeployFlow game={game} deployment={deployment} />
-                    </div>
+                    <DeployClient game={game} deployment={deployment} />
                 </div>
             </div>
         </div>

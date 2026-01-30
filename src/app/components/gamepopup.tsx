@@ -17,6 +17,14 @@ import { useEffect, useState } from "react";
 import { useToast } from "~/app/components/hooks/use-toast";
 import ImageUpload from "./imageupload";
 
+const getTagColor = (tag: string) => {
+    let hash = 0;
+    for (let i = 0; i < tag.length; i++) {
+        hash = tag.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    const hue = Math.abs(hash) % 360;
+    return `hsl(${hue}, 70%, 45%)`;
+};
 
 export default function GamePopup({ game, owner }: { game: Game, owner: boolean }) {
     return owner ? <OwnerGamePopup game={game} /> : <PlayerGamePopup game={game} />;
@@ -76,6 +84,24 @@ export function PlayerGamePopup({ game }: { game: Game }) {
                         </div>
                         <p className="text-slate-800 line-clamp-3 text-sm leading-relaxed">{game.tagline}</p>
                     </div>
+
+                    {/* Tags */}
+                    {game.tags && game.tags.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                            {game.tags.map((t) => {
+                                const tagStr = (t as unknown as { tag: string }).tag;
+                                return (
+                                    <span
+                                        key={tagStr}
+                                        className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider text-white shadow-sm"
+                                        style={{ backgroundColor: getTagColor(tagStr) }}
+                                    >
+                                        {tagStr}
+                                    </span>
+                                );
+                            })}
+                        </div>
+                    )}
                     
                     {/* Game preview image */}
                     <div id="preview-image" className="relative aspect-square w-full overflow-hidden rounded-lg bg-muted shadow-inner">
@@ -349,6 +375,24 @@ export function OwnerGamePopup({ game }: { game: Game }) {
                         </div>
                         <p className="text-slate-800 line-clamp-3 text-sm leading-relaxed">{game.tagline}</p>
                     </div>
+
+                    {/* Tags */}
+                    {game.tags && game.tags.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                            {game.tags.map((t) => {
+                                const tagStr = (t as unknown as { tag: string }).tag;
+                                return (
+                                    <span
+                                        key={tagStr}
+                                        className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider text-white shadow-sm"
+                                        style={{ backgroundColor: getTagColor(tagStr) }}
+                                    >
+                                        {tagStr}
+                                    </span>
+                                );
+                            })}
+                        </div>
+                    )}
                     
                     {/* Game preview image */}
                     <div id="preview-image" className="relative aspect-square w-full overflow-hidden rounded-lg bg-muted shadow-inner group">
