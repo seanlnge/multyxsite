@@ -16,6 +16,7 @@ export type RuntimeError = {
 };
 export type ClientConsoleMessages = Map<string, string[]>;
 export type ClientConsoleOpen = Map<string, boolean>;
+export type ClientCameraPositions = Map<string, { x: number; y: number }>;
 
 // Context type
 type TesterContextType = {
@@ -30,6 +31,7 @@ type TesterContextType = {
     runtimeErrors: RuntimeError[];
     clientConsoleMessages: ClientConsoleMessages;
     clientConsoleOpen: ClientConsoleOpen;
+    clientCameraPositions: ClientCameraPositions;
     clientConsoleInputs: Map<string, string>;
     clientConsoleHistories: Map<string, string[]>;
     clientHistoryIndices: Map<string, number>;
@@ -88,6 +90,7 @@ export function TesterProvider({ children }: { children: ReactNode }) {
     const [runtimeErrors, setRuntimeErrors] = useState<RuntimeError[]>([]);
     const [clientConsoleMessages, setClientConsoleMessages] = useState<ClientConsoleMessages>(new Map());
     const [clientConsoleOpen, setClientConsoleOpen] = useState<ClientConsoleOpen>(new Map());
+    const [clientCameraPositions, setClientCameraPositions] = useState<ClientCameraPositions>(new Map());
     const [clientConsoleInputs, setClientConsoleInputs] = useState<Map<string, string>>(new Map());
     const [clientConsoleHistories, setClientConsoleHistories] = useState<Map<string, string[]>>(new Map());
     const [clientHistoryIndices, setClientHistoryIndices] = useState<Map<string, number>>(new Map());
@@ -566,6 +569,23 @@ export function TesterProvider({ children }: { children: ReactNode }) {
                 addClientConsoleMessage(clientId, data.payload as string);
             }
 
+            if (data?.type === "CLIENT_CAMERA_POSITION" && isFromClient) {
+                const payload = data.payload as { x?: unknown; y?: unknown } | undefined;
+                const x = payload?.x;
+                const y = payload?.y;
+                if (typeof x === "number" && typeof y === "number") {
+                    const resolvedClientId = typeof data?.clientId === "string" && data.clientId.length > 0
+                        ? data.clientId
+                        : clientId;
+                    if (!resolvedClientId) return;
+                    setClientCameraPositions(prev => {
+                        const next = new Map(prev);
+                        next.set(resolvedClientId, { x, y });
+                        return next;
+                    });
+                }
+            }
+
             // Server paused message
             if (data?.type === "PAUSED" && isFromServer) {
                 const pausedData = data.payload as PausedNodeInfo;
@@ -629,6 +649,7 @@ export function TesterProvider({ children }: { children: ReactNode }) {
         runtimeErrors,
         clientConsoleMessages,
         clientConsoleOpen,
+        clientCameraPositions,
         clientConsoleInputs,
         clientConsoleHistories,
         clientHistoryIndices,
@@ -671,7 +692,7 @@ export function TesterProvider({ children }: { children: ReactNode }) {
     }), [
         isPaused, pausedNodeInfo, clientIframes, consoleMessages, consoleInput,
         consoleHistory, historyIndex, runtimeErrors, clientConsoleMessages,
-        clientConsoleOpen, clientConsoleInputs, clientConsoleHistories,
+        clientConsoleOpen, clientCameraPositions, clientConsoleInputs, clientConsoleHistories,
         clientHistoryIndices, compiledFrontendCode, compiledBackendCode, setIsPausedStable, setPausedNodeInfoStable, setClientIframesStable,
         addConsoleMessage, clearConsole, setConsoleInputStable, addToConsoleHistory,
         setHistoryIndexStable, handleConsoleSubmit, handleArrowUp, handleArrowDown,

@@ -1387,6 +1387,13 @@ export const HTML_ENTITY = `<!DOCTYPE html>
 			return Number(layerValue ?? 0);
 		}
 
+		function getNumberValue(value) {
+			if (value && typeof value === "object" && "value" in value) {
+				return Number(value.value ?? 0);
+			}
+			return Number(value ?? 0);
+		}
+
 		// Map mouse coordinates to camera coordinates
 		// Inverse of ctcPos
 		multyx.controller.setMouseAs(() => {
@@ -1456,6 +1463,16 @@ export const HTML_ENTITY = `<!DOCTYPE html>
 					ctx.fillText(element.text ?? "", Math.round(pos.x + size.width/2), Math.round(pos.y + size.height/2), Math.round(size.width));
 				}
 			}
+			try {
+				window.parent?.postMessage({
+					type: "CLIENT_CAMERA_POSITION",
+					clientId: window.name || undefined,
+					payload: {
+						x: getNumberValue(multyx.self.schema.cameraPosition.x),
+						y: getNumberValue(multyx.self.schema.cameraPosition.y)
+					}
+				}, "*");
+			} catch {}
 			requestAnimationFrame(draw);
 		}
 

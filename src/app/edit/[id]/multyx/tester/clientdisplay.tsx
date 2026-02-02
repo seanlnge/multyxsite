@@ -124,28 +124,40 @@ export default function ClientDisplayContent() {
 
 function ClientPreview({ clientId }: { clientId: string }) {
     const tester = useTester();
+    const cameraPosition = tester.clientCameraPositions.get(clientId) ?? null;
+    const previewWidth = 1280;
+    const previewHeight = 720;
+    const previewScale = 0.5;
+    const scaledWidth = Math.round(previewWidth * previewScale);
+    const scaledHeight = Math.round(previewHeight * previewScale);
 
     const removeClient = () => {
         tester.setClientIframes((prev) => prev.filter((id) => id !== clientId));
     };
 
+    const reloadClient = () => {
+        const newId = crypto.randomUUID();
+        tester.setClientIframes((prev) => prev.map((id) => (id === clientId ? newId : id)));
+        setTimeout(() => {
+            if (tester.compiledFrontendCode) {
+                tester.refreshClient(newId, tester.compiledFrontendCode);
+            }
+        }, 100);
+    };
+
     return (
-        <div className="flex flex-col gap-2 w-[400px] shrink-0">
-            <div className="flex items-center justify-between bg-slate-800 px-3 py-1.5 rounded-t-lg border-b border-slate-700">
-                <span className="text-xs font-mono text-slate-300 truncate max-w-[200px]">
-                    Client: {clientId.split("-")[0]}...
+        <div className="flex flex-col gap-2 shrink-0" style={{ width: scaledWidth }}>
+            <div className="flex items-center justify-between bg-slate-800 px-3 py-1.5 border-b border-slate-700">
+                <span className="text-xs font-mono text-slate-300 truncate max-w-[260px]">
+                    Camera: {cameraPosition ? `(x: ${cameraPosition.x.toFixed(2)}, y: ${cameraPosition.y.toFixed(2)})` : "--"}
                 </span>
                 <div className="flex items-center gap-1">
                     <Button
                         variant="ghost"
                         size="sm"
                         className="h-6 w-6 p-0 text-slate-400 hover:text-white"
-                        onClick={() => {
-                            if (tester.compiledFrontendCode) {
-                                tester.refreshClient(clientId, tester.compiledFrontendCode);
-                            }
-                        }}
-                        title="Refresh Client"
+                        onClick={reloadClient}
+                        title="Reload Client"
                     >
                         <RefreshCcw className="h-3.5 w-3.5" />
                     </Button>
@@ -161,13 +173,22 @@ function ClientPreview({ clientId }: { clientId: string }) {
                 </div>
             </div>
             
-            <div className="relative aspect-video bg-white rounded-b-lg overflow-hidden border border-slate-700">
+            <div
+                className="relative bg-white overflow-hidden border border-slate-700"
+                style={{ width: scaledWidth, height: scaledHeight }}
+            >
                 <iframe
                     ref={(el) => {
                         if (el) tester.clientIframeRefs.current.set(clientId, el);
                         else tester.clientIframeRefs.current.delete(clientId);
                     }}
-                    className="w-full h-full border-none"
+                    name={clientId}
+                    className="border-none origin-top-left"
+                    style={{
+                        width: previewWidth,
+                        height: previewHeight,
+                        transform: `scale(${previewScale})`
+                    }}
                     title={`Client Preview ${clientId}`}
                 />
             </div>
